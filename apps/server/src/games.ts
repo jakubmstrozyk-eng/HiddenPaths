@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import {
   applyAction, badgeShare, withBadges, type HeroBadges, careerOf, createGame, growthOf, currentPlayer, grantXp, journalShare, newEntries, timeoutTurn, validateCharacter, withJournal, EngineError, type HeroJournal,
   type Action, type CharacterInput, type GameConfig, type GameState, type LogEntry,
-  sizeForTiles, validateMapSetup,
+  sizeForTiles, validateMapSetup, landAfterGame, worldOf, type HeroWorld,
 } from '@hp/engine';
 import type { User } from './auth';
 import type { Db } from './db';
@@ -272,6 +272,19 @@ export class Games {
           `update heroes set data = data || jsonb_build_object('badges', $3::jsonb) where id::text = $1 and user_id = $2`,
           [p.character.heroId, p.id, JSON.stringify(withBadges(kept, gameId, share, this.clock().toISOString()))],
         );
+      }
+      // The fixed world (Jacob, 2026-11-28): when a game ends, every hero in it lands in a random territory.
+      if (next.winner && !game.state.winner) {
+        for (const p of next.players) {
+          if (!p.character.heroId) continue;
+          const [row] = await tx.query<{ world: HeroWorld | string | null }>(
+            `select data->'world' as world from heroes where id::text = $1 and user_id = $2`, [p.character.heroId, p.id]);
+          const kept = typeof row?.world === 'string' ? (JSON.parse(row.world) as HeroWorld) : row?.world ?? undefined;
+          if (!row) continue;
+          const world = landAfterGame(worldOf({ race: p.character.race, id: p.character.heroId, world: kept }), gameId, p.character.heroId);
+          await tx.query(`update heroes set data = data || jsonb_build_object('world', $3::jsonb) where id::text = $1 and user_id = $2`,
+            [p.character.heroId, p.id, JSON.stringify(world)]);
+        }
       }
       return { state: next, entries, nextPlayer: turnPassed && game.mode === 'multi' ? currentPlayer(next).id : null };
     });

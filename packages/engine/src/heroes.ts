@@ -4,6 +4,7 @@ import { EngineError } from './errors';
 import type { GameCareer } from './missions';
 import type { HeroJournal } from './journal';
 import type { HeroBadges } from './badges';
+import type { HeroWorld } from './world';
 
 /**
  * A hero is made once and kept apart from games: the same hero can play several games at
@@ -28,9 +29,11 @@ export interface Hero {
   journal?: HeroJournal;
   /** Badges earned and deeds counted in every game (Jacob, 2026-11-28); purely for show. */
   badges?: HeroBadges;
+  /** The hero's progress in the fixed world between games (Jacob, 2026-11-28). */
+  world?: HeroWorld;
 }
 
-export type NewHero = Omit<Hero, 'id' | 'createdAt' | 'career' | 'growth' | 'journal' | 'badges'>;
+export type NewHero = Omit<Hero, 'id' | 'createdAt' | 'career' | 'growth' | 'journal' | 'badges' | 'world'>;
 
 /**
  * Keeps the hero's furthest development: a game's latest state replaces the kept one when it has at least as

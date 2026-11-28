@@ -82,7 +82,7 @@ export function CareerBadges({ hero }: { hero: Hero }) {
   );
 }
 
-export function HeroesScreen({ store, onBack, onCreate }: { store: HeroStore; onBack: () => void; onCreate: () => void }) {
+export function HeroesScreen({ store, onBack, onCreate, onWorld }: { store: HeroStore; onBack: () => void; onCreate: () => void; onWorld: (hero: Hero) => void }) {
   const { t, tx } = useT();
   const { heroes, error, reload } = useHeroes(store);
   const [sure, setSure] = useState<string | null>(null);
@@ -100,6 +100,7 @@ export function HeroesScreen({ store, onBack, onCreate }: { store: HeroStore; on
         </button>
         {heroes?.map((h) => (
           <HeroCard key={h.id} hero={h}>
+            <button className="primary small" onClick={() => onWorld(h)}>🗺 {tx({ pl: 'Świat', en: 'World' })}</button>
             <button className="ghost small" onClick={() => setReading(h)}>📖 {tx({ pl: 'Dziennik', en: 'Journal' })}{h.journal?.entries.length ? ` (${h.journal.entries.length})` : ''}</button>
             <button
               className={`ghost small ${sure === h.id ? 'danger' : ''}`}

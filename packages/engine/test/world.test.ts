@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { RACES, WORLD_LOCATIONS, WORLD_QUESTS, WORLD_ROADS, WORLD_SCENES, WORLD_TERRITORIES, territoryLocations } from '@hp/content';
+import { applyWorld, landAfterGame, newWorld, sceneChoices, worldRoads, type HeroWorld } from '../src/index';
+
+const attrs = { ...RACES.humans.attributes };
+
+describe('fixed world', () => {
+  it('has 6 territories of 6 locations, 3 scenes each, all roads two-way and connected', () => {
+    expect(WORLD_TERRITORIES).toHaveLength(6);
+    for (const r of WORLD_TERRITORIES) expect(territoryLocations(r)).toHaveLength(6);
+    const locs = Object.values(WORLD_LOCATIONS);
+    expect(locs).toHaveLength(36);
+    for (const l of locs) {
+      expect(new Set(l.scenes).size).toBe(3);
+      for (const s of l.scenes) expect(WORLD_SCENES[s]?.stages.start).toBeTruthy();
+      for (const to of WORLD_ROADS[l.id]!) expect(WORLD_ROADS[to]).toContain(l.id);
+    }
+    const seen = new Set([locs[0]!.id]);
+    const queue = [locs[0]!.id];
+    while (queue.length) for (const to of WORLD_ROADS[queue.shift()!]!) if (!seen.has(to)) (seen.add(to), queue.push(to));
+    expect(seen.size).toBe(36);
+  });
+
+  it('starts at home with every home location known and no scene done', () => {
+    const w = newWorld('keepers', 'h1');
+    expect(w.location).toBe('keepers-tree');
+    expect(w.known).toHaveLength(6);
+    expect(w.territories).toEqual(['keepers']);
+    expect(w.scenes).toEqual({});
+  });
+
+  it('moves one road a round and discovers the next territory by walking in', () => {
+    let w = newWorld('keepers', 'h1');
+    expect(() => applyWorld(w, attrs, { type: 'move', to: 'keepers-grove' })).toThrow();
+    w = applyWorld(w, attrs, { type: 'move', to: 'keepers-glade' });
+    expect(w.round).toBe(2);
+    w = { ...w, event: undefined };
+    w = applyWorld(w, attrs, { type: 'move', to: 'keepers-grove' });
+    w = { ...w, event: undefined };
+    w = applyWorld(w, attrs, { type: 'move', to: 'flintborn-forge' });
+    expect(w.territories).toEqual(['keepers', 'flintborn']);
+    expect(w.known).toContain('flintborn-forge');
+  });
+
+  it('a road event must be answered before anything else', () => {
+    let w: HeroWorld = newWorld('humans', 'h2');
+    for (let i = 0; i < 40 && !w.event; i++) w = applyWorld(w, attrs, { type: 'move', to: worldRoads(w)[0]! });
+    expect(w.event).toBeTruthy();
+    expect(() => applyWorld(w, attrs, { type: 'move', to: worldRoads(w)[0]! })).toThrow();
+    w = applyWorld(w, attrs, { type: 'event', option: 1 });
+    expect(w.event).toBeUndefined();
+    expect(w.last?.kind).toBe('event');
+  });
+
+  it('a scene is lived through once and its result tells the gains', () => {
+    let w = newWorld('humans', 'h3');
+    const scene = WORLD_LOCATIONS['humans-capital']!.scenes[0];
+    w = applyWorld(w, attrs, { type: 'scene', scene, option: 0 });
+    expect(w.scenes[scene]).toBe('done');
+    expect(w.last?.roll).toBeTruthy();
+    expect(w.last?.gains.length).toBeGreaterThan(0);
+    expect(() => applyWorld(w, attrs, { type: 'scene', scene, option: 0 })).toThrow();
+    expect(() => applyWorld(w, attrs, { type: 'scene', scene: WORLD_LOCATIONS['humans-fields']!.scenes[0], option: 0 })).toThrow();
+  });
+
+  it('a quest ends only by bringing its item back to the giver', () => {
+    const q = WORLD_QUESTS.tankard!;
+    let w: HeroWorld = { ...newWorld('flintborn', 'h4'), location: 'flintborn-feast' };
+    w = applyWorld(w, attrs, { type: 'scene', scene: q.giver, option: 0 });
+    expect(w.quests.tankard).toBe('active');
+    expect(sceneChoices(w, q.giver).map((c) => c.index)).toEqual([1]);
+    w = { ...w, location: 'humans-capital', territory: 'humans' };
+    w = applyWorld(w, attrs, { type: 'scene', scene: q.finder, option: 0 });
+    expect(w.items).toContain('tankard');
+    w = { ...w, location: 'flintborn-feast', territory: 'flintborn' };
+    expect(sceneChoices(w, q.giver).map((c) => c.index)).toEqual([0, 1]);
+    w = applyWorld(w, attrs, { type: 'scene', scene: q.giver, option: 0 });
+    expect(w.quests.tankard).toBe('done');
+    expect(w.items).not.toContain('tankard');
+    expect(w.scenes[q.giver]).toBe('done');
+  });
+
+  it('lands once per game in a territory that stays on the map', () => {
+    const w = newWorld('nomads', 'h5');
+    const a = landAfterGame(w, 'game-1', 'h5');
+    expect(a.arrival?.game).toBe('game-1');
+    expect(a.territories).toContain(a.territory);
+    expect(WORLD_LOCATIONS[a.location]!.territory).toBe(a.territory);
+    expect(landAfterGame(a, 'game-1', 'h5')).toBe(a);
+    const seen = new Set<string>();
+    for (let i = 0; i < 60; i++) seen.add(landAfterGame(w, `g${i}`, 'h5').territory);
+    expect(seen.size).toBe(6);
+  });
+});

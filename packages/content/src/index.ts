@@ -15,3 +15,4 @@ export * from './journal';
 export * from './townEvents';
 export * from './quests';
 export * from './badges';
+export * from './world';

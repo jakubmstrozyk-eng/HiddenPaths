@@ -1,4 +1,4 @@
-import { validateHero, withBadges, type BadgeShare, withCareer, withGrowth, withJournal, type GameCareer, type Hero, type HeroGrowth, type HeroJournal, type NewHero } from '@hp/engine';
+import { applyWorld, landAfterGame, worldAttributes, worldOf, type HeroWorld, type WorldAction, validateHero, withBadges, type BadgeShare, withCareer, withGrowth, withJournal, type GameCareer, type Hero, type HeroGrowth, type HeroJournal, type NewHero } from '@hp/engine';
 import { api } from './api';
 
 /** Where heroes are kept: on the server for a signed-in player, otherwise on this device. */
@@ -6,6 +6,8 @@ export interface HeroStore {
   list(): Promise<Hero[]>;
   create(hero: NewHero): Promise<Hero>;
   remove(id: string): Promise<void>;
+  /** One step in the fixed world; returns the hero's new world. */
+  world(id: string, action: WorldAction): Promise<HeroWorld>;
 }
 
 const KEY = 'hidden-paths.heroes';
@@ -35,7 +37,26 @@ export const deviceHeroes: HeroStore = {
     return hero;
   },
   remove: async (id) => write(read().filter((h) => h.id !== id)),
+  world: async (id, action) => {
+    const list = read();
+    const hero = list.find((h) => h.id === id);
+    if (!hero) throw new Error('No such hero.');
+    hero.world = applyWorld(worldOf(hero), worldAttributes(hero), action);
+    write(list);
+    return hero.world;
+  },
 };
+
+/** A finished device game drops its hero somewhere in the fixed world, once (the server does this itself). */
+export function landDeviceHero(heroId: string, game: string) {
+  const list = read();
+  const hero = list.find((h) => h.id === heroId);
+  if (!hero) return;
+  const world = landAfterGame(worldOf(hero), game, heroId);
+  if (world === hero.world) return;
+  hero.world = world;
+  write(list);
+}
 
 /**
  * Keeps a device game's latest share of the career goals on its hero, and the hero's development when this
@@ -66,4 +87,5 @@ export const serverHeroes: HeroStore = {
   remove: async (id) => {
     await api.deleteHero(id);
   },
+  world: async (id, action) => (await api.heroWorld(id, action)).world,
 };

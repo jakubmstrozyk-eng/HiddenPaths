@@ -208,6 +208,18 @@ describe('heroes', () => {
     }
   });
 
+  it('keeps the hero\'s steps in the fixed world', async () => {
+    const s = await signIn('world@x.io');
+    const id = (await app.inject({ method: 'POST', url: '/api/heroes', headers: as(s), payload: { hero: newHero('solo') } })).json().hero.id;
+    const bad = await app.inject({ method: 'POST', url: `/api/heroes/${id}/world`, headers: as(s), payload: { action: { type: 'move', to: 'nomads-camp' } } });
+    expect(bad.statusCode).toBe(422);
+    const ok = await app.inject({ method: 'POST', url: `/api/heroes/${id}/world`, headers: as(s), payload: { action: { type: 'move', to: 'sunborn-dunes' } } });
+    expect(ok.statusCode).toBe(200);
+    const hero = (await app.inject({ method: 'GET', url: '/api/heroes', headers: as(s) })).json().heroes[0];
+    expect(hero.world.location).toBe('sunborn-dunes');
+    expect(hero.world.round).toBe(2);
+  });
+
   it('keeps each game\'s share of the career goals on the hero', async () => {
     const s = await signIn('career@x.io');
     const id = (await app.inject({ method: 'POST', url: '/api/heroes', headers: as(s), payload: { hero: newHero('solo') } })).json().hero.id;

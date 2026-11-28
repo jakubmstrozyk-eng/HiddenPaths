@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ATTRIBUTES, DUNGEON_THEMES, EVENT_BY_ID, MAX_VOWS, MISSIONS, TERRAINS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
+import { ATTRIBUTES, DUNGEON_THEMES, EVENT_BY_ID, MAX_VOWS, MISSIONS, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
 import {
   activeVows, applyAction, canWriteJournal, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
-  landAt, neighbours, questProgress, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets,
+  landAt, neighbours, questProgress, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
 } from '@hp/engine';
 import { Discovery } from '../Discovery';
 import { TerrainArt } from '../TerrainArt';
@@ -89,8 +89,11 @@ function actionChance(game: GameState, me: PlayerState, action: TerrainAction): 
   }
 }
 
-export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names = {}, deadline, canSave = false }: {
+export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names = {}, deadline, canSave = false, worldKey, onWorld }: {
   game: GameState;
+  /** The game's id as the hero's world knows it, for where the ending drops the hero; and the way to its world map. */
+  worldKey?: string;
+  onWorld?: (heroId: string) => void;
   onChange: (g: GameState) => void;
   onMenu: () => void;
   onNew: () => void;
@@ -864,8 +867,10 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
               })()}
               <h2>{game.winner === me.id ? t('victory') : `${names[game.winner] ?? game.players.find((p) => p.id === game.winner)?.character.name} ${locale === 'pl' ? 'wygrywa' : 'wins'}`}</h2>
               <p className="card-text">{game.config.winMode === 'stone' ? t('victoryStone') : t('victoryExploration')}</p>
+              <GameSummary game={game} me={me} worldKey={worldKey} />
               <div className="card-options">
-                <button className="primary" onClick={onNew}>{t('newGameShort')}</button>
+                {onWorld && c.heroId && worldKey && <button className="primary" onClick={() => onWorld(c.heroId!)}>🗺 {tx({ pl: 'Zobacz mapę świata', en: 'See the world map' })}</button>}
+                <button className={onWorld && c.heroId && worldKey ? 'ghost' : 'primary'} onClick={onNew}>{t('newGameShort')}</button>
                 <button className="ghost" onClick={onMenu}>{t('menu')}</button>
               </div>
             </motion.article>
@@ -896,6 +901,41 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
       {myTurn && !game.winner && !dice && !story && !campfire && <Tip candidates={tipsFor()} />}
       <CardCastHost />
       <AnimatePresence>{hurt && <HurtFlash key={hurt.key} amount={hurt.amount} fatal={hurt.fatal} cause={hurt.cause} />}</AnimatePresence>
+    </div>
+  );
+}
+
+/**
+ * The summary at the end of a game (Jacob, 2026-11-28): what the hero did, and an ending telling where in the
+ * fixed world the dark matter let it out.
+ */
+function GameSummary({ game, me, worldKey }: { game: GameState; me: PlayerState; worldKey?: string }) {
+  const { tx, locale } = useT();
+  const pl = locale === 'pl';
+  const c = me.character;
+  const deeds = me.badges?.deeds ?? {};
+  const rows: [string, number | string][] = [
+    [pl ? 'Rundy' : 'Rounds', game.round],
+    [pl ? 'Poziom' : 'Level', `${c.level} · ${Math.floor(c.xp)} ${pl ? 'PD' : 'XP'}`],
+    [pl ? 'Odkryte fragmenty' : 'Fragments found', deeds.fragments ?? 0],
+    [pl ? 'Wygrane walki' : 'Fights won', deeds.fights ?? 0],
+    [pl ? 'Zadania' : 'Quests', deeds.quests ?? 0],
+    [pl ? 'Złoto' : 'Gold', c.gold],
+  ];
+  const land = worldKey && c.heroId ? landingOf(worldKey, c.heroId) : null;
+  const spot = land ? WORLD_LOCATIONS[land.location] : undefined;
+  return (
+    <div className="game-summary">
+      <ul className="card-lines">
+        {rows.map(([k, v]) => <li key={k}>{k}: <b>{v}</b></li>)}
+      </ul>
+      {land && spot && (
+        <p className="card-text landing">
+          {pl
+            ? `Ciemna materia rozstępuje się i wypuszcza cię na stały ląd. Budzisz się w miejscu: ${spot.name.pl}, w krainie ${RACES[land.territory].name.pl}. Ta kraina zostaje na twojej mapie świata na zawsze.`
+            : `The dark matter parts and lets you out onto firm ground. You wake at ${spot.name.en}, in the land of the ${RACES[land.territory].name.en}. This land stays on your world map for good.`}
+        </p>
+      )}
     </div>
   );
 }

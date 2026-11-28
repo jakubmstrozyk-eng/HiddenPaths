@@ -2061,3 +2061,31 @@ body:has(.overlay:not(.card-zoom)) .hand-dock:not(.fight) { visibility: hidden; 
 .badge-reveal b { font-family: var(--display); font-weight: 400; font-size: 21px; }
 .badge-reveal p { font-family: var(--num); font-size: 14px; margin: 0 0 4px; color: rgba(255, 255, 255, 0.82); }
 .badge-reveal-medal { line-height: 0; filter: drop-shadow(0 0 14px rgba(255, 225, 150, 0.35)); }
+
+/* The fixed world between games (Jacob, 2026-11-28) */
+.world-panel { max-width: 860px; }
+.world-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.world-head h2 { margin: 2px 0; }
+.fixed-world .fog { fill: #07040f; fill-opacity: 0.9; stroke: #3a2470; stroke-width: 2; }
+.fixed-world .fw-road { stroke: #3a2a14; stroke-dasharray: 6 5; stroke-linecap: round; opacity: 0.75; }
+.fixed-world .fw-road.near { stroke: #fff2c0; opacity: 0.95; }
+.fixed-world .fw-loc { cursor: pointer; }
+.fixed-world .fw-loc .dot { fill: #f6efd8; stroke: #2a2620; }
+.fixed-world .fw-loc.near .dot { fill: #ffe08a; }
+.fixed-world .fw-loc.unknown .dot { fill: #2a2140; stroke: #c9b8ff; stroke-dasharray: 3 2; }
+.fixed-world .fw-loc.here .dot { fill: #8f7bff; stroke: #fff; }
+.fixed-world .fw-done { font: 700 12px var(--num); fill: #2a2620; pointer-events: none; }
+.fixed-world .fw-loc.unknown .fw-done, .fixed-world .fw-loc.here .fw-done { fill: #fff; }
+.fixed-world .fw-name { font: 700 15px var(--num); fill: #1e1a14; paint-order: stroke; stroke: rgba(255, 252, 240, 0.85); stroke-width: 3px; pointer-events: none; }
+.world-scenes { display: grid; gap: 8px; }
+.world-scene { display: grid; grid-template-columns: 24px 1fr; align-items: center; text-align: left; gap: 2px 8px; padding: 10px 14px; }
+.world-scene small { grid-column: 2; color: var(--muted); }
+.world-scene.done { opacity: 0.5; }
+.world-roads { display: flex; flex-wrap: wrap; gap: 8px; }
+.world-bag { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.world-bag .done { opacity: 0.55; }
+.world-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 22px; }
+.world-card .choice { display: grid; gap: 2px; text-align: left; padding: 10px 14px; }
+.world-test { opacity: 0.75; }
+.world-close { color: #15101f; border-color: rgba(21, 16, 31, 0.3); }
+.game-summary .landing { font-style: italic; }

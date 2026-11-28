@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
-import type { Action, CharacterInput, GameConfig, NewHero } from '@hp/engine';
+import type { Action, CharacterInput, GameConfig, NewHero, WorldAction } from '@hp/engine';
 import { logout, startLogin, userForSession, validEmail, verifyLogin, type Mailer, type User } from './auth';
 import type { Db } from './db';
 import { ApiError, Games, type TurnNotifier } from './games';
@@ -101,6 +101,8 @@ export async function buildApp(opts: AppOptions) {
     await heroes.remove(signedIn(req), req.params.id);
     return { ok: true };
   });
+
+  app.post<{ Params: { id: string }; Body: { action: WorldAction } }>('/api/heroes/:id/world', async (req) => ({ world: await heroes.world(signedIn(req), req.params.id, req.body?.action) }));
 
   // Games. A game is started with one of the player's heroes and the missions kept for it.
   app.get('/api/games', async (req) => ({ games: await games.list(signedIn(req)) }));

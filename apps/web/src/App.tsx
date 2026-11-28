@@ -8,7 +8,8 @@ import { InkFx } from './InkFx';
 import { LocaleContext, useT, type UiKey } from './i18n';
 import { SetupScreen } from './screens/Setup';
 import { CreateHeroScreen, HeroPickScreen, HeroesScreen } from './screens/Heroes';
-import { deviceHeroes, recordDeviceCareer, serverHeroes } from './heroStore';
+import { deviceHeroes, landDeviceHero, recordDeviceCareer, serverHeroes } from './heroStore';
+import { WorldScreen } from './screens/World';
 import { GameScreen } from './screens/Game';
 import { SavesScreen } from './screens/Saves';
 import { autosave, heroGamesInPlay, HERO_GAMES, listSaves } from './saves';
@@ -19,6 +20,7 @@ type Screen =
   | { name: 'setup'; multi: boolean; heroId?: string }
   | { name: 'pick'; config: GameConfig; maxPlayers: number; joinCode?: string; heroId?: string }
   | { name: 'heroes' }
+  | { name: 'world'; heroId: string }
   | { name: 'createHero'; mode?: 'solo' | 'multi'; then?: Screen }
   | { name: 'game'; game: GameState }
   | { name: 'saves' }
@@ -228,7 +230,17 @@ export function App() {
             )}
             {screen.name === 'heroes' && (
               <Opened key="heroes" tile="heroes">
-                <HeroesScreen store={heroStore} onBack={() => setScreen({ name: 'menu' })} onCreate={() => setScreen({ name: 'createHero', then: { name: 'heroes' } })} />
+                <HeroesScreen store={heroStore} onBack={() => setScreen({ name: 'menu' })} onCreate={() => setScreen({ name: 'createHero', then: { name: 'heroes' } })} onWorld={(h) => setScreen({ name: 'world', heroId: h.id })} />
+              </Opened>
+            )}
+            {screen.name === 'world' && (
+              <Opened key={`world-${screen.heroId}`}>
+                <WorldScreen
+                  store={heroStore}
+                  heroId={screen.heroId}
+                  onBack={() => setScreen({ name: 'heroes' })}
+                  onDarkMatter={(hero) => go({ name: 'setup', multi: hero.mode === 'multi', heroId: hero.id })}
+                />
               </Opened>
             )}
             {screen.name === 'createHero' && (
@@ -250,9 +262,13 @@ export function App() {
                   onChange={(g) => {
                     autosave(g);
                     for (const p of g.players) if (p.character.heroId) recordDeviceCareer(p.character.heroId, g.seed, careerOf(p), growthOf(p.character, p.inventory), journalShare(p), badgeShare(p));
+                    // The fixed world: a finished game drops each hero in a random territory (Jacob, 2026-11-28).
+                    if (g.winner) for (const p of g.players) if (p.character.heroId) landDeviceHero(p.character.heroId, g.seed);
                     setScreen({ name: 'game', game: g });
                   }}
                   canSave
+                  worldKey={screen.game.seed}
+                  onWorld={(heroId) => setScreen({ name: 'world', heroId })}
                   onMenu={() => { setHasSave(listSaves().length > 0); setScreen({ name: 'menu' }); }}
                   onNew={() => setScreen({ name: 'setup', multi: false })}
                 />
@@ -291,6 +307,7 @@ export function App() {
                 <OnlineGame
                   id={screen.id}
                   me={me}
+                  onWorld={(heroId) => setScreen({ name: 'world', heroId })}
                   onMenu={() => setScreen({ name: 'games' })}
                   onNew={() => setScreen({ name: 'setup', multi: false })}
                 />

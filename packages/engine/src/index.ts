@@ -26,3 +26,4 @@ export * from './puzzles';
 export * from './journal';
 export * from './badges';
 export { servicePrice } from './towns';
+export * from './world';
