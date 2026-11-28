@@ -28,7 +28,8 @@ export const choiceWords = (label: string) => label.replace(/\s*\([^)]*\)\s*$/, 
 
 /** What a throw on an event card is for: "Test: Siła Woli +10 · Opieram się zawodzeniu". */
 export function eventTestHeading(o: Extract<Outcome, { do: 'test' }>, label: string, locale: Locale): string {
-  return `${locale === 'pl' ? 'Test' : 'Test'}: ${testLabel(o, locale)} · ${choiceWords(label)}`;
+  // No modifier: an event shows only which attribute is tested (Jacob, 2026-11-28).
+  return `${locale === 'pl' ? 'Test' : 'Test'}: ${testLabel({ ...o, modifier: 0 }, locale)} · ${choiceWords(label)}`;
 }
 
 /** Short words for what a list of outcomes does, for buttons: "+2 złota · +1 PD · walka: Wilk". */

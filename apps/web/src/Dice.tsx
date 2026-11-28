@@ -55,7 +55,9 @@ const randomFace = (sides: number, tens: boolean) => {
  * the hand: hold, shake and let go (or just click) and they fly into a felt-lined box, bounce off its
  * walls and each other, clatter and roll to a stop on the engine's result. Then the verdict.
  */
-export function DiceTray({ rolls, onDone, dice, heading, base }: {
+export function DiceTray({ rolls, onDone, dice, heading, base, blind = false }: {
+  /** An event's throw: no target or odds shown, only the throw and its result (Jacob, 2026-11-28). */
+  blind?: boolean;
   rolls: DiceRoll[];
   onDone: () => void;
   dice?: DiceLook;
@@ -273,7 +275,7 @@ export function DiceTray({ rolls, onDone, dice, heading, base }: {
       role="status"
       aria-live="polite"
     >
-      <TrayHead rolls={rolls} heading={heading ?? null} base={base} locale={locale} landed={landed} />
+      <TrayHead rolls={rolls} heading={heading ?? null} base={base} locale={locale} landed={landed} blind={blind} />
       <div className={`dice-box box-${dice?.box ?? 'oak'} ${thrown ? 'thrown' : ''}`} onClick={(e) => { e.stopPropagation(); if (!thrown) { fling.current = { x: 0, y: 0 }; setThrown(true); } else if (landed) onDone(); }}>
         <div className="dice-box-felt" ref={felt}>
           {thrown && parts.map((p, i) => (
@@ -313,7 +315,7 @@ export function DiceTray({ rolls, onDone, dice, heading, base }: {
             >
               <small>{r.label}</small>
               <b>{r.value}</b>
-              {r.kind === 'd100' && <span className="box-need">{tx({ pl: `potrzeba ≤ ${r.target}`, en: `needed ≤ ${r.target}` })}</span>}
+              {r.kind === 'd100' && <span className="box-need" hidden={blind}>{tx({ pl: `potrzeba ≤ ${r.target}`, en: `needed ≤ ${r.target}` })}</span>}
             </motion.div>
           ))}
         </AnimatePresence>
@@ -342,7 +344,7 @@ function HeldDie({ sides, tens, shaking, dice, kind, size }: { sides: number; te
  * Above the box: what the test is for, which attribute it checks and, instead of a bare number,
  * a strip from 1 to 100 with the winning part lit. Once the dice land, a marker drops on the throw.
  */
-function TrayHead({ rolls, heading, base, locale, landed }: { rolls: DiceRoll[]; heading: string | null; base?: Record<Attribute, number>; locale: string; landed: boolean }) {
+function TrayHead({ rolls, heading, base, locale, landed, blind }: { rolls: DiceRoll[]; heading: string | null; base?: Record<Attribute, number>; locale: string; landed: boolean; blind: boolean }) {
   const all = rolls.filter((r): r is Extract<DiceRoll, { kind: 'd100' }> => r.kind === 'd100');
   // A skill card's second throw is the same test again, so it does not count as another test.
   const tests = all.filter((r) => !r.reroll);
@@ -359,7 +361,7 @@ function TrayHead({ rolls, heading, base, locale, landed }: { rolls: DiceRoll[];
       {heading && <small className="tray-heading">{heading}</small>}
       {first && <b>{pl ? 'Test' : 'Test'}: {attr}</b>}
       {reroll && <span className="tray-reroll">↻ {reroll}: {pl ? 'nieudany rzut powtórzony' : 'failed throw rolled again'}</span>}
-      {tests.length === 1 && first && (
+      {tests.length === 1 && first && !blind && (
         <>
           <span className="odds-strip" aria-label={pl ? `Rzuć ${first.target} lub mniej` : `Roll ${first.target} or lower`}>
             <span className="odds-win" style={{ width: `${first.target}%` }} />
