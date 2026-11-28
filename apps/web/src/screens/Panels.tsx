@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { DUNGEON_THEMES, EVENT_BY_ID, QUIET_CARD, TERRAINS, isDungeonCard, themeOfCard } from '@hp/content';
+import { DUNGEON_THEMES, EVENT_BY_ID, QUIET_CARD, TERRAINS, isBountyCard, isDungeonCard, isTownCard, themeOfCard } from '@hp/content';
 import { cardTestBonus, eventOptions, isOutside, legalActions, knownPerson, landAt, successChance, testModifier, worldView, type Action, type GameState, type PlayerState } from '@hp/engine';
 import { JOURNAL_PEOPLE, PERSON_MARKS, PROFESSIONS, TRAITS, type TraitId } from '@hp/content';
 import { EventScene } from '../EventScene';
@@ -26,7 +26,8 @@ function deckSpot() {
 }
 
 /** How sure a test looks: green when likely, amber when even, red when unlikely. */
-const oddsTone = (p: number) => (p >= 60 ? 'good' : p >= 35 ? 'even' : 'bad');
+/** Older cards wrote the test's modifier in the label, e.g. "(SW +10)": the card no longer shows how hard a test is. */
+const withoutModifier = (label: string) => label.replace(/\s*\([^()]*[+−-]\s?\d+[^()]*\)/g, '').trim();
 
 /**
  * The event card: drawn from the deck (it slides off the pile, flies to the middle and turns face up),
@@ -98,7 +99,7 @@ export function EventPanel({ game, me, lines, xp = 0, act, hold = false }: { gam
           aria-label={tx(card.title)}
         >
           <span className="ev-number">{room ? '⛬' : card.id}</span>
-          <span className="ev-tag">{room ? (pl ? 'Komnata lochu' : 'Dungeon room') : card.hostile ? (pl ? 'Zagrożenie' : 'Danger') : (pl ? 'Wydarzenie' : 'Event')}</span>
+          <span className="ev-tag">{room ? (pl ? 'Komnata lochu' : 'Dungeon room') : isBountyCard(card.id) ? (pl ? 'List gończy' : 'Bounty') : isTownCard(card.id) ? (card.hostile ? (pl ? 'Kłopoty w osadzie' : 'Trouble in town') : (pl ? 'Wydarzenie w osadzie' : 'Town event')) : card.hostile ? (pl ? 'Zagrożenie' : 'Danger') : (pl ? 'Wydarzenie' : 'Event')}</span>
           <div className="ev-art" aria-hidden="true">
             <EventScene card={card.id} step={pending.step} terrain={here} hostile={card.hostile} hero={me.character} />
           </div>
@@ -154,11 +155,12 @@ export function EventPanel({ game, me, lines, xp = 0, act, hold = false }: { gam
                   transition={{ delay: (pending.step === 'start' && !reduce ? 1.0 : 0.15) + n * 0.08 }}
                 >
                   {option.trait && <span className="ev-trait">✒ {tx(TRAITS[option.trait as TraitId].name)}</span>}
-                  <span className="ev-choice-label">{tx(option.label)}</span>
+                  <span className="ev-choice-label">{test ? withoutModifier(tx(option.label)) : tx(option.label)}</span>
                   {puzzle && puzzle.do === 'puzzle' ? (
                     <span className="ev-chip puzzle">🧩 {PUZZLE_NAME[puzzle.puzzle.kind][locale]}</span>
                   ) : test && odds !== null ? (
-                    <span className={`ev-chip ${oddsTone(odds)}`}>🎲 {pl ? 'Test' : 'Test'}: {testLabel(test, locale)} · {pl ? 'szansa' : 'chance'} <b>{odds}%</b></span>
+                    // Only which attribute is tested: no modifier, no odds (Jacob, 2026-11-28). The result shows after the throw.
+                    <span className="ev-chip test">🎲 {pl ? 'Test' : 'Test'}: {testLabel({ ...test, modifier: 0 }, locale)}</span>
                   ) : (
                     <span className="ev-chip free">{pl ? 'Bez testu' : 'No test'}</span>
                   )}
