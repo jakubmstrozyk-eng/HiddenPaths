@@ -215,7 +215,7 @@ export function HeroPickScreen({ store, multiplayer, size, heroId, onBack, onCre
       {error && <p className="error">{error}</p>}
       <div className="actions">
         <BackArrow onClick={onBack} />
-        <button className="primary" disabled={!hero || missions.length !== MISSIONS_KEPT || busy} onClick={start}>{t('start')}</button>
+        <button className="primary embark" disabled={!hero || missions.length !== MISSIONS_KEPT || busy} onClick={start}>{t('embark')}</button>
       </div>
     </div>
   );
