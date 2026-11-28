@@ -30,11 +30,29 @@ export const TOWN_EVENTS: EventCard[] = [
     id: 601, hostile: false, terrains: ['city', 'village', 'inn'],
     title: t('Okazja u kramarza', "A bargain at the pedlar's"),
     text: t('Wąsaty kramarz łapie Cię za rękaw: „Dla ciebie, przyjacielu, wyjątkowa cena! Takiego towaru nie ma nawet w zamku”. Zawiniątko pod jego płaszczem coś obiecuje.', 'A moustached pedlar grabs your sleeve: "For you, friend, a special price! Not even the castle has goods like these." The bundle under his cloak promises something.'),
-    steps: { start: { options: [
-      opt(t('Oglądam towar uważnie i kupuję', 'Look the goods over and buy'), [{ do: 'test', attribute: 'int', pass: [{ do: 'randomItem' }], fail: [{ do: 'roll', die: 10, table: [{ upTo: 6, then: [] }, { upTo: 10, then: [{ do: 'randomItem' }] }] }] }], { gold: 3 }),
-      opt(t('Targuję się o cenę', 'Haggle'), [{ do: 'test', attribute: 'cha', pass: [{ do: 'randomItem' }], fail: [{ do: 'gold', amount: 1 }] }], { gold: 1 }),
-      leave,
-    ] } },
+    steps: {
+      start: { options: [
+        opt(t('Oglądam towar uważnie', 'Look the goods over'), [{ do: 'test', attribute: 'int', pass: [{ do: 'goto', step: 'seen' }], fail: [{ do: 'goto', step: 'blind' }] }]),
+        opt(t('Targuję się o cenę', 'Haggle'), [{ do: 'test', attribute: 'cha', pass: [{ do: 'goto', step: 'cheap' }], fail: [{ do: 'goto', step: 'dear' }] }]),
+        leave,
+      ] },
+      seen: {
+        text: t('Spod sterty rupieci wyłuskujesz jedyną naprawdę wartościową rzecz. Kramarz krzywi się, ale cena to cena: 3 zł.', 'From under the junk you pick the one truly worthwhile thing. The pedlar winces, but a price is a price: 3 gold.'),
+        options: [opt(t('Kupuję za 3 zł', 'Buy it for 3 gold'), [{ do: 'randomItem' }], { gold: 3 }), opt(t('Jednak rezygnuję', 'Change my mind'), [])],
+      },
+      blind: {
+        text: t('Wszystko wygląda tak samo: błyszczy i brzęczy. Kramarz podsuwa zawiniątko: „3 zł i jest twoje”. Kto wie, co w środku.', 'It all looks the same: it shines and jingles. The pedlar pushes a bundle forward: "3 gold and it is yours." Who knows what is inside.'),
+        options: [opt(t('Kupuję w ciemno za 3 zł', 'Buy it blind for 3 gold'), [{ do: 'roll', die: 10, table: [{ upTo: 6, then: [] }, { upTo: 10, then: [{ do: 'randomItem' }] }] }], { gold: 3 }), opt(t('Jednak rezygnuję', 'Change my mind'), [])],
+      },
+      cheap: {
+        text: t('„No dobrze, dobrze, dla przyjaciela 2 zł!” – wzdycha kramarz.', '"Fine, fine, 2 gold for a friend!" the pedlar sighs.'),
+        options: [opt(t('Kupuję za 2 zł', 'Buy it for 2 gold'), [{ do: 'randomItem' }], { gold: 2 }), opt(t('Jednak rezygnuję', 'Change my mind'), [])],
+      },
+      dear: {
+        text: t('Kramarz obraża się na Twoje targi: „Za taką bezczelność cena rośnie! 4 zł albo idź swoją drogą”.', 'The pedlar takes offence: "For such cheek the price goes up! 4 gold, or go your way."'),
+        options: [opt(t('Kupuję za 4 zł', 'Buy it for 4 gold'), [{ do: 'randomItem' }], { gold: 4 }), opt(t('Odchodzę', 'Walk away'), [])],
+      },
+   },
   },
   {
     id: 602, hostile: true, terrains: ['city'],
@@ -42,7 +60,7 @@ export const TOWN_EVENTS: EventCard[] = [
     text: t('W ciemnej alejce między kamienicami zakapturzona postać kiwa na Ciebie palcem. Spod kaptura błyskają oczy, a w powietrzu czuć zapach siarki.', 'In a dark alley between the houses a hooded figure beckons you with a finger. Eyes glint under the hood and the air smells of sulphur.'),
     steps: {
       start: { options: [
-        opt(t('Podchodzę bez lęku', 'Step closer, unafraid'), [{ do: 'test', attribute: 'wil', pass: [{ do: 'goto', step: 'offer' }], fail: [{ do: 'effect', target: 'all', amount: -10, rounds: 2 }] }]),
+        opt(t('Podchodzę bez lęku', 'Step closer, unafraid'), [{ do: 'test', attribute: 'wil', pass: [{ do: 'goto', step: 'offer' }], fail: [{ do: 'effect', target: 'all', amount: -10, rounds: 2 }, { do: 'goto', step: 'shaken' }] }]),
         opt(t('Chwytam za broń', 'Draw my weapon'), [{ do: 'fight', enemies: ['bandit'], onWin: [{ do: 'gold', amount: 3 }] }]),
         opt(t('Szybko się wycofuję', 'Back away quickly'), [{ do: 'test', attribute: 'dex', fail: [{ do: 'gold', amount: -2 }] }]),
       ] },
@@ -51,6 +69,14 @@ export const TOWN_EVENTS: EventCard[] = [
         options: [
           opt(t('Płacę za runę', 'Pay for the rune'), [{ do: 'rune' }], { gold: 4 }),
           opt(t('Pytam o okolicę', 'Ask about the land'), [{ do: 'peek' }, { do: 'xp', amount: 1 }]),
+          opt(t('Odchodzę', 'Walk away'), []),
+        ],
+      },
+      shaken: {
+        text: t('Nogi się pod Tobą uginają, a postać śmieje się cicho: „Strach kosztuje, przybyszu. Runa za 6 monet, wieści za 2”.', 'Your knees buckle and the figure laughs softly: "Fear costs, stranger. A rune for 6 coins, news for 2."'),
+        options: [
+          opt(t('Płacę za runę', 'Pay for the rune'), [{ do: 'rune' }], { gold: 6 }),
+          opt(t('Płacę za wieści', 'Pay for the news'), [{ do: 'peek' }], { gold: 2 }),
           opt(t('Odchodzę', 'Walk away'), []),
         ],
       },
@@ -108,9 +134,17 @@ export const TOWN_EVENTS: EventCard[] = [
     steps: { start: { options: [
       opt(t('Noszę wiadra z wodą', 'Carry buckets of water'), [{ do: 'test', attribute: 'str', pass: [{ do: 'food', amount: 2 }, { do: 'xp', amount: 1 }], fail: [{ do: 'effect', target: 'stamina', amount: -1, rounds: 1 }] }]),
       opt(t('Wbiegam po konie', 'Run in for the horses'), [{ do: 'test', attribute: 'dex', modifier: -10, pass: [{ do: 'gold', amount: 4 }, { do: 'xp', amount: 1 }, { do: 'effect', target: 'cha', amount: 10, rounds: 0 }], fail: [{ do: 'hit', damage: 4 }] }]),
-      opt(t('Organizuję łańcuch ludzi', 'Organise a bucket chain'), [{ do: 'test', attribute: 'int', pass: [{ do: 'gold', amount: 2 }, { do: 'xp', amount: 1 }], fail: [] }]),
+      opt(t('Organizuję łańcuch ludzi', 'Organise a bucket chain'), [{ do: 'test', attribute: 'int', pass: [{ do: 'gold', amount: 2 }, { do: 'xp', amount: 1 }], fail: [{ do: 'goto', step: 'chaos' }] }]),
       leave,
-    ] } },
+    ] },
+    chaos: {
+      text: t('Nikt Cię nie słucha, ludzie biegają w panice. Ogień wciąż się szerzy.', 'Nobody listens, people run about in panic. The fire is still spreading.'),
+      options: [
+        opt(t('Sam noszę wiadra', 'Carry buckets myself'), [{ do: 'test', attribute: 'str', pass: [{ do: 'food', amount: 2 }, { do: 'xp', amount: 1 }], fail: [{ do: 'effect', target: 'stamina', amount: -1, rounds: 1 }] }]),
+        opt(t('Wbiegam po konie', 'Run in for the horses'), [{ do: 'test', attribute: 'dex', modifier: -10, pass: [{ do: 'gold', amount: 4 }, { do: 'xp', amount: 1 }, { do: 'effect', target: 'cha', amount: 10, rounds: 0 }], fail: [{ do: 'hit', damage: 4 }] }]),
+        leave,
+      ],
+    } },
   },
   {
     id: 608, hostile: false, terrains: ['village'],
@@ -127,10 +161,18 @@ export const TOWN_EVENTS: EventCard[] = [
     title: t('Patrol straży', 'The city watch'),
     text: t('Trzech strażników zastępuje Ci drogę: „Stój! Kim jesteś i co tu robisz, przybyszu?”. Dowódca patrolu bawi się pałką.', 'Three guards block your way: "Halt! Who are you and what brings you here, stranger?" The sergeant toys with his club.'),
     steps: { start: { options: [
-      opt(t('Tłumaczę się spokojnie', 'Explain calmly'), [{ do: 'test', attribute: 'cha', pass: [{ do: 'effect', target: 'cha', amount: 10, rounds: 2 }], fail: [{ do: 'gold', amount: -2 }] }]),
+      opt(t('Tłumaczę się spokojnie', 'Explain calmly'), [{ do: 'test', attribute: 'cha', pass: [{ do: 'effect', target: 'cha', amount: 10, rounds: 2 }], fail: [{ do: 'goto', step: 'fine' }] }]),
       opt(t('Pokazuję, że umiem walczyć', 'Show them I can fight'), [{ do: 'test', attribute: 'com', pass: [{ do: 'gold', amount: 3 }, { do: 'xp', amount: 1 }], fail: [{ do: 'stuck', rounds: 1 }] }]),
       opt(t('Wsuwam im monety', 'Slip them some coins'), [], { gold: 2 }),
-    ] } },
+    ] },
+    fine: {
+      text: t('Dowódca nie wierzy w ani jedno słowo: „Mandat, 3 zł. Albo noc w lochu, wybieraj”.', 'The sergeant believes not a word: "A fine, 3 gold. Or a night in the cells, your choice."'),
+      options: [
+        opt(t('Płacę mandat', 'Pay the fine'), [], { gold: 3 }),
+        opt(t('Pokazuję, że umiem walczyć', 'Show them I can fight'), [{ do: 'test', attribute: 'com', modifier: -10, pass: [{ do: 'gold', amount: 3 }], fail: [{ do: 'stuck', rounds: 1 }] }]),
+        opt(t('Idę do lochu', 'Go to the cells'), [{ do: 'stuck', rounds: 1 }]),
+      ],
+    } },
   },
   {
     id: 610, hostile: false, terrains: ['city', 'village'],
@@ -142,9 +184,20 @@ export const TOWN_EVENTS: EventCard[] = [
         { upTo: 4, then: [{ do: 'peek' }] },
         { upTo: 6, then: [{ do: 'effect', target: 'all', amount: 10, rounds: 2 }] },
       ] }], { gold: 1 }),
-      opt(t('Przyglądam się jej sztuczkom', 'Watch her tricks closely'), [{ do: 'test', attribute: 'int', modifier: -10, pass: [{ do: 'xp', amount: 1 }, { do: 'permanent', target: 'int', amount: 1 }], fail: [{ do: 'gold', amount: -1 }] }]),
+      opt(t('Przyglądam się jej sztuczkom', 'Watch her tricks closely'), [{ do: 'test', attribute: 'int', modifier: -10, pass: [{ do: 'xp', amount: 1 }, { do: 'permanent', target: 'int', amount: 1 }], fail: [{ do: 'goto', step: 'offended' }] }]),
       leave,
-    ] } },
+    ] },
+    offended: {
+      text: t('Wróżka zauważa, że się jej przyglądasz, i mruży oczy: „Niedowiarkom wróżę drożej. 2 zł”.', 'The fortune-teller sees you watching and narrows her eyes: "For doubters my price is higher. 2 gold."'),
+      options: [
+        opt(t('Płacę i słucham', 'Pay and listen'), [{ do: 'roll', die: 6, table: [
+          { upTo: 1, then: [{ do: 'effect', target: 'all', amount: -5, rounds: 2 }] },
+          { upTo: 4, then: [{ do: 'peek' }] },
+          { upTo: 6, then: [{ do: 'effect', target: 'all', amount: 10, rounds: 2 }] },
+        ] }], { gold: 2 }),
+        leave,
+      ],
+    } },
   },
   {
     id: 611, hostile: false, terrains: ['inn'],
@@ -152,9 +205,16 @@ export const TOWN_EVENTS: EventCard[] = [
     text: t('Karczmarz ociera pot z czoła: „Szczury dobrały się do zapasów! Kto je przegoni, ten je dziś za darmo”.', 'The innkeeper wipes his brow: "Rats have got into the stores! Whoever drives them off eats for free tonight."'),
     steps: { start: { options: [
       opt(t('Schodzę do piwnicy', 'Go down into the cellar'), [{ do: 'test', attribute: 'com', pass: [{ do: 'food', amount: 2 }, { do: 'xp', amount: 1 }], fail: [{ do: 'vitality', amount: -2 }] }]),
-      opt(t('Zastawiam sprytną pułapkę', 'Set a clever trap'), [{ do: 'test', attribute: 'int', pass: [{ do: 'food', amount: 2 }, { do: 'gold', amount: 1 }], fail: [] }]),
+      opt(t('Zastawiam sprytną pułapkę', 'Set a clever trap'), [{ do: 'test', attribute: 'int', pass: [{ do: 'food', amount: 2 }, { do: 'gold', amount: 1 }], fail: [{ do: 'goto', step: 'cellar' }] }]),
       leave,
-    ] } },
+    ] },
+    cellar: {
+      text: t('Szczury omijają pułapkę szerokim łukiem. Zostaje zejść do nich osobiście.', 'The rats give the trap a wide berth. All that is left is to go down yourself.'),
+      options: [
+        opt(t('Schodzę do piwnicy', 'Go down into the cellar'), [{ do: 'test', attribute: 'com', pass: [{ do: 'food', amount: 2 }, { do: 'xp', amount: 1 }], fail: [{ do: 'vitality', amount: -2 }] }]),
+        leave,
+      ],
+    } },
   },
   {
     id: 612, hostile: true, terrains: ['inn', 'village'],
@@ -194,9 +254,16 @@ export const TOWN_EVENTS: EventCard[] = [
     text: t('Przy bramie kupiecki wóz ugrzązł po osie w błocie. Woźnica klnie, a konie parskają bezradnie.', 'By the gate a merchant\'s cart is stuck axle-deep in mud. The driver curses and the horses snort helplessly.'),
     steps: { start: { options: [
       opt(t('Pcham wóz z całych sił', 'Push the cart with all my might'), [{ do: 'test', attribute: 'str', pass: [{ do: 'gold', amount: 3 }, { do: 'xp', amount: 1 }], fail: [{ do: 'effect', target: 'stamina', amount: -1, rounds: 1 }] }]),
-      opt(t('Podkładam deski pod koła', 'Put planks under the wheels'), [{ do: 'test', attribute: 'int', pass: [{ do: 'gold', amount: 2 }, { do: 'ores', amount: 1 }], fail: [] }]),
+      opt(t('Podkładam deski pod koła', 'Put planks under the wheels'), [{ do: 'test', attribute: 'int', pass: [{ do: 'gold', amount: 2 }, { do: 'ores', amount: 1 }], fail: [{ do: 'goto', step: 'sunk' }] }]),
       leave,
-    ] } },
+    ] },
+    sunk: {
+      text: t('Deski zapadają się w błoto. Woźnica patrzy na Ciebie z nadzieją.', 'The planks sink into the mud. The driver looks at you hopefully.'),
+      options: [
+        opt(t('Pcham wóz z całych sił', 'Push the cart with all my might'), [{ do: 'test', attribute: 'str', pass: [{ do: 'gold', amount: 3 }, { do: 'xp', amount: 1 }], fail: [{ do: 'effect', target: 'stamina', amount: -1, rounds: 1 }] }]),
+        leave,
+      ],
+    } },
   },
 ];
 
