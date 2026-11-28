@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { ENEMIES, type Locale } from '@hp/content';
-import { FOREVER, MIST, type CombatState, type Foe, type GameState, type PlayerState } from '@hp/engine';
+import { MIST, type CombatState, type Foe, type GameState, type PlayerState } from '@hp/engine';
 import { afflictionsOf } from './Afflictions';
-import { attrName } from './outcomeText';
-import { cardName, itemName } from './logText';
+import { cardName } from './logText';
+import { heroBuffs } from './heroBuffs';
 import { useT } from './i18n';
 import './combatStatus.css';
 
@@ -20,6 +20,8 @@ export interface Status {
   key: string;
   icon: string;
   name: string;
+  /** What it does, in a few words, always on the chip: "+5 do Walki i Siły". */
+  short?: string;
   /** What it does, in words. */
   effect: string;
   /** How long it lasts. */
@@ -47,29 +49,7 @@ const MIST_TEXT = {
   foeSecond: { pl: `${MIST.second} do Walki i ${MIST.dex} do Zręczności.`, en: `${MIST.second} Combat and ${MIST.dex} Dexterity.` },
 };
 
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
-
-/** Timed effects named after the card that gave them. */
-const EFFECT_CARD: Record<string, string> = {
-  beastForm: 'elder-beast-form', wolfForm: 'druid-shapeshift', sign: 'guardian-sign', field: 'guardian-field', stoneSkin: 'cavedelver-stone-skin',
-  'ally:totem': 'druid-totem', 'ally:nature': 'druid-nature-force', 'ally:honour': 'runemaster-honour', 'ally:banner': 'warrior-banner',
-  flow: 'diver-flow', illusion: 'mystic-illusion', mountainStew: 'cavedelver-stew',
-};
-
-/** Where a timed bonus comes from: a card, a potion, a meal. */
-function sourceName(id: string, locale: Locale): string {
-  const pl = locale === 'pl';
-  if (EFFECT_CARD[id]) return cardName(EFFECT_CARD[id]!, locale);
-  if (id === 'meal') return pl ? 'Posiłek' : 'Meal';
-  if (id === 'spice') return pl ? 'Przyprawa' : 'Seasoning';
-  if (id === 'empower') return cardName('runemaster-empower', locale);
-  if (id === 'rations') return cardName('warrior-rations', locale);
-  const item = itemName(id, locale);
-  if (item !== id) return item;
-  const card = cardName(id, locale);
-  return card !== id ? card : cap(id);
-}
 
 /** Buffs and debuffs on the hero. */
 export function heroStatuses(game: GameState, me: PlayerState, combat: CombatState, live: LiveFlags, locale: Locale): Status[] {
@@ -80,6 +60,7 @@ export function heroStatuses(game: GameState, me: PlayerState, combat: CombatSta
     out.push({
       key: 'barrier', icon: '⬡', tone: 'buff', mark: 'barrier',
       name: cardName('mystic-barrier', locale),
+      short: pl ? 'zatrzyma 1. celny cios' : 'stops the first blow',
       effect: pl
         ? 'Pierwszy celny cios wroga musi przebić barierę testem Siły. Nie przebije: cios zatrzymany. Przebije: zadaje tylko połowę obrażeń.'
         : 'The first foe blow that lands must break through on a Strength test. If it fails, the blow is stopped; if it breaks through, it deals half damage.',
@@ -90,6 +71,7 @@ export function heroStatuses(game: GameState, me: PlayerState, combat: CombatSta
     out.push({
       key: 'focus', icon: '✧', tone: 'buff', mark: 'focus',
       name: pl ? 'Skupienie' : 'Focus',
+      short: pl ? '+10 do każdego testu' : '+10 to every test',
       effect: pl ? '+10 do każdego twojego testu.' : '+10 to every test you make.',
       duration: pl ? 'ta runda walki' : 'this combat round',
     });
@@ -99,6 +81,7 @@ export function heroStatuses(game: GameState, me: PlayerState, combat: CombatSta
     out.push({
       key: 'mist', icon: '≋', tone: 'buff', mark: 'mist',
       name: cardName('wraith-mist', locale),
+      short: pl ? `${signed(MIST.own)} do twojej Walki` : `${signed(MIST.own)} to your Combat`,
       effect: MIST_TEXT.hero[locale],
       duration: second ? (pl ? 'ostatnia runda' : 'last round') : (pl ? 'ta i następna runda' : 'this round and the next'),
     });
@@ -107,6 +90,7 @@ export function heroStatuses(game: GameState, me: PlayerState, combat: CombatSta
     out.push({
       key: 'stunned', icon: '✶', tone: 'debuff', mark: 'stun',
       name: pl ? 'Ogłuszenie' : 'Stunned',
+      short: pl ? 'tracisz następny ruch' : 'you lose your next move',
       effect: pl ? 'Tracisz swój następny ruch.' : 'You lose your next move.',
       duration: pl ? 'następna runda' : 'next round',
     });
@@ -115,31 +99,29 @@ export function heroStatuses(game: GameState, me: PlayerState, combat: CombatSta
     out.push({
       key: 'reload', icon: '⟳', tone: 'debuff',
       name: pl ? 'Przeładowanie' : 'Reloading',
+      short: pl ? 'następny ruch bez strzału' : 'no shot next move',
       effect: pl ? 'Kusza musi zostać naładowana: w następnym ruchu nie strzelisz.' : 'The crossbow must be reloaded: your next move cannot be a shot.',
       duration: pl ? 'następna runda' : 'next round',
     });
   }
   // Level 5 to 9 cards.
   if (combat.bloodlust) {
-    out.push({ key: 'bloodlust', icon: '♥', tone: 'buff', name: cardName('diver-bloodlust', locale), effect: pl ? '+10 do Siły, Zręczności i Walki, +2 Obr.' : '+10 Strength, Dexterity and Combat, +2 damage.', duration: thisFight });
+    out.push({ key: 'bloodlust', icon: '♥', tone: 'buff', name: cardName('diver-bloodlust', locale), short: pl ? '+10 do Siły, Zręcz. i Walki, +2 Obr.' : '+10 Str, Dex and Combat, +2 dmg', effect: pl ? '+10 do Siły, Zręczności i Walki, +2 Obr.' : '+10 Strength, Dexterity and Combat, +2 damage.', duration: thisFight });
   }
   if ((combat.toxin ?? 0) >= live.turn) {
-    out.push({ key: 'toxin', icon: '☠', tone: 'buff', name: cardName('diver-toxin', locale), effect: pl ? 'Każde twoje trafienie zatruwa wroga (trucizna się sumuje); wróg, który cię uderzy, też się truje.' : 'Every hit of yours poisons the foe (it adds up); a foe that strikes you is poisoned too.', duration: pl ? `do rundy ${combat.toxin}` : `until round ${combat.toxin}` });
+    out.push({ key: 'toxin', icon: '☠', tone: 'buff', name: cardName('diver-toxin', locale), short: pl ? 'twoje trafienia zatruwają' : 'your hits poison', effect: pl ? 'Każde twoje trafienie zatruwa wroga (trucizna się sumuje); wróg, który cię uderzy, też się truje.' : 'Every hit of yours poisons the foe (it adds up); a foe that strikes you is poisoned too.', duration: pl ? `do rundy ${combat.toxin}` : `until round ${combat.toxin}` });
   }
   if ((combat.double ?? 0) >= live.turn) {
-    out.push({ key: 'double', icon: '⧉', tone: 'buff', name: cardName('mystic-double', locale), effect: pl ? 'Sobowtór atakuje razem z tobą; wróg może uderzyć w niego zamiast w ciebie.' : 'Your double attacks with you; a foe may strike it instead of you.', duration: pl ? 'do pierwszego trafienia, max 3 rundy' : 'until it is hit, 3 rounds at most' });
+    out.push({ key: 'double', icon: '⧉', tone: 'buff', name: cardName('mystic-double', locale), short: pl ? 'atakuje z tobą, przyjmie cios' : 'attacks with you, takes a blow', effect: pl ? 'Sobowtór atakuje razem z tobą; wróg może uderzyć w niego zamiast w ciebie.' : 'Your double attacks with you; a foe may strike it instead of you.', duration: pl ? 'do pierwszego trafienia, max 3 rundy' : 'until it is hit, 3 rounds at most' });
   }
   if (combat.wall) {
-    out.push({ key: 'wall', icon: '▥', tone: 'buff', mark: 'barrier', name: cardName('guardian-shield-wall', locale), effect: pl ? `Tarcze zatrzymają jeszcze ${combat.wall} celne ciosy.` : `The shields will stop ${combat.wall} more blows.`, duration: pl ? 'aż zatrzymają 3 ciosy' : 'until they stop 3 blows' });
+    out.push({ key: 'wall', icon: '▥', tone: 'buff', mark: 'barrier', name: cardName('guardian-shield-wall', locale), short: pl ? `zatrzyma jeszcze ${combat.wall} ciosy` : `stops ${combat.wall} more blows`, effect: pl ? `Tarcze zatrzymają jeszcze ${combat.wall} celne ciosy.` : `The shields will stop ${combat.wall} more blows.`, duration: pl ? 'aż zatrzymają 3 ciosy' : 'until they stop 3 blows' });
   }
   if (combat.unarmed) {
-    out.push({ key: 'unarmed', icon: '⚔', tone: 'debuff', name: pl ? 'Bez włóczni' : 'No spear', effect: pl ? 'Włócznia tkwi we wrogu: następny atak to podniesienie jej.' : 'The spear is in the foe: your next attack picks it up.', duration: pl ? 'następny atak' : 'your next attack' });
-  }
-  if (me.counters.whetted) {
-    out.push({ key: 'whet', icon: '◇', tone: 'buff', name: cardName('warrior-whetstone', locale), effect: pl ? '+2 Obr. bronią białą.' : '+2 damage with a hand weapon.', duration: thisFight });
+    out.push({ key: 'unarmed', icon: '⚔', tone: 'debuff', name: pl ? 'Bez włóczni' : 'No spear', short: pl ? 'następny atak: podniesienie' : 'next attack picks it up', effect: pl ? 'Włócznia tkwi we wrogu: następny atak to podniesienie jej.' : 'The spear is in the foe: your next attack picks it up.', duration: pl ? 'następny atak' : 'your next attack' });
   }
   if (me.effects.some((e) => e.id === 'ally:honour')) {
-    out.push({ key: 'honour', icon: 'ᚱ', tone: 'buff', name: cardName('runemaster-honour', locale), effect: pl ? 'Nieudany test Walki rzucasz drugi raz (ty i towarzysze).' : 'A failed Combat test is thrown again (you and your companions).', duration: pl ? '2 rundy' : '2 rounds' });
+    out.push({ key: 'honour', icon: 'ᚱ', tone: 'buff', name: cardName('runemaster-honour', locale), short: pl ? 'przerzut nieudanej Walki' : 'reroll a failed Combat test', effect: pl ? 'Nieudany test Walki rzucasz drugi raz (ty i towarzysze).' : 'A failed Combat test is thrown again (you and your companions).', duration: pl ? '2 rundy' : '2 rounds' });
   }
   const j = combat.journal;
   if (j && !j.used && (j.lore || j.careful)) {
@@ -147,6 +129,7 @@ export function heroStatuses(game: GameState, me: PlayerState, combat: CombatSta
     out.push({
       key: 'journal', icon: '✎', tone: sum >= 0 ? 'buff' : 'debuff',
       name: pl ? 'Dziennik' : 'Journal',
+      short: pl ? `${signed(sum)} do 1. testu` : `${signed(sum)} on the first test`,
       effect: [
         j.lore ? (pl ? `Notatka z bestiariusza: ${signed(j.lore)} do pierwszego testu.` : `Bestiary note: ${signed(j.lore)} on the first test.`) : '',
         j.careful ? (pl ? `Ostrożny charakter: ${signed(j.careful)} do pierwszego ataku.` : `Careful nature: ${signed(j.careful)} on the first attack.`) : '',
@@ -154,28 +137,13 @@ export function heroStatuses(game: GameState, me: PlayerState, combat: CombatSta
       duration: pl ? 'pierwszy test w walce' : 'the first test of the fight',
     });
   }
-  // Timed bonuses from cards, potions and meals. A fight ends the game round, so "this round" is "this fight".
-  const seen = new Set<string>();
-  for (const e of me.effects) {
-    if (e.amount <= 0 || e.untilRound < game.round) continue;
-    const key = `e-${e.id}-${e.attribute}-${e.amount}-${e.untilRound}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const what = e.attribute === 'damage' ? (pl ? 'obrażenia' : 'damage') : attrName(e.attribute, locale);
-    out.push({
-      key, icon: '▲', tone: 'buff',
-      name: `${sourceName(e.id, locale)} ${signed(e.amount)}`,
-      effect: pl ? `${cap(what)} ${signed(e.amount)}${e.vs ? ` (przeciw: ${e.vs})` : ''}.` : `${cap(what)} ${signed(e.amount)}${e.vs ? ` (against: ${e.vs})` : ''}.`,
-      duration: e.untilRound >= FOREVER ? (pl ? 'do końca gry' : 'for the rest of the game')
-        : e.untilRound === game.round ? thisFight
-        : pl ? `do końca rundy ${e.untilRound}` : `until the end of round ${e.untilRound}`,
-    });
-  }
+  // Timed bonuses from cards, potions and meals, and cards waiting for their moment: the same list as on the map.
+  for (const b of heroBuffs(game, me, locale, true)) out.push({ ...b, tone: 'buff' });
   // Poison, nightmares and negative effects: the same list the hero sees outside the fight.
   for (const a of afflictionsOf(game, me, locale)) {
     const odds = a.chance !== undefined ? ` (${a.chance}%)` : '';
     out.push({
-      key: a.key, icon: a.icon, tone: 'debuff', name: a.name,
+      key: a.key, icon: a.icon, tone: 'debuff', name: a.name, short: a.short,
       effect: `${a.effect} ${pl ? 'Jak się pozbyć' : 'How to be rid of it'}: ${a.cure.join(' · ')}.${a.ready.length ? ` ${pl ? 'Masz pod ręką' : 'You have'}: ${a.ready.join(', ')}.` : ''}`,
       duration: a.chance !== undefined ? (pl ? `aż przejdziesz test${odds}` : `until you pass the test${odds}`) : (a.cure[0] ?? ''),
     });
@@ -195,6 +163,7 @@ export function foeStatuses(combat: CombatState, foe: Foe, live: LiveFlags, loca
     out.push({
       key: 'trap', icon: '⩘', tone: 'debuff', mark: 'trap',
       name: pl ? 'Pułapka' : 'Trap',
+      short: pl ? 'porażka w Zręcz.: −4 Żyw.' : 'fails Dex: −4 Vitality',
       effect: pl
         ? 'Zastawiona pod nogami. Wróg testuje Zręczność; porażka = −4 Żyw. i traci następny atak.'
         : 'Set at its feet. The foe tests Dexterity; on a failure it loses 4 Vitality and its next attack.',
@@ -205,6 +174,7 @@ export function foeStatuses(combat: CombatState, foe: Foe, live: LiveFlags, loca
     out.push({
       key: 'stunned', icon: '✶', tone: 'debuff', mark: 'stun',
       name: pl ? 'Unieruchomiony' : 'Held fast',
+      short: pl ? 'traci następny atak' : 'loses its next attack',
       effect: pl ? 'Traci swój następny atak.' : 'It loses its next attack.',
       duration: pl ? 'następny atak' : 'its next attack',
     });
@@ -213,6 +183,7 @@ export function foeStatuses(combat: CombatState, foe: Foe, live: LiveFlags, loca
     out.push({
       key: 'disarmed', icon: '⚔', tone: 'debuff',
       name: pl ? 'Bez broni' : 'Unarmed',
+      short: pl ? 'nie atakuje' : 'does not attack',
       effect: pl ? 'Nie atakuje: w swoim ruchu próbuje podnieść broń (test Zręczności przeciw tobie).' : 'It does not attack: it spends its move trying to pick its weapon up (Dexterity against yours).',
       duration: pl ? 'aż odzyska broń' : 'until it gets it back',
     });
@@ -222,6 +193,7 @@ export function foeStatuses(combat: CombatState, foe: Foe, live: LiveFlags, loca
     out.push({
       key: 'mist', icon: '≋', tone: 'debuff', mark: 'mist',
       name: cardName('wraith-mist', locale),
+      short: pl ? `${signed(second ? MIST.second : MIST.first)} do Walki, ${signed(MIST.dex)} do Zręcz.` : `${signed(second ? MIST.second : MIST.first)} Combat, ${signed(MIST.dex)} Dex`,
       effect: second ? MIST_TEXT.foeSecond[locale] : MIST_TEXT.foeFirst[locale],
       duration: second ? (pl ? 'ostatnia runda' : 'last round') : (pl ? 'ta i następna runda' : 'this round and the next'),
     });
@@ -230,6 +202,7 @@ export function foeStatuses(combat: CombatState, foe: Foe, live: LiveFlags, loca
     out.push({
       key: 'blind', icon: '◌', tone: 'debuff', mark: 'blind',
       name: pl ? 'Oślepiony' : 'Blinded',
+      short: pl ? '−30 do Walki i Zręcz.' : '−30 Combat and Dex',
       effect: pl ? '−30 do Walki i Zręczności.' : '−30 Combat and Dexterity.',
       duration: pl ? 'do swojego następnego ciosu' : 'until its next blow',
     });
@@ -238,6 +211,7 @@ export function foeStatuses(combat: CombatState, foe: Foe, live: LiveFlags, loca
     out.push({
       key: 'vined', icon: '§', tone: 'debuff', mark: 'vines',
       name: cardName('mystic-vines', locale),
+      short: pl ? 'nie walczy wręcz' : 'cannot fight hand to hand',
       effect: pl ? 'Związany: co rundę testuje Siłę, by się wyrwać. Dopóki związany, nie walczy wręcz.' : 'Bound: each round it tests Strength to tear free. While bound it cannot fight hand to hand.',
       duration: pl ? 'aż się wyrwie' : 'until it tears free',
     });
@@ -246,6 +220,7 @@ export function foeStatuses(combat: CombatState, foe: Foe, live: LiveFlags, loca
     out.push({
       key: 'fire', icon: '♨', tone: 'debuff', mark: 'fire',
       name: pl ? 'Płonie' : 'Burning',
+      short: pl ? '−1 Żyw. co rundę' : '−1 Vitality a round',
       effect: pl ? '−1 Żyw. co rundę. Udany test Siły gasi ogień; trzecia porażka zabija.' : '−1 Vitality a round. A passed Strength test puts it out; the third failure kills.',
       duration: pl ? `aż ugasi · porażki ${foe.burning}/3` : `until put out · failures ${foe.burning}/3`,
     });
@@ -254,6 +229,7 @@ export function foeStatuses(combat: CombatState, foe: Foe, live: LiveFlags, loca
     out.push({
       key: 'wound', icon: '♦', tone: 'debuff',
       name: pl ? 'Głęboka rana' : 'Deep wound',
+      short: pl ? '−1 Żyw. co rundę' : '−1 Vitality a round',
       effect: pl ? '−1 Żyw. co rundę; w swoim ruchu próbuje ją zatamować (test Zręczności). Trzecia runda zabija.' : '−1 Vitality a round; it spends its move trying to staunch it (Dexterity). The third round kills.',
       duration: pl ? `aż zatamuje · ${foe.wound}/3` : `until staunched · ${foe.wound}/3`,
     });
@@ -262,6 +238,7 @@ export function foeStatuses(combat: CombatState, foe: Foe, live: LiveFlags, loca
     out.push({
       key: 'bleed', icon: '♦', tone: 'debuff',
       name: pl ? 'Krwawienie' : 'Bleeding',
+      short: pl ? '−1 Żyw. co rundę' : '−1 Vitality a round',
       effect: pl ? '−1 Żyw. co rundę, aż przejdzie test Siły. Trzecia runda zabija.' : '−1 Vitality a round until it passes a Strength test. The third round kills.',
       duration: pl ? `aż przejdzie test · ${foe.bleed}/3` : `until it passes · ${foe.bleed}/3`,
     });
@@ -270,6 +247,7 @@ export function foeStatuses(combat: CombatState, foe: Foe, live: LiveFlags, loca
     out.push({
       key: 'poison', icon: '☠', tone: 'debuff',
       name: pl ? 'Zatruty' : 'Poisoned',
+      short: pl ? '−1 Żyw. co rundę' : '−1 Vitality a round',
       effect: pl ? '−1 Żyw. co rundę, aż przejdzie test Siły.' : '−1 Vitality a round until it passes a Strength test.',
       duration: pl ? 'aż przejdzie test Siły' : 'until it passes a Strength test',
     });
@@ -278,6 +256,7 @@ export function foeStatuses(combat: CombatState, foe: Foe, live: LiveFlags, loca
     out.push({
       key: 'mastered', icon: '⛓', tone: 'debuff',
       name: pl ? `Ujarzmiony ${foe.controlled}/3` : `Mastered ${foe.controlled}/3`,
+      short: foe.held ? (pl ? 'uderzy innego wroga' : 'strikes another foe') : (pl ? `jeszcze ${3 - foe.controlled}× test Charyzmy` : `${3 - foe.controlled} more Charisma tests`),
       effect: pl
         ? `${foe.held ? 'W swoim następnym ruchu uderzy innego wroga zamiast ciebie. ' : ''}Trzy udane testy Charyzmy z rzędu i zostanie twoim towarzyszem.`
         : `${foe.held ? 'On its next move it strikes another foe instead of you. ' : ''}Three Charisma tests in a row and it becomes your companion.`,
@@ -286,21 +265,22 @@ export function foeStatuses(combat: CombatState, foe: Foe, live: LiveFlags, loca
   }
   // Level 5 to 9 cards.
   const left = (until: number) => (pl ? `do rundy ${until}` : `until round ${until}`);
-  if (foe.asleep) out.push({ key: 'asleep', icon: 'z', tone: 'debuff', mark: 'stun', name: pl ? 'Śpi' : 'Asleep', effect: pl ? 'Nie atakuje. Twój cios trafi sam (+2 Obr.), ale go obudzi.' : 'It does not attack. Your blow lands for sure (+2 damage) but wakes it.', duration: pl ? 'do pierwszego ciosu' : 'until struck' });
+  if (foe.asleep) out.push({ key: 'asleep', icon: 'z', tone: 'debuff', mark: 'stun', name: pl ? 'Śpi' : 'Asleep', short: pl ? 'nie atakuje, cios trafi sam' : 'no attacks, your blow lands', effect: pl ? 'Nie atakuje. Twój cios trafi sam (+2 Obr.), ale go obudzi.' : 'It does not attack. Your blow lands for sure (+2 damage) but wakes it.', duration: pl ? 'do pierwszego ciosu' : 'until struck' });
   if (foe.dazed !== undefined && live.turn - foe.dazed <= 2) {
     const n = [20, 10, 5][Math.max(0, live.turn - foe.dazed)] ?? 5;
-    out.push({ key: 'dazed', icon: '✺', tone: 'debuff', name: pl ? 'Otępiały' : 'Dazed', effect: pl ? `−${n} do wszystkich testów (potem mniej).` : `−${n} to every test (less after).`, duration: left(foe.dazed + 2) });
+    out.push({ key: 'dazed', icon: '✺', tone: 'debuff', name: pl ? 'Otępiały' : 'Dazed', short: pl ? `−${n} do testów` : `−${n} to tests`, effect: pl ? `−${n} do wszystkich testów (potem mniej).` : `−${n} to every test (less after).`, duration: left(foe.dazed + 2) });
   }
-  if ((foe.spiced ?? 0) >= live.turn) out.push({ key: 'spiced', icon: '◌', tone: 'debuff', mark: 'blind', name: cardName('gourmet-spice', locale), effect: pl ? '−20 do Walki i Zręczności.' : '−20 Combat and Dexterity.', duration: left(foe.spiced!) });
-  if (foe.venom) out.push({ key: 'venom', icon: '☠', tone: 'debuff', name: cardName('diver-toxin', locale), effect: pl ? `−${foe.venom} Żyw. co rundę.` : `−${foe.venom} Vitality a round.`, duration: thisFightFoe(pl) });
-  if (foe.rising !== undefined) out.push({ key: 'rising', icon: '☠', tone: 'debuff', name: cardName('gourmet-venom-bone', locale), effect: pl ? `W następnej rundzie −${foe.rising + 1} Żyw., potem coraz więcej.` : `Next round −${foe.rising + 1} Vitality, then more each round.`, duration: thisFightFoe(pl) });
-  if (foe.gash) out.push({ key: 'gash', icon: '♦', tone: 'debuff', name: cardName('wraith-pierce', locale), effect: pl ? '−1 Żyw. co rundę i −10 do Walki.' : '−1 Vitality a round and −10 Combat.', duration: thisFightFoe(pl) });
-  if (foe.shattered?.length) out.push({ key: 'shattered', icon: '✕', tone: 'debuff', name: pl ? 'Rozbity pancerz' : 'Smashed armour', effect: pl ? 'Pancerz w rozbitym miejscu nie chroni.' : 'Its armour where it was smashed stops nothing.', duration: thisFightFoe(pl) });
-  if (foe.inferno !== undefined) out.push({ key: 'inferno', icon: '♨', tone: 'debuff', mark: 'fire', name: pl ? 'Podpalony' : 'Ablaze', effect: pl ? 'W następnej rundzie traci połowę Żyw. i testuje Int.; porażka = śmierć.' : 'Next round it loses half its Vitality and tests Int; a failure kills it.', duration: pl ? 'następna runda' : 'next round' });
+  if ((foe.spiced ?? 0) >= live.turn) out.push({ key: 'spiced', icon: '◌', tone: 'debuff', mark: 'blind', name: cardName('gourmet-spice', locale), short: pl ? '−20 do Walki i Zręcz.' : '−20 Combat and Dex', effect: pl ? '−20 do Walki i Zręczności.' : '−20 Combat and Dexterity.', duration: left(foe.spiced!) });
+  if (foe.venom) out.push({ key: 'venom', icon: '☠', tone: 'debuff', name: cardName('diver-toxin', locale), short: pl ? `−${foe.venom} Żyw. co rundę` : `−${foe.venom} Vitality a round`, effect: pl ? `−${foe.venom} Żyw. co rundę.` : `−${foe.venom} Vitality a round.`, duration: thisFightFoe(pl) });
+  if (foe.rising !== undefined) out.push({ key: 'rising', icon: '☠', tone: 'debuff', name: cardName('gourmet-venom-bone', locale), short: pl ? `−${foe.rising + 1} Żyw. w nast. rundzie` : `−${foe.rising + 1} Vitality next round`, effect: pl ? `W następnej rundzie −${foe.rising + 1} Żyw., potem coraz więcej.` : `Next round −${foe.rising + 1} Vitality, then more each round.`, duration: thisFightFoe(pl) });
+  if (foe.gash) out.push({ key: 'gash', icon: '♦', tone: 'debuff', name: cardName('wraith-pierce', locale), short: pl ? '−1 Żyw./rundę, −10 do Walki' : '−1 Vit./round, −10 Combat', effect: pl ? '−1 Żyw. co rundę i −10 do Walki.' : '−1 Vitality a round and −10 Combat.', duration: thisFightFoe(pl) });
+  if (foe.shattered?.length) out.push({ key: 'shattered', icon: '✕', tone: 'debuff', name: pl ? 'Rozbity pancerz' : 'Smashed armour', short: pl ? 'pancerz tam nie chroni' : 'armour there stops nothing', effect: pl ? 'Pancerz w rozbitym miejscu nie chroni.' : 'Its armour where it was smashed stops nothing.', duration: thisFightFoe(pl) });
+  if (foe.inferno !== undefined) out.push({ key: 'inferno', icon: '♨', tone: 'debuff', mark: 'fire', name: pl ? 'Podpalony' : 'Ablaze', short: pl ? 'straci połowę Żyw.' : 'loses half its Vitality', effect: pl ? 'W następnej rundzie traci połowę Żyw. i testuje Int.; porażka = śmierć.' : 'Next round it loses half its Vitality and tests Int; a failure kills it.', duration: pl ? 'następna runda' : 'next round' });
   if (combat.studiedKind === foe.enemy) {
     out.push({
       key: 'studied', icon: '⌕', tone: 'debuff',
       name: pl ? 'Przeanalizowany' : 'Studied',
+      short: pl ? '+10 do twojej Walki' : '+10 to your Combat',
       effect: pl ? `Znasz jego styl: +10 do twojej Walki przeciw każdemu: ${enemy?.name.pl ?? foe.enemy}.` : `You know its ways: +10 to your Combat against every ${enemy?.name.en ?? foe.enemy}.`,
       duration: pl ? 'do końca walki' : 'until the fight ends',
     });
@@ -347,8 +327,8 @@ export function StatusFigure({ list, children }: { list: Status[]; children: Rea
 }
 
 /**
- * The statuses in words under a figure: a chip with the name and how long it lasts; a tap
- * opens what it does. `open`/`onOpen` live in the fight so only one shows at a time.
+ * The statuses in words under a figure: a chip with the name, what it does in a few words
+ * ("Racje Bojowe: +5 do Walki i Siły") and how long it lasts; a tap opens it in full. `open`/`onOpen` live in the fight so only one shows at a time.
  */
 export function StatusChips({ list, owner, open, onOpen }: { list: Status[]; owner: string; open: string | null; onOpen: (key: string | null) => void }) {
   const { tx } = useT();
@@ -370,7 +350,7 @@ export function StatusChips({ list, owner, open, onOpen }: { list: Status[]; own
             title={`${s.name}: ${s.effect} (${s.duration})`}
           >
             <i aria-hidden="true">{s.icon}</i>
-            <b>{s.name}</b>
+            <span className="status-chip-line"><b>{s.name}</b>{s.short && <>: <span className="status-chip-fx">{s.short}</span></>}</span>
             <small>{s.duration}</small>
           </span>
         );

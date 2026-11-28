@@ -3,6 +3,7 @@ import { ITEMS, PROFESSIONS, type Locale, type Text } from '@hp/content';
 import { FOREVER, successChance, testModifier, worldView, type Condition, type GameState, type PlayerState } from '@hp/engine';
 import { attrName, outcomeText } from './outcomeText';
 import { useT } from './i18n';
+import { bonusText, heroBuffs, sourceName } from './heroBuffs';
 
 /**
  * Lasting harm on the hero, always in sight: each condition (poison, a nightmare, the witch's spell...)
@@ -46,6 +47,8 @@ export interface Affliction {
   key: string;
   icon: string;
   name: string;
+  /** What it does, in a few words, always on the chip. */
+  short?: string;
   /** What it does to the hero, in words. */
   effect: string;
   /** How to be rid of it. */
@@ -75,6 +78,7 @@ export function afflictionsOf(game: GameState, me: PlayerState, locale: Locale):
       key: `c-${cond.id}`,
       icon: known?.icon ?? '⚠',
       name: cond.name[locale],
+      short: `${pl ? 'co turę' : 'each turn'}: ${each.replace(/\.$/, '')}`,
       effect: `${known ? `${known.what[locale]} ` : ''}${pl ? 'Na początku każdej twojej tury' : 'At the start of each of your turns'}: ${each}${each.endsWith('.') ? '' : '.'}`,
       cure: [
         `${pl ? 'Udany test' : 'Pass a test of'} ${attrName(cond.test, locale)}${mod} ${pl ? 'na początku tury' : 'at the start of a turn'} (${chance}%)${cond.worsen ? (pl ? `; każda porażka utrudnia go o ${Math.abs(cond.worsen)}` : `; each failure makes it ${Math.abs(cond.worsen)} harder`) : ''}`,
@@ -99,7 +103,7 @@ export function afflictionsOf(game: GameState, me: PlayerState, locale: Locale):
     const renew = ITEMS.scrollRenewal?.name[locale] ?? 'Renewal';
     if (e.id === 'stuck') {
       out.push({
-        key, icon: '⛓', name: pl ? 'Utknięcie' : 'Stuck',
+        key, icon: '⛓', name: pl ? 'Utknięcie' : 'Stuck', short: pl ? 'nie możesz się ruszać' : 'you cannot move',
         effect: pl ? `Nie możesz się ruszać ${until}.` : `You cannot move ${until}.`,
         cure: [pl ? 'Minie samo po tej rundzie' : 'Wears off after that round'],
         ready: [],
@@ -107,7 +111,7 @@ export function afflictionsOf(game: GameState, me: PlayerState, locale: Locale):
       continue;
     }
     out.push({
-      key, icon: '▼', name: `${cap(attrName(e.attribute, locale))} −${Math.abs(e.amount)}`,
+      key, icon: '▼', name: sourceName(e.id, locale), short: bonusText([e], locale),
       effect: pl ? `${cap(attrName(e.attribute, locale))} ${e.attribute === 'all' ? 'niższe' : 'niższa'} o ${Math.abs(e.amount)} ${until}.` : `${cap(attrName(e.attribute, locale))} lowered by ${Math.abs(e.amount)} ${until}.`,
       cure: [forever ? (pl ? `Nie minie samo; zdejmie go ${renew}` : `It will not wear off; ${renew} removes it`) : (pl ? `Minie samo · wcześniej zdejmie go ${renew}` : `Wears off by itself · ${renew} ends it sooner`)],
       ready: [],
@@ -116,25 +120,36 @@ export function afflictionsOf(game: GameState, me: PlayerState, locale: Locale):
   return out;
 }
 
-/** The strip of afflictions under the hero's bar. Tap one to read it all on a small screen. */
+/**
+ * The strip of what is on the hero under the hero's bar: harm (red) and buffs (light), each chip saying
+ * what it does at once ("Racje Bojowe: +5 do Walki i Siły", Jacob 2026-11-28). A tap opens the rest.
+ */
 export function Afflictions({ game, me, compact = false, className = '' }: { game: GameState; me: PlayerState; compact?: boolean; className?: string }) {
   const { tx, locale } = useT();
   const list = afflictionsOf(game, me, locale);
+  const buffs = heroBuffs(game, me, locale);
   const [open, setOpen] = useState<string | null>(null);
-  if (!list.length) return null;
+  if (!list.length && !buffs.length) return null;
+  const label = tx({ pl: 'Stany, wzmocnienia i osłabienia', en: 'Conditions, buffs and weaknesses' });
+  const line = (name: string, short?: string) => <span className="aff-line"><b>{name}</b>{short && <>: <span className="aff-fx">{short}</span></>}</span>;
   if (compact) {
-    // On a card: small chips, one line each; a tap opens what it does and how to end it.
+    // On a card: small chips, the effect in a few words on each; a tap opens all of it.
     const shown = list.find((a) => a.key === open);
+    const buff = buffs.find((b) => b.key === open);
     return (
-      <section className={`afflictions compact ${className}`} aria-label={tx({ pl: 'Stany i osłabienia', en: 'Conditions and weaknesses' })}>
+      <section className={`afflictions compact ${className}`} aria-label={label}>
         <div className="aff-chips">
-          {className.includes('top') && <span className="afflictions-head">{tx({ pl: 'Dotyka cię', en: 'Affecting you' })}</span>}
-          {list.map((a) => (
-            <button type="button" key={a.key} className={`aff-chip ${open === a.key ? 'open' : ''}`} onClick={() => setOpen(open === a.key ? null : a.key)} aria-expanded={open === a.key} title={a.effect}>
-              <i aria-hidden="true">{a.icon}</i>{a.name}
+          {className.includes('top') && <span className="afflictions-head">{tx({ pl: 'Na tobie', en: 'On you' })}</span>}
+          {buffs.map((b) => (
+            <button type="button" key={b.key} className={`aff-chip buff ${open === b.key ? 'open' : ''}`} onClick={() => setOpen(open === b.key ? null : b.key)} aria-expanded={open === b.key} title={`${b.effect} (${b.duration})`}>
+              <i aria-hidden="true">{b.icon}</i>{line(b.name, b.short)}
             </button>
           ))}
-          {!shown && <small className="aff-chips-hint">{tx({ pl: 'dotknij, by zobaczyć efekt', en: 'tap to see the effect' })}</small>}
+          {list.map((a) => (
+            <button type="button" key={a.key} className={`aff-chip ${open === a.key ? 'open' : ''}`} onClick={() => setOpen(open === a.key ? null : a.key)} aria-expanded={open === a.key} title={a.effect}>
+              <i aria-hidden="true">{a.icon}</i>{line(a.name, a.short)}
+            </button>
+          ))}
         </div>
         {shown && (
           <div className="aff-detail">
@@ -143,12 +158,18 @@ export function Afflictions({ game, me, compact = false, className = '' }: { gam
             {shown.ready.length > 0 && <span className="aff-ready">✓ {tx({ pl: 'Masz pod ręką', en: 'You have' })}: {shown.ready.join(', ')}</span>}
           </div>
         )}
+        {buff && (
+          <div className="aff-detail buff">
+            <span className="aff-effect"><b>{buff.name}</b>: {buff.effect}</span>
+            <span className="aff-cure"><em>{tx({ pl: 'Czas trwania', en: 'Lasts' })}:</em> {buff.duration}</span>
+          </div>
+        )}
       </section>
     );
   }
   return (
-    <section className={`afflictions ${className}`} aria-label={tx({ pl: 'Stany i osłabienia', en: 'Conditions and weaknesses' })}>
-      <span className="afflictions-head">{tx({ pl: 'Dotyka cię', en: 'Affecting you' })}</span>
+    <section className={`afflictions ${className}`} aria-label={label}>
+      {list.length > 0 && <span className="afflictions-head">{tx({ pl: 'Dotyka cię', en: 'Affecting you' })}</span>}
       {list.map((a) => (
         <button
           type="button"
@@ -165,6 +186,14 @@ export function Afflictions({ game, me, compact = false, className = '' }: { gam
           <small className="aff-more">▾ {tx({ pl: 'jak się tego pozbyć?', en: 'how to end it?' })}</small>
           {a.ready.length > 0 && <span className="aff-ready">✓ {tx({ pl: 'Masz pod ręką', en: 'You have' })}: {a.ready.join(', ')}</span>}
         </button>
+      ))}
+      {buffs.length > 0 && <span className="afflictions-head buff">{tx({ pl: 'Wzmacnia cię', en: 'Helping you' })}</span>}
+      {buffs.map((b) => (
+        <div key={b.key} className="affliction buff">
+          <span className="aff-title"><i aria-hidden="true">{b.icon}</i><b>{b.name}</b></span>
+          <span className="aff-effect">{b.short}</span>
+          <small className="aff-buff-time">{b.duration}</small>
+        </div>
       ))}
     </section>
   );
