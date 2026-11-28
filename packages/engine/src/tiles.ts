@@ -17,6 +17,20 @@ export const DEPLETING_ACTIONS: TerrainAction[] = ['hunt', 'gather', 'herbalism'
 
 const key = (cell: number, action: TerrainAction) => `${cell}:${action}`;
 
+/**
+ * How many successes a resource gives before it is used up: fishing on a lake twice, everything else once
+ * (Jacob, 2026-11-28: "na jeziorze można łowić 2 razy ... nad rzeką można łowić tylko 1").
+ */
+export function resourceUses(terrain: string, action: TerrainAction): number {
+  return action === 'hunt' && terrain === 'lake' ? 2 : 1;
+}
+
+/** Successes still left on a fragment's resource before it is used up. */
+export function resourceLeft(state: Pick<GameState, 'round' | 'depleted' | 'taken'>, cell: number, terrain: string, action: TerrainAction): number {
+  if (depletedUntil(state, cell, action) !== null) return 0;
+  return Math.max(0, resourceUses(terrain, action) - (state.taken?.[key(cell, action)] ?? 0));
+}
+
 /** The round from which the resource for `action` is back on `cell`, or null when it is there now. */
 export function depletedUntil(state: Pick<GameState, 'round' | 'depleted'>, cell: number, action: TerrainAction): number | null {
   const until = state.depleted?.[key(cell, action)];
@@ -31,10 +45,20 @@ export function depletedActions(state: Pick<GameState, 'round' | 'depleted'>, ce
   });
 }
 
-/** A successful action empties the resource: it is back after DEPLETION_ROUNDS rounds. Returns that round. */
-export function deplete(state: GameState, cell: number, action: TerrainAction): number {
+/**
+ * A successful action takes one use of the resource; the last use empties it until DEPLETION_ROUNDS rounds later.
+ * Returns that round, or null while uses are left.
+ */
+export function deplete(state: GameState, cell: number, action: TerrainAction, terrain: string): number | null {
+  const k = key(cell, action);
+  const taken = (state.taken?.[k] ?? 0) + 1;
+  if (taken < resourceUses(terrain, action)) {
+    (state.taken ??= {})[k] = taken;
+    return null;
+  }
+  if (state.taken) delete state.taken[k];
   const until = state.round + DEPLETION_ROUNDS;
-  (state.depleted ??= {})[key(cell, action)] = until;
+  (state.depleted ??= {})[k] = until;
   return until;
 }
 
@@ -80,6 +104,7 @@ export function coverForgotten(state: GameState, rng: Rng): number[] {
       delete p.counters[`peeked:${cell}`];
     }
     for (const k of Object.keys(state.depleted ?? {})) if (k.startsWith(`${cell}:`)) delete state.depleted![k];
+    for (const k of Object.keys(state.taken ?? {})) if (k.startsWith(`${cell}:`)) delete state.taken![k];
     covered.push(cell);
   }
   return covered;

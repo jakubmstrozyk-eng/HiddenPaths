@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PROFESSIONS } from '@hp/content';
 import {
-  applyAction, huntFood, createGame, currentPlayer, fatiguePenalty, legalActions, neighbours, testModifier, worldView,
+  applyAction, huntFood, resourceLeft, createGame, currentPlayer, fatiguePenalty, legalActions, neighbours, testModifier, worldView,
   type CharacterInput, type GameConfig, type GameState,
 } from '../src';
 import { onMap } from './helpers';
@@ -57,6 +57,34 @@ describe('terrain actions', () => {
     expect(after.character.food).toBe(before.character.food + 2);
     expect(after.counters.hunts).toBe(1);
     expect(after.actionsSinceCamp).toBe(1);
+  });
+
+  it('fishing on a lake: two catches of +1 food, then the fish are gone (Jacob, 2026-11-28)', () => {
+    let game = standingOn('lake');
+    const p = currentPlayer(game);
+    p.staminaLeft = 6;
+    const food = p.character.food;
+    expect(resourceLeft(game, p.position, 'lake', 'hunt')).toBe(2);
+    game = applyAction(game, 'p1', { type: 'terrain', action: 'hunt' });
+    expect(currentPlayer(game).character.food).toBe(food + 1);
+    expect(resourceLeft(game, p.position, 'lake', 'hunt')).toBe(1);
+    expect(game.log.some((e) => e.type === 'depleted')).toBe(false);
+    expect(legalActions(game, 'p1').some((a) => a.type === 'terrain' && a.action === 'hunt')).toBe(true);
+    game = applyAction(game, 'p1', { type: 'terrain', action: 'hunt' });
+    expect(currentPlayer(game).character.food).toBe(food + 2);
+    expect(resourceLeft(game, p.position, 'lake', 'hunt')).toBe(0);
+    expect(game.log.some((e) => e.type === 'depleted')).toBe(true);
+    expect(legalActions(game, 'p1').some((a) => a.type === 'terrain' && a.action === 'hunt')).toBe(false);
+  });
+
+  it('fishing on a river: one catch of +1 food, then the fish are gone (Jacob, 2026-11-28)', () => {
+    let game = standingOn('river');
+    const p = currentPlayer(game);
+    const food = p.character.food;
+    game = applyAction(game, 'p1', { type: 'terrain', action: 'hunt' });
+    expect(currentPlayer(game).character.food).toBe(food + 1);
+    expect(resourceLeft(game, p.position, 'river', 'hunt')).toBe(0);
+    expect(legalActions(game, 'p1').some((a) => a.type === 'terrain' && a.action === 'hunt')).toBe(false);
   });
 
   it('mining in the mountains finds ores', () => {
