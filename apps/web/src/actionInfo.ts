@@ -1,5 +1,5 @@
 import type { TerrainAction, TerrainId } from '@hp/content';
-import { ACTION_COST } from '@hp/engine';
+import { ACTION_COST, huntFood } from '@hp/engine';
 
 type Txt = { pl: string; en: string };
 
@@ -8,7 +8,7 @@ export function actionInfo(action: TerrainAction, terrain: TerrainId): { test: T
   const cost = ACTION_COST[action] ?? 0;
   switch (action) {
     case 'hunt': {
-      const food = terrain === 'mountains' || terrain === 'river' ? 1 : 2;
+      const food = huntFood(terrain);
       return { cost, test: { pl: 'Zręczność + Łowiectwo', en: 'Dexterity + Hunting' }, reward: { pl: `+${food} jedzenia`, en: `+${food} food` } };
     }
     case 'gather':
