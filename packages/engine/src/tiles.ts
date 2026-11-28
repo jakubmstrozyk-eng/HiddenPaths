@@ -7,7 +7,8 @@ import type { GameState } from './state';
  * Jacob's rules (2026-11-26): a successful hunt, gathering, herb picking or mining empties that
  * resource on the fragment for 3 rounds, for every hero. A fragment is covered by dark matter again
  * 5 rounds after it was discovered, and a new random fragment lies hidden beneath it (Jacob, 2026-11-28:
- * the count starts at discovery and walking over the fragment again does not restart it).
+ * the count starts at discovery and walking over the fragment again does not restart it). A resource used up
+ * there stays used up under the new fragment until its 3 rounds have passed.
  */
 export const DEPLETION_ROUNDS = 3;
 export const COVER_AFTER_ROUNDS = 5;
@@ -91,6 +92,8 @@ export function coverForgotten(state: GameState, rng: Rng): number[] {
   for (const p of state.players) for (const cell of p.revealed) seen[cell] ??= state.round;
   const occupied = new Set(state.players.map((p) => p.position));
   const covered: number[] = [];
+  // Resources whose round has come are back: their marks are no longer needed.
+  for (const [k, until] of Object.entries(state.depleted ?? {})) if (until <= state.round) delete state.depleted![k];
   for (const [cellKey, round] of Object.entries(seen)) {
     const cell = Number(cellKey);
     if (occupied.has(cell) || state.round - round < COVER_AFTER_ROUNDS) continue;
@@ -103,7 +106,8 @@ export function coverForgotten(state: GameState, rng: Rng): number[] {
       p.revealed = p.revealed.filter((x) => x !== cell);
       delete p.counters[`peeked:${cell}`];
     }
-    for (const k of Object.keys(state.depleted ?? {})) if (k.startsWith(`${cell}:`)) delete state.depleted![k];
+    // Used-up resources stay used up on the new fragment until their round comes (Jacob, 2026-11-28): a hunted
+    // forest that went dark and came back as forest must not offer the hunt again the next move.
     for (const k of Object.keys(state.taken ?? {})) if (k.startsWith(`${cell}:`)) delete state.taken![k];
     covered.push(cell);
   }
