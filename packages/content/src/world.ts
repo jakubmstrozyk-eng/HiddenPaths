@@ -35,6 +35,9 @@ export interface SceneOutcome {
   quest?: { start?: string; finish?: string };
   /** Renown in the scene's territory. */
   renown?: number;
+  /** XP and gold (Jacob 2026-11-28: quests pay them; a scene on its own only rarely). Paid into the hero's next game. */
+  xp?: number;
+  gold?: number;
 }
 
 export interface SceneOption {
@@ -386,6 +389,14 @@ const KIND: Record<Exclude<Kind, 'rest'>, { attr: Attribute; act: Text; what: Te
 const PLACEHOLDER = t('(Tu pojawi się dalszy ciąg historii.)', '(The rest of the story goes here.)');
 const join = (a: Text, b: Text): Text => t(`${a.pl} ${b.pl}`, `${a.en} ${b.en}`);
 
+/** Only some scenes pay XP or gold on their own (Jacob 2026-11-28: a rarity): about one in six. */
+function sceneReward(id: string): { xp?: number; gold?: number } {
+  let h = 0;
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  if (h % 6 !== 0) return {};
+  return h % 12 === 0 ? { xp: 5 } : { gold: 3 };
+}
+
 function placeholderScene(id: string, [kind, tPl, tEn, xPl, xEn]: SceneRow): WorldScene {
   const leave: SceneOption = { label: t('Odejdź', 'Leave'), success: { text: t('Odchodzisz. Możesz tu jeszcze wrócić.', 'You walk away. You can come back.'), next: 'start' } };
   const options: SceneOption[] = kind === 'rest'
@@ -394,7 +405,7 @@ function placeholderScene(id: string, [kind, tPl, tEn, xPl, xEn]: SceneRow): Wor
         {
           label: KIND[kind].act,
           test: { attr: KIND[kind].attr, what: KIND[kind].what },
-          success: { text: join(t('Udało się.', 'You succeed.'), PLACEHOLDER), renown: 2 },
+          success: { text: join(t('Udało się.', 'You succeed.'), PLACEHOLDER), renown: 2, ...sceneReward(id) },
           failure: { text: join(t('Nie poszło zgodnie z planem, ale coś z tego wynosisz.', 'It did not go as hoped, but you learn something.'), PLACEHOLDER), renown: 1 },
         },
         leave,
@@ -457,6 +468,10 @@ const QUEST_ROWS: QuestRow[] = [
   },
 ];
 
+/** What bringing a quest item back pays, like a hard notice-board quest. */
+export const QUEST_XP = 15;
+export const QUEST_GOLD = 8;
+
 function questScenes(q: QuestRow, giverTitle: Text, finderTitle: Text): [WorldScene, WorldScene] {
   const giver: WorldScene = {
     id: q.giver, title: giverTitle,
@@ -471,7 +486,7 @@ function questScenes(q: QuestRow, giverTitle: Text, finderTitle: Text): [WorldSc
       waiting: {
         text: q.waiting,
         options: [
-          { label: t(`Oddaj: ${q.item.pl}`, `Hand over: ${q.item.en}`), needs: q.id, success: { text: q.thanks, takes: q.id, quest: { finish: q.id }, renown: 5 } },
+          { label: t(`Oddaj: ${q.item.pl}`, `Hand over: ${q.item.en}`), needs: q.id, success: { text: q.thanks, takes: q.id, quest: { finish: q.id }, renown: 5, xp: QUEST_XP, gold: QUEST_GOLD } },
           { label: t('Wciąż szukam', 'Still looking'), success: { text: t('Ruszasz dalej na poszukiwania.', 'You go on searching.'), next: 'waiting' } },
         ],
       },

@@ -55,6 +55,13 @@ export class Heroes {
     });
   }
 
+  /** Empties the hero's world purse once a game has taken it in. */
+  async spendPurse(user: User, id: string): Promise<void> {
+    await this.db.query(
+      `update heroes set data = jsonb_set(data, '{world,purse}', '{"xp":0,"gold":0}'::jsonb) where id::text = $1 and user_id = $2 and data->'world' ? 'purse'`,
+      [id, user.id]);
+  }
+
   /** The character a player's hero brings into a game, refused when the hero is made for the other mode. */
   async character(user: User, heroId: string, missions: string[], multiplayer: boolean): Promise<CharacterInput> {
     const hero = (await this.list(user)).find((h) => h.id === heroId);

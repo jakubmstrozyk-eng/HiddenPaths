@@ -30,6 +30,8 @@ export interface CharacterInput {
   journal?: import('./journal').HeroJournal;
   /** The hero's badges and deed counts from earlier games (Jacob, 2026-11-28). Read when the game starts. */
   badges?: import('./badges').HeroBadges;
+  /** XP and gold earned in the fixed world since the last game, paid in when this game starts (Jacob, 2026-11-28). */
+  purse?: { xp: number; gold: number };
 }
 
 /**

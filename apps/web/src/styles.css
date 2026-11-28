@@ -2089,3 +2089,4 @@ body:has(.overlay:not(.card-zoom)) .hand-dock:not(.fight) { visibility: hidden; 
 .world-test { opacity: 0.75; }
 .world-close { color: #15101f; border-color: rgba(21, 16, 31, 0.3); }
 .game-summary .landing { font-style: italic; }
+.world-purse { margin: 0 0 10px; color: #ffe08a; font-size: 14px; }

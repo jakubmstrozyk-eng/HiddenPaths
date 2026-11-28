@@ -10,6 +10,7 @@ import { generateMap, insideMap, landAt, neighbours, validateMapSetup } from './
 import { readableScrolls, scrollOf, selfSpell, spendScroll, teleportTargets } from './scrolls';
 import { gainXp, log, respawn, reveal, worldView } from './progress';
 import { startBadges } from './badges';
+import { PURSE_MAX } from './world';
 import { beginJournal, canWriteJournal, combatJournal, journalOf, noteLog, payVows, startJournal, writeJournal } from './journal';
 import { Rng, seedFromString } from './rng';
 import { OUTSIDE, SIDES, type Action, type GameState, type NewPlayer, type PlayerState, type Side } from './state';
@@ -79,6 +80,15 @@ export function createGame(seed: string, config: GameConfig, newPlayers: NewPlay
   const dungeon = placeDungeon(map, config, new Rng(seedFromString(`${seed}:dungeon`)));
   const state: GameState = { seed, rng: rng.state, config, map, players, turnOrder, turnIndex: 0, round: 1, eventDeck, winner: null, version: 0, log: [], logSeq: 0, ...(dungeon ? { dungeon } : {}) };
   for (const p of state.players) beginJournal(state, p);
+  // The fixed world's purse: XP and gold earned there since the last game come in now (Jacob, 2026-11-28).
+  newPlayers.forEach((np, i) => {
+    const purse = np.character.purse;
+    if (!purse) return;
+    const player = state.players[i]!;
+    const clamp = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(PURSE_MAX, Math.floor(n))) : 0);
+    player.character.gold += clamp(purse.gold);
+    if (clamp(purse.xp)) gainXp(state, player, clamp(purse.xp));
+  });
   return state;
 }
 

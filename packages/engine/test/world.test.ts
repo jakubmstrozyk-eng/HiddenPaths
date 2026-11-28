@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RACES, WORLD_LOCATIONS, WORLD_QUESTS, WORLD_ROADS, WORLD_SCENES, WORLD_TERRITORIES, territoryLocations } from '@hp/content';
-import { applyWorld, landAfterGame, newWorld, sceneChoices, worldRoads, type HeroWorld } from '../src/index';
+import { QUEST_GOLD, QUEST_XP, RACES, WORLD_LOCATIONS, WORLD_QUESTS, WORLD_ROADS, WORLD_SCENES, WORLD_TERRITORIES, territoryLocations } from '@hp/content';
+import { applyWorld, createGame, heroCharacter, landAfterGame, newWorld, sceneChoices, worldRoads, type HeroWorld } from '../src/index';
 
 const attrs = { ...RACES.humans.attributes };
 
@@ -78,6 +78,23 @@ describe('fixed world', () => {
     expect(w.quests.tankard).toBe('done');
     expect(w.items).not.toContain('tankard');
     expect(w.scenes[q.giver]).toBe('done');
+    expect(w.purse).toEqual({ xp: QUEST_XP, gold: QUEST_GOLD });
+  });
+
+  it('only a few scenes pay XP or gold on their own', () => {
+    const paying = Object.values(WORLD_SCENES).filter((s) => s.stages.start!.options.some((o) => o.success.xp || o.success.gold) && !Object.values(WORLD_QUESTS).some((q) => q.giver === s.id));
+    expect(paying.length).toBeGreaterThan(5);
+    expect(paying.length).toBeLessThan(36);
+  });
+
+  it('the purse is paid into the next game', () => {
+    const hero = { name: 'Ara', race: 'humans' as const, profession: 'warrior' as const, bonus: { com: 10 }, look: { head: 0, torso: 0, legs: 0 }, dice: { d6: 'ruby', d10: 'gold', d100: 'void' } as never,
+      world: { ...newWorld('humans', 'h6'), purse: { xp: 120, gold: 8 } } };
+    const plain = createGame('p1', { size: 'short', difficulty: 'normal', winMode: 'exploration', multiplayer: false }, [{ id: 'a', character: heroCharacter({ ...hero, world: undefined }, ['hunter']) }]);
+    const paid = createGame('p1', { size: 'short', difficulty: 'normal', winMode: 'exploration', multiplayer: false }, [{ id: 'a', character: heroCharacter(hero, ['hunter']) }]);
+    expect(paid.players[0]!.character.gold).toBe(plain.players[0]!.character.gold + 8);
+    expect(paid.players[0]!.character.xp).toBe(plain.players[0]!.character.xp + 120);
+    expect(paid.players[0]!.character.level).toBe(2);
   });
 
   it('lands once per game in a territory that stays on the map', () => {
