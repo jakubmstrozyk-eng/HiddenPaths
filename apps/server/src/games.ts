@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
-  applyAction, careerOf, createGame, growthOf, currentPlayer, grantXp, journalShare, newEntries, timeoutTurn, validateCharacter, withJournal, EngineError, type HeroJournal,
+  applyAction, badgeShare, withBadges, type HeroBadges, careerOf, createGame, growthOf, currentPlayer, grantXp, journalShare, newEntries, timeoutTurn, validateCharacter, withJournal, EngineError, type HeroJournal,
   type Action, type CharacterInput, type GameConfig, type GameState, type LogEntry,
   sizeForTiles, validateMapSetup,
 } from '@hp/engine';
@@ -258,6 +258,20 @@ export class Games {
             [me.character.heroId, user.id, JSON.stringify(withJournal(kept, share))],
           );
         }
+      }
+      // Hero badges (Jacob, 2026-11-28): every hero in the game, since finishing a game counts for all of them.
+      for (const p of next.players) {
+        if (!p.character.heroId) continue;
+        const share = badgeShare(p);
+        const before = game.state.players.find((x) => x.id === p.id);
+        if (!share || JSON.stringify(share) === JSON.stringify(before ? badgeShare(before) : null)) continue;
+        const [row] = await tx.query<{ badges: HeroBadges | string | null }>(
+          `select data->'badges' as badges from heroes where id::text = $1 and user_id = $2`, [p.character.heroId, p.id]);
+        const kept = typeof row?.badges === 'string' ? (JSON.parse(row.badges) as HeroBadges) : row?.badges ?? undefined;
+        await tx.query(
+          `update heroes set data = data || jsonb_build_object('badges', $3::jsonb) where id::text = $1 and user_id = $2`,
+          [p.character.heroId, p.id, JSON.stringify(withBadges(kept, gameId, share, this.clock().toISOString()))],
+        );
       }
       return { state: next, entries, nextPlayer: turnPassed && game.mode === 'multi' ? currentPlayer(next).id : null };
     });

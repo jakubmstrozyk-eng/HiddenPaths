@@ -1,0 +1,92 @@
+import type { Text } from './types';
+
+/**
+ * Hero badges (Jacob, 2026-11-28): purely for fun, they change nothing in play. What earns them is hidden:
+ * the player only learns it when a badge comes as a surprise, and can read it again in the Heroes menu.
+ * Counts carry over between a hero's games.
+ */
+
+/** What a badge counts. `max` deeds keep the highest value reached; the others add up. */
+export type DeedId =
+  | 'fights' | 'foes' | 'games' | 'wins' | 'stone' | 'hunts' | 'fish' | 'herbs' | 'forage' | 'ores' | 'fragments'
+  | 'deaths' | 'hungry' | 'rooms' | 'vaults' | 'quests' | 'camps' | 'entries' | 'puzzles' | 'talks' | 'crits'
+  | 'fumbles' | 'trades' | 'tamed' | 'missions' | 'gold' | 'level';
+
+export const MAX_DEEDS: ReadonlySet<DeedId> = new Set<DeedId>(['gold', 'level']);
+
+/** 1 bronze, 2 silver, 3 gold. */
+export type BadgeTier = 1 | 2 | 3;
+
+export type BadgeIcon =
+  | 'swords' | 'deerSkull' | 'boot' | 'laurel' | 'gem' | 'fish' | 'leaf' | 'apple' | 'pickaxe' | 'compass' | 'skull'
+  | 'bowl' | 'door' | 'chest' | 'scroll' | 'fire' | 'quill' | 'eye' | 'speech' | 'clover' | 'crackedDie' | 'coins'
+  | 'star' | 'paw' | 'target' | 'crown';
+
+export interface Badge {
+  id: string;
+  deed: DeedId;
+  /** The count that earns it. */
+  at: number;
+  tier: BadgeTier;
+  icon: BadgeIcon;
+  name: Text;
+  /** What it was for, shown only once earned. */
+  why: Text;
+}
+
+const b = (id: string, deed: DeedId, at: number, tier: BadgeTier, icon: BadgeIcon, pl: string, en: string, whyPl: string, whyEn: string): Badge =>
+  ({ id, deed, at, tier, icon, name: { pl, en }, why: { pl: whyPl, en: whyEn } });
+
+export const BADGES: Badge[] = [
+  b('first-fight', 'fights', 1, 1, 'swords', 'Pierwsza krew', 'First Blood', 'Za pierwszą stoczoną walkę.', 'For the first fight.'),
+  b('slayer', 'foes', 10, 1, 'swords', 'Pogromca', 'Slayer', 'Za 10 pokonanych wrogów.', 'For 10 foes beaten.'),
+  b('terror', 'foes', 50, 2, 'swords', 'Postrach traktów', 'Terror of the Roads', 'Za 50 pokonanych wrogów.', 'For 50 foes beaten.'),
+  b('blade-legend', 'foes', 150, 3, 'swords', 'Legenda ostrza', 'Legend of the Blade', 'Za 150 pokonanych wrogów.', 'For 150 foes beaten.'),
+  b('first-journey', 'games', 1, 1, 'boot', 'Pierwsza wyprawa', 'First Journey', 'Za ukończenie pierwszej rozgrywki.', 'For finishing the first game.'),
+  b('wanderer', 'games', 5, 2, 'boot', 'Wędrowiec', 'Wanderer', 'Za ukończenie 5 rozgrywek.', 'For finishing 5 games.'),
+  b('trail-veteran', 'games', 20, 3, 'boot', 'Weteran szlaków', 'Trail Veteran', 'Za ukończenie 20 rozgrywek.', 'For finishing 20 games.'),
+  b('victor', 'wins', 1, 2, 'laurel', 'Zwycięzca', 'Victor', 'Za pierwsze zwycięstwo w grze.', 'For the first game won.'),
+  b('champion', 'wins', 10, 3, 'crown', 'Czempion', 'Champion', 'Za 10 zwycięstw.', 'For 10 games won.'),
+  b('stone-keeper', 'stone', 1, 2, 'gem', 'Strażnik Kamienia', 'Keeper of the Stone', 'Za oddanie Kamienia Początku na zamku.', 'For handing the Stone of Beginnings to a castle.'),
+  b('tracker', 'hunts', 5, 1, 'deerSkull', 'Tropiciel', 'Tracker', 'Za 5 udanych polowań.', 'For 5 successful hunts.'),
+  b('huntsman', 'hunts', 20, 2, 'deerSkull', 'Myśliwy', 'Huntsman', 'Za 20 udanych polowań.', 'For 20 successful hunts.'),
+  b('hunter', 'hunts', 50, 3, 'deerSkull', 'Łowca', 'Hunter', 'Za 50 udanych polowań.', 'For 50 successful hunts.'),
+  b('angler', 'fish', 5, 1, 'fish', 'Wędkarz', 'Angler', 'Za 5 złowionych ryb.', 'For 5 fish caught.'),
+  b('lord-of-lakes', 'fish', 25, 2, 'fish', 'Pan jezior', 'Lord of the Lakes', 'Za 25 złowionych ryb.', 'For 25 fish caught.'),
+  b('herbalist', 'herbs', 10, 1, 'leaf', 'Zielarz', 'Herbalist', 'Za 10 zebranych ziół.', 'For 10 herbs gathered.'),
+  b('herb-sage', 'herbs', 40, 2, 'leaf', 'Znawca ziół', 'Herb Sage', 'Za 40 zebranych ziół.', 'For 40 herbs gathered.'),
+  b('forager', 'forage', 15, 1, 'apple', 'Zbieracz', 'Forager', 'Za 15 udanych zbiorów owoców.', 'For 15 fruit gatherings.'),
+  b('miner', 'ores', 10, 1, 'pickaxe', 'Górnik', 'Miner', 'Za 10 udanych wypraw po rudę lub drewno.', 'For 10 successful mining trips.'),
+  b('pick-master', 'ores', 40, 2, 'pickaxe', 'Mistrz kilofa', 'Master of the Pick', 'Za 40 udanych wypraw po rudę lub drewno.', 'For 40 successful mining trips.'),
+  b('explorer', 'fragments', 25, 1, 'compass', 'Odkrywca', 'Explorer', 'Za 25 odkrytych fragmentów świata.', 'For 25 fragments discovered.'),
+  b('cartographer', 'fragments', 100, 2, 'compass', 'Kartograf', 'Cartographer', 'Za 100 odkrytych fragmentów świata.', 'For 100 fragments discovered.'),
+  b('dark-breaker', 'fragments', 300, 3, 'compass', 'Pogromca mroku', 'Breaker of the Dark', 'Za 300 odkrytych fragmentów świata.', 'For 300 fragments discovered.'),
+  b('back-from-grave', 'deaths', 1, 1, 'skull', 'Powrót zza grobu', 'Back from the Grave', 'Za pierwszą śmierć i powrót do żywych.', 'For dying once and coming back.'),
+  b('undying', 'deaths', 10, 2, 'skull', 'Nieśmiertelny', 'Undying', 'Za 10 powrotów zza grobu.', 'For coming back from death 10 times.'),
+  b('empty-belly', 'hungry', 1, 1, 'bowl', 'Pusty brzuch', 'Empty Belly', 'Za pierwszy głód na szlaku.', 'For going hungry for the first time.'),
+  b('into-dark', 'rooms', 1, 1, 'door', 'W głąb ciemności', 'Into the Dark', 'Za pierwszą oczyszczoną komnatę lochu.', 'For the first dungeon room cleared.'),
+  b('vault-raider', 'vaults', 1, 2, 'chest', 'Łupieżca skarbca', 'Vault Raider', 'Za otwarcie skarbca lochu.', 'For opening a dungeon vault.'),
+  b('for-hire', 'quests', 1, 1, 'scroll', 'Na zlecenie', 'For Hire', 'Za pierwsze wykonane zlecenie z tablicy ogłoszeń.', 'For the first notice-board quest done.'),
+  b('folk-hero', 'quests', 10, 2, 'scroll', 'Bohater ludu', 'Folk Hero', 'Za 10 wykonanych zleceń.', 'For 10 quests done.'),
+  b('by-the-fire', 'camps', 25, 1, 'fire', 'Przy ognisku', 'By the Fire', 'Za 25 obozowisk.', 'For 25 camps.'),
+  b('chronicler', 'entries', 10, 1, 'quill', 'Kronikarz', 'Chronicler', 'Za 10 wpisów w dzienniku.', 'For 10 journal entries.'),
+  b('sharp-mind', 'puzzles', 5, 1, 'eye', 'Bystry umysł', 'Sharp Mind', 'Za 5 wygranych mini-gier.', 'For 5 mini-games won.'),
+  b('sage', 'puzzles', 25, 2, 'eye', 'Mędrzec', 'Sage', 'Za 25 wygranych mini-gier.', 'For 25 mini-games won.'),
+  b('silver-tongue', 'talks', 10, 1, 'speech', 'Złotousty', 'Silver Tongue', 'Za 10 udanych testów Charyzmy.', 'For 10 Charisma tests passed.'),
+  b('diplomat', 'talks', 40, 2, 'speech', 'Dyplomata', 'Diplomat', 'Za 40 udanych testów Charyzmy.', 'For 40 Charisma tests passed.'),
+  b('lucky', 'crits', 1, 1, 'clover', 'Szczęściarz', 'Lucky One', 'Za wyrzucenie 01 na k100.', 'For rolling 01 on a d100.'),
+  b('fates-favourite', 'crits', 10, 2, 'clover', 'Ulubieniec losu', "Fate's Favourite", 'Za 10 rzutów 01 na k100.', 'For rolling 01 on a d100 ten times.'),
+  b('jinxed', 'fumbles', 1, 1, 'crackedDie', 'Pechowiec', 'Jinxed', 'Za wyrzucenie 100 na k100.', 'For rolling 100 on a d100.'),
+  b('merchant', 'trades', 10, 1, 'coins', 'Kupiec', 'Merchant', 'Za 10 transakcji na targu.', 'For 10 trades at a market.'),
+  b('magnate', 'trades', 50, 2, 'coins', 'Magnat', 'Magnate', 'Za 50 transakcji na targu.', 'For 50 trades at a market.'),
+  b('full-purse', 'gold', 100, 1, 'coins', 'Pełna sakiewka', 'Full Purse', 'Za 100 sztuk złota naraz w sakiewce.', 'For carrying 100 gold at once.'),
+  b('treasurer', 'gold', 500, 2, 'crown', 'Skarbnik', 'Treasurer', 'Za 500 sztuk złota naraz w sakiewce.', 'For carrying 500 gold at once.'),
+  b('beast-friend', 'tamed', 1, 2, 'paw', 'Przyjaciel bestii', 'Beast Friend', 'Za oswojenie zwierzęcia na stałe.', 'For taming a beast for good.'),
+  b('goal-reached', 'missions', 1, 1, 'target', 'Cel osiągnięty', 'Goal Reached', 'Za pierwszy wypełniony cel gry.', 'For the first game goal reached.'),
+  b('reliable', 'missions', 10, 2, 'target', 'Niezawodny', 'Reliable', 'Za 10 wypełnionych celów gry.', 'For 10 game goals reached.'),
+  b('adept', 'level', 3, 1, 'star', 'Adept', 'Adept', 'Za osiągnięcie 3. poziomu.', 'For reaching level 3.'),
+  b('seasoned', 'level', 5, 2, 'star', 'Doświadczony', 'Seasoned', 'Za osiągnięcie 5. poziomu.', 'For reaching level 5.'),
+  b('master', 'level', 9, 3, 'star', 'Mistrz', 'Master', 'Za osiągnięcie 9. poziomu.', 'For reaching level 9.'),
+];
+
+export const BADGE_BY_ID: Record<string, Badge> = Object.fromEntries(BADGES.map((x) => [x.id, x]));

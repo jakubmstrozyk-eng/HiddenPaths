@@ -24,4 +24,5 @@ export * from './dungeon';
 export * from './tiles';
 export * from './puzzles';
 export * from './journal';
+export * from './badges';
 export { servicePrice } from './towns';

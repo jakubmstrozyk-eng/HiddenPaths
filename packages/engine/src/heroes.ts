@@ -3,6 +3,7 @@ import { cleanDice, cleanLook, MISSIONS_KEPT, validateCharacter, type CharacterI
 import { EngineError } from './errors';
 import type { GameCareer } from './missions';
 import type { HeroJournal } from './journal';
+import type { HeroBadges } from './badges';
 
 /**
  * A hero is made once and kept apart from games: the same hero can play several games at
@@ -25,9 +26,11 @@ export interface Hero {
   growth?: HeroGrowth;
   /** The hero journal: entries from every game, Inspiration and the current vow (Jacob, 2026-11-27). */
   journal?: HeroJournal;
+  /** Badges earned and deeds counted in every game (Jacob, 2026-11-28); purely for show. */
+  badges?: HeroBadges;
 }
 
-export type NewHero = Omit<Hero, 'id' | 'createdAt' | 'career' | 'growth' | 'journal'>;
+export type NewHero = Omit<Hero, 'id' | 'createdAt' | 'career' | 'growth' | 'journal' | 'badges'>;
 
 /**
  * Keeps the hero's furthest development: a game's latest state replaces the kept one when it has at least as
@@ -67,13 +70,14 @@ export function validateHero(input: NewHero): NewHero {
 }
 
 /** The character a hero brings into a new game, with the missions chosen for it. */
-export function heroCharacter(hero: Pick<Hero, 'name' | 'race' | 'profession' | 'bonus' | 'look' | 'dice' | 'growth' | 'journal'> & { id?: string }, missions: string[]): CharacterInput {
+export function heroCharacter(hero: Pick<Hero, 'name' | 'race' | 'profession' | 'bonus' | 'look' | 'dice' | 'growth' | 'journal' | 'badges'> & { id?: string }, missions: string[]): CharacterInput {
   if (missions.length !== MISSIONS_KEPT) throw new EngineError('character.missions', `Keep exactly ${MISSIONS_KEPT} missions.`);
   return {
     name: hero.name, race: hero.race, profession: hero.profession, bonus: { ...hero.bonus }, missions: [...missions], look: { ...hero.look }, dice: { ...hero.dice },
     ...(hero.id ? { heroId: hero.id } : {}),
     ...(hero.growth ? { growth: structuredClone(hero.growth) } : {}),
     ...(hero.journal ? { journal: structuredClone(hero.journal) } : {}),
+    ...(hero.badges ? { badges: structuredClone(hero.badges) } : {}),
   };
 }
 
