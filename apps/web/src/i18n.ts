@@ -43,6 +43,7 @@ const UI = {
   back: { pl: 'Wróć', en: 'Back' },
   next: { pl: 'Dalej', en: 'Next' },
   start: { pl: 'Rozpocznij wędrówkę', en: 'Begin the journey' },
+  embark: { pl: 'Wyruszam w przygodę', en: 'I set out on the adventure' },
   mapSize: { pl: 'Wielkość mapy', en: 'Map size' },
   difficulty: { pl: 'Trudność', en: 'Difficulty' },
   winMode: { pl: 'Cel gry', en: 'Goal' },
