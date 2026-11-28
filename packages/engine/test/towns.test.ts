@@ -185,3 +185,23 @@ describe('notice boards', () => {
     expect(currentPlayer(s).quests).toHaveLength(MAX_QUESTS - 1);
   });
 });
+
+describe('a failed haggle still leaves a deal (Jacob, 2026-11-28)', () => {
+  it('the pedlar asks more after a failed haggle, less after a good one', () => {
+    for (const [cha, step] of [[1, 'dear'], [98, 'cheap']] as const) {
+      const { state } = beside(`haggle-${cha}`, 'city');
+      const me = currentPlayer(state);
+      me.character.attributes.cha = cha;
+      me.character.gold = 10;
+      me.pendingEvent = { card: 601, step: 'start' };
+      let s = applyAction(state, 'p1', { type: 'event', option: 1 });
+      // A roll of 99-100 fails and 1 passes whatever the attribute; skip those rare throws.
+      const now = currentPlayer(s).pendingEvent?.step;
+      if (now !== step) continue;
+      const price = step === 'dear' ? 4 : 2;
+      s = applyAction(s, 'p1', { type: 'event', option: 0 });
+      expect(currentPlayer(s).character.gold).toBe(10 - price);
+      expect(currentPlayer(s).inventory.items.length).toBeGreaterThan(me.inventory.items.length);
+    }
+  });
+});

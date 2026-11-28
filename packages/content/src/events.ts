@@ -262,9 +262,19 @@ export const EVENTS: EventCard[] = [
       opt(t('Otwieram (S)', 'Open it (Str)'), [{
         do: 'test', attribute: 'str',
         pass: [{ do: 'goto', step: 'open' }],
+        fail: [{ do: 'goto', step: 'stuck' }],
       }]),
       leave,
-    ] } },
+    ] },
+      stuck: {
+        text: t('Wieko drgnęło, ale nie ustąpiło. Możesz spróbować jeszcze raz, z całych sił, albo podważyć je czymś.', 'The lid shifted but did not give. You can try once more with all your might, or pry it open.'),
+        options: [
+          opt(t('Napieram jeszcze raz', 'Push once more'), [{ do: 'test', attribute: 'str', modifier: -10, pass: [{ do: 'goto', step: 'open' }] }]),
+          opt(t('Podważam wieko', 'Pry the lid'), [{ do: 'test', attribute: 'int', pass: [{ do: 'goto', step: 'open' }] }]),
+          leave,
+        ],
+      },
+    },
   },
   {
     id: 19, hostile: false,
@@ -587,14 +597,25 @@ export const EVENTS: EventCard[] = [
     steps: { start: { options: [
       opt(t('Kupuję zioła (2 zł.)', 'Buy herbs (2 gold)'), [{ do: 'herbs', amount: 2 }], { gold: 2 }),
       opt(t('Proszę o naukę (Ogł -10)', 'Ask him to teach me (Cha -10)'), [{ do: 'ifRace', race: 'keepers',
-        then: [{ do: 'test', attribute: 'cha', pass: [{ do: 'skill', skill: 'gather', amount: 10 }] }],
-        else: [{ do: 'test', attribute: 'cha', modifier: -10, pass: [{ do: 'skill', skill: 'gather', amount: 10 }] }] }]),
+        then: [{ do: 'test', attribute: 'cha', pass: [{ do: 'skill', skill: 'gather', amount: 10 }], fail: [{ do: 'goto', step: 'refused' }] }],
+        else: [{ do: 'test', attribute: 'cha', modifier: -10, pass: [{ do: 'skill', skill: 'gather', amount: 10 }], fail: [{ do: 'goto', step: 'refused' }] }] }]),
       opt(t('Gram z nim w pary ziół (1 zł, Int: dłużej widzisz karty)', 'Play herb pairs with him (1 gold, Int: a longer look)'), [{ do: 'puzzle', puzzle: {
         kind: 'pairs', helper: { attribute: 'int' }, stat: 'int', pairs: 6, moves: 8,
         byScore: [[], ...[1, 2, 3, 4, 5, 6].map((n): Outcome[] => [{ do: 'herbs', amount: n }])],
       } }], { gold: 1 }),
       leave,
-    ] } },
+    ] },
+    refused: {
+      text: t('Opiekun kręci głową: „Nie dziś, wędrowcze”. Zioła wciąż chętnie sprzeda, a na partyjkę też się zgodzi.', '"Not today, wanderer," the Keeper says, shaking his head. He will still sell you herbs, and play a round.'),
+      options: [
+        opt(t('Kupuję zioła (2 zł.)', 'Buy herbs (2 gold)'), [{ do: 'herbs', amount: 2 }], { gold: 2 }),
+        opt(t('Gram z nim w pary ziół (1 zł, Int: dłużej widzisz karty)', 'Play herb pairs with him (1 gold, Int: a longer look)'), [{ do: 'puzzle', puzzle: {
+          kind: 'pairs', helper: { attribute: 'int' }, stat: 'int', pairs: 6, moves: 8,
+          byScore: [[], ...[1, 2, 3, 4, 5, 6].map((n): Outcome[] => [{ do: 'herbs', amount: n }])],
+        } }], { gold: 1 }),
+        leave,
+      ],
+    } },
   },
   {
     id: 48, hostile: true,

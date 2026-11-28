@@ -15,7 +15,11 @@ export const attrName = (a: string, locale: Locale) => (ATTR[a] ?? [a, a])[local
 
 /** The test an option asks for, as "Charyzma −10", or null when it has none. */
 export function testOf(outcomes: Outcome[]): Extract<Outcome, { do: 'test' }> | null {
-  for (const o of outcomes) if (o.do === 'test') return o;
+  for (const o of outcomes) {
+    if (o.do === 'test') return o;
+    // A test that depends on the race (the Keeper's lesson): the card still says which attribute it checks.
+    if (o.do === 'ifRace') { const inner = testOf(o.then) ?? testOf(o.else ?? []); if (inner) return inner; }
+  }
   return null;
 }
 
