@@ -138,8 +138,10 @@ export function HeroesScreen({ store, onBack, onCreate }: { store: HeroStore; on
 /* Choosing a hero for a new game                                                              */
 /* ------------------------------------------------------------------------------------------ */
 
-export function HeroPickScreen({ store, multiplayer, size, onBack, onCreate, onStart }: {
+export function HeroPickScreen({ store, multiplayer, size, heroId, onBack, onCreate, onStart }: {
   store: HeroStore;
+  /** A hero to have picked already (the one just created). */
+  heroId?: string;
   multiplayer: boolean;
   /** Game goals ask for more on a bigger map. */
   size: SizePreset;
@@ -151,7 +153,7 @@ export function HeroPickScreen({ store, multiplayer, size, onBack, onCreate, onS
   const { t, tx, locale } = useT();
   const { heroes, error: loadError } = useHeroes(store);
   const fitting = (heroes ?? []).filter((h) => heroFits(h, multiplayer));
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(heroId ?? null);
   const hero = fitting.find((h) => h.id === picked) ?? (fitting.length === 1 ? fitting[0] : undefined);
   const seed = useMemo(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, []);
   const offered = useMemo(() => drawMissionChoices(new Rng(seedFromString(`${seed}:missions`))), [seed]);
@@ -302,15 +304,18 @@ function Swatches({ colours, base, value, onPick, label }: { colours: string[]; 
 type Step = 'intro' | 'world' | 'look' | 'attrs' | 'dice' | 'name';
 const STEPS: Step[] = ['intro', 'world', 'look', 'attrs', 'dice', 'name'];
 
-export function CreateHeroScreen({ store, mode: presetMode, multiAllowed, onBack, onSaved }: {
+export function CreateHeroScreen({ store, mode: presetMode, multiAllowed, onBack, onSaved, onPlay }: {
   store: HeroStore;
   /** When creating a hero for a particular game, its mode is fixed. */
   mode?: 'solo' | 'multi';
   multiAllowed: boolean;
   onBack: () => void;
   onSaved: (hero: Hero) => void;
+  /** Given, a finished hero is offered a new game right away instead of leaving the screen. */
+  onPlay?: (hero: Hero) => void;
 }) {
   const { t, tx } = useT();
+  const [made, setMade] = useState<Hero | null>(null);
   const [step, setStep] = useState<Step>('intro');
   const [focus, setFocus] = useState<RaceId | null>(null);
   const [race, setRace] = useState<RaceId>('keepers');
@@ -345,13 +350,30 @@ export function CreateHeroScreen({ store, mode: presetMode, multiAllowed, onBack
     try {
       const input = { mode, name: name.trim(), race, profession, bonus, look, dice };
       validateHero(input);
-      onSaved(await store.create(input));
+      const hero = await store.create(input);
+      if (onPlay) setMade(hero);
+      else onSaved(hero);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   };
+
+  if (made && onPlay) {
+    return (
+      <div className="panel hero-ready">
+        <h2>{t('heroReady')}</h2>
+        <div className="hero-ready-art"><HeroArt race={made.race} profession={made.profession} look={made.look} size={150} /></div>
+        <p className="hero-ready-name"><b>{made.name}</b> <span className="muted">· {tx(RACES[made.race].name)} · {tx(PROFESSIONS[made.profession].name)}</span></p>
+        <p>{t('heroReadyAsk')}</p>
+        <div className="hero-ready-actions">
+          <button className="primary big" onClick={() => onPlay(made)}>{t('startWithHero')}</button>
+          <button className="ghost" onClick={() => onSaved(made)}>{t('later')}</button>
+        </div>
+      </div>
+    );
+  }
 
   if (step === 'intro') {
     return (

@@ -76,7 +76,7 @@ export function DiceTray({ rolls, onDone, dice, heading, base }: {
   const els = useRef<(HTMLSpanElement | null)[]>([]);
   const shadows = useRef<(HTMLSpanElement | null)[]>([]);
   const faces = useRef<(SVGGElement | null)[]>([]);
-  const dieSize = typeof window !== 'undefined' && window.innerWidth <= 560 ? 50 : 60;
+  const dieSize = typeof window !== 'undefined' && window.innerWidth <= 560 ? 58 : 70;
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   // The throw itself: a small physics loop that moves the dice straight in the page, frame by frame.
