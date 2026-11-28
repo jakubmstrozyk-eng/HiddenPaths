@@ -2000,3 +2000,21 @@ body:has(.overlay:not(.card-zoom)) .hand-dock:not(.fight) { visibility: hidden; 
 
 .ev-chip.test { color: #e8d6a0; }
 .ev-choice:hover:not(:disabled) .ev-chip.test { color: #5a4210; }
+
+/* Buffs beside the afflictions: light chips, the effect in words on the chip itself (Jacob, 2026-11-28). */
+.aff-chip { text-align: left; line-height: 1.25; max-width: 100%; }
+.aff-line b { font-weight: 700; }
+.aff-fx { font-weight: 600; }
+.aff-chip.buff { color: #f2f2f2; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.6); }
+.aff-chip.buff i { background: #f2f2f2; color: #0a0a0c; }
+.aff-chip.buff .aff-fx { color: #9be8b4; }
+.aff-chip.buff.open { background: #f2f2f2; color: #0a0a0c; }
+.aff-chip.buff.open .aff-fx { color: #0a5a2a; }
+.aff-detail.buff { background: rgba(10, 30, 18, 0.75); border-left-color: #9be8b4; }
+.aff-detail.buff .aff-effect { color: #f2f2f2; }
+.afflictions-head.buff { color: #9be8b4; }
+.affliction.buff { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.55); box-shadow: none; animation: none; cursor: default; }
+.affliction.buff .aff-title i { background: #f2f2f2; color: #0a0a0c; }
+.affliction.buff .aff-title b { color: #f2f2f2; }
+.affliction.buff .aff-effect { color: #9be8b4; font-weight: 700; }
+.aff-buff-time { font-size: 11px; color: var(--muted); }

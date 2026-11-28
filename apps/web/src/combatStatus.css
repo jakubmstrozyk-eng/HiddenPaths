@@ -56,7 +56,11 @@
   font-size: 10.5px; line-height: 1.2; text-align: left; color: #f2f2f2; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .55);
 }
 .status-chip i { grid-row: span 2; font-style: normal; display: grid; place-items: center; flex: none; width: 15px; height: 15px; font-size: 10px; background: #f2f2f2; color: #0a0a0c; }
-.status-chip b { font-weight: 700; white-space: nowrap; }
+.status-chip-line { min-width: 0; }
+.status-chip b { font-weight: 700; }
+.status-chip-fx { font-weight: 600; color: #9be8b4; }
+.status-chip.debuff .status-chip-fx { color: #ffb4a8; }
+.status-chip.open .status-chip-fx { color: inherit; }
 .status-chip small { color: var(--muted, #aaa); font-size: 9.5px; line-height: 1.15; }
 .status-chip.debuff { color: #ffd0c8; background: rgba(90, 20, 40, .55); border-color: #ff8a7a; }
 .status-chip.debuff i { background: #ff8a7a; color: #1a0608; }
