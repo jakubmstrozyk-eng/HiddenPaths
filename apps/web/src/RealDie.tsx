@@ -27,40 +27,53 @@ export function paintFace(g: SVGGElement | null, face: string) {
   if (!g) return;
   if (g.dataset.face === face) return;
   g.dataset.face = face;
-  const ink = g.dataset.ink ?? '#111';
   const inked = g.dataset.engrave === 'inked';
   const pips = g.dataset.pips === '1';
+  // A light ink is drawn pure white with a dark edge, so it reads on every finish and colour.
+  const light = isLight(g.dataset.ink ?? '#111');
+  const ink = light ? '#ffffff' : (g.dataset.ink ?? '#111');
+  const edge = light ? 'rgba(0,0,0,0.85)' : 'rgba(255,255,255,0.45)';
   while (g.firstChild) g.removeChild(g.firstChild);
   const n = Number(face);
   if (pips && PIPS[n]) {
     for (const [x, y] of PIPS[n]!) {
-      // A sunken pip: a light rim below, the dark hollow, and gold in it when inked.
+      // A sunken pip: a shade or lip below, then the pip itself with a crisp edge, gold when inked.
       const rim = document.createElementNS(SVG_NS, 'circle');
-      rim.setAttribute('cx', String(x)); rim.setAttribute('cy', String(y + 1.2)); rim.setAttribute('r', '8');
-      rim.setAttribute('fill', 'rgba(255,255,255,0.35)');
+      rim.setAttribute('cx', String(x)); rim.setAttribute('cy', String(y + 1.4)); rim.setAttribute('r', '9.2');
+      rim.setAttribute('fill', light || inked ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.35)');
       const hole = document.createElementNS(SVG_NS, 'circle');
-      hole.setAttribute('cx', String(x)); hole.setAttribute('cy', String(y)); hole.setAttribute('r', '7.5');
+      hole.setAttribute('cx', String(x)); hole.setAttribute('cy', String(y)); hole.setAttribute('r', '8.6');
       hole.setAttribute('fill', inked ? GOLD : ink);
-      if (inked) { hole.setAttribute('stroke', 'rgba(60,30,0,0.75)'); hole.setAttribute('stroke-width', '1.6'); }
+      hole.setAttribute('stroke', inked ? 'rgba(60,30,0,0.85)' : edge);
+      hole.setAttribute('stroke-width', '1.6');
       g.append(rim, hole);
     }
     return;
   }
   const big = face.length >= 2;
   const y = g.dataset.kind === 'd10' ? 55 : 51;
-  const size = g.dataset.kind === 'd10' ? (big ? 24 : 30) : big ? 34 : 44;
-  const mk = (dy: number, fill: string, stroke?: string) => {
+  const size = g.dataset.kind === 'd10' ? (big ? 27 : 34) : big ? 36 : 46;
+  const mk = (dy: number, fill: string, stroke?: string, width = 1.4) => {
     const t = document.createElementNS(SVG_NS, 'text');
     t.setAttribute('x', '50'); t.setAttribute('y', String(y + dy));
     t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'middle');
     t.setAttribute('font-family', 'Inter, system-ui, sans-serif'); t.setAttribute('font-weight', '800');
     t.setAttribute('font-size', String(size)); t.setAttribute('fill', fill);
-    if (stroke) { t.setAttribute('stroke', stroke); t.setAttribute('stroke-width', '1.4'); t.setAttribute('paint-order', 'stroke'); }
+    if (stroke) { t.setAttribute('stroke', stroke); t.setAttribute('stroke-width', String(width)); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke-linejoin', 'round'); }
     t.textContent = face;
     return t;
   };
-  // Engraved: a light lip under the cut, then the number itself.
-  g.append(mk(1.4, 'rgba(255,255,255,0.32)'), inked ? mk(0, GOLD, 'rgba(60,30,0,0.7)') : mk(0, ink));
+  // Engraved: a shade (or a light lip on dark ink) under the cut, then the number with a crisp edge.
+  const under = mk(1.6, light || inked ? 'rgba(0,0,0,0.5)' : 'rgba(255,255,255,0.32)');
+  g.append(under, inked ? mk(0, GOLD, 'rgba(60,30,0,0.85)', 2.2) : mk(0, ink, edge, light ? 3 : 1.4));
+}
+
+/** Whether an ink colour is light (white numbers) or dark. */
+function isLight(hex: string): boolean {
+  const h = hex.replace('#', '');
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h.padEnd(6, '0');
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+  return 0.299 * r! + 0.587 * g! + 0.114 * b! > 150;
 }
 
 /** A rune or two on the side facets, for the "runes" engraving. */
@@ -155,15 +168,7 @@ export function RealDie({ sides, tens = false, dice, kind, size = 48, face, face
           )}
         </>
       )}
-      <g
-        ref={attach}
-        data-ink={style.ink}
-        data-engrave={engrave}
-        data-pips={sides === 6 ? '1' : '0'}
-        data-kind={cube ? 'd6' : 'd10'}
-        data-tens={tens ? '1' : '0'}
-      />
-      {/* The finish, over everything and only inside the die. */}
+      {/* The finish, only inside the die. */}
       <g clipPath={`url(#${clip})`} pointerEvents="none">
         {(finish === 'pearl' || finish === 'metal') && <rect x="0" y="0" width="100" height="100" fill={`url(#${sheen})`} />}
         {finish !== 'matte' && (
@@ -173,6 +178,15 @@ export function RealDie({ sides, tens = false, dice, kind, size = 48, face, face
           </>
         )}
       </g>
+      {/* The face goes over the finish, so no sheen or glare dims the result. */}
+      <g
+        ref={attach}
+        data-ink={style.ink}
+        data-engrave={engrave}
+        data-pips={sides === 6 ? '1' : '0'}
+        data-kind={cube ? 'd6' : 'd10'}
+        data-tens={tens ? '1' : '0'}
+      />
       {cube ? <rect x="5" y="5" width="90" height="90" rx="16" fill="none" stroke="#0b0b10" strokeOpacity="0.85" strokeWidth="2.5" /> : <polygon points={outline} fill="none" stroke="#0b0b10" strokeOpacity="0.85" strokeWidth="2.5" strokeLinejoin="round" />}
     </svg>
   );

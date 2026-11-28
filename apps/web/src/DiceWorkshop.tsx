@@ -19,13 +19,13 @@ export function DiceWorkshop({ dice, onChange }: { dice: DiceLook; onChange: (d:
       <div className={`dice-box workshop-box box-${box}`} aria-hidden="true">
         <div className="dice-box-felt">
           <motion.span key={`${dice.d6}${dice.finish}${dice.engrave}`} className="ws-die" style={{ left: '14%', top: '30%' }} initial={{ rotate: -50, scale: 0.7 }} animate={{ rotate: -8, scale: 1 }} transition={{ type: 'spring', stiffness: 240, damping: 14 }}>
-            <RealDie sides={6} dice={dice} kind="d6" size={64} face="5" />
+            <RealDie sides={6} dice={dice} kind="d6" size={72} face="5" />
           </motion.span>
           <motion.span key={`${dice.d100}${dice.finish}${dice.engrave}t`} className="ws-die" style={{ left: '42%', top: '18%' }} initial={{ rotate: 50, scale: 0.7 }} animate={{ rotate: 6, scale: 1 }} transition={{ type: 'spring', stiffness: 240, damping: 14 }}>
-            <RealDie sides={10} tens dice={dice} kind="d100" size={64} face="40" />
+            <RealDie sides={10} tens dice={dice} kind="d100" size={72} face="40" />
           </motion.span>
           <motion.span key={`${dice.d10}${dice.finish}${dice.engrave}u`} className="ws-die" style={{ left: '66%', top: '38%' }} initial={{ rotate: -40, scale: 0.7 }} animate={{ rotate: -4, scale: 1 }} transition={{ type: 'spring', stiffness: 240, damping: 14 }}>
-            <RealDie sides={10} dice={dice} kind="d10" size={64} face="7" />
+            <RealDie sides={10} dice={dice} kind="d10" size={72} face="7" />
           </motion.span>
         </div>
       </div>

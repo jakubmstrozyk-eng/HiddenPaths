@@ -16,8 +16,8 @@ import { AccountScreen, GamesScreen, MultiplayerScreen, OnlineGame, SignInScreen
 
 type Screen =
   | { name: 'menu' }
-  | { name: 'setup'; multi: boolean }
-  | { name: 'pick'; config: GameConfig; maxPlayers: number; joinCode?: string }
+  | { name: 'setup'; multi: boolean; heroId?: string }
+  | { name: 'pick'; config: GameConfig; maxPlayers: number; joinCode?: string; heroId?: string }
   | { name: 'heroes' }
   | { name: 'createHero'; mode?: 'solo' | 'multi'; then?: Screen }
   | { name: 'game'; game: GameState }
@@ -209,7 +209,7 @@ export function App() {
                 <SetupScreen
                   multiplayer={screen.multi}
                   onBack={() => setScreen(screen.multi ? { name: 'multi' } : { name: 'menu' })}
-                  onNext={(config, maxPlayers) => setScreen({ name: 'pick', config, maxPlayers })}
+                  onNext={(config, maxPlayers) => setScreen({ name: 'pick', config, maxPlayers, heroId: screen.heroId })}
                 />
               </Opened>
             )}
@@ -219,6 +219,7 @@ export function App() {
                   store={heroStore}
                   multiplayer={screen.config.multiplayer}
                   size={screen.config.size}
+                  heroId={screen.heroId}
                   onBack={() => setScreen(screen.joinCode ? { name: 'multi', code: screen.joinCode } : { name: 'setup', multi: screen.config.multiplayer })}
                   onCreate={() => setScreen({ name: 'createHero', mode: screen.config.multiplayer ? 'multi' : 'solo', then: screen })}
                   onStart={(hero, missions, seed) => startGame(screen.config, screen.maxPlayers, screen.joinCode, hero, missions, seed)}
@@ -237,7 +238,8 @@ export function App() {
                   mode={screen.mode}
                   multiAllowed={!!online}
                   onBack={() => setScreen(screen.then ?? { name: 'menu' })}
-                  onSaved={() => setScreen(screen.then ?? { name: 'heroes' })}
+                  onSaved={(hero) => setScreen(screen.then?.name === 'pick' ? { ...screen.then, heroId: hero.id } : screen.then ?? { name: 'heroes' })}
+                  onPlay={screen.then?.name === 'pick' ? undefined : (hero) => setScreen({ name: 'setup', multi: hero.mode === 'multi', heroId: hero.id })}
                 />
               </Opened>
             )}
