@@ -1997,3 +1997,6 @@ body:has(.overlay:not(.card-zoom)) .hand-dock:not(.fight) { visibility: hidden; 
 .dungeon-frame .act-btn { margin: 4px 6px 0; width: auto !important; background-color: rgba(10, 6, 3, 0.6); }
 .dungeon-frame.hidden, .dungeon-frame.near { border-style: dashed; }
 @media (max-width: 900px) { .frag-actions .dungeon-frame { grid-column: 1 / -1; } }
+
+.ev-chip.test { color: #e8d6a0; }
+.ev-choice:hover:not(:disabled) .ev-chip.test { color: #5a4210; }

@@ -11,8 +11,8 @@ const TIPS: Record<TipId, { pl: string; en: string }> = {
     en: 'Tap a neighbouring fragment to travel there. Each step costs Speed and 1 Stamina. Dark fragments are revealed when you enter them.',
   },
   event: {
-    pl: 'Zdarzenie! Opcje z testem pokazują szansę powodzenia. Niektóre kosztują Wytrzymałość albo złoto.',
-    en: 'An event! Options with a test show your chance of success. Some cost Stamina or gold.',
+    pl: 'Zdarzenie! Przy wyborze widać, którą cechę sprawdza test; co przyniesie, zobaczysz po rzucie. Niektóre kosztują Wytrzymałość albo złoto.',
+    en: 'An event! A choice shows which attribute it tests; what it brings shows after the throw. Some cost Stamina or gold.',
   },
   combat: {
     pl: 'Walka. Po walce runda się kończy. Atak rzuca na Walkę, parowanie blokuje cios, skupienie daje +10 w następnej rundzie, a ucieczka to przeciwstawny test Zręczności. Pasek szansy podpowie, kiedy lepiej uciec.',
