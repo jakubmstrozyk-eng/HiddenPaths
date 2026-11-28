@@ -2024,3 +2024,20 @@ body:has(.overlay:not(.card-zoom)) .hand-dock:not(.fight) { visibility: hidden; 
 .hero-ready-name { margin: 0 0 4px; }
 .hero-ready-actions { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 14px; }
 .hero-ready-actions .primary { min-width: min(100%, 280px); padding: 14px 22px; font-size: 1.05em; }
+
+/* The button that finally starts a game: a carved gate of black and white, with diamonds at its ends. */
+.primary.embark {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  font-family: var(--display); font-weight: 400; font-size: 18px; letter-spacing: 0.06em;
+  color: #fff; background: #050505; padding: 15px 26px;
+  border: 2px solid #fff; outline: 1px solid rgba(255, 255, 255, 0.55); outline-offset: 3px;
+  box-shadow: inset 0 0 0 4px #050505, inset 0 0 0 5px rgba(255, 255, 255, 0.35), 0 6px 18px rgba(0, 0, 0, 0.6);
+  margin: 4px 4px 4px auto;
+}
+.primary.embark::before, .primary.embark::after { content: ''; width: 7px; height: 7px; background: currentColor; transform: rotate(45deg); flex: none; }
+.primary.embark:not(:disabled):hover, .primary.embark:not(:disabled):focus-visible { background: #fff; color: #050505; box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 5px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.6); }
+.primary.embark:not(:disabled):active { transform: translateY(1px); }
+.primary.embark:disabled { opacity: 0.4; outline-color: rgba(255, 255, 255, 0.25); }
+@media (max-width: 560px) {
+  .primary.embark { flex: 1 1 0; min-width: 0; font-size: 16px; letter-spacing: 0.03em; gap: 9px; padding: 14px 10px; }
+}
