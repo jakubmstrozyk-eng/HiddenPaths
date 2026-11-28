@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { PROFESSIONS } from '@hp/content';
 import {
-  applyAction, createGame, currentPlayer, fatiguePenalty, legalActions, neighbours, testModifier, worldView,
+  applyAction, huntFood, createGame, currentPlayer, fatiguePenalty, legalActions, neighbours, testModifier, worldView,
   type CharacterInput, type GameConfig, type GameState,
 } from '../src';
 import { onMap } from './helpers';
@@ -18,6 +19,36 @@ function standingOn(terrain: string, seed = 'terrain'): GameState {
 }
 
 describe('terrain actions', () => {
+  it('a successful forest hunt gives exactly +2 food for every profession, with all its cards (Jacob, 2026-11-28)', () => {
+    expect(huntFood('forest')).toBe(2);
+    expect(huntFood('fields')).toBe(1);
+    for (const prof of Object.values(PROFESSIONS)) {
+      for (let i = 0; i < 12; i++) {
+        const game = onMap(createGame(`forest-hunt-${prof.id}-${i}`, solo, [{ id: 'p1', character: { ...hero, race: prof.race, profession: prof.id } }]));
+        const p = currentPlayer(game);
+        (game.map.cells[p.position] as { terrain: string }).terrain = 'forest';
+        p.character.cards = prof.cards.map((c) => c.id);
+        p.character.attributes.dex = i % 2 ? 98 : 50;
+        const food = p.character.food;
+        const after = applyAction(game, 'p1', { type: 'terrain', action: 'hunt' });
+        const test = after.log.find((e) => e.type === 'test' && e.action === 'hunt');
+        if (!test || test.type !== 'test' || !test.result.success) continue;
+        expect(test.gained.filter((g) => g.startsWith('food:'))).toEqual(['food:2']);
+        expect(currentPlayer(after).character.food - food).toBe(2);
+      }
+    }
+  });
+
+  it('a successful hunt in the fields gives +1 food (Jacob, 2026-11-28)', () => {
+    const game = standingOn('fields');
+    const before = currentPlayer(game).character.food;
+    const after = applyAction(game, 'p1', { type: 'terrain', action: 'hunt' });
+    const test = after.log.find((e) => e.type === 'test' && e.action === 'hunt');
+    expect(test?.type === 'test' && test.result.success).toBe(true);
+    expect(test?.type === 'test' && test.gained).toEqual(['food:1']);
+    expect(currentPlayer(after).character.food).toBe(before + 1);
+  });
+
   it('hunting in a forest costs 1 Stamina and gives 2 food on success', () => {
     const game = standingOn('forest');
     const before = currentPlayer(game);
