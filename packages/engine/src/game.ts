@@ -579,8 +579,8 @@ function walkDungeon(state: GameState, player: PlayerState, to: number | 'exit')
 
 function fight(state: GameState, player: PlayerState, rng: Rng, move: CombatMove) {
   if (!player.combat) throw new EngineError('combat.none', 'You are not in a fight.');
-  // The journal's say in this fight, fixed when it starts: bestiary notes and character traits.
-  if (!player.combat.journal) player.combat.journal = combatJournal(player, player.combat.foes.map((f) => f.enemy));
+  // The journal's say in this fight, fixed when it starts: character traits.
+  if (!player.combat.journal) player.combat.journal = combatJournal(player);
   const { events, result } = combatTurn(worldView(state), player, player.combat, move, rng);
   if (result !== 'ongoing' && result !== 'won') rememberBoss(state, player);
   // Jacob's rule (2026-11-23): a fight takes the rest of the round, so the hero is left with no Speed or Stamina.

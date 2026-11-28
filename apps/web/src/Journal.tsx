@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import {
-  AXIS_LIMIT, AXIS_NAMES, MAX_VOWS, BESTIARY_NOTES, ENEMIES, EVENT_BY_ID, JOURNAL_AXES, JOURNAL_COVERS, JOURNAL_PEOPLE, JOURNAL_PROMPTS, LESSON_NAMES, LESSONS, MISSIONS,
+  AXIS_LIMIT, AXIS_NAMES, MAX_VOWS, ENEMIES, EVENT_BY_ID, JOURNAL_AXES, JOURNAL_COVERS, JOURNAL_PEOPLE, JOURNAL_PROMPTS, LESSON_NAMES, LESSONS, MISSIONS,
   PERSON_MARKS, TERRAINS, TRAIT_AT, TRAITS, VOWS, type Locale, type PersonMark, type Text,
 } from '@hp/content';
 import {
@@ -68,7 +68,7 @@ function aboutName(about: string | undefined, l: Locale): string {
   return conditionName(about, l);
 }
 
-/** The campfire: what happened, a question, a vow, a foe to note, a dream, people to mark and maybe a chapter to close. */
+/** The campfire: what happened, a question, a vow, a dream, people to mark and maybe a chapter to close. */
 export function Campfire({ game, me, leaving, onWrite, onSkip }: {
   game: GameState; me: PlayerState; leaving?: boolean;
   onWrite: (entry: JournalWrite) => void; onSkip: () => void;
@@ -81,7 +81,6 @@ export function Campfire({ game, me, leaving, onWrite, onSkip }: {
   const [answer, setAnswer] = useState<number | undefined>();
   const [text, setText] = useState('');
   const [vow, setVow] = useState<string | undefined>();
-  const [note, setNote] = useState<string | undefined>();
   const [dream, setDream] = useState(false);
   const [dreamText, setDreamText] = useState('');
   const [marks, setMarks] = useState<Record<string, PersonMark>>({});
@@ -95,7 +94,6 @@ export function Campfire({ game, me, leaving, onWrite, onSkip }: {
     ...(answer !== undefined ? { answer } : {}),
     ...(text.trim() ? { text } : {}),
     ...(vow ? { vow: vow as JournalWrite['vow'] } : {}),
-    ...(note ? { note } : {}),
     ...(dream ? { dream: true, ...(dreamText.trim() ? { dreamText } : {}) } : {}),
     ...(Object.keys(marks).length ? { marks } : {}),
     ...(offer.chapter ? { title, lesson } : {}),
@@ -142,20 +140,6 @@ export function Campfire({ game, me, leaving, onWrite, onSkip }: {
           <h3>{prompt ? 'III.' : 'II.'} {pl ? 'Własne słowa' : 'In your own words'}</h3>
           <textarea id="jr-text" className="jr-text" maxLength={400} rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={pl ? 'Nieobowiązkowe. Tylko dla ciebie, nikt tego nie ocenia.' : 'Optional. Only for you; nobody judges it.'} />
         </section>
-
-        {offer.note && (
-          <section className="jr-page">
-            <h3>{pl ? 'Bestiariusz' : 'Bestiary'}: {enemyName(offer.note.enemy, locale)}</h3>
-            <p className="jr-muted">{pl ? 'Co zauważasz? Test Inteligencji sprawdzi, czy notatka jest trafna (łatwy, gdy trafisz w sedno).' : 'What did you notice? An Intelligence test checks the note (easy when you are right).'}</p>
-            <div className="jr-opts">
-              {offer.note.options.map((s) => (
-                <button key={s} className={`jr-opt ${note === s ? 'on' : ''}`} aria-pressed={note === s} onClick={() => setNote(note === s ? undefined : s)}>
-                  <span>„{tx(BESTIARY_NOTES[s as 'dex'])}”</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
 
         {offer.people.length > 0 && (
           <section className="jr-page">
@@ -237,9 +221,9 @@ export function Campfire({ game, me, leaving, onWrite, onSkip }: {
   );
 }
 
-type Tab = 'chronicle' | 'character' | 'people' | 'bestiary' | 'vow' | 'chapters';
+type Tab = 'chronicle' | 'character' | 'people' | 'vow' | 'chapters';
 
-/** The book: every page the hero has written, the character, people, foes, the vows and the chapters. */
+/** The book: every page the hero has written, the character, people, the vows and the chapters. */
 export function JournalBook({ hero, summary, entries, inspiration, vows, level, onClose, note, onWrite, campNote }: {
   hero: { name: string; race: PlayerState['character']['race']; profession: PlayerState['character']['profession']; look?: PlayerState['character']['look'] };
   summary: JournalSummary; entries: JournalEntry[]; inspiration: number; vows: Vow[]; level: number;
@@ -257,7 +241,6 @@ export function JournalBook({ hero, summary, entries, inspiration, vows, level, 
     { id: 'chronicle', name: pl ? 'Kronika' : 'Chronicle' },
     { id: 'character', name: pl ? 'Charakter' : 'Character' },
     { id: 'people', name: pl ? 'Znajomi i wrogowie' : 'Friends and foes' },
-    { id: 'bestiary', name: pl ? 'Bestiariusz' : 'Bestiary' },
     { id: 'vow', name: pl ? `Postanowienia ${vows.length}/${MAX_VOWS}` : `Vows ${vows.length}/${MAX_VOWS}` },
     { id: 'chapters', name: pl ? 'Rozdziały' : 'Chapters' },
   ];
@@ -336,23 +319,6 @@ export function JournalBook({ hero, summary, entries, inspiration, vows, level, 
               ))}
             </ul>
           ) : <p className="jr-muted">{pl ? 'Nikogo jeszcze nie zapisano. Postacie z kart wydarzeń trafią tutaj.' : 'Nobody yet. People from event cards will appear here.'}</p>
-        )}
-
-        {tab === 'bestiary' && (
-          Object.keys(summary.bestiary).length ? (
-            <ul className="jr-list">
-              {Object.entries(summary.bestiary).map(([id, stat]) => {
-                const e = ENEMIES[id];
-                return (
-                  <li key={id} className="jr-beast">
-                    <span><b>{enemyName(id, locale)}</b> · „{tx(BESTIARY_NOTES[stat as 'dex'])}”</span>
-                    {e && <small>{pl ? 'Żyw.' : 'Vit'} {e.vitality} · {attrShort('com', locale)} {e.com} · {attrShort('dex', locale)} {e.dex} · {attrShort('str', locale)} {e.str}</small>}
-                  </li>
-                );
-              })}
-              <li className="jr-muted">{pl ? 'W walce z tymi wrogami: +5 do pierwszego testu (nie łączy się ze Skalpem).' : 'Fighting these foes: +5 to the first test (not together with Scalp).'}</li>
-            </ul>
-          ) : <p className="jr-muted">{pl ? 'Po walce z nowym wrogiem zapisz przy ognisku, co zauważyłeś.' : 'After a fight with a new foe, note at the campfire what you saw.'}</p>
         )}
 
         {tab === 'vow' && (

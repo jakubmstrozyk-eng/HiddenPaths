@@ -186,16 +186,6 @@ export const PERSON_MARKS: Record<PersonMark, Text> = {
 /** Meeting someone the journal remembers: the hero knows what to expect, +10 to the card's tests. */
 export const RETURN_BONUS = 10;
 
-/** Bestiary notes: a guess at a foe's nature. The true one matches its strongest attribute. */
-export const BESTIARY_NOTES: Record<'dex' | 'str' | 'wil' | 'int' | 'com', Text> = {
-  dex: t('Jest szybki i zwinny. Trzeba go zmęczyć.', 'It is quick and nimble. It must be worn down.'),
-  str: t('Jest silny, ale ciężki. Trzeba unikać ciosów.', 'It is strong but heavy. Its blows must be dodged.'),
-  wil: t('Ma żelazną wolę. Strach go nie ima.', 'It has an iron will. Fear does not touch it.'),
-  int: t('Jest sprytny. Przewiduje moje ruchy.', 'It is clever. It sees my moves coming.'),
-  com: t('To urodzony wojownik. Każdy błąd kosztuje.', 'A born fighter. Every mistake costs.'),
-};
-/** A confirmed note: +5 to the first test of a fight against that foe (not with Scalp, Jacob 2026-11-27). */
-export const LORE_BONUS = 5;
 
 /** The lessons a closed chapter offers. */
 export type LessonId = 'attribute' | 'friend' | 'stars';

@@ -1,11 +1,10 @@
 import {
-  ATTRIBUTE_LESSON, ATTRIBUTE_LESSON_MAX, ATTRIBUTES, AXIS_LIMIT, BESTIARY_NOTES, CHAPTER_ENTRIES, ENEMIES, ENTRY_EVENTS, JOURNAL_AXES, JOURNAL_PROMPTS,
-  LORE_BONUS, MAX_VOWS, PERSON_OF_CARD, RETURN_BONUS, STORY_BONUS, TRAIT_AT, TRAIT_OF, TRAIT_OPTIONS, VOW_XP, VOWS,
+  ATTRIBUTE_LESSON, ATTRIBUTE_LESSON_MAX, ATTRIBUTES, AXIS_LIMIT, CHAPTER_ENTRIES, ENEMIES, ENTRY_EVENTS, JOURNAL_AXES, JOURNAL_PROMPTS,
+  MAX_VOWS, PERSON_OF_CARD, RETURN_BONUS, STORY_BONUS, TRAIT_AT, TRAIT_OF, TRAIT_OPTIONS, VOW_XP, VOWS,
   type Attribute, type EventOption, type JournalAxis, type LessonId, type PersonMark, type PromptTopic, type TraitId, type VowKind,
   QUIET_CARD,
 } from '@hp/content';
 import type { CombatResult } from './combat';
-import { test } from './dice';
 import { EngineError } from './errors';
 import { Rng, seedFromString } from './rng';
 import { FOREVER } from './terrain';
@@ -13,8 +12,8 @@ import type { GameState, LogEntry, PlayerState } from './state';
 
 /**
  * The hero journal (Jacob, 2026-11-27). The game writes the chronicle of what happened; at camp the player
- * answers a question, makes a vow, notes a foe, writes down a dream or closes a chapter. The entries belong to the
- * hero, not to one game, and everything the journal does later (character traits, people met again, bestiary,
+ * answers a question, makes a vow, writes down a dream or closes a chapter. The entries belong to the
+ * hero, not to one game, and everything the journal does later (character traits, people met again,
  * chapters and lessons) is worked out from them.
  */
 
@@ -49,6 +48,7 @@ export interface JournalEntry {
   /** The player's own words: only for the player, never judged. */
   text?: string;
   vow?: VowKind;
+  /** A bestiary note from before the bestiary was taken out (Jacob, 2026-11-28): kept in old saves, no longer used. */
   note?: { enemy: string; stat: string; confirmed: boolean };
   dream?: { text?: string };
   marks?: Record<string, PersonMark>;
@@ -78,8 +78,6 @@ export interface JournalSummary {
   entries: number;
   axes: Record<JournalAxis, number>;
   traits: TraitId[];
-  /** Confirmed bestiary notes: foe → the attribute noted. */
-  bestiary: Record<string, string>;
   /** People the journal remembers, with the latest mark. */
   people: Record<string, PersonMark | 'met'>;
   chapters: { title: string; lesson: LessonId; attribute?: Attribute }[];
@@ -117,7 +115,7 @@ const TEXT_LIMIT = 400;
 const TITLE_LIMIT = 48;
 
 export const emptySummary = (): JournalSummary => ({
-  entries: 0, axes: { courage: 0, mercy: 0, curiosity: 0, honour: 0 }, traits: [], bestiary: {}, people: {}, chapters: [],
+  entries: 0, axes: { courage: 0, mercy: 0, curiosity: 0, honour: 0 }, traits: [], people: {}, chapters: [],
   lessons: { attr: {}, friend: false, stars: false }, chapterTests: {},
 });
 
@@ -139,7 +137,6 @@ export function foldEntry(s: JournalSummary, e: JournalEntry): JournalSummary {
   s.entries++;
   if (e.prompt && JOURNAL_AXES.includes(e.prompt.axis)) s.axes[e.prompt.axis] = clampAxis(s.axes[e.prompt.axis] + (e.prompt.delta < 0 ? -1 : 1));
   s.traits = traitsOf(s.axes);
-  if (e.note?.confirmed && !!ENEMIES[e.note!.enemy]) s.bestiary[e.note.enemy] = e.note.stat;
   for (const id of e.met ?? []) if (!s.people[id]) s.people[id] = 'met';
   for (const [id, mark] of Object.entries(e.marks ?? {})) if (mark === 'friend' || mark === 'debtor' || mark === 'foe') s.people[id] = mark;
   for (const [a, n] of Object.entries(e.tests ?? {})) s.chapterTests[a as Attribute] = (s.chapterTests[a as Attribute] ?? 0) + (n ?? 0);
@@ -371,7 +368,6 @@ export interface CampfireOffer {
   vows: VowKind[];
   /** With MAX_VOWS already made, a new vow takes the place of this one (the oldest from an earlier day or game). */
   replaces?: VowKind;
-  note?: { enemy: string; options: string[]; truth: string };
   dream: boolean;
   people: string[];
   chapter?: { number: number; lessons: LessonId[]; attribute: Attribute };
@@ -419,13 +415,6 @@ export function canVow(state: GameState, j: GameJournal): boolean {
   return slot.free || !!slot.replaces;
 }
 
-const NOTE_STATS = ['dex', 'str', 'wil', 'int', 'com'] as const;
-/** The attribute a foe is known for: its highest. */
-export function foeNature(enemy: string): (typeof NOTE_STATS)[number] {
-  const e = ENEMIES[enemy]!;
-  return [...NOTE_STATS].sort((a, b) => e[b] - e[a])[0]!;
-}
-
 function mostTested(tests: Partial<Record<Attribute, number>>, summary: JournalSummary): Attribute {
   const open = ATTRIBUTES.filter((a) => (summary.lessons.attr[a] ?? 0) < ATTRIBUTE_LESSON_MAX);
   const pool = open.length ? open : [...ATTRIBUTES];
@@ -439,14 +428,6 @@ export function campfireOffer(state: GameState, player: PlayerState): CampfireOf
   const replaces = !slot.free ? slot.replaces : undefined;
   const held = activeVows(j).filter((v) => v !== replaces).map((v) => v.kind);
   const vows = canVow(state, j) ? offerRng(state, player, 'vow').shuffle(VOWS.map((v) => v.kind).filter((k) => !held.includes(k))).slice(0, 3) : [];
-  const fought = j.facts.flatMap((f) => (f.k === 'fight' ? f.foes : [])).find((foe) => !j.summary.bestiary[foe] && !!ENEMIES[foe]);
-  let note: CampfireOffer['note'];
-  if (fought) {
-    const truth = foeNature(fought);
-    const rng = offerRng(state, player, 'note');
-    const decoys = rng.shuffle(NOTE_STATS.filter((s) => s !== truth)).slice(0, 2);
-    note = { enemy: fought, truth, options: rng.shuffle([truth, ...decoys]) };
-  }
   const closes = (j.summary.entries + 1) % CHAPTER_ENTRIES === 0;
   const tests: Partial<Record<Attribute, number>> = { ...j.summary.chapterTests };
   for (const [a, n] of Object.entries(j.tests)) tests[a as Attribute] = (tests[a as Attribute] ?? 0) + (n ?? 0);
@@ -458,7 +439,6 @@ export function campfireOffer(state: GameState, player: PlayerState): CampfireOf
     prompt: pickPrompt(j),
     vows,
     ...(vows.length && replaces ? { replaces: replaces.kind } : {}),
-    ...(note ? { note } : {}),
     dream: j.facts.some((f) => f.k === 'cond'),
     people: [...j.met],
     ...(closes ? { chapter: { number: j.summary.chapters.length + 1, lessons, attribute: mostTested(tests, j.summary) } } : {}),
@@ -470,7 +450,6 @@ export interface JournalWrite {
   answer?: number;
   text?: string;
   vow?: VowKind;
-  note?: string;
   dream?: boolean;
   dreamText?: string;
   marks?: Record<string, PersonMark>;
@@ -499,7 +478,6 @@ export function writeJournal(state: GameState, player: PlayerState, write: Journ
   const prompt = offer.prompt ? JOURNAL_PROMPTS.find((p) => p.id === offer.prompt!.id) : undefined;
   if (write.answer !== undefined && (!prompt || !Number.isInteger(write.answer) || !prompt.answers[write.answer])) throw new EngineError('journal.answer', 'That answer is not offered.');
   if (write.vow !== undefined && !offer.vows.includes(write.vow)) throw new EngineError('journal.vow', 'That vow is not offered.');
-  if (write.note !== undefined && !offer.note?.options.includes(write.note)) throw new EngineError('journal.note', 'That note is not offered.');
   if (write.lesson !== undefined && !offer.chapter?.lessons.includes(write.lesson)) throw new EngineError('journal.lesson', 'That lesson is not offered.');
   for (const [id, mark] of Object.entries(write.marks ?? {})) {
     if (!offer.people.includes(id) || !['friend', 'debtor', 'foe'].includes(mark)) throw new EngineError('journal.mark', 'Unknown person.');
@@ -524,13 +502,6 @@ export function writeJournal(state: GameState, player: PlayerState, write: Journ
   const text = clean(write.text, TEXT_LIMIT);
   if (text) entry.text = text;
   if (write.marks && Object.keys(write.marks).length) entry.marks = { ...write.marks };
-  // Bestiary: the guess is checked with an Intelligence test: easy (+10) for the true nature, hard (−10) otherwise.
-  if (write.note && offer.note) {
-    const rng = offerRng(state, player, 'noteTest');
-    const result = test(rng, c.attributes.int, write.note === offer.note.truth ? 10 : -10);
-    log({ type: 'check', player: player.id, attribute: 'int', result });
-    entry.note = { enemy: offer.note.enemy, stat: offer.note.truth, confirmed: result.success };
-  }
   if (write.dream && offer.dream) {
     const dreamText = clean(write.dreamText, TEXT_LIMIT);
     entry.dream = dreamText ? { text: dreamText } : {};
@@ -556,7 +527,7 @@ export function writeJournal(state: GameState, player: PlayerState, write: Journ
   if (j.written.length > MAX_JOURNAL_ENTRIES) j.written.splice(0, j.written.length - MAX_JOURNAL_ENTRIES);
   const traitsBefore = j.summary.traits.join();
   foldEntry(j.summary, entry);
-  log({ type: 'journal', player: player.id, what: 'entry', rewarded: offer.rewarded, ...(entry.note ? { enemy: entry.note.enemy, ok: entry.note.confirmed } : {}) });
+  log({ type: 'journal', player: player.id, what: 'entry', rewarded: offer.rewarded });
   if (traitsBefore !== j.summary.traits.join()) log({ type: 'journal', player: player.id, what: 'traits', traits: [...j.summary.traits] });
   if (offer.rewarded) {
     j.notable = 0;
@@ -657,13 +628,9 @@ export function traitOptions(player: Pick<PlayerState, 'journal'>, card: number,
   return all.flatMap((o, i) => (hasTrait(player, o.trait) ? [{ option: { ...o.option, trait: o.trait }, index: base + i }] : []));
 }
 
-/** The journal's say in a fight: a confirmed bestiary note (+5, not with Scalp), the careful's first blow, the bold's flight. */
-export function combatJournal(player: PlayerState, foes: string[]) {
-  const j = player.journal;
-  const known = foes.some((f) => j?.summary.bestiary[f]);
-  const scalp = player.character.cards.includes('guardian-scalp');
+/** The journal's say in a fight: the careful's first blow, the bold's flight. */
+export function combatJournal(player: PlayerState) {
   return {
-    lore: known && !scalp ? LORE_BONUS : 0,
     careful: hasTrait(player, 'careful') ? -5 : 0,
     flee: hasTrait(player, 'bold') ? -5 : 0,
   };

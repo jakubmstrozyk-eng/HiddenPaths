@@ -194,7 +194,7 @@ export function describe(e: LogEntry, { t, tx, locale }: T): string | null {
     case 'journal':
       switch (e.what) {
         case 'entry': return (e.rewarded ? (pl ? 'Wpis w dzienniku' : 'Journal entry') : (pl ? 'Krótki wpis w dzienniku' : 'A short journal entry'))
-          + (e.enemy ? (e.ok ? (pl ? ' · Bestiariusz: notatka trafna, +5 do pierwszego testu w walce z tym wrogiem' : ' · Bestiary: a true note, +5 to the first test against this foe') : (pl ? ' · Bestiariusz: notatka chybiona, spróbujesz po kolejnej walce' : ' · Bestiary: the note missed, try again after the next fight')) : '');
+;
         case 'inspiration': return pl ? '+1 Natchnienie (jedno przerzucenie testu)' : '+1 Inspiration (one test thrown again)';
         case 'vowKept': return pl ? `Postanowienie spełnione! +${e.xp} Punkty Doświadczenia i Natchnienie` : `Vow kept! +${e.xp} Experience Points and Inspiration`;
         case 'vowBroken': return pl ? 'Porzucone postanowienie: Słowny traci Natchnienie' : 'A vow abandoned: the hero true to his word loses Inspiration';

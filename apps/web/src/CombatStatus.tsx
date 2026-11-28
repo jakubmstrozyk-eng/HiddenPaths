@@ -142,13 +142,12 @@ export function heroStatuses(game: GameState, me: PlayerState, combat: CombatSta
     out.push({ key: 'honour', icon: 'ᚱ', tone: 'buff', name: cardName('runemaster-honour', locale), effect: pl ? 'Nieudany test Walki rzucasz drugi raz (ty i towarzysze).' : 'A failed Combat test is thrown again (you and your companions).', duration: pl ? '2 rundy' : '2 rounds' });
   }
   const j = combat.journal;
-  if (j && !j.used && (j.lore || j.careful)) {
-    const sum = j.lore + j.careful;
+  if (j && !j.used && j.careful) {
+    const sum = j.careful;
     out.push({
       key: 'journal', icon: '✎', tone: sum >= 0 ? 'buff' : 'debuff',
       name: pl ? 'Dziennik' : 'Journal',
       effect: [
-        j.lore ? (pl ? `Notatka z bestiariusza: ${signed(j.lore)} do pierwszego testu.` : `Bestiary note: ${signed(j.lore)} on the first test.`) : '',
         j.careful ? (pl ? `Ostrożny charakter: ${signed(j.careful)} do pierwszego ataku.` : `Careful nature: ${signed(j.careful)} on the first attack.`) : '',
       ].filter(Boolean).join(' '),
       duration: pl ? 'pierwszy test w walce' : 'the first test of the fight',
