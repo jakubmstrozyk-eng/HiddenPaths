@@ -47,6 +47,15 @@ export const deviceHeroes: HeroStore = {
   },
 };
 
+/** Empties a device hero's world purse once a new game has taken it in. */
+export function spendDevicePurse(heroId: string) {
+  const list = read();
+  const hero = list.find((h) => h.id === heroId);
+  if (!hero?.world?.purse) return;
+  hero.world = { ...hero.world, purse: { xp: 0, gold: 0 } };
+  write(list);
+}
+
 /** A finished device game drops its hero somewhere in the fixed world, once (the server does this itself). */
 export function landDeviceHero(heroId: string, game: string) {
   const list = read();

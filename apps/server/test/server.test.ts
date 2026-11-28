@@ -4,6 +4,7 @@ import { buildApp } from '../src/app';
 import { memoryDb, migrate, postgresDb, type Db } from '../src/db';
 import { MAX_OPEN_GAMES, TURN_HOURS } from '../src/games';
 
+const hero_ = (name: string): CharacterInput => hero(name);
 const hero = (name: string): CharacterInput => ({ name, race: 'humans', profession: 'warrior', bonus: { com: 10 }, missions: ['hunter'] });
 const solo: GameConfig = { size: 'short', difficulty: 'normal', winMode: 'exploration', multiplayer: false };
 const multi: GameConfig = { ...solo, multiplayer: true };
@@ -218,6 +219,13 @@ describe('heroes', () => {
     const hero = (await app.inject({ method: 'GET', url: '/api/heroes', headers: as(s) })).json().heroes[0];
     expect(hero.world.location).toBe('sunborn-dunes');
     expect(hero.world.round).toBe(2);
+    // A purse earned in the world is paid into the next game and emptied.
+    await app.inject({ method: 'POST', url: `/api/heroes/${id}/world`, headers: as(s), payload: { action: { type: 'move', to: 'sunborn-sun' } } });
+    const raw = await app.inject({ method: 'POST', url: '/api/games', headers: as(s), payload: { config: solo, character: { ...hero_('Bo'), purse: { xp: 400, gold: 400 } } } });
+    const rawState: GameState = (await app.inject({ method: 'GET', url: `/api/games/${raw.json().id}`, headers: as(s) })).json().state;
+    expect(rawState.players[0]!.character.xp).toBe(0);
+    const withHero = await app.inject({ method: 'POST', url: '/api/games', headers: as(s), payload: { config: solo, heroId: id, missions: ['hunter'] } });
+    expect(withHero.statusCode).toBe(201);
   });
 
   it('keeps each game\'s share of the career goals on the hero', async () => {

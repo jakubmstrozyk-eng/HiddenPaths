@@ -8,7 +8,7 @@ import { InkFx } from './InkFx';
 import { LocaleContext, useT, type UiKey } from './i18n';
 import { SetupScreen } from './screens/Setup';
 import { CreateHeroScreen, HeroPickScreen, HeroesScreen } from './screens/Heroes';
-import { deviceHeroes, landDeviceHero, recordDeviceCareer, serverHeroes } from './heroStore';
+import { deviceHeroes, landDeviceHero, spendDevicePurse, recordDeviceCareer, serverHeroes } from './heroStore';
 import { WorldScreen } from './screens/World';
 import { GameScreen } from './screens/Game';
 import { SavesScreen } from './screens/Saves';
@@ -156,7 +156,9 @@ export function App() {
         setNotice(locale === 'pl' ? `${hero.name} gra już w ${HERO_GAMES} grach. Dokończ lub usuń jedną z nich.` : `${hero.name} is already in ${HERO_GAMES} games. Finish or delete one first.`);
         return;
       }
-      return play(createGame(seed, config, [{ id: 'you', character: heroCharacter(hero, missions) }]));
+      const game = createGame(seed, config, [{ id: 'you', character: heroCharacter(hero, missions) }]);
+      spendDevicePurse(hero.id);
+      return play(game);
     }
     const { id } = joinCode ? await api.joinWithHero(joinCode, hero.id, missions) : await api.createWithHero(config, hero.id, missions, maxPlayers, seed);
     setScreen({ name: 'online', id });

@@ -83,6 +83,9 @@ export function WorldScreen({ store, heroId, onBack, onDarkMatter }: {
         </button>
       </header>
 
+      {w.purse && (w.purse.xp > 0 || w.purse.gold > 0) && (
+        <p className="world-purse">🎒 {pl ? 'Na start następnej wyprawy' : 'For your next journey'}: {[w.purse.xp ? `+${w.purse.xp} ${pl ? 'PD' : 'XP'}` : '', w.purse.gold ? `+${w.purse.gold} ${pl ? 'złota' : 'gold'}` : ''].filter(Boolean).join(', ')}</p>
+      )}
       <FixedWorldMap
         world={w}
         view={shownView}

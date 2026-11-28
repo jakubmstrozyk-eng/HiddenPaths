@@ -34,6 +34,8 @@ export interface HeroWorld {
   landed: string[];
   /** The latest landing after a game, for the ending text. */
   arrival?: { game: string; territory: RaceId; location: string };
+  /** XP and gold earned in the world, paid into the hero's next game when it starts. */
+  purse?: { xp: number; gold: number };
   /** What the last choice led to, for the result card. */
   last?: WorldResult;
   rng: number;
@@ -122,6 +124,13 @@ function settle(w: HeroWorld, outcome: SceneOutcome, territory: RaceId): Text[] 
     const q = WORLD_QUESTS[outcome.quest.finish]!.title;
     gains.push({ pl: `Zadanie wykonane: ${q.pl}`, en: `Quest done: ${q.en}` });
   }
+  if (outcome.xp || outcome.gold) {
+    const purse = (w.purse ??= { xp: 0, gold: 0 });
+    purse.xp += outcome.xp ?? 0;
+    purse.gold += outcome.gold ?? 0;
+    if (outcome.xp) gains.push({ pl: `+${outcome.xp} PD (na start następnej wyprawy)`, en: `+${outcome.xp} XP (at the start of your next journey)` });
+    if (outcome.gold) gains.push({ pl: `+${outcome.gold} złota (na start następnej wyprawy)`, en: `+${outcome.gold} gold (at the start of your next journey)` });
+  }
   if (outcome.renown) {
     w.renown[territory] = (w.renown[territory] ?? 0) + outcome.renown;
     const r = RACES[territory].name;
@@ -209,3 +218,6 @@ export function landAfterGame(world: HeroWorld, game: string, heroId = ''): Hero
 /** How many scenes of a location are done. */
 export const scenesDone = (w: HeroWorld, location: string): number =>
   (WORLD_LOCATIONS[location]?.scenes ?? []).filter((s) => w.scenes[s] === 'done').length;
+
+/** The most a hero's world purse carries into one game. */
+export const PURSE_MAX = 500;
