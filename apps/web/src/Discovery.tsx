@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { TERRAINS, type TerrainAction, type TerrainId } from '@hp/content';
-import { ACTION_COST, huntFood } from '@hp/engine';
+import { ACTION_COST, huntFood, resourceUses } from '@hp/engine';
+import { huntName } from './actionInfo';
 import { TerrainMotif } from './TerrainArt';
 import { Icon, type IconName } from './Icons';
 import { useT } from './i18n';
@@ -18,7 +19,9 @@ function chipOf(action: TerrainAction, terrain: TerrainId): Chip | null {
   switch (action) {
     case 'hunt': {
       const food = huntFood(terrain);
-      return { icon: 'hunt', name: { pl: 'Polowanie', en: 'Hunt' }, value: { pl: `+${food} jedzenia`, en: `+${food} food` } };
+      const uses = resourceUses(terrain, action);
+      const times = uses > 1 ? `${uses}× ` : '';
+      return { icon: 'hunt', name: huntName(terrain), value: { pl: `${times}+${food} jedzenia`, en: `${times}+${food} food` } };
     }
     case 'gather': return { icon: 'gather', name: { pl: 'Zbieractwo', en: 'Gather' }, value: { pl: '+1 jedzenia', en: '+1 food' } };
     case 'herbalism': return { icon: 'herbalism', name: { pl: 'Zielarstwo', en: 'Herbalism' }, value: { pl: '+1 zioło', en: '+1 herb' } };

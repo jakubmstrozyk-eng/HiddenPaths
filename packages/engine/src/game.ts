@@ -457,8 +457,8 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
       log(state, { player: player.id, ...outcome });
       // The animals, fruit, herbs or ore are gone for a while, for every hero.
       if (outcome.result.success && DEPLETING_ACTIONS.includes(action.action)) {
-        const until = deplete(state, player.position, action.action);
-        log(state, { type: 'depleted', player: player.id, cell: player.position, action: action.action, until });
+        const until = deplete(state, player.position, action.action, landAt(state.map, player.position));
+        if (until !== null) log(state, { type: 'depleted', player: player.id, cell: player.position, action: action.action, until });
       }
       break;
     }

@@ -165,6 +165,8 @@ export interface GameState {
   boards?: Record<number, Board>;
   /** `cell:action` → the round the resource is back (missing in older saves). */
   depleted?: Record<string, number>;
+  /** `cell:action` → successes so far on a resource that lasts more than one (fishing on a lake); missing in older saves. */
+  taken?: Record<string, number>;
   /** Fragment → the round it was discovered; it goes dark again 5 rounds later (missing in older saves). */
   lastVisit?: Record<number, number>;
   /** Set when someone reaches the goal. */

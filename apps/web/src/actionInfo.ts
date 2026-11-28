@@ -1,15 +1,26 @@
 import type { TerrainAction, TerrainId } from '@hp/content';
-import { ACTION_COST, huntFood } from '@hp/engine';
+import { ACTION_COST, huntFood, isWater, resourceUses } from '@hp/engine';
 
 type Txt = { pl: string; en: string };
 
-/** What a terrain action asks for and what it brings, written out for its button. Mirrors runTerrainAction. */
-export function actionInfo(action: TerrainAction, terrain: TerrainId): { test: Txt | null; reward: Txt; risk?: Txt; cost: number } {
+/** Hunting on a lake or river is fishing: the button and the reveal say so (Jacob, 2026-11-28). */
+export const huntName = (terrain: string): Txt => (isWater(terrain) ? { pl: 'Łowienie', en: 'Fishing' } : { pl: 'Polowanie', en: 'Hunt' });
+
+/**
+ * What a terrain action asks for and what it brings, written out for its button. Mirrors runTerrainAction.
+ * `left`: successes still left on this fragment, for a resource that lasts more than one (a lake's fish).
+ */
+export function actionInfo(action: TerrainAction, terrain: TerrainId, left?: number): { test: Txt | null; reward: Txt; risk?: Txt; cost: number } {
   const cost = ACTION_COST[action] ?? 0;
   switch (action) {
     case 'hunt': {
       const food = huntFood(terrain);
-      return { cost, test: { pl: 'Zręczność + Łowiectwo', en: 'Dexterity + Hunting' }, reward: { pl: `+${food} jedzenia`, en: `+${food} food` } };
+      const uses = resourceUses(terrain, action);
+      const n = Math.min(uses, left ?? uses);
+      const times: Txt = uses > 1
+        ? { pl: ` · ${n === uses ? `${uses}× na fragmencie` : `został ${n}×`}`, en: ` · ${n === uses ? `${uses}× here` : `${n}× left`}` }
+        : { pl: '', en: '' };
+      return { cost, test: { pl: 'Zręczność + Łowiectwo', en: 'Dexterity + Hunting' }, reward: { pl: `+${food} jedzenia${times.pl}`, en: `+${food} food${times.en}` } };
     }
     case 'gather':
       return { cost, test: { pl: 'Inteligencja +10', en: 'Intelligence +10' }, reward: { pl: '+1 jedzenia', en: '+1 food' } };

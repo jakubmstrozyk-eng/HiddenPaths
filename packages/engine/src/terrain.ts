@@ -210,11 +210,11 @@ export function magicBonus(world: WorldView, actor: Pick<ActorState, 'position' 
 const WATER = new Set(['river', 'lake']);
 
 /**
- * Food from one successful hunt: 2, but only 1 in the mountains, on a river and in the fields (Jacob, 2026-11-28:
- * "udane polowanie w lesie powinno zawsze dawać +2 prowiantu", "polowanie na polach powinno dawać +1 prowiantu").
+ * Food from one successful hunt: 2 in the forest, 1 everywhere else (Jacob, 2026-11-28: "udane polowanie w lesie
+ * powinno zawsze dawać +2 prowiantu", "polowanie na polach powinno dawać +1", fishing on a lake or river +1 each catch).
  * The action button and the discovery reveal read it too.
  */
-export const huntFood = (terrain: string): number => (terrain === 'mountains' || terrain === 'river' || terrain === 'fields' ? 1 : 2);
+export const huntFood = (terrain: string): number => (terrain === 'forest' ? 2 : 1);
 /** A fragment with water: a river or a lake. */
 export const isWater = (terrain: string) => WATER.has(terrain);
 

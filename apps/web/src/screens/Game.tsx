@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ATTRIBUTES, DUNGEON_THEMES, EVENT_BY_ID, MAX_VOWS, MISSIONS, TERRAINS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
 import {
-  activeVows, applyAction, canWriteJournal, currentPlayer, depletedActions, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, worldView,
+  activeVows, applyAction, canWriteJournal, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
   landAt, neighbours, questProgress, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets,
 } from '@hp/engine';
 import { Discovery } from '../Discovery';
 import { TerrainArt } from '../TerrainArt';
-import { actionInfo } from '../actionInfo';
+import { actionInfo, huntName } from '../actionInfo';
 import { DiceTray } from '../Dice';
 import { useT } from '../i18n';
 import { attrShort, cardName, combatLine, describe, diceOf, foeName, itemName, type DiceRoll } from '../logText';
@@ -226,6 +226,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
       return tx(EVENT_BY_ID[who.pendingEvent.card]!.title);
     }
     if (entries.some((e) => e.type === 'dungeonSearch')) return tx({ pl: 'Coś tu jest? · szukasz ukrytego przejścia', en: 'Is something here? · looking for a hidden way' });
+    if (a.type === 'terrain' && a.action === 'hunt') return tx(huntName(landAt(game.map, who.position)));
     if (a.type === 'terrain') return t(a.action as (typeof TERRAIN_ACTIONS)[number]);
     if (a.type === 'service') return t(a.service);
     if (a.type === 'camp') return a.research ? t('campResearch') : t('camp');
@@ -636,10 +637,11 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
               </section>
             )}
             {here && TERRAIN_ACTIONS.filter((a) => terrainActs.includes(a)).map((a) => {
-              const info = actionInfo(a, here.terrain as Exclude<typeof here.terrain, 'core'>);
+              const land = here.terrain as Exclude<typeof here.terrain, 'core'>;
+              const info = actionInfo(a, land, resourceLeft(game, me.position, land, a));
               return (
                 <button key={a} className="ghost act-btn" onClick={() => act({ type: 'terrain', action: a })}>
-                  <span className="act-title"><Icon name={a} size={14} />{t(a)}</span>
+                  <span className="act-title"><Icon name={a} size={14} />{a === 'hunt' ? tx(huntName(land)) : t(a)}</span>
                   <small className="act-test">
                     {info.test ? `${tx({ pl: 'Test', en: 'Test' })}: ${tx(info.test)} · ${Math.round(actionChance(game, me, a) * 100)}%` : tx({ pl: 'Bez testu', en: 'No test' })}
                   </small>
@@ -651,7 +653,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
             })}
             {here && hereTerrain && depletedActions(game, me.position).filter((d) => hereTerrain.actions.includes(d.action)).map((d) => (
               <button key={`gone-${d.action}`} className="ghost act-btn depleted" disabled title={tx({ pl: 'Surowiec wyczerpany po udanej akcji', en: 'Used up by a successful action' })}>
-                <span className="act-title"><Icon name={d.action as (typeof TERRAIN_ACTIONS)[number]} size={14} />{t(d.action as (typeof TERRAIN_ACTIONS)[number])}</span>
+                <span className="act-title"><Icon name={d.action as (typeof TERRAIN_ACTIONS)[number]} size={14} />{d.action === 'hunt' && hereTerrain ? tx(huntName(hereTerrain.id)) : t(d.action as (typeof TERRAIN_ACTIONS)[number])}</span>
                 <small className="act-test">{tx(DEPLETED_NOTE[d.action] ?? { pl: 'Wyczerpane', en: 'Used up' })}</small>
                 <small className="act-reward">{tx({ pl: `Wróci w rundzie ${d.until}`, en: `Back in round ${d.until}` })}</small>
               </button>
