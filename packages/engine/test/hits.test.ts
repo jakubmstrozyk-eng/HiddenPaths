@@ -53,6 +53,27 @@ describe('hit location and damage ("Walka!", d. Atak)', () => {
     }
   });
 
+  it('the spot is picked after the throw: aiming changes nothing up to the blow, so the screen can show the hit test first', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const run = (aim?: 'head' | 'legs') => {
+        const g = make();
+        const p = g.players[0]!;
+        p.character.attributes.com = 90;
+        const combat = startCombat(worldView(g), ['youngVoidDemon']);
+        combat.foes[0]!.vitality = 999;
+        return combatTurn(worldView(g), p, combat, { move: 'attack', target: combat.foes[0]!.uid, ...(aim ? { aim } : {}) }, new Rng(seed)).events;
+      };
+      const [plain, head] = [run(), run('head')];
+      const at = plain.findIndex((e) => e.type === 'strike' && e.by === 'hero');
+      const a = plain[at] as Strike;
+      const b = head[at] as Strike;
+      expect(b.result).toEqual(a.result);
+      expect(b.aimed).toBe(a.aimed);
+      if (a.aimed) expect(b.location).toBe('head');
+      else expect(b).toEqual(a);
+    }
+  });
+
   it('refuses to aim at a spot that is not on the body', () => {
     const g = make();
     const combat = startCombat(worldView(g), ['wolf']);

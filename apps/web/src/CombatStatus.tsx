@@ -108,10 +108,10 @@ export function heroStatuses(game: GameState, me: PlayerState, combat: CombatSta
   if (combat.bloodlust) {
     out.push({ key: 'bloodlust', icon: '♥', tone: 'buff', name: cardName('diver-bloodlust', locale), short: pl ? '+10 do Siły, Zręcz. i Walki, +2 Obr.' : '+10 Str, Dex and Combat, +2 dmg', effect: pl ? '+10 do Siły, Zręczności i Walki, +2 Obr.' : '+10 Strength, Dexterity and Combat, +2 damage.', duration: thisFight });
   }
-  if ((combat.toxin ?? 0) >= live.turn) {
+  if (combat.toxin !== undefined && combat.toxin >= live.turn) {
     out.push({ key: 'toxin', icon: '☠', tone: 'buff', name: cardName('diver-toxin', locale), short: pl ? 'twoje trafienia zatruwają' : 'your hits poison', effect: pl ? 'Każde twoje trafienie zatruwa wroga (trucizna się sumuje); wróg, który cię uderzy, też się truje.' : 'Every hit of yours poisons the foe (it adds up); a foe that strikes you is poisoned too.', duration: pl ? `do rundy ${combat.toxin}` : `until round ${combat.toxin}` });
   }
-  if ((combat.double ?? 0) >= live.turn) {
+  if (combat.double !== undefined && combat.double >= live.turn) {
     out.push({ key: 'double', icon: '⧉', tone: 'buff', name: cardName('mystic-double', locale), short: pl ? 'atakuje z tobą, przyjmie cios' : 'attacks with you, takes a blow', effect: pl ? 'Sobowtór atakuje razem z tobą; wróg może uderzyć w niego zamiast w ciebie.' : 'Your double attacks with you; a foe may strike it instead of you.', duration: pl ? 'do pierwszego trafienia, max 3 rundy' : 'until it is hit, 3 rounds at most' });
   }
   if (combat.wall) {
@@ -269,7 +269,7 @@ export function foeStatuses(combat: CombatState, foe: Foe, live: LiveFlags, loca
     const n = [20, 10, 5][Math.max(0, live.turn - foe.dazed)] ?? 5;
     out.push({ key: 'dazed', icon: '✺', tone: 'debuff', name: pl ? 'Otępiały' : 'Dazed', short: pl ? `−${n} do testów` : `−${n} to tests`, effect: pl ? `−${n} do wszystkich testów (potem mniej).` : `−${n} to every test (less after).`, duration: left(foe.dazed + 2) });
   }
-  if ((foe.spiced ?? 0) >= live.turn) out.push({ key: 'spiced', icon: '◌', tone: 'debuff', mark: 'blind', name: cardName('gourmet-spice', locale), short: pl ? '−20 do Walki i Zręcz.' : '−20 Combat and Dex', effect: pl ? '−20 do Walki i Zręczności.' : '−20 Combat and Dexterity.', duration: left(foe.spiced!) });
+  if (foe.spiced !== undefined && foe.spiced >= live.turn) out.push({ key: 'spiced', icon: '◌', tone: 'debuff', mark: 'blind', name: cardName('gourmet-spice', locale), short: pl ? '−20 do Walki i Zręcz.' : '−20 Combat and Dex', effect: pl ? '−20 do Walki i Zręczności.' : '−20 Combat and Dexterity.', duration: left(foe.spiced!) });
   if (foe.venom) out.push({ key: 'venom', icon: '☠', tone: 'debuff', name: cardName('diver-toxin', locale), short: pl ? `−${foe.venom} Żyw. co rundę` : `−${foe.venom} Vitality a round`, effect: pl ? `−${foe.venom} Żyw. co rundę.` : `−${foe.venom} Vitality a round.`, duration: thisFightFoe(pl) });
   if (foe.rising !== undefined) out.push({ key: 'rising', icon: '☠', tone: 'debuff', name: cardName('gourmet-venom-bone', locale), short: pl ? `−${foe.rising + 1} Żyw. w nast. rundzie` : `−${foe.rising + 1} Vitality next round`, effect: pl ? `W następnej rundzie −${foe.rising + 1} Żyw., potem coraz więcej.` : `Next round −${foe.rising + 1} Vitality, then more each round.`, duration: thisFightFoe(pl) });
   if (foe.gash) out.push({ key: 'gash', icon: '♦', tone: 'debuff', name: cardName('wraith-pierce', locale), short: pl ? '−1 Żyw./rundę, −10 do Walki' : '−1 Vit./round, −10 Combat', effect: pl ? '−1 Żyw. co rundę i −10 do Walki.' : '−1 Vitality a round and −10 Combat.', duration: thisFightFoe(pl) });

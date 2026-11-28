@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ENEMIES, ITEMS, type ArmourSlot, type DiceLook } from '@hp/content';
 import {
-  attacksPerTurn, canBoost, canDisarm, canMaster, canRule, canTame, combatMoves, MASTER_STEPS, fightOdds, magicBonus, foeDamage, heroArmour, heroWeapon, strengthStep, successChance, testModifier, worldView,
-  type Action, type GameState, type LogEntry, type PlayerState, type TestResult,
+  applyAction, attacksPerTurn, canBoost, canDisarm, canMaster, canRule, canTame, combatMoves, MASTER_STEPS, fightOdds, magicBonus, foeDamage, heroArmour, heroWeapon, strengthStep, successChance, testModifier, worldView,
+  newEntries, type Action, type CombatMove, type GameState, type LogEntry, type PlayerState, type TestResult,
 } from '@hp/engine';
 import { useT, type UiKey } from '../i18n';
 import { Icon } from '../Icons';
@@ -221,8 +221,14 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   const world = worldView(game);
   const alive = combat.foes.filter((f) => f.vitality > 0);
   const [target, setTarget] = useState<string | null>(null);
-  /** The spot the hero goes for; it counts when the Combat test passes by 20 or more. Null: the weakest spot. */
-  const [aim, setAim] = useState<ArmourSlot | null>(null);
+  /**
+   * The hit location is chosen after the Combat test (Jacob, 2026-11-28). The engine settles the round at once and is
+   * deterministic, so the move is first played here without an aim: when the hero's blow passed by 20 or more, that
+   * preview plays up to the blow and waits for the player to tap a spot; only then is the move made, with that aim.
+   */
+  const [preview, setPreview] = useState<{ entries: LogEntry[]; move: CombatMove; pickAt: number } | null>(null);
+  /** The step the real round picks up from after the player chose the spot. */
+  const [resumeAt, setResumeAt] = useState<number | null>(null);
   // With several foes the player picks whom to strike; a lone foe is the target by itself.
   const chosen = alive.find((f) => f.uid === target) ?? (alive.length === 1 ? alive[0] : undefined);
   const [pace, setPace] = useState(readPace);
@@ -239,14 +245,24 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   const [boostOn, setBoostOn] = useState(false);
 
   // Playback of the round: which step is showing and whether its die has landed.
-  const steps = useMemo(() => (entries ? stepsOf(entries, T) : []), [entries]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = entries ?? preview?.entries ?? null;
+  const steps = useMemo(() => (shown ? stepsOf(shown, T) : []), [shown]); // eslint-disable-line react-hooks/exhaustive-deps
   const [at, setAt] = useState(0);
   const [rolled, setRolled] = useState(false);
   useEffect(() => {
+    if (entries && resumeAt !== null) {
+      // The round the engine settled with the chosen spot: the throws before it were the preview's, already seen.
+      setAt(resumeAt);
+      setRolled(true);
+      setResumeAt(null);
+      return;
+    }
     setAt(0);
     setRolled(false);
-  }, [entries]);
-  const step = entries ? steps[at] : undefined;
+  }, [entries]); // eslint-disable-line react-hooks/exhaustive-deps
+  const step = shown ? steps[at] : undefined;
+  /** The preview stands at the hero's aimed blow: the player picks where it lands. */
+  const picking = !entries && !!preview && at === preview.pickAt;
   // A blow on the hero is felt too: a thump, a shudder and a red flash at the edges.
   const heroHurt = step?.kind === 'hit' && step.target === HERO && step.damage > 0;
   useEffect(() => {
@@ -256,10 +272,10 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   // The tap that chose the move throws the first die; every later throw of the hero waits for its own tap,
   // the k6 for the hit location and the k6 for damage too.
   const throwsDie = step?.kind === 'roll' || step?.kind === 'dmg' || (step?.kind === 'spot' && step.roll !== undefined);
-  const waitingForTap = throwsDie && step!.who === HERO && (at > 0 || step!.kind !== 'roll') && !rolled;
+  const waitingForTap = !picking && throwsDie && step!.who === HERO && (at > 0 || step!.kind !== 'roll') && !rolled;
 
   useEffect(() => {
-    if (!entries) return;
+    if (!shown || picking) return;
     if (at >= steps.length) {
       const done = setTimeout(onReplayDone, 500);
       return () => clearTimeout(done);
@@ -275,10 +291,10 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
     const wait = pace === 'fast' ? Math.round(base * 0.45) : base;
     const next = setTimeout(() => { setAt((i) => i + 1); setRolled(false); }, wait);
     return () => clearTimeout(next);
-  }, [entries, at, steps.length, step, rolled, waitingForTap, onReplayDone, pace]);
+  }, [shown, picking, at, steps.length, step, rolled, waitingForTap, onReplayDone, pace]);
 
   // Vitality as it stands at this point of the playback.
-  const lost = (who: string) => steps.slice(0, entries ? at + (step?.kind === 'hit' ? 1 : 0) : 0)
+  const lost = (who: string) => steps.slice(0, shown ? at + (step?.kind === 'hit' ? 1 : 0) : 0)
     .reduce((sum, s) => sum + (s.kind === 'hit' && s.target === who ? s.damage : 0), 0);
   const heroVit = Math.max(0, c.vitality - lost(HERO));
 
@@ -337,7 +353,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   const pets = me.companions ?? [];
   const weapon = heroWeapon(me);
   const potions = [...new Set(me.inventory.items.filter((i) => ITEMS[i]?.kind === 'potion'))];
-  const busy = !!entries;
+  const busy = !!shown;
   const active = step?.who;
   const strike = weaponStrike(weapon.id, locale);
   // The hero's own blow: a lunge with a blade or axe, an arrow or bolt flying across with a bow.
@@ -349,18 +365,40 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
     ? hitKind('pet', pets.find((p) => p.uid === step.who)?.enemy, { weaponId: weapon.id, weaponName: weapon.name.en, ranged: !!weapon.ranged })
     : null;
 
-  const aimed = { ...(aim ? { aim } : {}), ...(boostable && boostOn ? { boost: 'wraith-aim' as const } : {}) };
+  const boosted = boostable && boostOn ? { boost: 'wraith-aim' as const } : {};
+  /** A move whose blow may land where the hero chooses. */
+  const aimable = (m: CombatMove) => m.move === 'attack' || (m.move === 'scroll' && !!m.target) || (m.move === 'card' && AIMED_CARDS.includes(m.card));
+  const makeMove = (move: CombatMove) => {
+    if (aimable(move)) {
+      try {
+        const next = applyAction(game, me.id, { type: 'combat', move });
+        const seen = newEntries(game, next);
+        const pickAt = stepsOf(seen, T).findIndex((s) => s.kind === 'spot' && s.who === HERO && s.roll === undefined);
+        if (pickAt >= 0) {
+          setPreview({ entries: seen, move, pickAt });
+          return;
+        }
+      } catch { /* the engine refuses the move: let act report it */ }
+    }
+    act({ type: 'combat', move });
+  };
+  /** The spot tapped after a hit by 20 or more: now the round is played for real, with that aim. */
+  const pickSpot = (slot: ArmourSlot) => {
+    if (!preview) return;
+    setResumeAt(preview.pickAt);
+    const move = { ...preview.move, aim: slot } as CombatMove;
+    setPreview(null);
+    act({ type: 'combat', move });
+  };
   const throwDie = () => {
-    if (prompt === 'attack' && chosen) act({ type: 'combat', move: { move: 'attack', target: chosen.uid, ...aimed } });
+    if (prompt === 'attack' && chosen) makeMove({ move: 'attack', target: chosen.uid, ...boosted });
     if (prompt === 'flee') act({ type: 'combat', move: { move: 'flee' } });
-    if (promptCard) act({ type: 'combat', move: { move: 'card', card: promptCard, ...(cardFoe ? { target: cardFoe.uid } : {}), ...(AIMED_CARDS.includes(promptCard) ? aimed : boostable && boostOn ? { boost: 'wraith-aim' as const } : {}) } });
-    if (promptScroll) act({ type: 'combat', move: { move: 'scroll', item: promptScroll, target: (chosen ?? alive[0])!.uid, ...aimed } });
+    if (promptCard) makeMove({ move: 'card', card: promptCard, ...(cardFoe ? { target: cardFoe.uid } : {}), ...boosted });
+    if (promptScroll) makeMove({ move: 'scroll', item: promptScroll, target: (chosen ?? alive[0])!.uid, ...boosted });
     setPrompt(null);
     setBoostOn(false);
   };
-  // The foe the throw waiting in the prompt goes at, for the aim picker.
-  const aimFoe = prompt === 'attack' ? chosen : promptScroll ? (chosen ?? alive[0]) : promptCard && AIMED_CARDS.includes(promptCard) ? cardFoe : undefined;
-  const aimArmour = aimFoe ? ENEMIES[aimFoe.enemy]!.armour : {};
+  const pickFoe = picking && step?.kind === 'spot' ? combat.foes.find((f) => f.uid === step.target) : undefined;
   /** The spot hit at this point of the playback, for the body maps. */
   const spotHit = (who: string) => (step && (step.kind === 'spot' || step.kind === 'hit') && step.target === who && (step.kind === 'spot' ? step.slot : step.location)
     ? { slot: (step.kind === 'spot' ? step.slot : step.location)!, roll: step.roll }
@@ -476,7 +514,15 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                   <BigDie dice={c.dice} result={step.result} rolling={rolled} onTap={waitingForTap ? () => setRolled(true) : undefined} />
                 </motion.div>
               )}
-              {step?.kind === 'spot' && (
+              {step?.kind === 'spot' && pickFoe && (
+                <motion.div key={`pick-${at}`} className="spot-step aim-pick" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
+                  <small>{c.name} · {locale === 'pl' ? `trafienie o ${step.margin} (20 lub więcej)` : `hit by ${step.margin} (20 or more)`}</small>
+                  <b>{locale === 'pl' ? 'Wybierz miejsce trafienia' : 'Pick where the blow lands'}</b>
+                  <FoeFigure kind={ENEMIES[pickFoe.enemy]!.kind} armour={ENEMIES[pickFoe.enemy]!.armour} size={120} onPick={pickSpot} showRolls title={foeName(pickFoe.uid, locale)} />
+                  <small>{locale === 'pl' ? 'Dotknij części ciała. Obrażenia: siła broni + k6 − pancerz w tym miejscu.' : 'Tap a body part. Damage: weapon strength + k6 − armour there.'}</small>
+                </motion.div>
+              )}
+              {step?.kind === 'spot' && !pickFoe && (
                 <motion.div key={`spot-${at}`} className="spot-step" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
                   <small>{step.who === HERO ? c.name : foeName(step.who, locale)} · {locale === 'pl' ? 'miejsce trafienia' : 'hit location'}</small>
                   {step.roll !== undefined
@@ -509,14 +555,10 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                       {boostOn ? '✓ ' : ''}{t('aimBoost')}
                     </button>
                   )}
-                  {aimFoe && (
-                    <div className="aim-pick">
-                      <b>{locale === 'pl' ? 'Celujesz w' : 'Aiming at'}: {aim ? spotName(aim, undefined, locale) : (locale === 'pl' ? 'najsłabsze miejsce' : 'the weakest spot')}</b>
-                      <FoeFigure kind={ENEMIES[aimFoe.enemy]!.kind} armour={aimArmour} size={110} aim={aim} onPick={(s) => setAim(aim === s ? null : s)} showRolls title={foeName(aimFoe.uid, locale)} />
-                      <small>{locale === 'pl'
-                        ? 'Dotknij miejsca. Liczy się, gdy trafisz o 20 lub więcej; inaczej miejsce wylosuje k6. Obrażenia: siła broni + k6 − pancerz.'
-                        : 'Tap a spot. It counts when you hit by 20 or more; otherwise a k6 picks it. Damage: weapon strength + k6 − armour.'}</small>
-                    </div>
+                  {prompt !== 'flee' && !cardTest && (
+                    <small className="aim-after">{locale === 'pl'
+                      ? 'Po trafieniu o 20 lub więcej sam wybierasz miejsce; inaczej miejsce wylosuje k6.'
+                      : 'Hit by 20 or more and you pick the spot; otherwise a k6 picks it.'}</small>
                   )}
                   <button className="ghost small" onClick={() => setPrompt(null)}>{t('back')}</button>
                 </motion.div>
@@ -540,7 +582,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                   {active === f.uid && !down && <span className="foe-flag attack">{locale === 'pl' ? 'Atakuje!' : 'Attacking!'}</span>}
                   {chosen?.uid === f.uid && !down && active !== f.uid && alive.length > 1 && <span className="foe-flag target">◎ {locale === 'pl' ? 'Twój cel' : 'Your target'}</span>}
                   <StatusFigure list={foeFx[f.uid] ?? []}>
-                    <FoeFigure kind={enemy.kind} armour={enemy.armour} size={combat.foes.length > 1 ? 64 : 96} hit={spotHit(f.uid)} aim={chosen?.uid === f.uid && !busy ? aim : null} title={foeName(f.uid, locale)} />
+                    <FoeFigure kind={enemy.kind} armour={enemy.armour} size={combat.foes.length > 1 ? 64 : 96} hit={spotHit(f.uid)} title={foeName(f.uid, locale)} />
                   </StatusFigure>
                   <b>{foeName(f.uid, locale)}</b>
                   <span className="bar"><motion.span animate={{ width: `${(vit / f.maxVitality) * 100}%` }} /></span>
@@ -587,7 +629,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
             <SkillHand profession={c.profession} owned={c.cards} actor={me} playable={cardMoves} onPlay={playCard} inFight compact dock />
           </>
         )}
-        {busy && <p className="duel-hint">{waitingForTap ? t('tapDie') : ' '}</p>}
+        {busy && <p className="duel-hint">{picking ? (locale === 'pl' ? 'Dotknij miejsca na sylwetce przeciwnika.' : 'Tap a spot on the foe.') : waitingForTap ? t('tapDie') : ' '}</p>}
       </motion.section>
     </div>
   );

@@ -1095,9 +1095,24 @@ function MoveBar({ icon, label, left, max, kind }: { icon: IconName; label: stri
   );
 }
 
-/** This game's goals, always in sight: what to do, how far along, and the XP each pays. */
+/** What counts towards each game goal, in words, for the goal's detail card (the rules in engine missions.ts). */
+const GOAL_HOW: Record<string, { pl: string; en: string }> = {
+  warrior: { pl: 'Liczy się każdy przeciwnik pokonany w walce: z kart wydarzeń, w lochu i na drodze.', en: 'Every foe beaten in a fight counts: on event cards, in a dungeon and on the road.' },
+  discoverer: { pl: 'Wchodź w ciemną materię i odsłaniaj nowe fragmenty mapy. Liczy się każdy fragment odkryty w tej grze.', en: 'Step into the dark matter and reveal new map fragments. Every fragment revealed this game counts.' },
+  scout: { pl: 'Odkryj fragment z jaskinią, monumentem, karczmą, wioską lub miastem. Liczy się w chwili odkrycia.', en: 'Reveal a fragment with a cave, monument, inn, village or city. It counts when it is revealed.' },
+  hunter: { pl: 'Poluj lub łów ryby na fragmentach z lasem, polami, rzeką, jeziorem albo morzem. Liczy się każde udane polowanie.', en: 'Hunt or fish on forest, field, river, lake or sea fragments. Every successful hunt counts.' },
+  gatherer: { pl: 'Poluj, zbieraj, wydobywaj surowce i zioła. Liczy się każde jedzenie, surowiec i zioło zdobyte w tej grze, także z kart wydarzeń.', en: 'Hunt, gather, mine materials and herbs. Every food, material and herb gained this game counts, event cards too.' },
+  collector: { pl: 'Otwieraj skrzynie i szukaj skarbów: w lochach, na kartach wydarzeń i w miejscach opuszczonych. Liczy się każdy zdobyty przedmiot.', en: 'Open chests and look for treasure: in dungeons, on event cards and in abandoned places. Every item gained counts.' },
+  magician: { pl: 'Odczytaj zwój magii: w walce na przeciwnika albo na mapie na siebie. Liczy się każde użycie zwoju.', en: 'Read a magic scroll: at a foe in a fight or on yourself on the map. Every scroll used counts.' },
+  orator: { pl: 'Zdawaj testy Charyzmy: plotkowanie w karczmie, przekonywanie i targowanie na kartach wydarzeń.', en: 'Pass Charisma tests: gossip at the inn, persuading and haggling on event cards.' },
+};
+
+/** This game's goals, always in sight: what to do, how far along, and the XP each pays. A tap opens the details. */
 function GoalsPanel({ game, me }: { game: GameState; me: PlayerState }) {
   const { t, tx, locale } = useT();
+  const [open, setOpen] = useState<string | null>(null);
+  const openMission = open ? MISSIONS.find((x) => x.id === open) : undefined;
+  const openProgress = openMission ? missionProgress(game, me, openMission.id) : undefined;
   return (
     <section className="goals" aria-label={locale === 'pl' ? 'Cele gry' : 'Game goals'}>
       <small className="goals-head">{locale === 'pl' ? 'Cele gry' : 'Game goals'}</small>
@@ -1106,14 +1121,33 @@ function GoalsPanel({ game, me }: { game: GameState; me: PlayerState }) {
         if (!m) return null;
         const p = missionProgress(game, me, id);
         return (
-          <div key={id} className={`goal ${p.done ? 'done' : ''}`} title={missionGoal(m, game.config.size, locale)}>
+          <button
+            type="button" key={id} className={`goal ${p.done ? 'done' : ''} ${open === id ? 'open' : ''}`}
+            aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}
+          >
             <span className="goal-title"><b>{p.done ? '✓ ' : ''}{tx(m.name)}</b> <small>+{m.xp} {t('xp')}</small></span>
             <small className="goal-text">{missionGoal(m, game.config.size, locale)}</small>
             <span className="goal-bar"><motion.span initial={false} animate={{ width: `${(p.count / p.target) * 100}%` }} /></span>
             <small className="goal-count">{p.count}/{p.target}</small>
-          </div>
+          </button>
         );
       })}
+      {openMission && openProgress && (
+        <div className="goal-detail" role="dialog" aria-label={tx(openMission.name)}>
+          <span className="goal-detail-head">
+            <b>{openProgress.done ? '✓ ' : ''}{tx(openMission.name)}</b>
+            <small>+{openMission.xp} {t('xp')}</small>
+            <button type="button" className="ghost small" onClick={() => setOpen(null)} aria-label={locale === 'pl' ? 'Zamknij' : 'Close'}>×</button>
+          </span>
+          <span className="goal-detail-goal">{missionGoal(openMission, game.config.size, locale)}</span>
+          {GOAL_HOW[openMission.id] && <span className="goal-detail-how">{tx(GOAL_HOW[openMission.id]!)}</span>}
+          <span className="goal-detail-count">
+            {openProgress.done
+              ? (locale === 'pl' ? `Cel wypełniony: +${openMission.xp} PD.` : `Done! You earned ${openMission.xp} XP.`)
+              : (locale === 'pl' ? `Postęp: ${openProgress.count} z ${openProgress.target}. Brakuje ${openProgress.target - openProgress.count}.` : `Progress: ${openProgress.count} of ${openProgress.target}. ${openProgress.target - openProgress.count} to go.`)}
+          </span>
+        </div>
+      )}
       {me.journal && <VowGoals me={me} />}
     </section>
   );
