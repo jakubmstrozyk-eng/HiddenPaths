@@ -1,4 +1,4 @@
-import type { Action, CharacterInput, GameConfig, GameState, Hero, LogEntry, NewHero } from '@hp/engine';
+import type { Action, CharacterInput, GameConfig, GameState, Hero, LogEntry, NewHero, HeroWorld, WorldAction } from '@hp/engine';
 
 /** Talks to the game server on the same origin. Without a server the app plays solo games locally. */
 
@@ -101,6 +101,7 @@ export const api = {
   heroes: () => call<{ heroes: Hero[] }>('GET', '/heroes'),
   createHero: (hero: NewHero) => call<{ hero: Hero }>('POST', '/heroes', { hero }),
   deleteHero: (id: string) => call('DELETE', `/heroes/${id}`),
+  heroWorld: (id: string, action: WorldAction) => call<{ world: HeroWorld }>('POST', `/heroes/${id}/world`, { action }),
   createWithHero: (config: GameConfig, heroId: string, missions: string[], maxPlayers: number, seed?: string) =>
     call<{ id: string; code?: string }>('POST', '/games', { config, heroId, missions, maxPlayers, seed }),
   joinWithHero: (code: string, heroId: string, missions: string[]) =>

@@ -1,5 +1,6 @@
 import { memo, useMemo } from 'react';
-import { RACES, RACE_IDS, type RaceId, type Text } from '@hp/content';
+import { RACES, RACE_IDS, WORLD_LOCATIONS, WORLD_ROADS, type RaceId, type Text } from '@hp/content';
+import { scenesDone, type HeroWorld } from '@hp/engine';
 import { useT } from './i18n';
 
 /**
@@ -386,12 +387,9 @@ const LABEL: Record<RaceId, { deg: number; share: number; x?: number; y?: number
   flintborn: { deg: 358, share: 0.5 },
 };
 
-export function WorldMap({ focus, onFocus, onChoose }: { focus: RaceId | null; onFocus: (r: RaceId) => void; onChoose?: (r: RaceId) => void }) {
-  const { tx } = useT();
-  const placeNames = PLACES.map((p) => tx(p.text));
+function MapDefs() {
   return (
-    <svg className="world-map" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Utopia">
-      <defs>
+    <defs>
         <radialGradient id="sea" cx="50%" cy="50%" r="75%">
           <stop offset="0%" stopColor="#1d4456" />
           <stop offset="100%" stopColor="#0c1c26" />
@@ -415,7 +413,16 @@ export function WorldMap({ focus, onFocus, onChoose }: { focus: RaceId | null; o
         ))}
         <clipPath id="continent"><path d={COAST} /></clipPath>
         <clipPath id="lands"><path d={`${COAST} M${CX + 72},${CY} A72,72 0 1 0 ${CX - 72},${CY} A72,72 0 1 0 ${CX + 72},${CY} Z`} clipRule="evenodd" /></clipPath>
-      </defs>
+    </defs>
+  );
+}
+
+export function WorldMap({ focus, onFocus, onChoose }: { focus: RaceId | null; onFocus: (r: RaceId) => void; onChoose?: (r: RaceId) => void }) {
+  const { tx } = useT();
+  const placeNames = PLACES.map((p) => tx(p.text));
+  return (
+    <svg className="world-map" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Utopia">
+      <MapDefs />
 
       <rect width={W} height={H} fill="url(#sea)" />
       <Terrain placeNames={placeNames} />
@@ -441,6 +448,101 @@ export function WorldMap({ focus, onFocus, onChoose }: { focus: RaceId | null; o
           <g key={`label-${r}`} className={`land-label ${focus === r ? 'focus' : ''}`} onMouseEnter={() => onFocus(r)} onClick={() => (focus === r && onChoose ? onChoose(r) : onFocus(r))}>
             <rect x={p.x - name.length * 9 - 14} y={p.y - 22} width={name.length * 18 + 28} height="34" rx="6" />
             <text x={p.x} y={p.y + 4} textAnchor="middle">{name}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* The fixed world (Jacob, 2026-11-28)                                                          */
+/* ------------------------------------------------------------------------------------------ */
+
+/** Where a location of the fixed world sits on the map. */
+export const locationAt = (id: string) => {
+  const l = WORLD_LOCATIONS[id]!;
+  return at(l.deg, coastR(l.deg) * l.share);
+};
+
+/** Locations the hero may see on the map: known ones and the ones a road away from where it stands. */
+export function visibleLocations(w: HeroWorld): Set<string> {
+  return new Set([...w.known, ...(WORLD_ROADS[w.location] ?? [])]);
+}
+
+/**
+ * The hero's map of the fixed world: the territories it has found are clear, the rest lie under the dark.
+ * `view` is the whole world or one territory brought close. Plain still SVG, like the creation map.
+ */
+export function FixedWorldMap({ world, view, onTerritory, onLocation }: {
+  world: HeroWorld;
+  view: 'world' | RaceId;
+  onTerritory: (r: RaceId) => void;
+  onLocation: (id: string) => void;
+}) {
+  const { tx } = useT();
+  const seen = visibleLocations(world);
+  const near = new Set(WORLD_ROADS[world.location] ?? []);
+  const found = new Set(world.territories);
+  const box = useMemo(() => {
+    if (view === 'world') return { x: 0, y: 0, w: W, h: H };
+    const ps = Object.values(WORLD_LOCATIONS).filter((l) => l.territory === view).map((l) => locationAt(l.id));
+    const pad = 70;
+    const x0 = Math.min(...ps.map((p) => p.x)) - pad, x1 = Math.max(...ps.map((p) => p.x)) + pad;
+    const y0 = Math.min(...ps.map((p) => p.y)) - pad, y1 = Math.max(...ps.map((p) => p.y)) + pad;
+    // Keep the map's own shape so the territory fills the frame without stretching.
+    const wv = Math.max(x1 - x0, ((y1 - y0) * W) / H), hv = (wv * H) / W;
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    return { x: cx - wv / 2, y: cy - hv / 2, w: wv, h: hv };
+  }, [view]);
+  const k = box.w / W;
+  const roads: [string, string][] = [];
+  for (const [a, list] of Object.entries(WORLD_ROADS)) for (const b of list) if (a < b && seen.has(a) && seen.has(b)) roads.push([a, b]);
+  const shown = [...seen].filter((id) => found.has(WORLD_LOCATIONS[id]!.territory) || near.has(id));
+  return (
+    <svg className="world-map fixed-world" viewBox={`${box.x.toFixed(0)} ${box.y.toFixed(0)} ${box.w.toFixed(0)} ${box.h.toFixed(0)}`} role="img" aria-label={tx({ pl: 'Mapa świata', en: 'World map' })}>
+      <MapDefs />
+      <rect x={-200} y={-200} width={W + 400} height={H + 400} fill="url(#sea)" />
+      <Terrain placeNames={PLACES.map(() => '')} />
+      {/* Territories not found yet lie under the dark. */}
+      <g clipPath="url(#continent)">
+        {RACE_IDS.filter((r) => !found.has(r)).map((r) => <path key={r} d={wedge(r)} className="fog" />)}
+      </g>
+      {view === 'world' && (
+        <g clipPath="url(#lands)">
+          {RACE_IDS.map((r) => <path key={r} d={wedge(r)} className="land" onClick={() => onTerritory(r)} />)}
+        </g>
+      )}
+      {view === 'world' && RACE_IDS.map((r) => {
+        const l = LABEL[r];
+        const p = l.x !== undefined && l.y !== undefined ? { x: l.x, y: l.y } : at(l.deg, coastR(l.deg) * l.share);
+        const name = found.has(r) ? tx(RACES[r].name).toUpperCase() : '?';
+        return (
+          <g key={`label-${r}`} className={`land-label ${r === world.territory ? 'focus' : ''}`} onClick={() => onTerritory(r)}>
+            <rect x={p.x - name.length * 9 - 14} y={p.y - 22} width={name.length * 18 + 28} height="34" rx="6" />
+            <text x={p.x} y={p.y + 4} textAnchor="middle">{name}</text>
+          </g>
+        );
+      })}
+      {roads.map(([a, b]) => {
+        const p = locationAt(a), q = locationAt(b);
+        return <line key={`${a}|${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} className={`fw-road ${(a === world.location || b === world.location) ? 'near' : ''}`} strokeWidth={3 * Math.max(k, 0.5)} />;
+      })}
+      {shown.map((id) => {
+        const p = locationAt(id);
+        const here = id === world.location;
+        const known = world.known.includes(id);
+        const done = scenesDone(world, id);
+        const r = (here ? 13 : 10) * Math.max(k, 0.55);
+        return (
+          <g key={id} className={`fw-loc ${here ? 'here' : ''} ${near.has(id) ? 'near' : ''} ${known ? '' : 'unknown'}`} onClick={() => onLocation(id)}>
+            <circle cx={p.x} cy={p.y} r={r * 2.2} fill="transparent" />
+            <circle cx={p.x} cy={p.y} r={r} className="dot" strokeWidth={2.4 * Math.max(k, 0.5)} />
+            {known && done > 0 && <text x={p.x} y={p.y + r * 0.42} textAnchor="middle" className="fw-done" fontSize={r * 1.2}>{done}</text>}
+            {!known && <text x={p.x} y={p.y + r * 0.42} textAnchor="middle" className="fw-done" fontSize={r * 1.2}>?</text>}
+            {view !== 'world' && known && (
+              <text x={p.x} y={p.y - r - 6 * k} textAnchor="middle" className="fw-name" fontSize={15 * Math.max(k, 0.6)}>{tx(WORLD_LOCATIONS[id]!.name)}</text>
+            )}
           </g>
         );
       })}

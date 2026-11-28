@@ -188,7 +188,7 @@ export function AccountScreen({ me, onBack, onChange, onSignOut }: { me: Me; onB
 const POLL_MS = 8000;
 
 /** A game stored on the server: the lobby while it fills, then the board. */
-export function OnlineGame({ id, me, onMenu, onNew }: { id: string; me: Me; onMenu: () => void; onNew: () => void }) {
+export function OnlineGame({ id, me, onMenu, onNew, onWorld }: { id: string; me: Me; onMenu: () => void; onNew: () => void; onWorld?: (heroId: string) => void }) {
   const { t } = useT();
   const [view, setView] = useState<GameView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -254,6 +254,8 @@ export function OnlineGame({ id, me, onMenu, onNew }: { id: string; me: Me; onMe
         submit={submit}
         onMenu={onMenu}
         onNew={onNew}
+        worldKey={id}
+        onWorld={onWorld}
       />
     </>
   );

@@ -1,0 +1,554 @@
+import type { Attribute, RaceId, Text } from './types';
+
+/**
+ * The fixed world (Jacob, 2026-11-28): outside the dark matter lie six territories, one for each race. Each holds
+ * six locations and each location three scenes to live through. Unlike the dark matter it never changes: a hero
+ * slowly learns it, moving one location a round. The scenes are about story and chance meetings, not hunting.
+ *
+ * The scene texts here are placeholders: Jacob writes the real stories later. Everything a story needs is in
+ * the structure: stages, choices, attribute tests, items to find and quests handed back to the person who asked.
+ */
+
+const t = (pl: string, en: string): Text => ({ pl, en });
+
+export interface WorldLocation {
+  id: string;
+  territory: RaceId;
+  name: Text;
+  /** Where it sits on the world map: compass degrees clockwise from north, and the share of the way to the coast. */
+  deg: number;
+  share: number;
+  /** The race's main settlement: where a hero of that race begins. */
+  home?: boolean;
+  /** The location's three scenes, by id. */
+  scenes: [string, string, string];
+}
+
+/** What a choice leads to. `next` names the scene's next stage; without it the scene is done for good. */
+export interface SceneOutcome {
+  text: Text;
+  next?: string;
+  /** World items: found (into the hero's satchel) or handed over. */
+  gives?: string;
+  takes?: string;
+  /** A world quest begins or is completed. */
+  quest?: { start?: string; finish?: string };
+  /** Renown in the scene's territory. */
+  renown?: number;
+}
+
+export interface SceneOption {
+  label: Text;
+  /** Shown only when the hero carries this world item. */
+  needs?: string;
+  /** A d100 test of a base attribute; `mod` is added to the attribute. */
+  test?: { attr: Attribute; mod?: number; what: Text };
+  /** The outcome without a test, or after a passed one. */
+  success: SceneOutcome;
+  /** After a failed test. A failure that is not a total defeat leads to a worse deal, not the end (Jacob 2026-11-28). */
+  failure?: SceneOutcome;
+}
+
+export interface SceneStage {
+  text: Text;
+  options: SceneOption[];
+}
+
+export interface WorldScene {
+  id: string;
+  title: Text;
+  /** The stages of the scene; every scene starts at 'start'. */
+  stages: Record<string, SceneStage>;
+}
+
+/** Something found in the world and carried between games, usually to hand back to someone. */
+export interface WorldItem {
+  id: string;
+  name: Text;
+}
+
+/** A quest from a scene, completed only by bringing its item back to the person who asked. */
+export interface WorldQuest {
+  id: string;
+  title: Text;
+  item: string;
+  /** The scene that gives it and takes the item back; the scene where the item lies. */
+  giver: string;
+  finder: string;
+}
+
+/** A chance event on the road, drawn on arrival at a location. */
+export interface WorldEvent {
+  id: string;
+  title: Text;
+  text: Text;
+  options: SceneOption[];
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Locations                                                                                    */
+/* ------------------------------------------------------------------------------------------ */
+
+type LocRow = [id: string, pl: string, en: string, deg: number, share: number];
+
+const LOCS: Record<RaceId, LocRow[]> = {
+  // Steppes and tundra of the north-east: caravans, dogs, long pine bows, herbs, hides and gems.
+  nomads: [
+    ['camp', 'Wielki Obóz Plemion', 'Great Camp of the Tribes', 62, 0.55],
+    ['steppe', 'Step Szepczących Traw', 'Steppe of Whispering Grass', 77, 0.44],
+    ['tundra', 'Białe Pustkowie', 'White Wastes', 52, 0.86],
+    ['barrow', 'Kurhan Przodków', 'Barrow of the Ancestors', 41, 0.55],
+    ['pines', 'Sosnowy Bór Łuczników', 'Archers\' Pinewood', 84, 0.8],
+    ['mine', 'Kopalnia Gwiezdnych Kamieni', 'Starstone Mine', 36, 0.8],
+  ],
+  // Islands and seas of the south-east: stilt houses, floating halls, pearls, life under water.
+  myrmids: [
+    ['stilts', 'Miasto na Palach', 'City on Stilts', 112, 0.8],
+    ['market', 'Pływający Targ', 'Floating Market', 133, 0.9],
+    ['reef', 'Rafa Pereł', 'Pearl Reef', 124, 1.7],
+    ['temple', 'Zatopiona Świątynia', 'Sunken Temple', 140, 1.45],
+    ['lighthouse', 'Wyspa Latarni', 'Lighthouse Isle', 100, 1.3],
+    ['bay', 'Zatoka Rybaków', 'Fishers\' Bay', 97, 0.7],
+  ],
+  // The south: the great capital full of wonders of technology, fields and timber.
+  humans: [
+    ['capital', 'Stolica', 'The Capital', 180, 0.5],
+    ['quarter', 'Dzielnica Wynalazców', 'Inventors\' Quarter', 166, 0.7],
+    ['fields', 'Złote Pola', 'Golden Fields', 156, 0.84],
+    ['sawmill', 'Tartak nad Strumieniem', 'Sawmill on the Brook', 204, 0.82],
+    ['tower', 'Wieża Sygnałowa', 'Signal Tower', 195, 0.62],
+    ['barracks', 'Koszary Odkrywców', 'Explorers\' Barracks', 178, 0.92],
+  ],
+  // Deserts, canyons, jungle and the wild great river of the south-west; faith and the first trips into the void.
+  sunborn: [
+    ['sun', 'Świątynia Słońca', 'Temple of the Sun', 244, 0.45],
+    ['dunes', 'Morze Wydm', 'Sea of Dunes', 220, 0.7],
+    ['fords', 'Brody Wielkiej Rzeki', 'Fords of the Great River', 233, 0.9],
+    ['canyons', 'Kaniony Echa', 'Canyons of Echoes', 258, 0.8],
+    ['jungle', 'Dżungla Szakali', 'Jackal Jungle', 262, 0.55],
+    ['observatory', 'Obserwatorium Pustki', 'Void Observatory', 228, 0.42],
+  ],
+  // Forests of the west: the Sacred Tree, the fabled lake, herbs and animals.
+  keepers: [
+    ['tree', 'Święte Drzewo', 'The Sacred Tree', 312, 0.42],
+    ['lake', 'Bajeczne Jezioro', 'The Fabled Lake', 290, 0.66],
+    ['wilds', 'Puszcza Szeptów', 'Whispering Wilds', 300, 0.9],
+    ['glade', 'Polana Zielarzy', 'Herbalists\' Glade', 324, 0.68],
+    ['springs', 'Mszyste Źródła', 'Mossy Springs', 279, 0.45],
+    ['grove', 'Gaj Duchów', 'Spirit Grove', 320, 0.92],
+  ],
+  // Endless mountains of the north-west: cities carved in rock, tunnels, forges, feasts and old grudges.
+  flintborn: [
+    ['citadel', 'Kamienna Cytadela', 'Stone Citadel', 352, 0.55],
+    ['tunnels', 'Tunele Głębin', 'Tunnels of the Deep', 10, 0.45],
+    ['forge', 'Kuźnia pod Górą', 'Forge under the Mountain', 340, 0.78],
+    ['feast', 'Hala Biesiad', 'Feast Hall', 16, 0.72],
+    ['peak', 'Szczyt Bez Końca', 'The Endless Peak', 356, 0.9],
+    ['grudges', 'Sala Uraz', 'Hall of Grudges', 24, 0.9],
+  ],
+};
+
+/** Roads inside each territory, by location key. */
+const ROADS: Record<RaceId, [string, string][]> = {
+  nomads: [['camp', 'steppe'], ['camp', 'barrow'], ['camp', 'tundra'], ['steppe', 'pines'], ['barrow', 'mine'], ['tundra', 'mine'], ['tundra', 'pines']],
+  myrmids: [['stilts', 'market'], ['stilts', 'bay'], ['stilts', 'reef'], ['bay', 'lighthouse'], ['reef', 'temple'], ['market', 'temple'], ['reef', 'lighthouse']],
+  humans: [['capital', 'quarter'], ['capital', 'tower'], ['capital', 'barracks'], ['quarter', 'fields'], ['tower', 'sawmill'], ['barracks', 'fields'], ['barracks', 'sawmill']],
+  sunborn: [['sun', 'dunes'], ['sun', 'observatory'], ['sun', 'jungle'], ['dunes', 'fords'], ['dunes', 'observatory'], ['jungle', 'canyons'], ['fords', 'canyons']],
+  keepers: [['tree', 'lake'], ['tree', 'glade'], ['tree', 'springs'], ['lake', 'wilds'], ['lake', 'springs'], ['glade', 'grove'], ['wilds', 'grove']],
+  flintborn: [['citadel', 'tunnels'], ['citadel', 'forge'], ['citadel', 'peak'], ['tunnels', 'feast'], ['feast', 'grudges'], ['peak', 'grudges'], ['forge', 'peak']],
+};
+
+/** Border crossings between neighbouring territories, round the continent. */
+const CROSSINGS: [string, string][] = [
+  ['nomads-pines', 'myrmids-bay'],
+  ['myrmids-market', 'humans-fields'],
+  ['humans-sawmill', 'sunborn-dunes'],
+  ['sunborn-canyons', 'keepers-springs'],
+  ['keepers-grove', 'flintborn-forge'],
+  ['flintborn-grudges', 'nomads-mine'],
+];
+
+/* ------------------------------------------------------------------------------------------ */
+/* Scenes: placeholders, three per location                                                     */
+/* ------------------------------------------------------------------------------------------ */
+
+/**
+ * A placeholder scene's kind decides its choices: a talk tests Charisma, a search Intelligence, a trial Strength,
+ * a sneak Dexterity, a vigil Willpower; a rest has no test.
+ */
+type Kind = 'talk' | 'search' | 'trial' | 'sneak' | 'vigil' | 'rest';
+type SceneRow = [kind: Kind, titlePl: string, titleEn: string, textPl: string, textEn: string];
+
+const SCENES: Record<RaceId, Record<string, SceneRow[]>> = {
+  nomads: {
+    camp: [
+      ['talk', 'Rada przy ognisku', 'Council by the fire', 'Starszyzna plemion spiera się o szlak na zimę.', 'The tribal elders argue over the winter route.'],
+      ['rest', 'Psy pasterskie', 'Herding dogs', 'Szczenięta stepowych psów obwąchują twoje buty.', 'Steppe-dog puppies sniff your boots.'],
+      ['trial', 'Zawody łuczników', 'Archery contest', 'Młodzi łucznicy wyzywają cię na strzał do odległego celu.', 'Young archers challenge you to a far shot.'],
+    ],
+    steppe: [
+      ['sneak', 'Stado dzikich koni', 'Wild horse herd', 'Na horyzoncie pasie się stado, które nie lubi obcych.', 'A herd grazes on the horizon and dislikes strangers.'],
+      ['search', 'Szepczące trawy', 'Whispering grass', 'Wiatr w trawach układa się w słowa.', 'The wind in the grass forms words.'],
+      ['talk', 'Zbłąkana karawana', 'Lost caravan', 'Kupiec karawany zgubił drogę i pyta o kierunek.', 'A caravan trader lost the way and asks for directions.'],
+    ],
+    tundra: [
+      ['vigil', 'Zamieć', 'Blizzard', 'Biała ściana śniegu zbliża się szybciej niż myślisz.', 'A white wall of snow comes faster than you think.'],
+      ['search', 'Ślady w szronie', 'Tracks in the frost', 'Ogromne ślady prowadzą w stronę lodowych wzgórz.', 'Huge tracks lead towards the ice hills.'],
+      ['rest', 'Zorza', 'Aurora', 'Niebo nad tundrą płonie zielenią.', 'The sky above the tundra burns green.'],
+    ],
+    barrow: [
+      ['vigil', 'Głos z kurhanu', 'A voice from the barrow', 'Spod ziemi dobiega cichy śpiew przodków.', 'A quiet song of the ancestors rises from below.'],
+      ['search', 'Kamienne runy', 'Stone runes', 'Na głazach wyryto imiona dawnych wodzów.', 'Old chieftains\' names are carved in the stones.'],
+      ['talk', 'Strażniczka kurhanu', 'Barrow keeper', 'Stara kobieta pilnuje, by nikt nie zakłócał spokoju zmarłych.', 'An old woman makes sure no one disturbs the dead.'],
+    ],
+    pines: [
+      ['trial', 'Złamana sosna', 'Fallen pine', 'Powalone drzewo zagradza ścieżkę.', 'A fallen tree blocks the path.'],
+      ['sneak', 'Głuszec', 'Wood grouse', 'Wielki ptak tańczy na polanie.', 'A great bird dances in the clearing.'],
+      ['talk', 'Łuczarz', 'The bowyer', 'Mistrz łuków szuka idealnego drewna.', 'A master bowyer looks for perfect wood.'],
+    ],
+    mine: [
+      ['search', 'Żyła gwiezdnego kamienia', 'Starstone vein', 'W ścianie lśni coś jak zamknięte światło.', 'Something like trapped light glitters in the wall.'],
+      ['trial', 'Zawał', 'Cave-in', 'Strop chodnika trzeszczy złowrogo.', 'The tunnel roof creaks ominously.'],
+      ['talk', 'Górnicy z dwóch ras', 'Miners of two races', 'Nomadzi i Krzemienni kłócą się o prawo do złoża.', 'Nomads and Flintborn quarrel over the seam.'],
+    ],
+  },
+  myrmids: {
+    stilts: [
+      ['talk', 'Wielka rodzina', 'The great family', 'Cała rodzina zaprasza cię na wspólny posiłek.', 'A whole family invites you to share a meal.'],
+      ['rest', 'Kładki nad wodą', 'Walkways over water', 'Kładki kołyszą się nad zielonym morzem.', 'The walkways sway over a green sea.'],
+      ['trial', 'Pal pod naporem fali', 'A pile against the waves', 'Fala podmywa pal jednego z domów.', 'A wave undermines a house pile.'],
+    ],
+    market: [
+      ['talk', 'Targowanie się', 'Haggling', 'Handlarka muszli przysięga, że to najlepsza cena na morzu.', 'A shell trader swears it is the best price at sea.'],
+      ['sneak', 'Kieszonkowiec', 'Pickpocket', 'Ktoś zbyt blisko ociera się o twoją sakwę.', 'Someone brushes too close to your pouch.'],
+      ['rest', 'Pieśń rybaków', 'Fishers\' song', 'Z łodzi dobiega wieczorna pieśń.', 'An evening song drifts from the boats.'],
+    ],
+    reef: [
+      ['vigil', 'Pod wodą', 'Below the surface', 'Trzeba zanurkować głęboko i długo nie oddychać.', 'You must dive deep and hold your breath long.'],
+      ['sneak', 'Ławica', 'The shoal', 'Srebrna ławica otacza cię jak żywa zasłona.', 'A silver shoal wraps you like a living curtain.'],
+      ['search', 'Perła w muszli', 'Pearl in a shell', 'Między koralami błyszczy otwarta muszla.', 'An open shell gleams between the corals.'],
+    ],
+    temple: [
+      ['search', 'Mozaiki głębin', 'Mosaics of the deep', 'Ściany świątyni opowiadają o czasach przed pęknięciem.', 'The temple walls tell of the time before the Rift.'],
+      ['vigil', 'Prąd w korytarzu', 'Current in the corridor', 'Silny prąd ciągnie w ciemną głąb.', 'A strong current pulls into the dark.'],
+      ['talk', 'Kapłan fal', 'Priest of the waves', 'Stary Myrmid modli się do morza.', 'An old Myrmid prays to the sea.'],
+    ],
+    lighthouse: [
+      ['trial', 'Schody latarni', 'Lighthouse stairs', 'Trzysta stopni prowadzi do zgaszonego ognia.', 'Three hundred steps lead to a dead fire.'],
+      ['talk', 'Latarnik', 'The keeper', 'Samotny latarnik od lat nie widział gościa.', 'The lonely keeper has not seen a guest in years.'],
+      ['rest', 'Statki na horyzoncie', 'Ships on the horizon', 'Daleko płyną statki innych ras.', 'Ships of other races sail far away.'],
+    ],
+    bay: [
+      ['trial', 'Sieć pełna ryb', 'A net full of fish', 'Rybacy nie dają rady wyciągnąć sieci.', 'The fishers cannot haul the net in.'],
+      ['talk', 'Spór o łowisko', 'Fishing ground quarrel', 'Dwie rodziny kłócą się o najlepsze łowisko.', 'Two families quarrel over the best spot.'],
+      ['search', 'Wyrzucone przez morze', 'Washed ashore', 'Na piasku leżą resztki dziwnej łodzi.', 'Remains of a strange boat lie on the sand.'],
+    ],
+  },
+  humans: {
+    capital: [
+      ['talk', 'Audiencja w ratuszu', 'Audience at the town hall', 'Urzędnik ma dla ciebie dokładnie trzy minuty.', 'A clerk has exactly three minutes for you.'],
+      ['sneak', 'Tłum na placu', 'Crowd in the square', 'Przez plac przeciska się procesja.', 'A procession squeezes across the square.'],
+      ['search', 'Lombard', 'The pawnshop', 'Na półkach lombardu leżą rzeczy z całego świata.', 'The pawnshop shelves hold things from all over the world.'],
+    ],
+    quarter: [
+      ['search', 'Warsztat wynalazcy', 'Inventor\'s workshop', 'Na stole leży plan maszyny, której nikt nie rozumie.', 'A machine plan nobody understands lies on the table.'],
+      ['trial', 'Wybuch w pracowni', 'Workshop blast', 'Z pracowni bucha dym i ktoś woła o pomoc.', 'Smoke billows out and someone calls for help.'],
+      ['talk', 'Mechaniczny ptak', 'The clockwork bird', 'Wynalazczyni rozpacza nad pustą klatką.', 'An inventor despairs over an empty cage.'],
+    ],
+    fields: [
+      ['trial', 'Żniwa', 'Harvest', 'Burza nadchodzi, a zboże wciąż stoi.', 'A storm is coming and the grain still stands.'],
+      ['rest', 'Strach na wróble', 'Scarecrow', 'Strach na wróble wygląda, jakby cię obserwował.', 'The scarecrow seems to watch you.'],
+      ['talk', 'Młynarz', 'The miller', 'Młynarz narzeka na kupców ze Stolicy.', 'The miller grumbles about the Capital\'s traders.'],
+    ],
+    sawmill: [
+      ['trial', 'Pnie w strumieniu', 'Logs in the brook', 'Pnie zablokowały koło wodne.', 'Logs have jammed the water wheel.'],
+      ['search', 'Znaki na drewnie', 'Marks on the wood', 'Ktoś wyciął na pniach tajemnicze znaki.', 'Someone carved strange marks into the logs.'],
+      ['rest', 'Zapach żywicy', 'Scent of resin', 'Pachnie świeżym drewnem i deszczem.', 'It smells of fresh wood and rain.'],
+    ],
+    tower: [
+      ['search', 'Szyfr sygnałów', 'Signal cipher', 'Światła wieży mrugają w kodzie, którego nie znasz.', 'The tower lights blink in a code you do not know.'],
+      ['talk', 'Sygnalista', 'The signaller', 'Sygnalista prosi, byś zaniósł wiadomość ustnie.', 'The signaller asks you to carry a message by word.'],
+      ['trial', 'Zepsuty mechanizm', 'Broken gear', 'Wielkie lustro wieży zacięło się.', 'The tower\'s great mirror has jammed.'],
+    ],
+    barracks: [
+      ['trial', 'Musztra', 'The drill', 'Sierżant każe ci przebiec tor przeszkód.', 'The sergeant makes you run the obstacle course.'],
+      ['talk', 'Weterani pustki', 'Void veterans', 'Odkrywcy wspominają wyprawy w ciemną materię.', 'Explorers recall trips into the dark matter.'],
+      ['search', 'Mapy wypraw', 'Expedition maps', 'Na ścianie wiszą mapy pełne skreśleń.', 'Maps full of crossings-out hang on the wall.'],
+    ],
+  },
+  sunborn: {
+    sun: [
+      ['vigil', 'Modlitwa w południe', 'Noon prayer', 'Kapłani każą stać w pełnym słońcu do końca modlitwy.', 'Priests bid you stand in full sun till the prayer ends.'],
+      ['search', 'Złote zwoje', 'Golden scrolls', 'W bibliotece świątyni leżą zwoje o mocy magicznej.', 'Scrolls on magic power lie in the temple library.'],
+      ['talk', 'Arcykapłanka', 'High priestess', 'Arcykapłanka szuka świętego skarabeusza.', 'The high priestess seeks the holy scarab.'],
+    ],
+    dunes: [
+      ['vigil', 'Upał', 'The heat', 'Słońce pali, a do studni daleko.', 'The sun burns and the well is far.'],
+      ['search', 'Ruchome piaski', 'Shifting sands', 'Piasek odsłania szczyt zasypanej wieży.', 'The sand uncovers the top of a buried tower.'],
+      ['sneak', 'Pustynny skorpion', 'Desert scorpion', 'Coś porusza się pod piaskiem tuż obok.', 'Something moves under the sand nearby.'],
+    ],
+    fords: [
+      ['trial', 'Przeprawa', 'The crossing', 'Rzeka jest dziś dzika i szybka.', 'The river is wild and fast today.'],
+      ['talk', 'Przewoźnik', 'The ferryman', 'Przewoźnik chce zapłaty w opowieściach.', 'The ferryman wants paying in stories.'],
+      ['rest', 'Krokodyle w słońcu', 'Basking crocodiles', 'Na mieliźnie wygrzewają się krokodyle.', 'Crocodiles bask on the sandbank.'],
+    ],
+    canyons: [
+      ['search', 'Echo odpowiada', 'The echo answers', 'Echo powtarza słowa, których nie wypowiedziałeś.', 'The echo repeats words you never said.'],
+      ['trial', 'Wspinaczka', 'The climb', 'Jedyna droga prowadzi po stromej ścianie.', 'The only way runs up a steep wall.'],
+      ['sneak', 'Gniazdo sępów', 'Vulture nest', 'Na półce skalnej siedzą sępy.', 'Vultures sit on a ledge.'],
+    ],
+    jungle: [
+      ['sneak', 'Patrol szakali', 'Jackal patrol', 'Szakalowi wojownicy nie lubią obcych na swoich ścieżkach.', 'Jackal warriors dislike strangers on their paths.'],
+      ['search', 'Kwiat półmroku', 'Twilight flower', 'Rzadki kwiat otwiera się tylko o zmierzchu.', 'A rare flower opens only at dusk.'],
+      ['vigil', 'Bębny w nocy', 'Drums at night', 'Całą noc słychać bębny.', 'Drums sound all night long.'],
+    ],
+    observatory: [
+      ['search', 'Lunety ku pustce', 'Telescopes to the void', 'Uczeni patrzą w ciemną materię przez wielkie lunety.', 'Scholars watch the dark matter through great telescopes.'],
+      ['talk', 'Pierwszy odkrywca', 'The first explorer', 'Stary jaszczuroczłek pamięta pierwszą wyprawę w pustkę.', 'An old lizardfolk remembers the first trip into the void.'],
+      ['vigil', 'Szept z pustki', 'Whisper from the void', 'Z ciemności dochodzi coś na kształt głosu.', 'Something like a voice comes from the dark.'],
+    ],
+  },
+  keepers: {
+    tree: [
+      ['vigil', 'Pod koroną', 'Beneath the crown', 'Liście Świętego Drzewa szumią jak oddech.', 'The Sacred Tree\'s leaves rustle like breath.'],
+      ['talk', 'Strażnik nasion', 'Seed warden', 'Opiekun pilnuje gałęzi, z której zniknęło nasiono.', 'A Keeper guards a branch whose seed has vanished.'],
+      ['rest', 'Świetliki', 'Fireflies', 'Wokół pnia tańczą świetliki.', 'Fireflies dance around the trunk.'],
+    ],
+    lake: [
+      ['vigil', 'Odbicie w tafli', 'Reflection', 'W wodzie widzisz siebie, ale nie takiego, jakim jesteś.', 'In the water you see yourself, but not as you are.'],
+      ['trial', 'Łódź na środku jeziora', 'A boat mid-lake', 'Ktoś woła z dryfującej łodzi.', 'Someone calls from a drifting boat.'],
+      ['talk', 'Pani jeziora', 'Lady of the lake', 'Z wody wynurza się postać z sitowia.', 'A figure of reeds rises from the water.'],
+    ],
+    wilds: [
+      ['sneak', 'Ścieżka zwierząt', 'Animal trail', 'Ścieżka jest wąska, a zwierzęta płochliwe.', 'The trail is narrow and the animals shy.'],
+      ['search', 'Coś w gałęziach', 'Something in the branches', 'Wysoko w gałęziach błyszczy metal.', 'Metal glints high in the branches.'],
+      ['vigil', 'Szepty', 'The whispers', 'Puszcza szepcze twoje imię.', 'The wilds whisper your name.'],
+    ],
+    glade: [
+      ['search', 'Rzadkie zioła', 'Rare herbs', 'Zielarka pokazuje zioła, których nie znasz.', 'An herbalist shows you herbs you do not know.'],
+      ['talk', 'Chory jeleń', 'The sick stag', 'Opiekunowie radzą, jak pomóc rannemu jeleniowi.', 'Keepers debate how to help a wounded stag.'],
+      ['rest', 'Herbata z mięty', 'Mint tea', 'Ktoś podaje ci kubek gorącego naparu.', 'Someone hands you a cup of hot brew.'],
+    ],
+    springs: [
+      ['vigil', 'Zimne źródło', 'The cold spring', 'Woda jest lodowata i podobno leczy.', 'The water is icy and said to heal.'],
+      ['sneak', 'Wydra', 'The otter', 'Wydra kradnie coś z brzegu i ucieka.', 'An otter steals something from the bank and runs.'],
+      ['search', 'Kamień z mchem', 'Mossy stone', 'Pod mchem kryje się wyryty znak.', 'A carved sign hides under the moss.'],
+    ],
+    grove: [
+      ['vigil', 'Duchy przodków', 'Ancestor spirits', 'Między drzewami przesuwają się jasne postacie.', 'Pale figures drift between the trees.'],
+      ['talk', 'Zagubiony duch', 'The lost spirit', 'Mały duch nie pamięta, skąd przyszedł.', 'A small spirit cannot recall where it came from.'],
+      ['rest', 'Cisza gaju', 'Silence of the grove', 'Tu nawet wiatr milknie.', 'Here even the wind falls silent.'],
+    ],
+  },
+  flintborn: {
+    citadel: [
+      ['talk', 'Brama Cytadeli', 'Citadel gate', 'Strażnicy pytają o cel twojej wizyty, bardzo dokładnie.', 'The guards ask your business, very thoroughly.'],
+      ['trial', 'Siłowanie na rękę', 'Arm wrestling', 'Krzemienny gwardzista wyzywa cię na rękę.', 'A Flintborn guard challenges you to arm wrestling.'],
+      ['rest', 'Widok z murów', 'View from the walls', 'Z murów widać pół świata.', 'Half the world is visible from the walls.'],
+    ],
+    tunnels: [
+      ['search', 'Rozwidlenie', 'The fork', 'Tunel rozwidla się na trzy, a znaki są zatarte.', 'The tunnel splits in three and the signs are worn.'],
+      ['sneak', 'Śpiący kret', 'The sleeping mole', 'W tunelu śpi ogromny kret.', 'A huge mole sleeps in the tunnel.'],
+      ['vigil', 'Ciemność', 'Darkness', 'Twoja pochodnia gaśnie.', 'Your torch goes out.'],
+    ],
+    forge: [
+      ['trial', 'Miech', 'The bellows', 'Kowal prosi, byś potrzymał ogień przy życiu.', 'The smith asks you to keep the fire alive.'],
+      ['search', 'Znak mistrza', 'Master\'s mark', 'Na ostrzu widnieje znak dawnego mistrza.', 'A blade bears an old master\'s mark.'],
+      ['talk', 'Kowalka', 'The smith', 'Kowalka ma na stole przedmioty do naprawy z całego świata.', 'The smith\'s table holds things to mend from all over.'],
+    ],
+    feast: [
+      ['trial', 'Pojedynek kufli', 'Tankard duel', 'Kto wypije więcej i ustoi?', 'Who can drink more and stay standing?'],
+      ['talk', 'Kufel Przodka', 'The Ancestor\'s Tankard', 'Gospodarz hali nie może świętować bez rodowego kufla.', 'The hall\'s host cannot feast without the family tankard.'],
+      ['rest', 'Pieśń biesiadna', 'Feast song', 'Cała hala śpiewa o dawnych bohaterach.', 'The whole hall sings of old heroes.'],
+    ],
+    peak: [
+      ['trial', 'Ostatnie podejście', 'The last ascent', 'Szczyt jest blisko, ale wiatr chce cię zrzucić.', 'The top is near, but the wind wants you off.'],
+      ['vigil', 'Ponad chmurami', 'Above the clouds', 'Powietrze jest rzadkie, a myśli ciężkie.', 'The air is thin and thoughts heavy.'],
+      ['search', 'Kopiec na szczycie', 'Summit cairn', 'Na szczycie ktoś zostawił kopiec z kamieni.', 'Someone left a cairn at the top.'],
+    ],
+    grudges: [
+      ['talk', 'Stara uraza', 'An old grudge', 'Dwa rody od stu lat nie odzywają się do siebie.', 'Two clans have not spoken in a hundred years.'],
+      ['search', 'Księga uraz', 'Book of grudges', 'W księdze zapisano każdą obrazę od pęknięcia świata.', 'Every insult since the Rift is written in the book.'],
+      ['vigil', 'Przysięga', 'The oath', 'Krzemienni każą ci złożyć przysięgę na honor.', 'The Flintborn bid you swear on your honour.'],
+    ],
+  },
+};
+
+/** The attribute and wording of each kind's test, and its choices. */
+const KIND: Record<Exclude<Kind, 'rest'>, { attr: Attribute; act: Text; what: Text }> = {
+  talk: { attr: 'cha', act: t('Porozmawiaj', 'Talk'), what: t('przekonanie rozmówcy', 'winning them over') },
+  search: { attr: 'int', act: t('Przyjrzyj się', 'Take a closer look'), what: t('odkrycie, co tu się kryje', 'finding what is hidden here') },
+  trial: { attr: 'str', act: t('Zmierz się z tym', 'Face it'), what: t('pokonanie przeszkody', 'getting past it') },
+  sneak: { attr: 'dex', act: t('Podejdź ostrożnie', 'Approach carefully'), what: t('zręczne podejście', 'a deft approach') },
+  vigil: { attr: 'wil', act: t('Wytrwaj', 'Endure'), what: t('wytrwanie do końca', 'holding out to the end') },
+};
+
+const PLACEHOLDER = t('(Tu pojawi się dalszy ciąg historii.)', '(The rest of the story goes here.)');
+const join = (a: Text, b: Text): Text => t(`${a.pl} ${b.pl}`, `${a.en} ${b.en}`);
+
+function placeholderScene(id: string, [kind, tPl, tEn, xPl, xEn]: SceneRow): WorldScene {
+  const leave: SceneOption = { label: t('Odejdź', 'Leave'), success: { text: t('Odchodzisz. Możesz tu jeszcze wrócić.', 'You walk away. You can come back.'), next: 'start' } };
+  const options: SceneOption[] = kind === 'rest'
+    ? [{ label: t('Zostań chwilę', 'Stay a while'), success: { text: join(t('Chwila spokoju zostaje z tobą.', 'The quiet moment stays with you.'), PLACEHOLDER), renown: 1 } }]
+    : [
+        {
+          label: KIND[kind].act,
+          test: { attr: KIND[kind].attr, what: KIND[kind].what },
+          success: { text: join(t('Udało się.', 'You succeed.'), PLACEHOLDER), renown: 2 },
+          failure: { text: join(t('Nie poszło zgodnie z planem, ale coś z tego wynosisz.', 'It did not go as hoped, but you learn something.'), PLACEHOLDER), renown: 1 },
+        },
+        leave,
+      ];
+  return { id, title: t(tPl, tEn), stages: { start: { text: join(t(xPl, xEn), PLACEHOLDER), options } } };
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Quests: given in one scene, finished only by bringing the item back                         */
+/* ------------------------------------------------------------------------------------------ */
+
+type QuestRow = {
+  id: string; item: Text; title: Text;
+  giver: string; ask: Text; waiting: Text; thanks: Text;
+  finder: string; found: Text;
+};
+
+const QUEST_ROWS: QuestRow[] = [
+  {
+    id: 'necklace', item: t('Perłowy naszyjnik', 'Pearl necklace'), title: t('Naszyjnik babki Ilmy', 'Grandmother Ilma\'s necklace'),
+    giver: 'myrmids-stilts-0', ask: t('Babka Ilma zgubiła perłowy naszyjnik. Mówi, że kupiec karawany wymienił go za sól daleko na stepie.', 'Grandmother Ilma lost her pearl necklace. She says a caravan trader swapped it for salt far on the steppe.'),
+    waiting: t('Babka Ilma patrzy z nadzieją na twoje dłonie.', 'Grandmother Ilma looks hopefully at your hands.'),
+    thanks: t('Babka Ilma płacze ze szczęścia i opowiada całej rodzinie o twoim czynie.', 'Grandmother Ilma weeps with joy and tells the whole family what you did.'),
+    finder: 'nomads-steppe-2', found: t('Kupiec karawany oddaje ci perłowy naszyjnik za dobre słowo.', 'The caravan trader gives you the pearl necklace for a kind word.'),
+  },
+  {
+    id: 'bow', item: t('Sosnowy łuk przodka', 'Ancestor\'s pine bow'), title: t('Łuk przodka', 'The ancestor\'s bow'),
+    giver: 'nomads-pines-2', ask: t('Łuczarz stracił łuk swojego dziadka. Ostatnio widziano go w kuźni Krzemiennych.', 'The bowyer lost his grandfather\'s bow. It was last seen in a Flintborn forge.'),
+    waiting: t('Łuczarz pyta, czy wiesz już coś o łuku.', 'The bowyer asks if you have news of the bow.'),
+    thanks: t('Łuczarz napina łuk i pierwszy raz od lat się uśmiecha.', 'The bowyer strings the bow and smiles for the first time in years.'),
+    finder: 'flintborn-forge-2', found: t('Wśród rzeczy do naprawy leży stary sosnowy łuk. Kowalka oddaje go bez słowa.', 'An old pine bow lies among the things to mend. The smith hands it over.'),
+  },
+  {
+    id: 'bird', item: t('Mechaniczny ptak', 'Clockwork bird'), title: t('Ptak, który odleciał', 'The bird that flew away'),
+    giver: 'humans-quarter-2', ask: t('Mechaniczny ptak wynalazczyni odleciał na zachód, nad lasy Opiekunów.', 'The inventor\'s clockwork bird flew west, over the Keepers\' forests.'),
+    waiting: t('Wynalazczyni dłubie w pustej klatce.', 'The inventor tinkers with the empty cage.'),
+    thanks: t('Ptak śpiewa w klatce, a wynalazczyni obiecuje nazwać po tobie następny wynalazek.', 'The bird sings in its cage and the inventor promises to name her next invention after you.'),
+    finder: 'keepers-wilds-1', found: t('W gałęziach zaplątał się mechaniczny ptak. Zdejmujesz go ostrożnie.', 'A clockwork bird is tangled in the branches. You take it down carefully.'),
+  },
+  {
+    id: 'scarab', item: t('Święty skarabeusz', 'Holy scarab'), title: t('Święty skarabeusz', 'The holy scarab'),
+    giver: 'sunborn-sun-2', ask: t('Arcykapłanka mówi, że skarabeusz spoczywa w zatopionej świątyni Myrmidów.', 'The high priestess says the scarab rests in the Myrmids\' sunken temple.'),
+    waiting: t('Arcykapłanka czeka w milczeniu przy pustym ołtarzu.', 'The high priestess waits in silence by the empty altar.'),
+    thanks: t('Skarabeusz wraca na ołtarz, a świątynia rozbrzmiewa śpiewem.', 'The scarab returns to the altar and the temple rings with song.'),
+    finder: 'myrmids-temple-0', found: t('W mozaice brakuje kamienia, a obok leży złoty skarabeusz.', 'A stone is missing from the mosaic and a golden scarab lies beside it.'),
+  },
+  {
+    id: 'seed', item: t('Nasiono Świętego Drzewa', 'Seed of the Sacred Tree'), title: t('Zaginione nasiono', 'The lost seed'),
+    giver: 'keepers-tree-1', ask: t('Nasiono Świętego Drzewa zabrali uczeni Słonecznych, by badać jego moc.', 'Sunborn scholars took the Sacred Tree\'s seed to study its power.'),
+    waiting: t('Strażnik nasion nie odchodzi od gałęzi.', 'The seed warden will not leave the branch.'),
+    thanks: t('Nasiono wraca na gałąź i drzewo rozbłyska światłem.', 'The seed returns to the branch and the tree glows.'),
+    finder: 'sunborn-observatory-0', found: t('Pod jedną z lunet leży zielone, ciepłe nasiono.', 'A warm green seed lies beneath a telescope.'),
+  },
+  {
+    id: 'tankard', item: t('Kufel Przodka', 'Ancestor\'s Tankard'), title: t('Kufel Przodka', 'The Ancestor\'s Tankard'),
+    giver: 'flintborn-feast-1', ask: t('Rodowy kufel trafił do lombardu w Stolicy Ludzi. Gospodarz nie wybaczy tego nigdy.', 'The family tankard ended up in a pawnshop in the Humans\' Capital. The host will never forgive it.'),
+    waiting: t('Gospodarz siedzi ponuro przy pustym stole.', 'The host sits gloomily at an empty table.'),
+    thanks: t('Hala wybucha wiwatami. Twoje imię trafia do pieśni biesiadnej.', 'The hall erupts in cheers. Your name enters the feast song.'),
+    finder: 'humans-capital-2', found: t('Na półce lombardu stoi kamienny kufel z runami. Lombardzista oddaje go za opowieść.', 'A runed stone tankard stands on the shelf. The pawnbroker gives it up for a story.'),
+  },
+];
+
+function questScenes(q: QuestRow, giverTitle: Text, finderTitle: Text): [WorldScene, WorldScene] {
+  const giver: WorldScene = {
+    id: q.giver, title: giverTitle,
+    stages: {
+      start: {
+        text: q.ask,
+        options: [
+          { label: t('Obiecaj pomoc', 'Promise to help'), success: { text: t(`Zadanie: ${q.title.pl}. Znajdź przedmiot i wróć tutaj.`, `Quest: ${q.title.en}. Find the item and come back here.`), next: 'waiting', quest: { start: q.id } } },
+          { label: t('Nie teraz', 'Not now'), success: { text: t('Może wrócisz tu później.', 'Perhaps you will come back later.'), next: 'start' } },
+        ],
+      },
+      waiting: {
+        text: q.waiting,
+        options: [
+          { label: t(`Oddaj: ${q.item.pl}`, `Hand over: ${q.item.en}`), needs: q.id, success: { text: q.thanks, takes: q.id, quest: { finish: q.id }, renown: 5 } },
+          { label: t('Wciąż szukam', 'Still looking'), success: { text: t('Ruszasz dalej na poszukiwania.', 'You go on searching.'), next: 'waiting' } },
+        ],
+      },
+    },
+  };
+  const finder: WorldScene = {
+    id: q.finder, title: finderTitle,
+    stages: { start: { text: q.found, options: [{ label: t(`Weź: ${q.item.pl}`, `Take: ${q.item.en}`), success: { text: t(`${q.item.pl} trafia do twojej sakwy.`, `${q.item.en} goes into your satchel.`), gives: q.id, renown: 1 } }] } },
+  };
+  return [giver, finder];
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Chance events on the road                                                                    */
+/* ------------------------------------------------------------------------------------------ */
+
+const ev = (id: string, title: Text, text: Text, attr: Attribute, act: Text, what: Text): WorldEvent => ({
+  id, title, text: join(text, PLACEHOLDER),
+  options: [
+    { label: act, test: { attr, what }, success: { text: t('Wychodzisz z tego obronną ręką.', 'You come out of it well.'), renown: 1 }, failure: { text: t('Tym razem się nie udało. Idziesz dalej.', 'Not this time. You walk on.') } },
+    { label: t('Omiń to', 'Avoid it'), success: { text: t('Wybierasz inną drogę.', 'You take another way.') } },
+  ],
+});
+
+export const WORLD_EVENTS: WorldEvent[] = [
+  ev('pedlar', t('Wędrowny handlarz', 'Wandering pedlar'), t('Na drodze stoi wóz handlarza z połamanym kołem.', 'A pedlar\'s cart with a broken wheel stands on the road.'), 'str', t('Pomóż podnieść wóz', 'Help lift the cart'), t('podniesienie wozu', 'lifting the cart')),
+  ev('storm', t('Nagła burza', 'Sudden storm'), t('Niebo ciemnieje w kilka chwil.', 'The sky darkens in moments.'), 'wil', t('Idź mimo burzy', 'Walk through the storm'), t('przetrwanie burzy', 'weathering the storm')),
+  ev('stranger', t('Nieznajomy', 'A stranger'), t('Zakapturzona postać pyta o drogę do miejsca, o którym nie słyszałeś.', 'A hooded figure asks the way to a place you have never heard of.'), 'cha', t('Wypytaj nieznajomego', 'Question the stranger'), t('wyciągnięcie z niego prawdy', 'getting the truth out of them')),
+  ev('ruin', t('Stare ruiny', 'Old ruins'), t('Przy drodze stoją resztki budowli z czasów Utopii.', 'Remains of a building from Utopia\'s days stand by the road.'), 'int', t('Zbadaj ruiny', 'Study the ruins'), t('odczytanie napisów', 'reading the inscriptions')),
+  ev('tracks', t('Świeże tropy', 'Fresh tracks'), t('Na ścieżce widać tropy dużego zwierzęcia.', 'Tracks of a large animal mark the path.'), 'dex', t('Idź śladem', 'Follow the tracks'), t('ciche tropienie', 'quiet tracking')),
+  ev('song', t('Pieśń w nocy', 'Song in the night'), t('W nocy z oddali niesie się pieśń w nieznanym języku.', 'At night a song in an unknown tongue carries from afar.'), 'wil', t('Słuchaj do końca', 'Listen to the end'), t('zrozumienie pieśni', 'understanding the song')),
+];
+
+/** The chance of a road event on arrival at a location. */
+export const WORLD_EVENT_CHANCE = 0.35;
+
+/* ------------------------------------------------------------------------------------------ */
+/* Built tables                                                                                 */
+/* ------------------------------------------------------------------------------------------ */
+
+export const WORLD_TERRITORIES: RaceId[] = ['nomads', 'myrmids', 'humans', 'sunborn', 'keepers', 'flintborn'];
+
+export const WORLD_LOCATIONS: Record<string, WorldLocation> = {};
+export const WORLD_SCENES: Record<string, WorldScene> = {};
+/** Location → the locations a hero can walk to in one round. */
+export const WORLD_ROADS: Record<string, string[]> = {};
+export const WORLD_QUESTS: Record<string, WorldQuest> = {};
+export const WORLD_ITEMS: Record<string, WorldItem> = {};
+
+for (const race of WORLD_TERRITORIES) {
+  LOCS[race].forEach(([key, pl, en, deg, share], i) => {
+    const id = `${race}-${key}`;
+    const scenes = SCENES[race][key]!.map((row, n) => {
+      const sid = `${id}-${n}`;
+      WORLD_SCENES[sid] = placeholderScene(sid, row);
+      return sid;
+    }) as [string, string, string];
+    WORLD_LOCATIONS[id] = { id, territory: race, name: t(pl, en), deg, share, scenes, ...(i === 0 ? { home: true } : {}) };
+    WORLD_ROADS[id] = [];
+  });
+  for (const [a, b] of ROADS[race]) {
+    WORLD_ROADS[`${race}-${a}`]!.push(`${race}-${b}`);
+    WORLD_ROADS[`${race}-${b}`]!.push(`${race}-${a}`);
+  }
+}
+for (const [a, b] of CROSSINGS) {
+  WORLD_ROADS[a]!.push(b);
+  WORLD_ROADS[b]!.push(a);
+}
+for (const q of QUEST_ROWS) {
+  const [giver, finder] = questScenes(q, WORLD_SCENES[q.giver]!.title, WORLD_SCENES[q.finder]!.title);
+  WORLD_SCENES[q.giver] = giver;
+  WORLD_SCENES[q.finder] = finder;
+  WORLD_ITEMS[q.id] = { id: q.id, name: q.item };
+  WORLD_QUESTS[q.id] = { id: q.id, title: q.title, item: q.id, giver: q.giver, finder: q.finder };
+}
+
+/** The locations of a territory, its main settlement first. */
+export const territoryLocations = (race: RaceId): WorldLocation[] => Object.values(WORLD_LOCATIONS).filter((l) => l.territory === race);
+export const homeLocation = (race: RaceId): WorldLocation => territoryLocations(race).find((l) => l.home)!;
