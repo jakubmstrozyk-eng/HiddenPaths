@@ -28,6 +28,8 @@ export interface CharacterInput {
   growth?: HeroGrowth;
   /** The hero journal from earlier games (Jacob, 2026-11-27). Read when the game starts, not kept in the character. */
   journal?: import('./journal').HeroJournal;
+  /** The hero's badges and deed counts from earlier games (Jacob, 2026-11-28). Read when the game starts. */
+  badges?: import('./badges').HeroBadges;
 }
 
 /**

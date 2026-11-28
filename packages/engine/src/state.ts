@@ -64,6 +64,8 @@ export interface PlayerState {
   hints?: number[];
   /** Quests taken from notice boards (missing in older saves). */
   quests?: Quest[];
+  /** Hero badges: deeds counted in this game and badges earned (missing in older saves). */
+  badges?: import('./badges').GameBadges;
 }
 
 /** A change to a hero's stats or belongings, for the log and the app's floating numbers. */
@@ -145,6 +147,8 @@ export type LogEntry =
   | { type: 'quest'; player: string; quest: string; what: 'taken' | 'ready' | 'done' | 'dropped'; xp?: number; gold?: number; item?: string }
   /** The foes of a bounty were beaten on its marked fragment. */
   | { type: 'bounty'; player: string; card: number }
+  /** A hero badge was earned (shown with a short reveal). */
+  | { type: 'badge'; player: string; badge: string }
   | ({ player: string } & TerrainOutcome);
 
 export interface GameState {

@@ -34,6 +34,7 @@ import { CardCastHost } from '../CardArt';
 const PICKED = ['gourmet-groundwater', 'cavedelver-shadow', 'explorer-spyglass'];
 import { HurtFlash, hurtSound, munch } from '../Feedback';
 import { DungeonBoard } from '../Dungeon';
+import { BadgeReveal } from '../Badges';
 import { Campfire, JournalBook, JournalChip } from '../Journal';
 
 /** Which side a hero first stands at, before the player picks one: the side nearest their homeland. */
@@ -161,6 +162,15 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
   const [discovery, setDiscovery] = useState<{ terrain: Exclude<ReturnType<typeof landAt>, 'core'>; xp: number; speed: number } | null>(null);
   const endDiscovery = useCallback(() => setDiscovery(null), []);
   /** A fight round playing back; `walkFirst` when the fight broke out on a step, so the hero walks there before it shows. */
+  // Hero badges (Jacob, 2026-11-28): each one earned in this game is revealed once, by surprise.
+  const badgesShown = useRef<{ player: string; count: number } | null>(null);
+  const [badgeQueue, setBadgeQueue] = useState<string[]>([]);
+  useEffect(() => {
+    const got = me.badges?.got ?? [];
+    const was = badgesShown.current;
+    badgesShown.current = { player: me.id, count: got.length };
+    if (was && was.player === me.id && got.length > was.count) setBadgeQueue((q) => [...q, ...got.slice(was.count)]);
+  }, [game.version, me.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [replay, setReplay] = useState<{ before: GameState; entries: LogEntry[]; walkFirst?: boolean } | null>(null);
   const endReplay = useCallback(() => setReplay(null), []);
   /** The fight window put away with its X (Jacob, 2026-11-27: the only way to close it early); a button brings it back. */
@@ -877,6 +887,11 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
         )}
         {discovery && !onTheWay && <Discovery key={`disc-${game.version}`} terrain={discovery.terrain} xp={discovery.xp} speed={discovery.speed} onDone={endDiscovery} />}
         {dice && !discovery && <DiceTray key={`dice-${game.version}`} rolls={dice.rolls} heading={dice.heading} base={c.attributes} dice={c.dice} onDone={() => setDice(null)} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {badgeQueue[0] && !dice && !replay && !discovery && (
+          <BadgeReveal key={`badge-${badgeQueue[0]}`} id={badgeQueue[0]} onDone={() => setBadgeQueue((q) => q.slice(1))} />
+        )}
       </AnimatePresence>
       {myTurn && !game.winner && !dice && !story && !campfire && <Tip candidates={tipsFor()} />}
       <CardCastHost />

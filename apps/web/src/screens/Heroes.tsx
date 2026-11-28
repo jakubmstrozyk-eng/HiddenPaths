@@ -17,6 +17,7 @@ import { DiceWorkshop } from '../DiceWorkshop';
 import { WorldMap } from '../WorldMap';
 import { Choice } from './Setup';
 import { JournalBook } from '../Journal';
+import { BadgeRow } from '../Badges';
 
 /** Each attribute in a sentence or two, for new players (Jacob, 2026-11-27). */
 const ATTR_HINTS: Record<(typeof ATTRIBUTES)[number], { pl: string; en: string }> = {
@@ -58,6 +59,7 @@ export function HeroCard({ hero, active, onClick, children }: { hero: Hero; acti
         <CareerBadges hero={hero} />
       </div>
       {children}
+      <BadgeRow heroId={hero.id} badges={hero.badges} />
     </div>
   );
 }

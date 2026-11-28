@@ -9,6 +9,7 @@ import { EXIT_SPEED, canAfford, canDescend, enterRoom, rememberBoss, retreat, ro
 import { generateMap, insideMap, landAt, neighbours, validateMapSetup } from './mapgen';
 import { readableScrolls, scrollOf, selfSpell, spendScroll, teleportTargets } from './scrolls';
 import { gainXp, log, respawn, reveal, worldView } from './progress';
+import { startBadges } from './badges';
 import { beginJournal, canWriteJournal, combatJournal, journalOf, noteLog, payVows, startJournal, writeJournal } from './journal';
 import { Rng, seedFromString } from './rng';
 import { OUTSIDE, SIDES, type Action, type GameState, type NewPlayer, type PlayerState, type Side } from './state';
@@ -64,6 +65,8 @@ export function createGame(seed: string, config: GameConfig, newPlayers: NewPlay
       hasStone: false,
       // The hero journal comes along from earlier games (Jacob, 2026-11-27).
       journal: startJournal(p.character.journal, character.level, character.xp, character.gold),
+      // Hero badges: counts carry over from the hero's other games (Jacob, 2026-11-28).
+      badges: startBadges(p.character.badges, seed),
     };
   });
   // Initiative: higher Dexterity acts first; seat order breaks ties.
