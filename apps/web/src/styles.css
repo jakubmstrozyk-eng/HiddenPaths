@@ -703,6 +703,15 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .goal-bar { height: 6px; background: #2a2440; align-self: center; }
 .goal-bar span { display: block; height: 100%; background: linear-gradient(90deg, #8f7bff, #c9a7ff); }
 .goal-count { font-variant-numeric: tabular-nums; font-size: 12px; }
+.goals button.goal { font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 0; border-radius: 0; box-shadow: none; text-transform: none; letter-spacing: normal; }
+.goals button.goal:hover, .goals button.goal.open { border-color: #c9a7ff; }
+.goal-detail { flex: 1 1 100%; grid-column: 1 / -1; display: grid; gap: 4px; padding: 8px 10px; background: var(--panel); border: 1px solid #c9a7ff; font-size: 13px; }
+.goal-detail-head { display: flex; align-items: center; gap: 8px; }
+.goal-detail-head small { color: #c9a7ff; flex: 1; }
+.goal-detail-head button { padding: 0 8px; min-height: 0; line-height: 1.4; }
+.goal-detail-goal { font-weight: 600; }
+.goal-detail-how { color: var(--muted); }
+.goal-detail-count { font-variant-numeric: tabular-nums; }
 .goal.done { border-color: #6ef0a0; }
 .goal.done .goal-bar span { background: #6ef0a0; }
 .goal.done .goal-title b { color: #6ef0a0; }
@@ -898,6 +907,7 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .aim-pick { display: grid; justify-items: center; gap: 4px; margin-top: 4px; }
 .aim-pick small { color: var(--muted); font-size: 11px; max-width: 200px; text-align: center; }
 .aim-pick b { font-size: 12px; }
+.aim-after { display: block; color: var(--muted); font-size: 11px; max-width: 220px; text-align: center; margin: 2px auto; }
 .spot-step { display: grid; justify-items: center; gap: 6px; text-align: center; }
 .spot-step .spot-line { font-size: 15px; font-weight: 700; }
 .spot-step small { color: var(--muted); font-size: 12px; }
@@ -1702,7 +1712,8 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
   .movebar .pips { height: 6px; margin-top: 3px; }
   .eat-btn { padding: 3px 6px; font-size: 12px; }
   .board-wrap { min-height: min(calc(100vw - 20px), 62vh); }
-  .play-side .goals .goal-text { display: none; }
+  /* Jacob, 2026-11-28: on a phone each goal shows what to do too, in two lines at most; a tap opens the rest. */
+  .play-side .goals .goal-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 }
 /* Quick skill cards offered on an event card, before the choice. */
 .ev-cards { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
