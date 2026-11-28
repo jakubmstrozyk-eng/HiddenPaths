@@ -144,7 +144,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
   const dungeonExit = actions.find((a) => a.type === 'dungeon' && a.to === 'exit');
 
   const [last, setLast] = useState<LogEntry[]>([]);
-  const [dice, setDice] = useState<{ rolls: DiceRoll[]; heading: string | null; blind?: boolean } | null>(null);
+  const [dice, setDice] = useState<{ rolls: DiceRoll[]; heading: string | null } | null>(null);
   const [lines, setLines] = useState<string[]>([]);
   /** `fight`: the outcome of a fight, which closes only by its own button, never by a tap beside it. */
   /** `lead`: the result of the action after which a new fragment's card was drawn; it shows before the card. */
@@ -260,7 +260,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
       const rolls = diceOf(entries.filter((e) => !('player' in e) || e.player === me.id), T);
       // A new fragment's card drawn after this action is not what the dice were thrown for.
       const cut = entries.findIndex((e) => e.type === 'eventDrawn');
-      if (rolls.length) setDice({ rolls, heading: rollHeading(a, me, cut >= 0 && !me.pendingEvent ? entries.slice(0, cut) : entries), blind: a.type === 'event' });
+      if (rolls.length) setDice({ rolls, heading: rollHeading(a, me, cut >= 0 && !me.pendingEvent ? entries.slice(0, cut) : entries) });
     }
 
     const nextMe = next.players.find((p) => p.id === me.id)!;
@@ -876,7 +876,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
           />
         )}
         {discovery && !onTheWay && <Discovery key={`disc-${game.version}`} terrain={discovery.terrain} xp={discovery.xp} speed={discovery.speed} onDone={endDiscovery} />}
-        {dice && !discovery && <DiceTray key={`dice-${game.version}`} rolls={dice.rolls} heading={dice.heading} blind={dice.blind} base={c.attributes} dice={c.dice} onDone={() => setDice(null)} />}
+        {dice && !discovery && <DiceTray key={`dice-${game.version}`} rolls={dice.rolls} heading={dice.heading} base={c.attributes} dice={c.dice} onDone={() => setDice(null)} />}
       </AnimatePresence>
       {myTurn && !game.winner && !dice && !story && !campfire && <Tip candidates={tipsFor()} />}
       <CardCastHost />
