@@ -140,7 +140,7 @@ export type LogEntry =
   | { type: 'covered'; player: string; cells: number[] }
   /** The hero journal: an entry written, new traits, an Inspiration, a vow kept or broken, a chapter, a dream come true, a story told. */
   | { type: 'journal'; player: string; what: 'entry' | 'traits' | 'inspiration' | 'inspired' | 'vowKept' | 'vowBroken' | 'chapter' | 'omen' | 'story';
-      rewarded?: boolean; traits?: string[]; vow?: string; xp?: number; lesson?: string; enemy?: string; ok?: boolean }
+      rewarded?: boolean; traits?: string[]; vow?: string; xp?: number; lesson?: string; ok?: boolean }
   /** A notice-board quest was taken, became ready, was handed in (with its reward) or dropped. */
   | { type: 'quest'; player: string; quest: string; what: 'taken' | 'ready' | 'done' | 'dropped'; xp?: number; gold?: number; item?: string }
   /** The foes of a bounty were beaten on its marked fragment. */

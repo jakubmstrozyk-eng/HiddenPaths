@@ -337,8 +337,6 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
     const next = applyAction(game, me.id, a);
     const entries = newEntries(game, next).filter((e) => !('player' in e) || e.player === me.id);
     setLast(entries);
-    const rolls = diceOf(entries, T);
-    if (rolls.length) setDice({ rolls, heading: tx({ pl: 'Bestiariusz · Inteligencja', en: 'Bestiary · Intelligence' }) });
     const said = entries.filter((e) => e.type !== 'check').map((e) => describe(e, T)).filter((l): l is string => !!l);
     if (entry && said.length) setStory({ title: tx({ pl: 'Dziennik Wędrowca', en: "Wanderer's Journal" }), lines: said, xp: 0 });
     onChange(next);

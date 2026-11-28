@@ -90,8 +90,8 @@ export interface CombatState {
   studied?: boolean;
   /** Strategist: the kind of foe studied; the +10 counts against every foe of that kind (Jacob, 2026-11-26). */
   studiedKind?: string;
-  /** The hero journal's say, fixed as the fight starts: a bestiary note's +5 and the careful's −5 on the first test, the bold's −5 to flee. */
-  journal?: { lore: number; careful: number; flee: number; used?: boolean };
+  /** The hero journal's say, fixed as the fight starts: the careful's −5 on the first attack, the bold's −5 to flee. (`lore` is left in old saves from the bestiary, no longer used.) */
+  journal?: { lore?: number; careful: number; flee: number; used?: boolean };
   /** Poisoned Arrow: shots taken this fight (2 a fight). */
   arrows?: number;
   /** Blinding Light was used in this fight (once a fight). */
@@ -543,12 +543,12 @@ export function combatTurn(
   /** The hero's own Combat modifiers against a foe: Scalp, Strategist's study and the mist's −10. */
   const comMod = (enemy: string) => scalpBonus(actor, enemy) + (combat.studiedKind === enemy ? 10 : 0) + (mistOn() ? MIST.own : 0);
   const alive = () => combat.foes.filter((f) => f.vitality > 0);
-  /** The journal on the hero's first test of the fight: a bestiary note's +5, and on an attack the careful's −5. */
+  /** The journal on the hero's first test of the fight: on an attack the careful's −5. */
   const firstTest = (attack: boolean) => {
     const j = combat.journal;
     if (!j || j.used) return 0;
     j.used = true;
-    return j.lore + (attack ? j.careful : 0);
+    return attack ? j.careful : 0;
   };
   const weapon = heroWeapon(actor);
   const runes = runesOf(actor.character.equipment);

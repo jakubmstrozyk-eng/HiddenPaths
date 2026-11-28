@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TRAIT_OPTIONS, type Attribute } from '@hp/content';
 import {
-  applyAction, campfireOffer, canWriteJournal, payVows, createGame, eventOptions, heroTest, journalOf, journalShare, legalActions, noteLog, Rng, summarize, testModifier, withJournal, worldView,
+  applyAction, campfireOffer, canWriteJournal, combatJournal, payVows, createGame, eventOptions, heroTest, journalOf, journalShare, legalActions, noteLog, Rng, summarize, testModifier, withJournal, worldView,
   type GameState, type HeroJournal, type JournalEntry, type PlayerState,
 } from '../src/index';
 import { onMap } from './helpers';
@@ -173,17 +173,16 @@ describe('hero journal', () => {
     expect(journalOf(me(g)).inspiration).toBe(1);
   });
 
-  it('a bestiary note is checked with an Intelligence test and gives the first test +5', () => {
-    let g = make();
+  it('no bestiary any more: no foe to note at the fire, and old notes in a save do nothing', () => {
+    const old = entry({ note: { enemy: 'wolf', stat: 'dex', confirmed: true } }, 0);
+    let g = make({ entries: [old], inspiration: 0, vows: [] });
     noteLog(g, [{ type: 'combatStarted', player: 'p', foes: ['wolf'] }, { type: 'combatEnded', player: 'p', result: 'won', xp: 2 }]);
     journalOf(me(g)).open = true;
-    const offer = campfireOffer(g, me(g));
-    expect(offer.note?.enemy).toBe('wolf');
-    expect(offer.note!.options).toContain(offer.note!.truth);
-    g = applyAction(g, 'p', { type: 'journal', entry: { note: offer.note!.truth } });
-    const e = journalOf(me(g)).written[0]!;
-    expect(e.note?.enemy).toBe('wolf');
-    expect(journalOf(me(g)).summary.bestiary.wolf !== undefined).toBe(e.note!.confirmed);
+    expect('note' in campfireOffer(g, me(g))).toBe(false);
+    expect('bestiary' in journalOf(me(g)).summary).toBe(false);
+    expect('lore' in combatJournal(me(g))).toBe(false);
+    g = applyAction(g, 'p', { type: 'journal', entry: { text: 'wilk' } });
+    expect(journalOf(me(g)).written.at(-1)!.note).toBeUndefined();
   });
 
   it('the fifth entry closes a chapter and its lesson applies for the whole game', () => {
