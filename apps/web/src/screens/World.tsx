@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { RACES, WORLD_EVENTS, WORLD_ITEMS, WORLD_LOCATIONS, WORLD_QUESTS, WORLD_SCENES, type Attribute, type RaceId, type SceneOption } from '@hp/content';
-import { sceneChoices, sceneStage, worldAttributes, worldOf, worldRoads, type Hero, type HeroWorld, type WorldAction } from '@hp/engine';
+import { knowsLocation, sceneChoices, sceneStage, worldAttributes, worldOf, worldRoads, type Hero, type HeroWorld, type WorldAction } from '@hp/engine';
 import { BackArrow } from '../BackArrow';
 import { DiceTray } from '../Dice';
 import { useT, type UiKey } from '../i18n';
@@ -87,6 +87,8 @@ export function WorldScreen({ store, heroId, onBack, onDarkMatter }: {
       {w.purse && (w.purse.xp > 0 || w.purse.gold > 0) && (
         <p className="world-purse">🎒 {pl ? 'Na start następnej wyprawy' : 'For your next journey'}: {[w.purse.xp ? `+${w.purse.xp} ${pl ? 'PD' : 'XP'}` : '', w.purse.gold ? `+${w.purse.gold} ${pl ? 'złota' : 'gold'}` : ''].filter(Boolean).join(', ')}</p>
       )}
+      {/* The place the hero stands at, above the map (Jacob, 2026-11-29): where it landed after a game or walked to. */}
+      <LocationArt location={here.id} className="world-loc-art" />
       <FixedWorldMap
         world={w}
         view={shownView}
@@ -95,7 +97,19 @@ export function WorldScreen({ store, heroId, onBack, onDarkMatter }: {
       />
       {error && <p className="error">{error}</p>}
 
-      <LocationArt location={here.id} className="world-loc-art" />
+      <h3 className="world-roads-head">{pl ? 'Drogi stąd (1 runda)' : 'Roads from here (1 round)'}</h3>
+      <div className="world-roads">
+        {worldRoads(w).map((id) => {
+          const l = WORLD_LOCATIONS[id]!;
+          const known = knowsLocation(w, id);
+          return (
+            <button key={id} className="ghost small" disabled={busy || !!event} onClick={() => act({ type: 'move', to: id })}>
+              → {known ? tx(l.name) : (pl ? 'Nieznane miejsce' : 'Unknown place')}{l.territory !== here.territory ? ` · ${w.territories.includes(l.territory) ? tx(RACES[l.territory].name) : '?'}` : ''}
+            </button>
+          );
+        })}
+      </div>
+
       <h3>{pl ? 'Scenki w tym miejscu' : 'Scenes here'}</h3>
       <div className="world-scenes">
         {here.scenes.map((id) => {
@@ -108,19 +122,6 @@ export function WorldScreen({ store, heroId, onBack, onDarkMatter }: {
                 <b><span className="world-scene-mark">{done ? '✓' : stage !== 'start' ? '!' : '✦'}</span> {tx(WORLD_SCENES[id]!.title)}</b>
                 {stage !== 'start' && !done && <small>{pl ? 'czeka na twój powrót' : 'awaits your return'}</small>}
               </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <h3>{pl ? 'Drogi stąd (1 runda)' : 'Roads from here (1 round)'}</h3>
-      <div className="world-roads">
-        {worldRoads(w).map((id) => {
-          const l = WORLD_LOCATIONS[id]!;
-          const known = w.known.includes(id);
-          return (
-            <button key={id} className="ghost small" disabled={busy || !!event} onClick={() => act({ type: 'move', to: id })}>
-              → {known ? tx(l.name) : (pl ? 'Nieznane miejsce' : 'Unknown place')}{l.territory !== here.territory ? ` · ${w.territories.includes(l.territory) ? tx(RACES[l.territory].name) : '?'}` : ''}
             </button>
           );
         })}

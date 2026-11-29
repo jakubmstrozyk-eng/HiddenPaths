@@ -82,6 +82,10 @@ export function sceneChoices(w: HeroWorld, scene: string): { option: SceneOption
   return stage.options.map((option, index) => ({ option, index })).filter(({ option }) => !option.needs || w.items.includes(option.needs));
 }
 
+/** Whether the hero knows a place's name: it has been there, or it lies in a territory the hero has found. */
+export const knowsLocation = (w: HeroWorld, id: string): boolean =>
+  w.known.includes(id) || w.territories.includes(WORLD_LOCATIONS[id]!.territory);
+
 /** Where the hero can walk this round. */
 export const worldRoads = (w: HeroWorld): string[] => WORLD_ROADS[w.location] ?? [];
 
@@ -95,7 +99,12 @@ export function worldAttributes(hero: { race: RaceId; bonus?: Partial<Attributes
 
 function discover(w: HeroWorld, location: string) {
   const loc = WORLD_LOCATIONS[location]!;
-  if (!w.territories.includes(loc.territory)) w.territories.push(loc.territory);
+  // A territory found is known whole, like the home one (Jacob, 2026-11-29: every territory map reads like the
+  // first Keepers map, all six places named).
+  if (!w.territories.includes(loc.territory)) {
+    w.territories.push(loc.territory);
+    for (const l of territoryLocations(loc.territory)) if (!w.known.includes(l.id)) w.known.push(l.id);
+  }
   if (!w.known.includes(location)) w.known.push(location);
 }
 
