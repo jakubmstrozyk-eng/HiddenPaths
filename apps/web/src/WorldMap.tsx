@@ -506,7 +506,7 @@ export function FixedWorldMap({ world, view, onTerritory, onLocation }: {
   const near = new Set(WORLD_ROADS[world.location] ?? []);
   const found = new Set(world.territories);
   const close = view !== 'world';
-  // Brought close, a found territory shows all six of its places (the ones not reached yet as '?').
+  // Brought close, a found territory shows all six of its places; the ones not reached yet are '?'.
   if (close && found.has(view)) for (const l of Object.values(WORLD_LOCATIONS)) if (l.territory === view) seen.add(l.id);
   const box = useMemo(() => {
     if (view === 'world') return { x: 0, y: 0, w: W, h: H };
@@ -524,7 +524,8 @@ export function FixedWorldMap({ world, view, onTerritory, onLocation }: {
   for (const [a, list] of Object.entries(WORLD_ROADS)) for (const b of list) if (a < b && seen.has(a) && seen.has(b)) roads.push([a, b]);
   const shown = [...seen].filter((id) => found.has(WORLD_LOCATIONS[id]!.territory) || near.has(id));
   const markS = 2.6 * k;
-  const marked = (id: string) => close && found.has(WORLD_LOCATIONS[id]!.territory) && !DRAWN_ON_LAND.has(WORLD_LOCATIONS[id]!.art);
+  // A place not reached yet is only a '?' pin: no drawing, no name (Jacob, 2026-11-29).
+  const marked = (id: string) => close && knowsLocation(world, id) && found.has(WORLD_LOCATIONS[id]!.territory) && !DRAWN_ON_LAND.has(WORLD_LOCATIONS[id]!.art);
 
   // Names: the hero's place first, then the rest; each tries above its mark, below its pin, right, then left.
   const fs = close ? 31 * k : 15 * Math.max(k, 0.6);

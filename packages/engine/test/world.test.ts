@@ -109,18 +109,13 @@ describe('fixed world', () => {
     expect(seen.size).toBe(6);
   });
 
-  it('knows every place of a territory it lands in, so each territory map is named whole', () => {
+  it('names only the landing place of a new territory; the rest stay unknown until visited', () => {
     const start = newWorld('keepers');
+    for (const l of territoryLocations('keepers')) expect(knowsLocation(start, l.id)).toBe(true);
     let game = 0;
     let w = start;
     while (w.territory === 'keepers' && game < 50) w = landAfterGame(start, `g${game++}`, 'h');
     expect(w.territory).not.toBe('keepers');
-    for (const l of territoryLocations(w.territory)) {
-      expect(w.known).toContain(l.id);
-      expect(knowsLocation(w, l.id)).toBe(true);
-    }
-    // An old save that knew only the landing spot still shows the territory's names.
-    const old: HeroWorld = { ...w, known: [w.location] };
-    for (const l of territoryLocations(w.territory)) expect(knowsLocation(old, l.id)).toBe(true);
+    for (const l of territoryLocations(w.territory)) expect(knowsLocation(w, l.id)).toBe(l.id === w.location);
   });
 });
