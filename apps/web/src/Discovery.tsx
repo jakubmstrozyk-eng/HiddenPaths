@@ -4,12 +4,13 @@ import { TERRAINS, type TerrainAction, type TerrainId } from '@hp/content';
 import { ACTION_COST, huntFood, resourceUses } from '@hp/engine';
 import { huntName } from './actionInfo';
 import { TerrainMotif } from './TerrainArt';
-import { Icon, type IconName } from './Icons';
+import { Icon } from './Icons';
+import { ActionIcon, actionGlyph, type ActionGlyph } from './ActionIcons';
 import { useT } from './i18n';
 import { xpWords } from './outcomeText';
 
 type Txt = { pl: string; en: string };
-type Chip = { icon: IconName; name: Txt; value: Txt };
+type Chip = { icon: ActionGlyph; name: Txt; value: Txt };
 
 /** How long the reveal stays before it fades by itself (a few seconds, Jacob 2026-11-28). */
 export const DISCOVERY_MS = 5800;
@@ -21,12 +22,12 @@ function chipOf(action: TerrainAction, terrain: TerrainId): Chip | null {
       const food = huntFood(terrain);
       const uses = resourceUses(terrain, action);
       const times = uses > 1 ? `${uses}× ` : '';
-      return { icon: 'hunt', name: huntName(terrain), value: { pl: `${times}+${food} jedzenia`, en: `${times}+${food} food` } };
+      return { icon: actionGlyph('hunt', terrain)!, name: huntName(terrain), value: { pl: `${times}+${food} jedzenia`, en: `${times}+${food} food` } };
     }
     case 'gather': return { icon: 'gather', name: { pl: 'Zbieractwo', en: 'Gather' }, value: { pl: '+1 jedzenia', en: '+1 food' } };
     case 'herbalism': return { icon: 'herbalism', name: { pl: 'Zielarstwo', en: 'Herbalism' }, value: { pl: '+1 zioło', en: '+1 herb' } };
     case 'mine':
-      if (terrain === 'forest') return { icon: 'mine', name: { pl: 'Wycinka', en: 'Logging' }, value: { pl: '+1 drewno', en: '+1 wood' } };
+      if (terrain === 'forest') return { icon: 'chop', name: { pl: 'Wycinka', en: 'Logging' }, value: { pl: '+1 drewno', en: '+1 wood' } };
       if (terrain === 'cave') return { icon: 'mine', name: { pl: 'Wydobycie', en: 'Mining' }, value: { pl: '+1 ruda, +1 grzyb', en: '+1 ore, +1 mushroom' } };
       return { icon: 'mine', name: { pl: 'Wydobycie', en: 'Mining' }, value: { pl: '+2 rudy', en: '+2 ore' } };
     case 'swim': return { icon: 'swim', name: { pl: 'Przepłynięcie', en: 'Swim' }, value: { pl: 'na drugi brzeg', en: 'to the far bank' } };
@@ -37,13 +38,13 @@ function chipOf(action: TerrainAction, terrain: TerrainId): Chip | null {
 }
 
 const TOWN_CHIPS: Record<string, Chip> = {
-  meal: { icon: 'food', name: { pl: 'Posiłek', en: 'Meal' }, value: { pl: 'ciepła strawa', en: 'a hot meal' } },
-  stay: { icon: 'vitality', name: { pl: 'Nocleg', en: 'Rooms' }, value: { pl: 'pełne siły', en: 'full rest' } },
-  gossip: { icon: 'town', name: { pl: 'Plotki', en: 'Gossip' }, value: { pl: 'wieści z krainy', en: 'news of the land' } },
-  market: { icon: 'gold', name: { pl: 'Targ', en: 'Market' }, value: { pl: 'kupno i sprzedaż', en: 'buy and sell' } },
-  board: { icon: 'xp', name: { pl: 'Tablica ogłoszeń', en: 'Notice board' }, value: { pl: 'zadania za PD i złoto', en: 'quests for XP and gold' } },
-  smith: { icon: 'sword', name: { pl: 'Kuźnia', en: 'Smithy' }, value: { pl: 'broń i pancerz', en: 'arms and armour' } },
-  portal: { icon: 'map', name: { pl: 'Portal', en: 'Portal' }, value: { pl: 'do innych miast', en: 'to other cities' } },
+  meal: { icon: 'meal', name: { pl: 'Posiłek', en: 'Meal' }, value: { pl: 'ciepła strawa', en: 'a hot meal' } },
+  stay: { icon: 'rest', name: { pl: 'Nocleg', en: 'Rooms' }, value: { pl: 'pełne siły', en: 'full rest' } },
+  gossip: { icon: 'gossip', name: { pl: 'Plotki', en: 'Gossip' }, value: { pl: 'wieści z krainy', en: 'news of the land' } },
+  market: { icon: 'market', name: { pl: 'Targ', en: 'Market' }, value: { pl: 'kupno i sprzedaż', en: 'buy and sell' } },
+  board: { icon: 'board', name: { pl: 'Tablica ogłoszeń', en: 'Notice board' }, value: { pl: 'zadania za PD i złoto', en: 'quests for XP and gold' } },
+  smith: { icon: 'smith', name: { pl: 'Kuźnia', en: 'Smithy' }, value: { pl: 'broń i pancerz', en: 'arms and armour' } },
+  portal: { icon: 'portal', name: { pl: 'Portal', en: 'Portal' }, value: { pl: 'do innych miast', en: 'to other cities' } },
 };
 
 /** The chips shown along the bottom: the fragment's own actions, at most five. */
@@ -95,7 +96,7 @@ export function Discovery({ terrain, xp, speed, onDone }: { terrain: TerrainId; 
           )}
           {chips.map((c, i) => (
             <div key={c.icon + i} className="disc-chip" style={{ animationDelay: `${1.15 + i * 0.12}s` }}>
-              <Icon name={c.icon} size={20} />
+              <ActionIcon name={c.icon} size={24} />
               <b>{tx(c.name)}</b>
               <small>{tx(c.value)}</small>
             </div>

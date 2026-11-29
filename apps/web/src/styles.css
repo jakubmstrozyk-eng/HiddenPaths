@@ -764,7 +764,8 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .card .choice .act-test { color: #5a5470; }
 .card .choice .act-reward { color: #2f6b2a; }
 .card .choice .act-risk { color: #a8401a; }
-.frag-icons .icon { width: clamp(11px, 2.4vw, 16px); height: auto; }
+.frag-icons .icon { width: clamp(13px, 3vw, 18px); height: auto; }
+.icon.act-icon { image-rendering: auto; }
 
 /* The map with what can be done on the current fragment right beside it. */
 .play-area { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 330px); justify-content: center; gap: 16px; align-items: stretch; min-height: 0; width: 100%; }
