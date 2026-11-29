@@ -41,6 +41,28 @@ describe('used-up resources', () => {
     expect(depletedActions(game, cell)).toEqual([]);
   });
 
+  it('stays used up when the fragment goes dark and comes back before its 3 rounds are over', () => {
+    let game = standingOn('forest');
+    const p = currentPlayer(game);
+    const cell = p.position;
+    // Discovered 4 rounds ago: it goes dark at the start of next round once the hero has left it.
+    game.round = 5;
+    game.lastVisit = { [cell]: 1 };
+    game = applyAction(game, 'p1', { type: 'terrain', action: 'hunt' });
+    expect(depletedActions(game, cell)).toEqual([{ action: 'hunt', until: 5 + DEPLETION_ROUNDS }]);
+    // The hero steps off, the round passes and the dark matter takes the fragment; a new forest lies beneath.
+    const away = neighbours(game.map, cell).find((n) => insideMap(game.map.cells[n]!) && game.map.cells[n]!.terrain !== 'core')!;
+    currentPlayer(game).position = away;
+    game = pass(game);
+    expect(game.log.some((e) => e.type === 'covered' && e.cells.includes(cell))).toBe(true);
+    (game.map.cells[cell] as { terrain: string }).terrain = 'forest';
+    // Back on it the next move: the animals are still gone until round 8.
+    currentPlayer(game).position = cell;
+    currentPlayer(game).revealed.push(cell);
+    expect(terrainActs(game)).not.toContain('hunt');
+    expect(depletedActions(game, cell)).toEqual([{ action: 'hunt', until: 8 }]);
+  });
+
   it('a failed attempt leaves the resource where it is', () => {
     let game = standingOn('forest', 1);
     const p = currentPlayer(game);
