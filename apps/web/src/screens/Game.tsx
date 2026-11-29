@@ -61,6 +61,24 @@ const TILE_ICONS: Partial<Record<string, IconName>> = {
   hunt: 'hunt', gather: 'gather', herbalism: 'herbalism', mine: 'mine', swim: 'swim', meditate: 'meditate', camp: 'camp', market: 'town', meal: 'food',
 };
 
+/**
+ * The action icons at the bottom of a fragment. An icon is greyed out while every action behind it is used up
+ * there (Jacob, 2026-11-29: after a successful hunt the hunt icon goes dark for the 3 rounds); `gone` is the round it comes back.
+ */
+function tileIcons(game: Parameters<typeof depletedActions>[0], cell: number, terrain: string): { icon: IconName; gone: number | null }[] {
+  const used = new Map(depletedActions(game, cell).map((d) => [d.action as string, d.until]));
+  const byIcon = new Map<IconName, number | null>();
+  for (const a of TERRAINS[terrain as keyof typeof TERRAINS].actions) {
+    const icon = TILE_ICONS[a];
+    if (!icon) continue;
+    const until = used.get(a) ?? null;
+    if (!byIcon.has(icon)) byIcon.set(icon, until);
+    else if (until === null || byIcon.get(icon) === null) byIcon.set(icon, null);
+    else byIcon.set(icon, Math.min(until, byIcon.get(icon)!));
+  }
+  return [...byIcon].slice(0, 4).map(([icon, gone]) => ({ icon, gone }));
+}
+
 /** How long the hero takes to walk to the next fragment. */
 const WALK_MS = 750;
 
@@ -493,9 +511,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
               const name = cell.terrain === 'core' ? (me.hasStone ? '◇' : '◆') : tx(TERRAINS[cell.terrain].name);
               const o = origin(cell.index);
               const isHere = seen && cell.index === me.position;
-              const icons = seen && cell.terrain !== 'core'
-                ? [...new Set(TERRAINS[cell.terrain].actions.flatMap((x) => (TILE_ICONS[x] ? [TILE_ICONS[x]!] : [])))].slice(0, 4)
-                : [];
+              const icons = seen && cell.terrain !== 'core' ? tileIcons(game, cell.index, cell.terrain) : [];
               return (
                 <button
                   key={cell.index}
@@ -507,7 +523,11 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
                   {seen && <TerrainArt terrain={cell.terrain} seed={cell.index} />}
                   {seen && <span className="frag-name">{name}</span>}
                   {icons.length > 0 && (
-                    <span className="frag-icons">{icons.map((i) => <Icon key={i} name={i} size={16} />)}</span>
+                    <span className="frag-icons">{icons.map((i) => (
+                      <span key={i.icon} className={i.gone ? 'gone' : undefined} title={i.gone ? tx({ pl: `Wraca w rundzie ${i.gone}`, en: `Back in round ${i.gone}` }) : undefined}>
+                        <Icon name={i.icon} size={16} />
+                      </span>
+                    ))}</span>
                   )}
                   {seen && game.dungeon?.cell === cell.index && game.dungeon.foundBy.includes(me.id) && (
                     <span className={`frag-dungeon ${game.dungeon.plundered ? 'plundered' : ''}`} title={dungeonTheme ? tx(dungeonTheme.name) : ''}>
