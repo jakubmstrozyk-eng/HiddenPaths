@@ -740,6 +740,18 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .goal.vow.free { border-style: dashed; background: none; opacity: 0.7; }
 .goal.vow.free .goal-title b { color: var(--muted); }
 .vows-head { color: #d8b860; }
+/* Notice-board quests beside the goals: gold (Jacob, 2026-11-29). */
+.quests-head { color: #ffd34d; }
+.goal.quest { border-color: #e0a820; background: linear-gradient(180deg, rgba(255, 200, 40, 0.16), rgba(255, 200, 40, 0.04)), var(--panel); }
+.goal.quest .goal-title b { color: #ffd34d; }
+.goal.quest .goal-text { color: #e8d6a0; }
+.goal.quest .goal-bar { background: #3a2e14; }
+.goal.quest .goal-bar span { background: linear-gradient(90deg, #c8901a, #ffd34d); }
+.goals button.goal.quest:hover, .goals button.goal.quest.open { border-color: #ffe27a; }
+.goal.quest.ready { box-shadow: 0 0 0 1px #ffd34d, 0 0 10px rgba(255, 211, 77, 0.35); }
+.goal-detail.quest-detail { border-color: #e0a820; }
+.goal-detail.quest-detail .goal-detail-head b { color: #ffd34d; }
+.goal-detail.quest-detail .goal-detail-head small { color: #e0a820; }
 .jr-vow-count { font-size: 12px; color: #f0c040; margin-left: 6px; }
 .jr-replaced { text-decoration: line-through; }
 .jr-chip-camp { color: #f0c040; }
@@ -749,7 +761,7 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 @media (max-width: 560px) {
   .goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .goals .goal { min-width: 0; }
-  .goals-head.vows-head { display: block; grid-column: 1 / -1; margin-top: 2px; }
+  .goals-head.vows-head, .goals-head.quests-head { display: block; grid-column: 1 / -1; margin-top: 2px; }
   .goal.vow.free .goal-text { display: block; }
 }
 
@@ -1695,7 +1707,7 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .play-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .play-side .hand { min-height: 100px; padding-top: 2px; }
 .play-side .goals { flex-direction: column; }
-.play-side .goals .goal { flex: none; }
+.play-side .goals .goal, .play-side .goals .goal-detail { flex: none; }
 .play-side .goals-head { align-self: flex-start; }
 .game-nav { display: flex; gap: 6px; }
 .game-nav button { padding: 6px 12px; }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ATTRIBUTES, DUNGEON_THEMES, EVENT_BY_ID, MAX_VOWS, MISSIONS, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
+import { ATTRIBUTES, DUNGEON_THEMES, EVENT_BY_ID, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
 import {
   activeVows, applyAction, canWriteJournal, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
@@ -16,7 +16,7 @@ import { HeroArt } from '../HeroArt';
 import { VictoryScene } from '../VictoryScene';
 import { EventPanel, StoryPanel } from './Panels';
 import { Duel } from './Duel';
-import { BagSheet, HeroSheet, TownSheet } from './Sheets';
+import { BagSheet, HeroSheet, TownSheet, questLine, questRewardText, questTown } from './Sheets';
 import { SaveDialog } from './Saves';
 import { Tip, type TipId } from '../Tips';
 import { Icon, type IconName } from '../Icons';
@@ -1110,20 +1110,27 @@ const GOAL_HOW: Record<string, { pl: string; en: string }> = {
 /** This game's goals, always in sight: what to do, how far along, and the XP each pays. A tap opens the details. */
 function GoalsPanel({ game, me }: { game: GameState; me: PlayerState }) {
   const { t, tx, locale } = useT();
+  const pl = locale === 'pl';
+  /** The tile whose detail card is open: `m:<mission>` for a goal, `q:<uid>` for a quest. */
   const [open, setOpen] = useState<string | null>(null);
-  const openMission = open ? MISSIONS.find((x) => x.id === open) : undefined;
+  const toggle = (key: string) => setOpen(open === key ? null : key);
+  const openMission = open?.startsWith('m:') ? MISSIONS.find((x) => x.id === open.slice(2)) : undefined;
   const openProgress = openMission ? missionProgress(game, me, openMission.id) : undefined;
+  const quests = (me.quests ?? []).filter((q) => QUEST_BY_ID[q.id]);
+  const openQuest = open?.startsWith('q:') ? quests.find((q) => q.uid === open.slice(2)) : undefined;
+  const close = <button type="button" className="ghost small" onClick={() => setOpen(null)} aria-label={pl ? 'Zamknij' : 'Close'}>×</button>;
   return (
-    <section className="goals" aria-label={locale === 'pl' ? 'Cele gry' : 'Game goals'}>
-      <small className="goals-head">{locale === 'pl' ? 'Cele gry' : 'Game goals'}</small>
+    <section className="goals" aria-label={pl ? 'Cele gry' : 'Game goals'}>
+      <small className="goals-head">{pl ? 'Cele gry' : 'Game goals'}</small>
       {me.character.missions.map((id) => {
         const m = MISSIONS.find((x) => x.id === id);
         if (!m) return null;
         const p = missionProgress(game, me, id);
+        const key = `m:${id}`;
         return (
           <button
-            type="button" key={id} className={`goal ${p.done ? 'done' : ''} ${open === id ? 'open' : ''}`}
-            aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}
+            type="button" key={id} className={`goal ${p.done ? 'done' : ''} ${open === key ? 'open' : ''}`}
+            aria-expanded={open === key} onClick={() => toggle(key)}
           >
             <span className="goal-title"><b>{p.done ? '✓ ' : ''}{tx(m.name)}</b> <small>+{m.xp} {t('xp')}</small></span>
             <small className="goal-text">{missionGoal(m, game.config.size, locale)}</small>
@@ -1137,17 +1144,52 @@ function GoalsPanel({ game, me }: { game: GameState; me: PlayerState }) {
           <span className="goal-detail-head">
             <b>{openProgress.done ? '✓ ' : ''}{tx(openMission.name)}</b>
             <small>+{openMission.xp} {t('xp')}</small>
-            <button type="button" className="ghost small" onClick={() => setOpen(null)} aria-label={locale === 'pl' ? 'Zamknij' : 'Close'}>×</button>
+            {close}
           </span>
           <span className="goal-detail-goal">{missionGoal(openMission, game.config.size, locale)}</span>
           {GOAL_HOW[openMission.id] && <span className="goal-detail-how">{tx(GOAL_HOW[openMission.id]!)}</span>}
           <span className="goal-detail-count">
             {openProgress.done
-              ? (locale === 'pl' ? `Cel wypełniony: +${openMission.xp} PD.` : `Done! You earned ${openMission.xp} XP.`)
-              : (locale === 'pl' ? `Postęp: ${openProgress.count} z ${openProgress.target}. Brakuje ${openProgress.target - openProgress.count}.` : `Progress: ${openProgress.count} of ${openProgress.target}. ${openProgress.target - openProgress.count} to go.`)}
+              ? (pl ? `Cel wypełniony: +${openMission.xp} PD.` : `Done! You earned ${openMission.xp} XP.`)
+              : (pl ? `Postęp: ${openProgress.count} z ${openProgress.target}. Brakuje ${openProgress.target - openProgress.count}.` : `Progress: ${openProgress.count} of ${openProgress.target}. ${openProgress.target - openProgress.count} to go.`)}
           </span>
         </div>
       )}
+      {/* Notice-board quests beside the goals, in gold (Jacob, 2026-11-29): a tap opens all the details. */}
+      {quests.length > 0 && <small className="goals-head quests-head">{pl ? `Zadania ${quests.length}/${MAX_QUESTS}` : `Quests ${quests.length}/${MAX_QUESTS}`}</small>}
+      {quests.map((q) => {
+        const tpl = QUEST_BY_ID[q.id]!;
+        const p = questProgress(me, q);
+        const key = `q:${q.uid}`;
+        return (
+          <button
+            type="button" key={q.uid} className={`goal quest ${p.ready ? 'ready' : ''} ${open === key ? 'open' : ''}`}
+            aria-expanded={open === key} onClick={() => toggle(key)}
+          >
+            <span className="goal-title"><b><span aria-hidden="true">📜 </span>{tx(tpl.title)}</b></span>
+            <small className="goal-text">{p.ready ? (pl ? `Gotowe: oddaj przy tablicy (${questTown(game, q, locale)})` : `Done: hand it in at the board (${questTown(game, q, locale)})`) : tx(tpl.text).replace('{n}', String(q.need))}</small>
+            <span className="goal-bar"><motion.span initial={false} animate={{ width: `${(p.have / p.need) * 100}%` }} /></span>
+            <small className="goal-count">{p.have}/{p.need}</small>
+          </button>
+        );
+      })}
+      {openQuest && (() => {
+        const tpl = QUEST_BY_ID[openQuest.id]!;
+        const p = questProgress(me, openQuest);
+        return (
+          <div className="goal-detail quest-detail" role="dialog" aria-label={tx(tpl.title)}>
+            <span className="goal-detail-head">
+              <b>{p.ready ? '✓ ' : ''}{tx(tpl.title)}</b>
+              <small>{tpl.hard ? (pl ? 'trudne' : 'hard') : ''}</small>
+              {close}
+            </span>
+            <span className="goal-detail-how">{tx(tpl.text).replace('{n}', String(openQuest.need))}</span>
+            <span className="goal-detail-count">{questLine(game, me, openQuest, locale)}</span>
+            <span>{pl ? 'Oddajesz przy tablicy' : 'Hand it in at the board'}: <b>{questTown(game, openQuest, locale)}</b></span>
+            <span>{pl ? 'Nagroda' : 'Reward'}: <b>{questRewardText(game, openQuest.id, locale)}</b></span>
+          </div>
+        );
+      })()}
       {me.journal && <VowGoals me={me} />}
     </section>
   );
