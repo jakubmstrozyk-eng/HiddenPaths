@@ -1,7 +1,7 @@
 import { DUNGEON_CARDS } from './dungeons';
 import { BOUNTY_CARDS, TOWN_EVENTS } from './townEvents';
 import type { EventCard, EventOption, Outcome, Puzzle, RiddlePool } from './eventTypes';
-import type { Text } from './types';
+import type { Attribute, Text } from './types';
 
 const t = (pl: string, en: string): Text => ({ pl, en });
 const opt = (label: Text, then: Outcome[], cost?: EventOption['cost']): EventOption => ({ label, then, ...(cost ? { cost } : {}) });
@@ -18,6 +18,19 @@ const WITCH_SPELL: Outcome[] = [{ do: 'stuck', rounds: 1 }, { do: 'condition', i
 const WITCH_FIGHT: Outcome[] = [{ do: 'fight', enemies: ['witch'], onWin: [{ do: 'herbs', amount: 4 }, { do: 'item', item: 'bookJuggler' }] }];
 
 /**
+ * What a test on an event card means for the story when the card itself says nothing more
+ * (Jacob, 2026-11-29: the result should never just stop at "failure").
+ */
+export const TEST_STORY: Record<Attribute, { pass: Text; fail: Text }> = {
+  str: { pass: t('Siła Cię nie zawodzi i dajesz radę.', 'Your strength holds and you manage it.'), fail: t('Tym razem zabrakło Ci siły.', 'This time your strength was not enough.') },
+  dex: { pass: t('Zwinny ruch wychodzi bez zarzutu.', 'The quick move goes just as you wanted.'), fail: t('Zabrakło zręczności: ruch był za wolny albo zbyt niezgrabny.', 'Your agility let you down: too slow or too clumsy.') },
+  int: { pass: t('Szybko pojmujesz, o co tu chodzi.', 'You quickly see what this is about.'), fail: t('Nie wpadasz na właściwe rozwiązanie: zabrakło wiedzy.', 'You do not hit on the answer: you did not know enough.') },
+  wil: { pass: t('Twoja wola okazuje się mocniejsza.', 'Your will proves the stronger.'), fail: t('Twoja wola się ugina.', 'Your will gives way.') },
+  cha: { pass: t('Twoje słowa trafiają do celu.', 'Your words hit home.'), fail: t('Twoje słowa nie trafiają do rozmówcy.', 'Your words do not reach them.') },
+  com: { pass: t('Wprawa w walce robi swoje.', 'Your fighting skill does the job.'), fail: t('Zabrakło Ci wprawy w walce.', 'You lacked the fighting skill.') },
+};
+
+/**
  * The event cards in the MVP, from the "Karty Wydarzeń" chapter. Cards that other players
  * judged at the table (riddles, stories) are multiple choice here, as agreed in the plan.
  */
@@ -32,7 +45,7 @@ export const EVENTS: EventCard[] = [
         byScore: [GHOST_FIGHT, GHOST_FIGHT, GHOST_FIGHT, GHOST_FIGHT, [{ do: 'peek' }, { do: 'xp', amount: 1 }, { do: 'gold', amount: 2 }]],
       } }]),
       opt(t('Opieram się zawodzeniu (SW +10)', 'Resist the wailing (Wil +10)'), [{
-        do: 'test', attribute: 'wil', modifier: 10,
+        do: 'test', passText: t('Nie dajesz się zawodzeniu. Rozwścieczony duch przybiera postać olbrzymiego pająka i rzuca się na Ciebie!', 'You do not give in to the wailing. The furious ghost takes the shape of a giant spider and leaps at you!'), failText: t('Zawodzenie wdziera Ci się do głowy, a Siła Woli nie wystarcza, by je zagłuszyć. Opuszczają Cię siły, a myśli się plączą.', 'The wailing gets into your head and your will is not enough to shut it out. You stagger away dazed and weak.'), attribute: 'wil', modifier: 10,
         fail: [{ do: 'effect', target: 'all', amount: -10, rounds: 2 }, { do: 'effect', target: 'stamina', amount: -1, rounds: 2 }],
         pass: GHOST_FIGHT,
       }]),
@@ -62,7 +75,7 @@ export const EVENTS: EventCard[] = [
     id: 4, hostile: true,
     title: t('Mistral', 'Mistral'),
     text: t('Wiatr nagle nabiera prędkości i mocy. Świat ciemnieje, a wszystko co żywe szuka schronienia.', 'The wind suddenly gains speed and power. The world darkens and every living thing takes cover.'),
-    steps: single([{ do: 'test', attribute: 'str', fail: [{ do: 'vitality', amount: -6 }, { do: 'effect', target: 'stamina', amount: -1, rounds: 2 }] }], t('Stawiam czoła wichrowi (S)', 'Brace against the wind (Str)')),
+    steps: single([{ do: 'test', passText: t('Zapierasz się nogami i przeczekujesz wichurę bez szwanku.', 'You dig your heels in and wait out the gale unharmed.'), failText: t('Wicher jest silniejszy od Ciebie: przewraca Cię i ciska o ziemię. Długo łapiesz oddech.', 'The wind is stronger than you: it knocks you down and throws you to the ground. You fight for breath.'), attribute: 'str', fail: [{ do: 'vitality', amount: -6 }, { do: 'effect', target: 'stamina', amount: -1, rounds: 2 }] }], t('Stawiam czoła wichrowi (S)', 'Brace against the wind (Str)')),
   },
   {
     id: 5, hostile: false,
@@ -81,7 +94,7 @@ export const EVENTS: EventCard[] = [
     title: t('Zaginiony kwiat Nomadów', 'Lost flower of the Nomads'),
     text: t('Niedaleko dostrzegasz przepiękny brunatny kwiat.', 'Not far away you notice a beautiful russet flower.'),
     steps: single([{
-      do: 'test', attribute: 'int', raceBonus: { race: 'nomads', amount: 10 },
+      do: 'test', passText: t('Rozpoznajesz kwiat z opowieści Nomadów i zrywasz go ostrożnie u nasady. Jego zapach dodaje Ci lekkości i sił.', 'You know the flower from the Nomads\' tales and pick it carefully at the stem. Its scent makes you light and strong.'), failText: t('Nie wiesz, jak obchodzić się z tym kwiatem: zrywasz go zbyt gwałtownie, płatki opadają i zostaje Ci w dłoni zwiędła łodyga. Zabrakło wiedzy, by go rozpoznać.', 'You do not know how to handle this flower: you tear it too roughly, the petals fall and a withered stem is all you hold. You did not know enough to recognise it.'), attribute: 'int', raceBonus: { race: 'nomads', amount: 10 },
       pass: [{ do: 'effect', target: 'dex', amount: 10, rounds: 2 }, { do: 'effect', target: 'speed', amount: 1, rounds: 2 }, { do: 'vitality', amount: 2 }],
     }], t('Zrywam kwiat (Int)', 'Pick the flower (Int)')),
   },
@@ -129,7 +142,7 @@ export const EVENTS: EventCard[] = [
     id: 10, hostile: true,
     title: t('Nawałnica', 'Tempest'),
     text: t('Atakuje Cię gwałtowna nawałnica. Wiatr, błyskawice i ulewa zdają się nie mieć końca.', 'A violent tempest breaks over you. Wind, lightning and rain seem endless.'),
-    steps: single([{ do: 'test', attribute: 'str', fail: [{ do: 'vitality', amount: -4 }, { do: 'effect', target: 'stamina', amount: -1, rounds: 1 }, { do: 'effect', target: 'all', amount: -10, rounds: 1 }] }], t('Przetrwam (S)', 'Endure it (Str)')),
+    steps: single([{ do: 'test', passText: t('Kulisz się pod skałą i wytrzymujesz nawałnicę do końca.', 'You huddle under a rock and sit out the whole tempest.'), failText: t('Ulewa i wiatr są silniejsze od Ciebie. Woda leje się po Tobie strugami, a wiatr obija Tobą o skały.', 'Rain and wind are stronger than you. Soaked through and battered, you can barely go on.'), attribute: 'str', fail: [{ do: 'vitality', amount: -4 }, { do: 'effect', target: 'stamina', amount: -1, rounds: 1 }, { do: 'effect', target: 'all', amount: -10, rounds: 1 }] }], t('Przetrwam (S)', 'Endure it (Str)')),
   },
   {
     id: 11, hostile: true,
@@ -165,7 +178,7 @@ export const EVENTS: EventCard[] = [
         ],
       } }]),
       opt(t('Wchodzę do stawu (S -20)', 'Wade in (Str -20)'), [{
-        do: 'test', attribute: 'str', modifier: -20,
+        do: 'test', passText: t('Przedzierasz się przez gęstą czarną toń aż na środek stawu. Woda wzmacnia Twoje ciało.', 'You force your way through the thick black water to the middle of the pond. It strengthens your body.'), failText: t('Gęsta czarna woda wciąga Cię w głąb, a brakuje Ci sił, by się przez nią przebić. Wyczołgujesz się na brzeg, krztusząc się.', 'The thick black water drags you down and you lack the strength to push through. You crawl back to the shore, choking.'), attribute: 'str', modifier: -20,
         pass: [{ do: 'permanent', target: 'maxVitality', amount: 2 }],
         fail: [{ do: 'vitality', amount: -4 }],
       }]),
@@ -183,7 +196,7 @@ export const EVENTS: EventCard[] = [
         lose: [{ do: 'fight', enemies: ['banshee'], onWin: [{ do: 'randomItem', rare: true }] }],
       } }]),
       opt(t('Zatrzymuję się (SW +10)', 'Stand still (Wil +10)'), [{
-        do: 'test', attribute: 'wil', modifier: 10,
+        do: 'test', passText: t('Stoisz nieruchomo, aż drzewa się zatrzymują. Zjawa rozwiewa się: to był tylko omam.', 'You stand still until the trees stop. The figure fades: it was only an illusion.'), failText: t('Wzrok sam podąża za zjawą i umysł ugina się pod omamem. Długo nie możesz zebrać myśli.', 'Your eyes follow the figure on their own and your mind gives way to the illusion. It takes long to gather your thoughts.'), attribute: 'wil', modifier: 10,
         fail: [{ do: 'effect', target: 'wil', amount: -10, rounds: 3 }, { do: 'effect', target: 'int', amount: -10, rounds: 3 }, { do: 'effect', target: 'cha', amount: -10, rounds: 3 }],
       }]),
       leave,
@@ -225,7 +238,7 @@ export const EVENTS: EventCard[] = [
       ] },
       again: { text: t('Spadasz. Spróbujesz jeszcze raz?', 'You fall. Try again?'), options: [
         opt(t('Jeszcze raz (Zr -20)', 'Once more (Dex -20)'), [{
-          do: 'test', attribute: 'dex', modifier: -20,
+          do: 'test', passText: t('Tym razem chwyt jest pewny. Zrywasz szkarłatny owoc i zjadasz go, a życie w Tobie rośnie. Schodząc, lądujesz po innej stronie wzgórza.', 'This time your grip is sure. You pick the crimson fruit and eat it, and life grows in you. Climbing down, you land on another side of the hill.'), failText: t('Gałąź pęka Ci pod dłonią i spadasz z dużej wysokości. Upadek boleśnie Cię łamie.', 'The branch snaps under your hand and you fall from high up. The fall hurts you badly.'), attribute: 'dex', modifier: -20,
           pass: [{ do: 'permanent', target: 'maxVitality', amount: 2 }, { do: 'vitality', amount: 2 }, { do: 'move', direction: 'random', distance: 1 }],
           fail: [{ do: 'vitality', amount: -6 }, { do: 'effect', target: 'str', amount: -20, rounds: 3 }, { do: 'effect', target: 'dex', amount: -20, rounds: 3 }, { do: 'effect', target: 'com', amount: -20, rounds: 3 }, { do: 'effect', target: 'speed', amount: -1, rounds: 3 }],
         }]),
@@ -260,7 +273,7 @@ export const EVENTS: EventCard[] = [
       },
       start: { options: [
       opt(t('Otwieram (S)', 'Open it (Str)'), [{
-        do: 'test', attribute: 'str',
+        do: 'test', passText: t('Napierasz ramieniem i ciężkie wieko ustępuje.', 'You push with your shoulder and the heavy lid gives way.'), failText: t('Zabrakło Ci siły, by zepchnąć ciężkie wieko.', 'You lacked the strength to push the heavy lid.'), attribute: 'str',
         pass: [{ do: 'goto', step: 'open' }],
         fail: [{ do: 'goto', step: 'stuck' }],
       }]),
@@ -269,8 +282,8 @@ export const EVENTS: EventCard[] = [
       stuck: {
         text: t('Wieko drgnęło, ale nie ustąpiło. Możesz spróbować jeszcze raz, z całych sił, albo podważyć je czymś.', 'The lid shifted but did not give. You can try once more with all your might, or pry it open.'),
         options: [
-          opt(t('Napieram jeszcze raz', 'Push once more'), [{ do: 'test', attribute: 'str', modifier: -10, pass: [{ do: 'goto', step: 'open' }] }]),
-          opt(t('Podważam wieko', 'Pry the lid'), [{ do: 'test', attribute: 'int', pass: [{ do: 'goto', step: 'open' }] }]),
+          opt(t('Napieram jeszcze raz', 'Push once more'), [{ do: 'test', passText: t('Z całych sił napierasz i wieko z hukiem się zsuwa.', 'You push with all your might and the lid slides off with a crash.'), failText: t('Wieko ani drgnie, a ręce drżą Ci z wysiłku. Sarkofag zostaje zamknięty.', 'The lid does not budge and your arms shake with effort. The sarcophagus stays shut.'), attribute: 'str', modifier: -10, pass: [{ do: 'goto', step: 'open' }] }]),
+          opt(t('Podważam wieko', 'Pry the lid'), [{ do: 'test', passText: t('Znajdujesz szczelinę, wsuwasz w nią ostrze jak dźwignię i wieko ustępuje.', 'You find a gap, slide a blade in as a lever and the lid gives way.'), failText: t('Nie znajdujesz punktu podparcia: wieko jest spasowane zbyt dokładnie. Sarkofag zostaje zamknięty.', 'You find nowhere to lever it: the lid fits too tightly. The sarcophagus stays shut.'), attribute: 'int', pass: [{ do: 'goto', step: 'open' }] }]),
           leave,
         ],
       },
@@ -285,7 +298,7 @@ export const EVENTS: EventCard[] = [
         kind: 'cups', helper: { attribute: 'dex' }, stat: 'dex', win: [{ do: 'item', item: 'luckyCoin' }], lose: [{ do: 'gold', amount: -1 }],
       } }], { gold: 1 }),
       opt(t('Podmieniam kartę w rękawie (Zr -10)', 'Swap a card up my sleeve (Dex -10)'), [{
-        do: 'test', attribute: 'dex', modifier: -10,
+        do: 'test', passText: t('Karta znika w rękawie tak zręcznie, że Myrmid niczego nie zauważa. Z grymasem oddaje Ci szczęśliwą monetę.', 'The card vanishes up your sleeve so smoothly the Myrmid sees nothing. With a grimace he hands you the lucky coin.'), failText: t('Ręka była za wolna: Myrmid łapie Cię za nadgarstek i karta wysuwa się z rękawa. Za oszustwo musisz zapłacić.', 'Your hand was too slow: the Myrmid grabs your wrist and the card slips out of your sleeve. You pay for cheating.'), attribute: 'dex', modifier: -10,
         pass: [{ do: 'item', item: 'luckyCoin' }],
         fail: [{ do: 'gold', amount: -3 }, { do: 'roll', die: 6, table: [{ upTo: 1, then: [{ do: 'fight', enemies: ['bandit'] }] }, { upTo: 6, then: [] }] }],
       }]),
@@ -299,11 +312,11 @@ export const EVENTS: EventCard[] = [
     steps: { start: { options: [
       opt(t('Rzucam broń', 'Drop my weapon'), [{ do: 'loseAll' }, { do: 'stuck', rounds: 1 }]),
       opt(t('Uciekam (Zr -10, potem Zr)', 'Run (Dex -10, then Dex)'), [{
-        do: 'test', attribute: 'dex', modifier: -10,
-        pass: [{ do: 'test', attribute: 'dex', pass: [{ do: 'move', direction: 'back', distance: 1 }], fail: [{ do: 'vitality', amount: -3 }, { do: 'fight', enemies: ['bandit', 'bandit', 'bandit'], onWin: [{ do: 'gold', amount: 5 }, { do: 'randomItem' }] }] }],
+        do: 'test', passText: t('Rzucasz się w bok, zanim padnie druga strzała...', 'You throw yourself aside before the second arrow flies...'), failText: t('Za wolno: strzała trafia Cię, zanim zrobisz krok, a bandyci wychodzą z ukrycia.', 'Too slow: an arrow hits you before you take a step, and the bandits come out of hiding.'), attribute: 'dex', modifier: -10,
+        pass: [{ do: 'test', passText: t('...i znikasz w zaroślach. Bandyci zostają w tyle.', '...and vanish into the bushes. The bandits are left behind.'), failText: t('...ale bandyci są szybsi. Strzała Cię drasnęła i już Cię otaczają.', '...but the bandits are faster. An arrow grazes you and they close in.'), attribute: 'dex', pass: [{ do: 'move', direction: 'back', distance: 1 }], fail: [{ do: 'vitality', amount: -3 }, { do: 'fight', enemies: ['bandit', 'bandit', 'bandit'], onWin: [{ do: 'gold', amount: 5 }, { do: 'randomItem' }] }] }],
         fail: [{ do: 'vitality', amount: -3 }, { do: 'fight', enemies: ['bandit', 'bandit', 'bandit'], onWin: [{ do: 'gold', amount: 5 }, { do: 'randomItem' }] }],
       }]),
-      opt(t('Walczę (Zr -10)', 'Fight (Dex -10)'), [{ do: 'test', attribute: 'dex', modifier: -10, fail: [{ do: 'vitality', amount: -3 }] }, { do: 'fight', enemies: ['bandit', 'bandit', 'bandit'], onWin: [{ do: 'gold', amount: 5 }, { do: 'randomItem' }] }]),
+      opt(t('Walczę (Zr -10)', 'Fight (Dex -10)'), [{ do: 'test', passText: t('Uskakujesz przed strzałą i dobywasz broni.', 'You dodge the arrow and draw your weapon.'), failText: t('Zanim dobędziesz broni, strzała wbija Ci się w ramię.', 'Before you can draw, an arrow sinks into your arm.'), attribute: 'dex', modifier: -10, fail: [{ do: 'vitality', amount: -3 }] }, { do: 'fight', enemies: ['bandit', 'bandit', 'bandit'], onWin: [{ do: 'gold', amount: 5 }, { do: 'randomItem' }] }]),
     ] } },
   },
   {
@@ -327,8 +340,8 @@ export const EVENTS: EventCard[] = [
         { upTo: 2, then: [{ do: 'fightRandom' }] },
         { upTo: 4, then: [{ do: 'camp' }] },
         { upTo: 6, then: [] },
-        { upTo: 8, then: [{ do: 'camp' }, { do: 'test', attribute: 'dex', pass: [{ do: 'herbs', amount: 2 }] }] },
-        { upTo: 10, then: [{ do: 'camp' }, { do: 'test', attribute: 'int', pass: [{ do: 'randomItem' }, { do: 'gold', amount: 5 }] }] },
+        { upTo: 8, then: [{ do: 'camp' }, { do: 'test', passText: t('Zręcznie schodzisz po śliskich skałach do kępy rzadkich ziół.', 'You climb nimbly down the slippery rocks to a patch of rare herbs.'), failText: t('Skały są zbyt śliskie, by zejść do ziół. Rezygnujesz i odpoczywasz.', 'The rocks are too slippery to reach the herbs. You give up and rest.'), attribute: 'dex', pass: [{ do: 'herbs', amount: 2 }] }] },
+        { upTo: 10, then: [{ do: 'camp' }, { do: 'test', passText: t('W ciemności rozpoznajesz znaki dawnych mieszkańców i trafiasz na ich skrytkę.', 'In the dark you read the marks of the old dwellers and find their hiding place.'), failText: t('Błądzisz po korytarzach, ale nie rozumiesz znaków na ścianach. Odpoczywasz i wychodzisz z pustymi rękami.', 'You wander the tunnels but cannot read the marks on the walls. You rest and leave empty-handed.'), attribute: 'int', pass: [{ do: 'randomItem' }, { do: 'gold', amount: 5 }] }] },
       ] }]),
       leave,
     ] } },
@@ -348,14 +361,14 @@ export const EVENTS: EventCard[] = [
     text: t('Widzisz blask ognia i słyszysz głosy rozmów.', 'You see firelight and hear voices talking.'),
     steps: {
       start: { options: [
-        opt(t('Zakradam się (Zr)', 'Sneak closer (Dex)'), [{ do: 'test', attribute: 'dex', pass: [{ do: 'goto', step: 'camp' }], fail: [{ do: 'goto', step: 'spotted' }] }]),
+        opt(t('Zakradam się (Zr)', 'Sneak closer (Dex)'), [{ do: 'test', passText: t('Bezszelestnie podchodzisz do samego ogniska.', 'You creep right up to the fire without a sound.'), failText: t('Pod Twoją stopą trzaska gałąź. Ktoś przy ognisku zrywa się na nogi.', 'A twig snaps under your foot. Someone at the fire jumps up.'), attribute: 'dex', pass: [{ do: 'goto', step: 'camp' }], fail: [{ do: 'goto', step: 'spotted' }] }]),
         opt(t('Podchodzę otwarcie', 'Walk up openly'), [{ do: 'goto', step: 'camp' }]),
         leave,
       ] },
       camp: {
         text: t('Pięciu Nomadów pije i rozmawia przy ognisku, nad którym smaży się dziczyzna.', 'Five Nomads drink and talk by a fire with game roasting over it.'),
         options: [
-          opt(t('Zagaduję (Ch)', 'Talk to them (Cha)'), [{ do: 'test', attribute: 'cha', raceBonus: { race: 'nomads', amount: 10 }, pass: [{ do: 'camp' }, { do: 'food', amount: 1 }, { do: 'effect', target: 'all', amount: 5, rounds: 1 }, { do: 'goto', step: 'learn' }], fail: [{ do: 'goto', step: 'spotted' }] }]),
+          opt(t('Zagaduję (Ch)', 'Talk to them (Cha)'), [{ do: 'test', passText: t('Nomadzi śmieją się z Twojej opowieści i zapraszają Cię do ognia.', 'The Nomads laugh at your story and invite you to the fire.'), failText: t('Twoje słowa brzmią podejrzanie i Nomadzi sięgają po łuki.', 'Your words sound suspicious and the Nomads reach for their bows.'), attribute: 'cha', raceBonus: { race: 'nomads', amount: 10 }, pass: [{ do: 'camp' }, { do: 'food', amount: 1 }, { do: 'effect', target: 'all', amount: 5, rounds: 1 }, { do: 'goto', step: 'learn' }], fail: [{ do: 'goto', step: 'spotted' }] }]),
           leave,
         ],
       },
@@ -368,7 +381,7 @@ export const EVENTS: EventCard[] = [
       },
       learn: {
         text: t('Dołączasz do ogniska. Możesz spróbować nauczyć się czegoś od Nomadów.', 'You join the fire. You could try to learn something from the Nomads.'),
-        options: [opt(t('Słucham opowieści łowców (Ch)', 'Listen to the hunters (Cha)'), [{ do: 'test', attribute: 'cha', pass: [{ do: 'skill', skill: 'hunt', amount: 5 }] }]), opt(GO, [])],
+        options: [opt(t('Słucham opowieści łowców (Ch)', 'Listen to the hunters (Cha)'), [{ do: 'test', passText: t('Łowcy chętnie dzielą się z Tobą sekretami tropienia.', 'The hunters gladly share their tracking secrets with you.'), failText: t('Łowcy szybko tracą ochotę na rozmowę z obcym i milkną.', 'The hunters soon lose interest in talking to a stranger and fall silent.'), attribute: 'cha', pass: [{ do: 'skill', skill: 'hunt', amount: 5 }] }]), opt(GO, [])],
       },
     },
   },
@@ -383,7 +396,7 @@ export const EVENTS: EventCard[] = [
     title: t('Koszmar', 'Nightmare'),
     text: t('We śnie nawiedza Cię bardzo realny koszmar, który kończy się Twoją śmiercią.', 'In your sleep a vivid nightmare haunts you, and it ends with your death.'),
     steps: single([{
-      do: 'test', attribute: 'wil',
+      do: 'test', passText: t('Siłą woli wyrywasz się ze snu, zanim koszmar się dokona.', 'By force of will you tear yourself out of the dream before it ends.'), failText: t('Nie potrafisz się obudzić i koszmar dobiega końca. Budzisz się z lękiem, który nie chce odejść.', 'You cannot wake and the nightmare plays out. You wake with a fear that will not leave.'), attribute: 'wil',
       fail: [{ do: 'effect', target: 'all', amount: -10, rounds: 1 }, { do: 'condition', id: 'nightmare', name: t('Koszmar', 'Nightmare'), test: 'wil', each: [{ do: 'effect', target: 'all', amount: -10, rounds: 1 }] }],
     }], t('Budzę się (SW)', 'Wake up (Wil)')),
   },
@@ -392,7 +405,7 @@ export const EVENTS: EventCard[] = [
     title: t('Zaraza', 'Plague'),
     text: t('Wkraczasz na teren starożytnych katakumb. Powietrze jest ciężkie od zarazy.', 'You walk into the remains of ancient catacombs. The air is heavy with plague.'),
     steps: single([{
-      do: 'test', attribute: 'str',
+      do: 'test', passText: t('Twój organizm jest silny i zaraza Cię omija.', 'Your body is strong and the plague passes you by.'), failText: t('Organizm nie daje rady: zaraza wnika w Twoje ciało.', 'Your body cannot fight it: the plague gets into you.'), attribute: 'str',
       fail: [{ do: 'vitality', amount: -4 }, { do: 'effect', target: 'stamina', amount: -1, rounds: 1 }, { do: 'condition', id: 'plague', name: t('Zaraza', 'Plague'), test: 'str', each: [{ do: 'vitality', amount: -4 }, { do: 'effect', target: 'stamina', amount: -1, rounds: 1 }] }],
     }], t('Opieram się zarazie (S)', 'Fight off the sickness (Str)')),
   },
@@ -469,7 +482,7 @@ export const EVENTS: EventCard[] = [
     text: t('Przed Tobą stara, opuszczona kamienna wieża warowna. Na szczycie podobno wciąż stoi zamknięty skarbiec.', 'Before you stands an old, abandoned stone watchtower. They say a locked vault still stands at the top.'),
     steps: { start: { options: [
       opt(t('Wchodzę na szczyt (Zr +10)', 'Climb to the top (Dex +10)'), [{
-        do: 'test', attribute: 'dex', modifier: 10,
+        do: 'test', passText: t('Zwinnie wspinasz się po kruszących się schodach. Ze szczytu widzisz całą okolicę.', 'You climb the crumbling stairs nimbly. From the top you see the whole land around.'), failText: t('Stopień kruszy się pod nogą i spadasz kilka pięter w dół.', 'A step crumbles under your foot and you fall several floors.'), attribute: 'dex', modifier: 10,
         pass: [{ do: 'peek' }, { do: 'goto', step: 'top' }],
         fail: [{ do: 'halfVitality' }, { do: 'effect', target: 'all', amount: -20, rounds: 1 }],
       }]),
@@ -524,7 +537,7 @@ export const EVENTS: EventCard[] = [
     text: t('Jeden olbrzymi kamień w skalnym masywie wygląda nienaturalnie. Obok w skale wyryto pięć run, a pod nimi trzy puste wgłębienia. Może coś zasłania?', 'One huge boulder in the rock face looks out of place. Beside it five runes are carved in the rock, with three empty hollows below. Is it hiding something?'),
     steps: {
       start: { options: [
-        opt(t('Przesuwam kamień (S -20)', 'Push the boulder (Str -20)'), [{ do: 'test', attribute: 'str', modifier: -20, pass: [{ do: 'goto', step: 'treasure' }], fail: [{ do: 'goto', step: 'again' }] }]),
+        opt(t('Przesuwam kamień (S -20)', 'Push the boulder (Str -20)'), [{ do: 'test', passText: t('Głaz z jękiem przesuwa się w bok.', 'The boulder groans and slides aside.'), failText: t('Napierasz, ale głaz jest dla Ciebie zbyt ciężki.', 'You push, but the boulder is too heavy for you.'), attribute: 'str', modifier: -20, pass: [{ do: 'goto', step: 'treasure' }], fail: [{ do: 'goto', step: 'again' }] }]),
         opt(t('Badam runy wyryte w skale', 'Study the runes carved in the rock'), [{ do: 'puzzle', puzzle: {
           kind: 'lock', helper: { attribute: 'int' }, stat: 'int', length: 3, symbols: 5, tries: 5,
           win: [{ do: 'goto', step: 'treasure' }], lose: [{ do: 'goto', step: 'again' }],
@@ -532,7 +545,7 @@ export const EVENTS: EventCard[] = [
         leave,
       ] },
       again: { text: t('Kamień ani drgnie.', 'The boulder does not move.'), options: [
-        opt(t('Jeszcze raz (S -30)', 'Again (Str -30)'), [{ do: 'test', attribute: 'str', modifier: -30, pass: [{ do: 'goto', step: 'treasure' }] }]),
+        opt(t('Jeszcze raz (S -30)', 'Again (Str -30)'), [{ do: 'test', passText: t('Ostatkiem sił przesuwasz głaz!', 'With the last of your strength you move the boulder!'), failText: t('Głaz nie ruszył się ani o palec. Odchodzisz z niczym.', 'The boulder did not move an inch. You leave with nothing.'), attribute: 'str', modifier: -30, pass: [{ do: 'goto', step: 'treasure' }] }]),
         leave,
       ] },
       treasure: { text: t('Za kamieniem kryje się skarb!', 'Behind the boulder lies a treasure!'), options: [
@@ -544,7 +557,7 @@ export const EVENTS: EventCard[] = [
     id: 39, hostile: true,
     title: t('Złośliwe chochliki', 'Spiteful imps'),
     text: t('Wpada na Ciebie grupa małych, włochatych chochlików, które piszczą i biegają dookoła.', 'A band of small, hairy imps bursts upon you, squealing and running in circles.'),
-    steps: single([{ do: 'test', attribute: 'cha', fail: [{ do: 'fight', enemies: ['imp', 'imp', 'imp', 'imp', 'imp', 'imp'] }] }], t('Straszę je (Ch)', 'Scare them off (Cha)')),
+    steps: single([{ do: 'test', passText: t('Krzyczysz groźnie, a chochliki rozbiegają się z piskiem.', 'You roar at them and the imps scatter squealing.'), failText: t('Chochliki śmieją się z Twoich gróźb i rzucają się na Ciebie całą gromadą.', 'The imps laugh at your threats and pounce on you all at once.'), attribute: 'cha', fail: [{ do: 'fight', enemies: ['imp', 'imp', 'imp', 'imp', 'imp', 'imp'] }] }], t('Straszę je (Ch)', 'Scare them off (Cha)')),
   },
   {
     id: 40, hostile: true,
@@ -586,8 +599,8 @@ export const EVENTS: EventCard[] = [
     title: t('Jadowity wąż', 'Venomous snake'),
     text: t('Atakuje Cię groźnie wyglądający jadowity wąż.', 'A deadly-looking venomous snake strikes at you.'),
     steps: single([{
-      do: 'test', attribute: 'dex',
-      fail: [{ do: 'vitality', amount: -3 }, { do: 'test', attribute: 'str', modifier: -10, fail: [{ do: 'effect', target: 'all', amount: -15, rounds: 2 }, { do: 'effect', target: 'stamina', amount: -1, rounds: 1 }] }],
+      do: 'test', passText: t('Odskakujesz w ostatniej chwili i kły zamykają się w powietrzu.', 'You leap aside at the last moment and the fangs snap shut on air.'), failText: t('Wąż był szybszy: kły wbijają Ci się w łydkę.', 'The snake was faster: its fangs sink into your leg.'), attribute: 'dex',
+      fail: [{ do: 'vitality', amount: -3 }, { do: 'test', passText: t('Twój organizm zwalcza jad.', 'Your body fights off the venom.'), failText: t('Jad rozchodzi się po ciele i słabniesz.', 'The venom spreads through you and you weaken.'), attribute: 'str', modifier: -10, fail: [{ do: 'effect', target: 'all', amount: -15, rounds: 2 }, { do: 'effect', target: 'stamina', amount: -1, rounds: 1 }] }],
     }], t('Unikam (Zr)', 'Dodge (Dex)')),
   },
   {
@@ -597,8 +610,8 @@ export const EVENTS: EventCard[] = [
     steps: { start: { options: [
       opt(t('Kupuję zioła (2 zł.)', 'Buy herbs (2 gold)'), [{ do: 'herbs', amount: 2 }], { gold: 2 }),
       opt(t('Proszę o naukę (Ogł -10)', 'Ask him to teach me (Cha -10)'), [{ do: 'ifRace', race: 'keepers',
-        then: [{ do: 'test', attribute: 'cha', pass: [{ do: 'skill', skill: 'gather', amount: 10 }], fail: [{ do: 'goto', step: 'refused' }] }],
-        else: [{ do: 'test', attribute: 'cha', modifier: -10, pass: [{ do: 'skill', skill: 'gather', amount: 10 }], fail: [{ do: 'goto', step: 'refused' }] }] }]),
+        then: [{ do: 'test', passText: t('Opiekun dostrzega w Tobie zapał i uczy Cię rozpoznawać rośliny.', 'The Keeper sees your eagerness and teaches you to know the plants.'), failText: t('Opiekun nie jest przekonany, że warto Cię uczyć.', 'The Keeper is not convinced you are worth teaching.'), attribute: 'cha', pass: [{ do: 'skill', skill: 'gather', amount: 10 }], fail: [{ do: 'goto', step: 'refused' }] }],
+        else: [{ do: 'test', passText: t('Opiekun dostrzega w Tobie zapał i uczy Cię rozpoznawać rośliny.', 'The Keeper sees your eagerness and teaches you to know the plants.'), failText: t('Opiekun nie jest przekonany, że warto Cię uczyć.', 'The Keeper is not convinced you are worth teaching.'), attribute: 'cha', modifier: -10, pass: [{ do: 'skill', skill: 'gather', amount: 10 }], fail: [{ do: 'goto', step: 'refused' }] }] }]),
       opt(t('Gram z nim w pary ziół (1 zł, Int: dłużej widzisz karty)', 'Play herb pairs with him (1 gold, Int: a longer look)'), [{ do: 'puzzle', puzzle: {
         kind: 'pairs', helper: { attribute: 'int' }, stat: 'int', pairs: 6, moves: 8,
         byScore: [[], ...[1, 2, 3, 4, 5, 6].map((n): Outcome[] => [{ do: 'herbs', amount: n }])],
@@ -659,7 +672,7 @@ export const EVENTS: EventCard[] = [
       opt(t('Mówię, czego brakuje (Int: dłużej widzisz plecak)', 'Say what is missing (Int: a longer look at the pack)'), [{ do: 'puzzle', puzzle: {
         kind: 'missing', stat: 'int', win: [{ do: 'xp', amount: 1 }, { do: 'gold', amount: 2 }], lose: [],
       } }]),
-      opt(t('Gonię go (Zr -10)', 'Chase him (Dex -10)'), [{ do: 'test', attribute: 'dex', modifier: -10, pass: [{ do: 'gold', amount: 2 }], fail: [{ do: 'gold', amount: -3 }] }]),
+      opt(t('Gonię go (Zr -10)', 'Chase him (Dex -10)'), [{ do: 'test', passText: t('Doganiasz złodziejaszka, a w ucieczce gubi on kilka monet.', 'You catch up with the thief and he drops a few coins as he flees.'), failText: t('Chochlik jest szybszy, a w pogoni gubisz kilka własnych monet.', 'The imp is faster, and in the chase you drop a few coins of your own.'), attribute: 'dex', modifier: -10, pass: [{ do: 'gold', amount: 2 }], fail: [{ do: 'gold', amount: -3 }] }]),
     ] } },
   },
   {

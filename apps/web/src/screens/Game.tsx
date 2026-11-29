@@ -11,7 +11,7 @@ import { TerrainArt } from '../TerrainArt';
 import { actionInfo, huntName } from '../actionInfo';
 import { DiceTray } from '../Dice';
 import { useT } from '../i18n';
-import { attrShort, cardName, combatLine, describe, diceOf, foeName, itemName, type DiceRoll } from '../logText';
+import { attrShort, cardName, checkLines, combatLine, describe, diceOf, foeName, itemName, type DiceRoll } from '../logText';
 import { HeroArt } from '../HeroArt';
 import { VictoryScene } from '../VictoryScene';
 import { EventPanel, StoryPanel } from './Panels';
@@ -295,7 +295,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
     const gained = nextMe.character.xp - me.character.xp - foundXp;
     let xpAcc = inScene ? sceneXp + gained : gained;
     // Experience is not a line of the story: the card shows it at its foot, in full words.
-    const say = (list: LogEntry[]) => list.filter((e) => !(e.type === 'revealed' || (e.type === 'change' && e.change.what === 'xp'))).map((e) => (nextMe.combat || me.combat ? combatLine(e, T) : describe(e, T))).filter((l): l is string => !!l);
+    const say = (list: LogEntry[]) => list.filter((e) => !(e.type === 'revealed' || (e.type === 'change' && e.change.what === 'xp'))).flatMap((e) => (nextMe.combat || me.combat ? [combatLine(e, T)] : e.type === 'check' ? checkLines(e, T) : [describe(e, T)])).filter((l): l is string => !!l);
     let fresh = say(entries);
     if (drawn && drawn.type === 'eventDrawn') {
       // The card comes after the first action on a new fragment: that action's result shows first, then the card.

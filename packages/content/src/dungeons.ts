@@ -94,22 +94,22 @@ const SPECIALS: Record<DungeonThemeId, { title: Text; text: Text; start: EventSt
   mine: {
     title: t('Żyła kruszcu', 'Vein of ore'), text: t('W ścianie lśni gruba żyła kruszcu. Kilka uderzeń i można ją wydobyć, jeśli strop wytrzyma.', 'A thick vein of ore glitters in the wall. A few blows will free it, if the roof holds.'),
     start: { options: [
-      opt(t('Wydobywam kruszec (Int.)', 'Dig out the ore (Int)'), [{ do: 'test', attribute: 'int', pass: [{ do: 'ores', amount: 1, rare: true }, { do: 'ores', amount: 1 }], fail: [{ do: 'vitality', amount: -2 }] }]),
+      opt(t('Wydobywam kruszec (Int.)', 'Dig out the ore (Int)'), [{ do: 'test', passText: t('Wiesz, gdzie uderzyć, i kruszec odpada czystymi bryłami.', 'You know where to strike and the ore comes away in clean lumps.'), failText: t('Uderzasz w złe miejsce i odłamki skały ranią Cię.', 'You strike the wrong spot and rock splinters cut you.'), attribute: 'int', pass: [{ do: 'ores', amount: 1, rare: true }, { do: 'ores', amount: 1 }], fail: [{ do: 'vitality', amount: -2 }] }]),
       opt(WALK_ON, []),
     ] },
   },
   nest: {
     title: t('Pajęcze sieci', 'Spider webs'), text: t('Korytarz zarasta gęsta sieć. W jednym z kokonów coś błyszczy, może dawny wędrowiec i jego dobytek.', 'A thick web blocks the passage. Something shines in one of the cocoons, maybe an old wanderer and his belongings.'),
     start: { options: [
-      opt(t('Rozrywam sieć i kokon (S)', 'Tear through the web and cocoon (Str)'), [{ do: 'test', attribute: 'str', pass: [{ do: 'randomItem' }, { do: 'gold', amount: 3 }], fail: [{ do: 'loseSpeed' }] }]),
-      opt(t('Przeciskam się bokiem (Zr.)', 'Squeeze past the side (Dex)'), [{ do: 'test', attribute: 'dex', fail: [{ do: 'loseSpeed' }] }]),
+      opt(t('Rozrywam sieć i kokon (S)', 'Tear through the web and cocoon (Str)'), [{ do: 'test', passText: t('Rozrywasz sieć, a w kokonie znajdujesz łup.', 'You tear the web apart and find loot in the cocoon.'), failText: t('Sieć jest zbyt mocna i grzęźniesz w niej na dłużej.', 'The web is too strong and you are stuck in it for a while.'), attribute: 'str', pass: [{ do: 'randomItem' }, { do: 'gold', amount: 3 }], fail: [{ do: 'loseSpeed' }] }]),
+      opt(t('Przeciskam się bokiem (Zr.)', 'Squeeze past the side (Dex)'), [{ do: 'test', passText: t('Przeciskasz się bokiem, nie dotykając nici.', 'You squeeze past without touching a thread.'), failText: t('Zaczepiasz o lepką nić i tracisz czas na wyplątywanie się.', 'You catch on a sticky thread and lose time getting free.'), attribute: 'dex', fail: [{ do: 'loseSpeed' }] }]),
     ] },
   },
   crypt: {
     title: t('Zalany korytarz', 'Flooded passage'), text: t('Dalsza droga prowadzi pod wodą. Po drugiej stronie widać światło i zatopioną skrzynkę.', 'The way on runs under water. On the far side there is light and a sunken chest.'),
     start: { options: [
-      opt(t('Płynę i wyławiam skrzynkę (S)', 'Swim and fish out the chest (Str)'), [{ do: 'test', attribute: 'str', pass: [{ do: 'randomItem' }], fail: [{ do: 'vitality', amount: -3 }, { do: 'loseSpeed' }] }]),
-      opt(t('Płynę najkrótszą drogą (S +10)', 'Swim the shortest way (Str +10)'), [{ do: 'test', attribute: 'str', modifier: 10, fail: [{ do: 'vitality', amount: -3 }] }]),
+      opt(t('Płynę i wyławiam skrzynkę (S)', 'Swim and fish out the chest (Str)'), [{ do: 'test', passText: t('Nurkujesz i wyciągasz skrzynkę na powierzchnię.', 'You dive and pull the chest to the surface.'), failText: t('Woda jest zbyt zimna i głęboka: krztusisz się i tracisz siły.', 'The water is too cold and deep: you choke and lose your strength.'), attribute: 'str', pass: [{ do: 'randomItem' }], fail: [{ do: 'vitality', amount: -3 }, { do: 'loseSpeed' }] }]),
+      opt(t('Płynę najkrótszą drogą (S +10)', 'Swim the shortest way (Str +10)'), [{ do: 'test', passText: t('Przepływasz zalany korytarz bez kłopotu.', 'You swim the flooded passage with no trouble.'), failText: t('Zimna woda odbiera Ci siły i ledwo dopływasz.', 'The cold water saps your strength and you barely make it.'), attribute: 'str', modifier: 10, fail: [{ do: 'vitality', amount: -3 }] }]),
     ] },
   },
   tomb: {
@@ -141,11 +141,11 @@ function themeCards(theme: DungeonTheme): EventCard[] {
     {
       id: id('trap'), hostile: true, title: trap.title, text: trap.text,
       steps: steps({ options: [
-        opt(t('Przechodzę ostrożnie (Zr.)', 'Step through carefully (Dex)'), [{ do: 'test', attribute: 'dex', fail: [{ do: 'hit', damage: 4 }] }]),
-        opt(t('Najpierw szukam mechanizmu (Int.)', 'Look for the mechanism first (Int)'), [{ do: 'test', attribute: 'int', pass: [{ do: 'goto', step: 'spotted' }], fail: [{ do: 'test', attribute: 'dex', modifier: -10, fail: [{ do: 'hit', damage: 5 }] }] }]),
+        opt(t('Przechodzę ostrożnie (Zr.)', 'Step through carefully (Dex)'), [{ do: 'test', passText: t('Stąpasz ostrożnie i pułapka się nie uruchamia.', 'You step carefully and the trap does not go off.'), failText: t('Nadeptujesz na ukrytą płytę i pułapka Cię rani.', 'You step on a hidden plate and the trap wounds you.'), attribute: 'dex', fail: [{ do: 'hit', damage: 4 }] }]),
+        opt(t('Najpierw szukam mechanizmu (Int.)', 'Look for the mechanism first (Int)'), [{ do: 'test', passText: t('Dostrzegasz ukryty mechanizm pułapki.', 'You spot the trap\'s hidden mechanism.'), failText: t('Nie znajdujesz mechanizmu i musisz przejść na ślepo...', 'You cannot find the mechanism and must cross blind...'), attribute: 'int', pass: [{ do: 'goto', step: 'spotted' }], fail: [{ do: 'test', passText: t('...ale udaje Ci się przemknąć bez szwanku.', '...but you slip through unharmed.'), failText: t('...i pułapka trafia Cię w pełni.', '...and the trap hits you full on.'), attribute: 'dex', modifier: -10, fail: [{ do: 'hit', damage: 5 }] }] }]),
       ] }, {
         spotted: { text: t('Widzisz, jak działa pułapka. Teraz łatwo ją ominąć.', 'You see how the trap works. Now it is easy to avoid.'), options: [
-          opt(t('Omijam pułapkę (Zr. +20)', 'Step around the trap (Dex +20)'), [{ do: 'test', attribute: 'dex', modifier: 20, pass: [{ do: 'xp', amount: 1 }], fail: [{ do: 'hit', damage: 3 }] }]),
+          opt(t('Omijam pułapkę (Zr. +20)', 'Step around the trap (Dex +20)'), [{ do: 'test', passText: t('Omijasz pułapkę bez trudu.', 'You step around the trap with ease.'), failText: t('Mimo wszystko pułapka Cię zahacza.', 'Even so, the trap catches you.'), attribute: 'dex', modifier: 20, pass: [{ do: 'xp', amount: 1 }], fail: [{ do: 'hit', damage: 3 }] }]),
         ] },
       }),
     },
@@ -203,7 +203,7 @@ function themeCards(theme: DungeonTheme): EventCard[] {
       title: t('Boczny skarbczyk', 'Side treasury'),
       text: t('Okute drzwi w bocznej ścianie. Zamek dawno zardzewiał, ale drzwi wciąż trzymają.', 'Iron-bound doors in a side wall. The lock rusted long ago, but the doors still hold.'),
       steps: steps({ options: [
-        opt(t('Wyważam drzwi (S)', 'Force the doors (Str)'), [{ do: 'test', attribute: 'str', pass: [{ do: 'gold', amount: 6 }, { do: 'randomItem' }], fail: [{ do: 'vitality', amount: -1 }] }]),
+        opt(t('Wyważam drzwi (S)', 'Force the doors (Str)'), [{ do: 'test', passText: t('Drzwi wyskakują z zawiasów, a w środku czeka skarb.', 'The doors burst off their hinges and treasure waits inside.'), failText: t('Drzwi nie ustępują, a Ty tłuczesz sobie ramię.', 'The doors hold and you bruise your shoulder.'), attribute: 'str', pass: [{ do: 'gold', amount: 6 }, { do: 'randomItem' }], fail: [{ do: 'vitality', amount: -1 }] }]),
         opt(WALK_ON, []),
       ] }),
     },

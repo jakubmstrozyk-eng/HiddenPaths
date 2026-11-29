@@ -39,7 +39,7 @@ export const isPassive = (card: string) => !MAP_PLAY.includes(card) && !FIGHT_PL
 
 /**
  * How a card looks in the hand (Jacob, 2026-11-28): a passive card has a plain grey frame and stands
- * upright beside the fan, a card played only in a fight has a red frame, every other card keeps the
+ * upright on the left of the fan, a card played only in a fight has a red frame, every other card keeps the
  * profession's colour (a card for both the map and a fight keeps its amber frame).
  */
 type Kind = 'passive' | 'fight' | 'both' | 'map';
@@ -47,6 +47,9 @@ const kindOf = (card: ActionCard): Kind =>
   isPassive(card.id) ? 'passive'
     : FIGHT_PLAY.includes(card.id) && !MAP_PLAY.includes(card.id) && !ELSEWHERE[card.id] ? 'fight'
       : card.combat ? 'both' : 'map';
+
+/** Left to right in the hand. */
+const ORDER: Record<Kind, number> = { passive: 0, fight: 1, both: 2, map: 3 };
 
 type Status = 'play' | 'usedUp' | 'spent' | 'later' | 'camp' | 'cook' | 'city' | 'town' | 'map' | 'fight' | 'notNow' | 'passive';
 const NOTE: Record<Exclude<Status, 'play'>, UiKey> = {
@@ -86,10 +89,15 @@ export function SkillHand({ profession, owned, actor, playable = [], onPlay, inF
   dock?: boolean;
 }) {
   const { t, tx } = useT();
-  // Passive cards stand upright at the right end of the hand, after the fan of cards that are played.
+  // The hand in order (Jacob, 2026-11-29): passive cards upright on the left, then the fight cards,
+  // then the cards for both, and the cards for the map on the far right. In a fight the hand holds
+  // only what matters there: the cards played in a fight and the passive ones that work in it.
   const all = PROFESSIONS[profession].cards.filter((card) => owned.includes(card.id));
-  const cards = [...all.filter((c) => !isPassive(c.id)), ...all.filter((c) => isPassive(c.id))];
-  const fanned = cards.filter((c) => !isPassive(c.id)).length;
+  const cards = all
+    .filter((c) => !inFight || FIGHT_PLAY.includes(c.id) || (isPassive(c.id) && !!c.combat))
+    .sort((a, b) => ORDER[kindOf(a)] - ORDER[kindOf(b)]);
+  const upright = cards.filter((c) => isPassive(c.id)).length;
+  const fanned = cards.length - upright;
   const [open, setOpen] = useState<ActionCard | null>(null);
   // Raised by a tap on a touch screen; a mouse raises it by hovering, with no state at all.
   const [up, setUp] = useState(false);
@@ -114,7 +122,7 @@ export function SkillHand({ profession, owned, actor, playable = [], onPlay, inF
       {cards.map((card, i) => (
         <HandCard
           key={card.id} card={card} status={status(card.id)} uses={uses(card.id)}
-          tilt={i < fanned ? (i - mid) * (dock ? 6 : 7) : 0} lift={i < fanned ? Math.abs(i - mid) * (dock ? 5 : 6) : 0}
+          tilt={i >= upright ? (i - upright - mid) * (dock ? 6 : 7) : 0} lift={i >= upright ? Math.abs(i - upright - mid) * (dock ? 5 : 6) : 0}
           idle={kindOf(card) === 'fight' && !inFight && status(card.id) !== 'play'} onOpen={() => setOpen(card)}
         />
       ))}
