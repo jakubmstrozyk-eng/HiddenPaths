@@ -128,7 +128,9 @@ export interface WorldView {
 }
 
 export type TerrainOutcome =
-  | { type: 'test'; action: TerrainAction; attribute: Attribute; result: TestResult; gained: string[]; lost?: string[]; rerolled?: string; card?: string };
+  | { type: 'test'; action: TerrainAction; attribute: Attribute; result: TestResult; gained: string[]; lost?: string[]; rerolled?: string; card?: string;
+      /** A try straight after a failure of the same action on the same fragment: no new fatigue. */
+      retry?: boolean };
 
 /** Stamina cost of each terrain action that the engine runs in the MVP. */
 export const ACTION_COST: Partial<Record<TerrainAction, number>> = {
@@ -282,9 +284,32 @@ export function runTerrainAction(world: WorldView, actor: ActorState, action: Te
     throw new EngineError('terrain.notHere', `You cannot ${action} here.`);
   }
   const terrain = world.terrainAt(actor.position);
-  const attrs = actor.character.attributes;
   actor.staminaLeft -= ACTION_COST[action]!;
-  if (ACTION_COST[action]! > 0) actor.actionsSinceCamp++;
+  // Trying a failed action again at once, on the same fragment, is the same test: no fatigue is added
+  // (Jacob, 2026-11-29: "przy powtarzaniu tego samego testu na tą samą akcję nie ma ujemnego modyfikatora").
+  const again = isRetry(world, actor, action);
+  clearRetry(actor);
+  if (ACTION_COST[action]! > 0 && !again) actor.actionsSinceCamp++;
+  const outcome = perform(world, actor, action, rng, terrain);
+  if (!outcome.result.success && ACTION_COST[action]! > 0) actor.counters[retryKey(world, actor, action)] = 1;
+  return again ? { ...outcome, retry: true } : outcome;
+}
+
+/** The mark of a failed action on this fragment this round: a try straight after it is a retry. */
+const retryKey = (world: Pick<WorldView, 'round'>, actor: Pick<ActorState, 'position'>, action: TerrainAction) =>
+  `retry:${action}:${actor.position}@${world.round}`;
+
+/** True when this action failed here a moment ago, so trying again carries no new fatigue. */
+export function isRetry(world: Pick<WorldView, 'round'>, actor: Pick<ActorState, 'position' | 'counters'>, action: TerrainAction): boolean {
+  return !!actor.counters[retryKey(world, actor, action)];
+}
+
+/** Moving on or trying another action ends the chance of a retry. */
+export function clearRetry(actor: Pick<ActorState, 'counters'>) {
+  for (const key of Object.keys(actor.counters)) if (key.startsWith('retry:')) delete actor.counters[key];
+}
+
+function perform(world: WorldView, actor: ActorState, action: TerrainAction, rng: Rng, terrain: string): TerrainOutcome {
   const gained: string[] = [];
   const skills = actor.character.skills;
   const skill: Partial<Record<TerrainAction, number>> = {
