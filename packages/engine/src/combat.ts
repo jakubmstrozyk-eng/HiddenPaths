@@ -947,9 +947,11 @@ export function combatTurn(
     }
   };
 
+  /** The hero fell this round: the fight stops there, nobody makes another move (Jacob, 2026-11-29). */
+  const heroDown = () => actor.character.vitality <= 0;
   const heroTurn = () => {
     // Everyone may already be down (a trap sprung at the start of the round, a held beast's blow): nothing left to do.
-    if (!alive().length) return;
+    if (!alive().length || heroDown()) return;
     if (combat.heroStunned) {
       combat.heroStunned = false;
       events.push({ type: 'stunned', who: HERO });
@@ -1388,7 +1390,7 @@ export function combatTurn(
 
   /** Each companion bites the hero's target, or the first foe standing. */
   const petsTurn = () => {
-    if (hidden) return;
+    if (hidden || heroDown()) return;
     for (const pet of pets()) {
       const target = targetOf(move.move === 'attack' || move.move === 'card' ? move.target : undefined);
       if (!target) return;
@@ -1413,6 +1415,7 @@ export function combatTurn(
     ...alive().map((f) => ({ id: f.uid, dex: ENEMIES[f.enemy]!.dex })),
   ].sort((a, b) => b.dex - a.dex);
   for (const slot of order) {
+    if (heroDown()) break;
     if (slot.id === HERO) {
       heroTurn();
       petsTurn();
@@ -1420,6 +1423,12 @@ export function combatTurn(
   }
   // Fallen companions are gone for good.
   if (actor.companions?.some((p) => p.vitality <= 0)) actor.companions = actor.companions.filter((p) => p.vitality > 0);
+
+  // A hero who fell ends the fight at once: no bleeding, burning or other end-of-round effects are settled.
+  if (heroDown()) {
+    combat.turn++;
+    return { events, result: 'lost' };
+  }
 
   // Fire bolt: a burning foe loses 1 Vitality a round and tests Strength to put the fire out; the 3rd failure kills it.
   for (const foe of alive()) {

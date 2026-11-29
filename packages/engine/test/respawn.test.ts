@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMIES } from '@hp/content';
-import { applyAction, createGame, startCombat, worldView, type GameState } from '../src/index';
+import { applyAction, combatTurn, createGame, Rng, startCombat, worldView, type GameState } from '../src/index';
 import { onMap } from './helpers';
 
 const make = (): GameState =>
@@ -60,5 +60,34 @@ describe('death and waking again (Jacob, 2026-11-27)', () => {
   it('people, demons and the like are thinking foes; beasts and the dead are not', () => {
     for (const id of ['bandit', 'witch', 'nomadWarrior', 'voidDemon', 'imp', 'beastman', 'minotaur', 'riftWarden']) expect(ENEMIES[id]!.sentient, id).toBe(true);
     for (const id of ['wolf', 'bear', 'giantSpider', 'mummy', 'banshee', 'raven', 'manticore']) expect(ENEMIES[id]!.sentient, id).toBeFalsy();
+  });
+
+  it('a hero killed by a faster foe makes no move: the fight ends there (Jacob, 2026-11-29)', () => {
+    let checked = 0;
+    for (let seed = 0; seed < 300 && checked < 5; seed++) {
+      const g = make();
+      const p = g.players[0]!;
+      p.character.vitality = 1;
+      p.character.attributes.dex = 1;
+      const combat = startCombat(worldView(g), ['wolf', 'wolf']);
+      for (const f of combat.foes) f.vitality = 999;
+      const { events, result } = combatTurn(worldView(g), p, combat, { move: 'attack', target: combat.foes[0]!.uid }, new Rng(seed));
+      if (result !== 'lost') continue;
+      checked++;
+      const fatal = events.findIndex((e) => e.type === 'strike' && e.target === 'hero' && e.result.success && (e.damage ?? 0) > 0);
+      expect(fatal).toBeGreaterThanOrEqual(0);
+      // Nothing after the killing blow: no swing of the hero's, no second wolf, no end-of-round effects.
+      expect(events.slice(fatal + 1)).toEqual([]);
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it('after death in a fight the hero is at the safe place with no Speed left', () => {
+    const g = dieTo('wolf');
+    const p = g.players[0]!;
+    expect(p.combat).toBeNull();
+    expect(p.position).toBe(p.respawnAt);
+    expect(p.speedLeft).toBe(0);
+    expect(p.staminaLeft).toBe(0);
   });
 });
