@@ -698,6 +698,15 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .foe-flag.attack { background: #ff5a3a; color: #fff; }
 .foe-flag.target { background: #ff8a7a; color: #0a0814; }
 .pick-hint { color: #ff8a7a; }
+.foe-flag.hero-attack { background: #ffd54a; color: #0a0814; }
+/* Who moves now: gold for the hero's side, red for the foes'. Still, no animation (phones). */
+.turn-banner { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 4px 8px; margin: 8px 0 0; padding: 6px 10px; min-height: 1.6em; border: 1px solid transparent; text-align: center; font-size: 14px; }
+.turn-banner b { font: 700 16px var(--display); }
+.turn-banner small { color: var(--muted); font-size: 11px; }
+.turn-banner.mine { border-color: #ffd54a; background: rgba(255, 213, 74, 0.12); color: #ffe9a0; }
+.turn-banner.theirs { border-color: #ff5a3a; background: rgba(255, 90, 58, 0.16); color: #ffd0c8; }
+.side.hero-side.attacking { border-color: #ffd54a; background: rgba(255, 213, 74, 0.08); box-shadow: 0 0 0 2px #ffd54a; }
+.side.hero-side.defending { border-color: rgba(255, 90, 58, 0.6); background: rgba(255, 90, 58, 0.06); }
 .hero-side { position: relative; }
 .hit-fx { position: absolute; left: 50%; top: 42%; width: 96px; height: 96px; transform: translate(-50%, -50%); pointer-events: none; z-index: 3; overflow: visible; filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.6)); }
 @media (prefers-reduced-motion: reduce) { .foe-card.attacking, .foe-card.pickable { animation: none; } }

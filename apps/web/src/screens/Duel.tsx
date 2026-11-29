@@ -36,7 +36,15 @@ type Step = (
   /** The k6 for extra damage, thrown after every hit: strength + k6 − armour on the spot. */
   | { kind: 'dmg'; who: string; target: string; roll: number; strength: number; armour: number; damage: number; halved?: boolean }
   | { kind: 'note'; who: string; text: string }
-) & { fx?: Fx };
+) & {
+  fx?: Fx;
+  /** Whose move this step belongs to (a foe's attack includes the hero's parry); the step's own `who` when unset. */
+  by?: string;
+  /** Whom that move is aimed at, for the "who attacks whom" banner. */
+  on?: string;
+  /** Thrown by the game with no tap: everything inside the foes' moves (Jacob, 2026-11-29). */
+  auto?: boolean;
+};
 
 const HERO = 'hero';
 const TEST_OF: Record<string, UiKey> = { str: 'testOfStr', dex: 'testOfDex', int: 'testOfInt', wil: 'testOfWil', cha: 'testOfCha', com: 'testOfCom' };
@@ -76,8 +84,15 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
   for (const e of entries) {
     if (e.type !== 'combat') continue;
     const ev = e.event;
+    const from = out.length;
+    /** The move these steps belong to: set below for the events that run inside someone else's move. */
+    let by: string | undefined;
+    let on: string | undefined;
     switch (ev.type) {
       case 'strike': {
+        // The Guardian's riposte answers a foe's blow: it belongs to that foe's move and plays by itself.
+        by = ev.card === 'guardian-riposte' ? ev.target : ev.by;
+        on = ev.card === 'guardian-riposte' ? HERO : ev.target;
         const test: UiKey = ev.by.startsWith('pet-') ? 'companionAttack' : ev.by !== HERO ? 'foeAttack' : ev.card === 'guardian-riposte' ? 'testRiposte' : ev.scroll ? 'testScroll' : 'testCombat';
         out.push({ kind: 'roll', who: ev.by, test, result: ev.result, vs: ev.target, card: ev.by === HERO ? ev.card ?? ev.scroll : undefined });
         if (ev.parry) out.push({ kind: 'roll', who: HERO, test: 'parry', result: ev.parry, vs: ev.by });
@@ -97,6 +112,7 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
         break;
       }
       case 'flee':
+        by = HERO;
         out.push({ kind: 'roll', who: HERO, test: 'testFlee', result: ev.hero, card: ev.card });
         if (ev.foe) out.push({ kind: 'roll', who: 'foe', test: 'foeChase', result: ev.foe });
         out.push({ kind: 'note', who: HERO, text: ev.success ? t('fled') : `${t('flee')}: ${t('failure')}` });
@@ -105,10 +121,15 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
       case 'stunned': out.push({ kind: 'note', who: ev.who, text: pl ? 'Ogłuszony!' : 'Stunned!' }); break;
       case 'drink': out.push({ kind: 'note', who: HERO, text: itemName(ev.item, locale) }); break;
       case 'reload': out.push({ kind: 'note', who: HERO, text: pl ? 'Ładujesz kuszę' : 'Reloading' }); break;
-      case 'foeDown': out.push({ kind: 'note', who: ev.uid, text: pl ? 'Pokonany!' : 'Down!' }); break;
+      case 'foeDown':
+        // Falling is part of the move that struck the blow.
+        by = out[from - 1]?.by;
+        on = out[from - 1]?.on;
+        out.push({ kind: 'note', who: ev.uid, text: pl ? 'Pokonany!' : 'Down!' }); break;
       case 'poisoned': out.push({ kind: 'note', who: ev.who, text: pl ? 'Trucizna!' : 'Poisoned!' }); break;
       case 'bleed': out.push({ kind: 'hit', who: 'venom', target: ev.uid, damage: ev.damage }); break;
       case 'trap':
+        by = 'trap';
         out.push({ kind: 'roll', who: ev.uid, test: 'foeTrap', result: ev.result });
         if (ev.damage) out.push({ kind: 'hit', who: 'trap', target: ev.uid, damage: ev.damage });
         if (!ev.result.success) out.push({ kind: 'note', who: ev.uid, text: pl ? 'Unieruchomiony na rundę!' : 'Held fast for a round!' });
@@ -125,29 +146,36 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
       }
       case 'stance': out.push({ kind: 'note', who: HERO, text: pl ? 'Postawa obronna: blokujesz ciosy tej rundy' : 'Defensive stance: you block this round\'s blows' }); break;
       case 'disarm':
+        by = HERO;
         out.push({ kind: 'roll', who: ev.uid, test: 'foeKeepWeapon', result: ev.result });
         out.push({ kind: 'note', who: ev.uid, text: ev.kept ? (pl ? 'Utrzymuje broń' : 'Keeps its weapon') : (pl ? 'Traci broń!' : 'Loses its weapon!') });
         break;
       case 'rearm':
+        by = ev.uid;
+        on = HERO;
         out.push({ kind: 'roll', who: ev.uid, test: 'foeRearm', result: ev.foe });
         out.push({ kind: 'roll', who: HERO, test: 'heroHoldWeapon', result: ev.hero });
         out.push({ kind: 'note', who: ev.uid, text: ev.success ? (pl ? 'Odzyskuje broń!' : 'Gets its weapon back!') : (pl ? 'Wciąż bez broni' : 'Still unarmed') });
         break;
       case 'tame':
+        by = HERO;
         out.push({ kind: 'roll', who: HERO, test: 'testChaTame', result: ev.result, card: 'druid-companion' });
         out.push({ kind: 'note', who: ev.uid, text: ev.result.success ? (pl ? 'Oswojony! Walczy po Twojej stronie' : 'Tamed! It fights on your side') : (pl ? 'Nie daje się oswoić' : 'Will not be tamed') });
         break;
       case 'scroll': out.push({ kind: 'note', who: HERO, text: combatLine(e, T) ?? itemName(ev.item, locale) }); break;
       case 'burn':
+        by = 'fire';
         out.push({ kind: 'roll', who: ev.uid, test: 'foeBurn', result: ev.result });
         out.push({ kind: 'hit', who: 'fire', target: ev.uid, damage: ev.damage });
         out.push({ kind: 'note', who: ev.uid, text: ev.dead ? (pl ? 'Spłonął!' : 'Burnt to death!') : ev.out ? (pl ? 'Gasi ogień' : 'Puts the fire out') : (pl ? 'Płonie!' : 'Burning!') });
         break;
       case 'shock':
+        by = HERO;
         out.push({ kind: 'roll', who: ev.uid, test: 'foeShock', result: ev.result });
         out.push({ kind: 'note', who: ev.uid, text: ev.stunned ? (pl ? 'Ogłuszony!' : 'Stunned!') : (pl ? 'Otrząsa się' : 'Shrugs it off') });
         break;
       case 'wound':
+        if (!ev.result) by = 'venom';
         if (ev.result) {
           out.push({ kind: 'roll', who: ev.uid, test: 'foeStaunch', result: ev.result });
           out.push({ kind: 'note', who: ev.uid, text: ev.staunched ? (pl ? 'Tamuje ranę' : 'Staunches the wound') : (pl ? 'Krew wciąż płynie' : 'Still bleeding') });
@@ -157,48 +185,75 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
         }
         break;
       case 'vines':
+        if (ev.by === 'hero') by = HERO;
         if (ev.by === 'hero') out.push({ kind: 'roll', who: HERO, test: 'testIntVines', result: ev.result, card: 'mystic-vines' });
         else out.push({ kind: 'roll', who: ev.uid, test: 'foeTearFree', result: ev.result });
         out.push({ kind: 'note', who: ev.uid, text: ev.bound ? (pl ? 'Oplątany pnączami!' : 'Bound by vines!') : ev.by === 'hero' ? (pl ? 'Pnącza nie chwytają' : 'The vines miss') : (pl ? 'Zrywa pnącza' : 'Tears free') });
         break;
       case 'master':
+        by = HERO;
         out.push({ kind: 'roll', who: HERO, test: 'testChaMaster', result: ev.result, card: 'elder-beast-master' });
         out.push({ kind: 'note', who: ev.uid, text: ev.companion ? (pl ? 'Bestia zostaje z tobą na zawsze!' : 'The beast stays with you for good!') : ev.result.success ? (pl ? `Bestia słucha (${ev.step}/3)` : `The beast obeys (${ev.step}/3)`) : (pl ? 'Bestia się wyrywa' : 'The beast breaks free') });
         break;
       case 'hide':
+        by = HERO;
         out.push({ kind: 'roll', who: HERO, test: 'testDexHide', result: ev.hero, card: 'diver-camouflage' });
         for (const f of ev.foes) out.push({ kind: 'roll', who: f.uid, test: 'foeSpot', result: f.result });
         out.push({ kind: 'note', who: HERO, text: ev.hidden ? t('hidden') : (pl ? 'Zauważony!' : 'Spotted!') });
         break;
       case 'blind':
+        by = HERO;
         for (const f of ev.foes) {
           out.push({ kind: 'roll', who: f.uid, test: 'foeBlind', result: f.result });
           if (!f.result.success) out.push({ kind: 'note', who: f.uid, text: pl ? 'Oślepiony! −30' : 'Blinded! −30' });
         }
         break;
       case 'tear':
+        by = HERO;
         out.push({ kind: 'roll', who: HERO, test: 'testStrTear', result: ev.hero, card: 'druid-fangs' });
         out.push({ kind: 'roll', who: ev.uid, test: 'foeStrTear', result: ev.foe });
         if (ev.torn) out.push({ kind: 'note', who: ev.uid, text: pl ? 'Rozdarcie! +4' : 'Torn open! +4' });
         break;
       case 'held': out.push({ kind: 'note', who: ev.uid, text: pl ? 'Walczy po twojej stronie!' : 'Fights on your side!' }); break;
       case 'drain': out.push({ kind: 'note', who: HERO, text: pl ? `Czar wysysa 1 Wt · zostało ${ev.left}/${ev.of}` : `The spell drains 1 Sta · ${ev.left}/${ev.of} left` }); break;
-      case 'companionDown': out.push({ kind: 'note', who: ev.uid, text: pl ? 'Towarzysz pada!' : 'Your companion falls!' }); break;
+      case 'companionDown':
+        by = out[from - 1]?.by;
+        on = out[from - 1]?.on;
+        out.push({ kind: 'note', who: ev.uid, text: pl ? 'Towarzysz pada!' : 'Your companion falls!' }); break;
       // Level 5 to 9 cards.
       case 'cardTest':
+        // Untouchable: the Wraith's dodge is thrown inside the foe's attack that follows.
+        if (ev.card === 'wraith-untouchable') by = 'next';
         out.push({ kind: 'roll', who: HERO, test: TEST_OF[ev.attribute] ?? 'testOfCom', result: ev.result, card: ev.card });
         if (!ev.result.success) out.push({ kind: 'note', who: HERO, text: `${cardName(ev.card, locale)}: ${t('failure')}` });
         break;
       case 'save':
+        by = ev.card === 'cavedelver-flamethrower' ? 'fire' : HERO;
         out.push({ kind: 'roll', who: ev.uid, test: TEST_OF[ev.attribute] ?? 'testOfCom', result: ev.result, card: ev.card });
         if (ev.result.success) out.push({ kind: 'note', who: ev.uid, text: pl ? 'Opiera się!' : 'Resists!' });
         break;
       case 'status': out.push({ kind: 'note', who: ev.uid, text: cap(statusWords(ev.what, ev.amount, locale)) }); break;
       case 'decoy':
+        by = ev.uid;
+        on = HERO;
         out.push({ kind: 'roll', who: ev.uid, test: 'foeAttack', result: ev.result, vs: HERO });
         out.push({ kind: 'note', who: ev.uid, text: ev.gone ? (pl ? 'Trafia sobowtóra, który znika!' : 'It hits the double, which vanishes!') : (pl ? 'Pudłuje w sobowtóra' : 'It misses the double') });
         break;
     }
+    for (let i = from; i < out.length; i++) {
+      const owner = by ?? out[i]!.who;
+      out[i] = { ...out[i]!, by: owner, ...(on ? { on } : {}), ...(owner !== HERO ? { auto: true } : {}) };
+    }
+  }
+  // A step thrown inside the move that follows takes that move's owner.
+  for (let i = out.length - 1; i >= 0; i--) {
+    if (out[i]!.by !== 'next') continue;
+    const next = out[i + 1];
+    out[i] = { ...out[i]!, by: next?.by ?? 'foe', on: next?.on ?? HERO, auto: true };
+  }
+  // The hero fell: the fight stops at once and the hero wakes at the last safe place (Jacob, 2026-11-29).
+  if (entries.some((e) => e.type === 'combatEnded' && e.result === 'lost')) {
+    out.push({ kind: 'note', who: HERO, by: 'end', auto: true, text: pl ? 'Padasz! Walka się kończy. Budzisz się w ostatnim bezpiecznym miejscu.' : 'You fall! The fight ends. You wake at the last safe place.' });
   }
   if (lastTrap >= 0) out[lastTrap] = { ...out[lastTrap]!, fx: { ...out[lastTrap]!.fx, off: 'trap' } };
   return out;
@@ -272,7 +327,8 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   // The tap that chose the move throws the first die; every later throw of the hero waits for its own tap,
   // the k6 for the hit location and the k6 for damage too.
   const throwsDie = step?.kind === 'roll' || step?.kind === 'dmg' || (step?.kind === 'spot' && step.roll !== undefined);
-  const waitingForTap = !picking && throwsDie && step!.who === HERO && (at > 0 || step!.kind !== 'roll') && !rolled;
+  // The foes' moves play by themselves, the hero's parry or dodge inside them too: only the hero's own move waits for taps.
+  const waitingForTap = !picking && throwsDie && step!.who === HERO && !step!.auto && (at > 0 || step!.kind !== 'roll') && !rolled;
 
   useEffect(() => {
     if (!shown || picking) return;
@@ -286,7 +342,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
       return;
     }
     // The foes' moves play slowly enough to follow; the player can speed them up.
-    const foeStep = !!step && step.who !== HERO;
+    const foeStep = !!step && (step.by ?? step.who) !== HERO;
     const base = step?.kind === 'roll' ? ROLL_MS + (foeStep ? FOE_PAUSE_MS : PAUSE_MS) : step?.kind === 'hit' ? (foeStep ? 1500 : 1300) : step?.kind === 'spot' || step?.kind === 'dmg' ? (foeStep ? 1500 : 1300) : (foeStep ? 1300 : 900);
     const wait = pace === 'fast' ? Math.round(base * 0.45) : base;
     const next = setTimeout(() => { setAt((i) => i + 1); setRolled(false); }, wait);
@@ -354,7 +410,9 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   const weapon = heroWeapon(me);
   const potions = [...new Set(me.inventory.items.filter((i) => ITEMS[i]?.kind === 'potion'))];
   const busy = !!shown;
-  const active = step?.who;
+  /** Whose move is playing: the attacker, also while the hero parries their blow. */
+  const active = step ? (step.by ?? step.who) : undefined;
+  const activeOn = step?.on ?? (step && (step.kind === 'hit' || step.kind === 'spot' || step.kind === 'dmg') ? step.target : step?.kind === 'roll' ? step.vs : undefined);
   const strike = weaponStrike(weapon.id, locale);
   // The hero's own blow: a lunge with a blade or axe, an arrow or bolt flying across with a bow.
   const heroBlow = step?.kind === 'hit' && step.who === HERO && !step.card?.startsWith('trapper-trap') ? (weapon.ranged || step.card?.startsWith('scroll') ? 'ranged' : 'melee') : null;
@@ -451,6 +509,8 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
           <button className="ghost small duel-close" onClick={onClose} aria-label={locale === 'pl' ? 'Zamknij okno walki' : 'Close the fight window'} title={locale === 'pl' ? 'Zamknij okno walki' : 'Close the fight window'}>✕</button>
         </header>
 
+        <TurnBanner active={busy ? active : HERO} on={busy ? activeOn : undefined} heroName={c.name} choosing={!busy} />
+
         <div className="duel-field">
           <AnimatePresence>
             {heroBlow === 'ranged' && (
@@ -459,7 +519,9 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
               </motion.span>
             )}
           </AnimatePresence>
-          <div className={`side hero-side ${active === HERO ? 'active' : ''}`}>
+          <div className={`side hero-side ${active === HERO && busy ? 'active attacking' : ''} ${busy && active !== HERO && activeOn === HERO ? 'defending' : ''}`}>
+            {busy && active === HERO && <span className="foe-flag hero-attack">{locale === 'pl' ? 'Twój ruch' : 'Your move'}</span>}
+            {busy && active !== HERO && activeOn === HERO && active !== 'end' && <span className="foe-flag attack">{locale === 'pl' ? 'Broń się!' : 'Defend!'}</span>}
             <motion.div
               className="avatar"
               animate={step?.kind === 'hit' && step.target === HERO ? { x: [0, -10, 8, -4, 0] }
@@ -650,6 +712,38 @@ const AIMED_CARDS = [
   'warrior-heavy-swing', 'diver-blowpipe', 'explorer-disarm', 'trapper-poison-arrow',
   'trapper-piercing-arrow', 'diver-sleep', 'diver-water-bolt', 'gourmet-venom-bone', 'mystic-void-bolt', 'guardian-claw', 'guardian-spear', 'wraith-pierce', 'runemaster-hammer',
 ];
+
+/**
+ * Who moves now, in a line above the field: "Your move → Wolf" or "Wolf attacks you". Colour tells the side at a
+ * glance (gold for the hero, red for the foes); no animation, so it stays light on a phone.
+ */
+function TurnBanner({ active, on, heroName, choosing }: { active?: string; on?: string; heroName: string; choosing: boolean }) {
+  const { locale } = useT();
+  const pl = locale === 'pl';
+  if (!active) return <p className="turn-banner idle">{'\u00a0'}</p>;
+  if (active === 'end') return <p className="turn-banner theirs">{pl ? 'Koniec walki' : 'The fight is over'}</p>;
+  const name = (uid: string) => (uid === HERO ? heroName : foeName(uid, locale));
+  if (active === HERO) {
+    return (
+      <p className="turn-banner mine">
+        <b>{pl ? 'Twój ruch' : 'Your move'}</b>
+        {choosing ? <span>{pl ? 'wybierz akcję' : 'pick an action'}</span> : on && on !== HERO ? <span>⚔ {name(on)}</span> : null}
+      </p>
+    );
+  }
+  if (active.startsWith('pet-')) {
+    return <p className="turn-banner mine"><b>{name(active)}</b>{on && <span>⚔ {name(on)}</span>}</p>;
+  }
+  if (active === 'trap') return <p className="turn-banner theirs"><b>{pl ? 'Pułapka' : 'The trap'}</b></p>;
+  if (active === 'venom' || active === 'fire') return <p className="turn-banner theirs"><b>{pl ? 'Skutki rundy' : 'End of the round'}</b></p>;
+  return (
+    <p className="turn-banner theirs">
+      <b>{active === 'foe' ? (pl ? 'Przeciwnik' : 'The foe') : name(active)}</b>
+      <span>{!on ? (pl ? 'ruch przeciwnika' : "the foe's move") : on === HERO ? (pl ? 'atakuje Ciebie' : 'attacks you') : `${pl ? 'atakuje' : 'attacks'} ${name(on)}`}</span>
+      <small>{pl ? 'rzuca gra' : 'the game throws'}</small>
+    </p>
+  );
+}
 
 const signed = (n: number) => (n >= 0 ? `+${n}` : String(n));
 
