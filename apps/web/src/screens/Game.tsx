@@ -20,6 +20,7 @@ import { BagSheet, HeroSheet, TownSheet, questLine, questRewardText, questTown }
 import { SaveDialog } from './Saves';
 import { Tip, type TipId } from '../Tips';
 import { Icon, type IconName } from '../Icons';
+import { ActionIcon, actionGlyph, type ActionGlyph } from '../ActionIcons';
 import { KeepCards, SkillHand } from '../SkillCards';
 import { Afflictions } from '../Afflictions';
 import { eventTestHeading, testOf } from '../outcomeText';
@@ -56,10 +57,27 @@ function spot(map: GameMap, position: number, gate: Side) {
   return { x: x + GATE_OUT, y };
 }
 
-/** The icon shown on a fragment for each thing the hero can do there. */
-const TILE_ICONS: Partial<Record<string, IconName>> = {
-  hunt: 'hunt', gather: 'gather', herbalism: 'herbalism', mine: 'mine', swim: 'swim', meditate: 'meditate', camp: 'camp', market: 'town', meal: 'food',
-};
+/** The icon shown on a fragment for each thing the hero can do there (a town shows its gate, an inn its meal). */
+const tileGlyph = (action: string, terrain: string): ActionGlyph | null =>
+  action === 'market' ? 'town' : ['hunt', 'gather', 'herbalism', 'mine', 'swim', 'meditate', 'camp', 'meal'].includes(action) ? actionGlyph(action, terrain) : null;
+
+/**
+ * The action icons at the bottom of a fragment. An icon is greyed out while every action behind it is used up
+ * there (Jacob, 2026-11-29: after a successful hunt the hunt icon goes dark for the 3 rounds); `gone` is the round it comes back.
+ */
+function tileIcons(game: Parameters<typeof depletedActions>[0], cell: number, terrain: string): { icon: ActionGlyph; gone: number | null }[] {
+  const used = new Map(depletedActions(game, cell).map((d) => [d.action as string, d.until]));
+  const byIcon = new Map<ActionGlyph, number | null>();
+  for (const a of TERRAINS[terrain as keyof typeof TERRAINS].actions) {
+    const icon = tileGlyph(a, terrain);
+    if (!icon) continue;
+    const until = used.get(a) ?? null;
+    if (!byIcon.has(icon)) byIcon.set(icon, until);
+    else if (until === null || byIcon.get(icon) === null) byIcon.set(icon, null);
+    else byIcon.set(icon, Math.min(until, byIcon.get(icon)!));
+  }
+  return [...byIcon].slice(0, 4).map(([icon, gone]) => ({ icon, gone }));
+}
 
 /** How long the hero takes to walk to the next fragment. */
 const WALK_MS = 750;
@@ -493,9 +511,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
               const name = cell.terrain === 'core' ? (me.hasStone ? '◇' : '◆') : tx(TERRAINS[cell.terrain].name);
               const o = origin(cell.index);
               const isHere = seen && cell.index === me.position;
-              const icons = seen && cell.terrain !== 'core'
-                ? [...new Set(TERRAINS[cell.terrain].actions.flatMap((x) => (TILE_ICONS[x] ? [TILE_ICONS[x]!] : [])))].slice(0, 4)
-                : [];
+              const icons = seen && cell.terrain !== 'core' ? tileIcons(game, cell.index, cell.terrain) : [];
               return (
                 <button
                   key={cell.index}
@@ -507,7 +523,11 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
                   {seen && <TerrainArt terrain={cell.terrain} seed={cell.index} />}
                   {seen && <span className="frag-name">{name}</span>}
                   {icons.length > 0 && (
-                    <span className="frag-icons">{icons.map((i) => <Icon key={i} name={i} size={16} />)}</span>
+                    <span className="frag-icons">{icons.map((i) => (
+                      <span key={i.icon} className={i.gone ? 'gone' : undefined} title={i.gone ? tx({ pl: `Wraca w rundzie ${i.gone}`, en: `Back in round ${i.gone}` }) : undefined}>
+                        <ActionIcon name={i.icon} size={16} />
+                      </span>
+                    ))}</span>
                   )}
                   {seen && game.dungeon?.cell === cell.index && game.dungeon.foundBy.includes(me.id) && (
                     <span className={`frag-dungeon ${game.dungeon.plundered ? 'plundered' : ''}`} title={dungeonTheme ? tx(dungeonTheme.name) : ''}>
@@ -654,7 +674,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
               const info = actionInfo(a, land, resourceLeft(game, me.position, land, a));
               return (
                 <button key={a} className="ghost act-btn" onClick={() => act({ type: 'terrain', action: a })}>
-                  <span className="act-title"><Icon name={a} size={14} />{a === 'hunt' ? tx(huntName(land)) : t(a)}</span>
+                  <span className="act-title"><ActionIcon name={actionGlyph(a, land)!} size={18} />{a === 'hunt' ? tx(huntName(land)) : t(a)}</span>
                   <small className="act-test">
                     {info.test ? `${tx({ pl: 'Test', en: 'Test' })}: ${tx(info.test)} · ${Math.round(actionChance(game, me, a) * 100)}%` : tx({ pl: 'Bez testu', en: 'No test' })}
                   </small>
@@ -666,14 +686,14 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
             })}
             {here && hereTerrain && depletedActions(game, me.position).filter((d) => hereTerrain.actions.includes(d.action)).map((d) => (
               <button key={`gone-${d.action}`} className="ghost act-btn depleted" disabled title={tx({ pl: 'Surowiec wyczerpany po udanej akcji', en: 'Used up by a successful action' })}>
-                <span className="act-title"><Icon name={d.action as (typeof TERRAIN_ACTIONS)[number]} size={14} />{d.action === 'hunt' && hereTerrain ? tx(huntName(hereTerrain.id)) : t(d.action as (typeof TERRAIN_ACTIONS)[number])}</span>
+                <span className="act-title"><ActionIcon name={actionGlyph(d.action, hereTerrain.id)!} size={18} />{d.action === 'hunt' && hereTerrain ? tx(huntName(hereTerrain.id)) : t(d.action as (typeof TERRAIN_ACTIONS)[number])}</span>
                 <small className="act-test">{tx(DEPLETED_NOTE[d.action] ?? { pl: 'Wyczerpane', en: 'Used up' })}</small>
                 <small className="act-reward">{tx({ pl: `Wróci w rundzie ${d.until}`, en: `Back in round ${d.until}` })}</small>
               </button>
             ))}
             {inTown && quiet && (
               <button className="ghost act-btn town-btn" onClick={() => setSheet('town')}>
-                <span className="act-title"><Icon name="town" size={14} />{tx({ pl: 'Wejdź', en: 'Go in' })}: {hereTerrain ? tx(hereTerrain.name) : t('town')}</span>
+                <span className="act-title"><ActionIcon name="town" size={18} />{tx({ pl: 'Wejdź', en: 'Go in' })}: {hereTerrain ? tx(hereTerrain.name) : t('town')}</span>
                 <small className="act-reward">{here?.terrain === 'inn' ? tx({ pl: 'szynk, stół podróżnych, pokoje', en: 'bar, travellers\' table, rooms' }) : here?.terrain === 'city' ? tx({ pl: 'tablica ogłoszeń, karczma, kuźnia, plac, targ, kupiec, wieża mistyka', en: 'notice board, tavern, smithy, yard, market, merchant, mystic' }) : tx({ pl: 'tablica ogłoszeń, karczma, kuźnia, plac, targ, kupiec', en: 'notice board, tavern, smithy, yard, market, merchant' })}
                   {(me.quests ?? []).some((q) => q.town === me.position && questProgress(me, q).ready) && <b>{tx({ pl: ' · 📜 zadanie do oddania!', en: ' · 📜 a quest to hand in!' })}</b>}</small>
               </button>
@@ -687,7 +707,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
               </button>
             )}
             {myTurn && actions.some((a) => a.type === 'camp') && (
-              <button className="ghost with-icon" onClick={() => endWith({ type: 'camp' })}><Icon name="camp" />{t('camp')}</button>
+              <button className="ghost with-icon" onClick={() => endWith({ type: 'camp' })}><ActionIcon name="camp" size={18} />{t('camp')}</button>
             )}
             {myTurn && actions.some((a) => a.type === 'camp' && a.research) && (
               <button className="ghost with-icon" onClick={() => endWith({ type: 'camp', research: true })}><Icon name="cards" />{t('campResearch')} <small className="odds">+1 Int</small></button>

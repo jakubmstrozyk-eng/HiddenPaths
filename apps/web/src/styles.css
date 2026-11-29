@@ -202,6 +202,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--glow); outl
 .frag.here-tile .terrain-art { filter: none; }
 .frag-icons { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 2px; z-index: 2; padding: 2px 1px; background: linear-gradient(transparent, rgba(8, 6, 14, 0.75)); }
 .frag-icons .icon { display: block; }
+.frag-icons .gone { opacity: 0.35; filter: grayscale(1); }
 .frag::after { /* faint pixel texture */
   content: ''; position: absolute; inset: 0; opacity: 0.25; pointer-events: none;
   background-image: linear-gradient(45deg, rgba(0,0,0,.25) 25%, transparent 25%, transparent 75%, rgba(0,0,0,.25) 75%),
@@ -775,7 +776,8 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .card .choice .act-test { color: #5a5470; }
 .card .choice .act-reward { color: #2f6b2a; }
 .card .choice .act-risk { color: #a8401a; }
-.frag-icons .icon { width: clamp(11px, 2.4vw, 16px); height: auto; }
+.frag-icons .icon { width: clamp(13px, 3vw, 18px); height: auto; }
+.icon.act-icon { image-rendering: auto; }
 
 /* The map with what can be done on the current fragment right beside it. */
 .play-area { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 330px); justify-content: center; gap: 16px; align-items: stretch; min-height: 0; width: 100%; }
