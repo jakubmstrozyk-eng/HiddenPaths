@@ -285,26 +285,26 @@ export function runTerrainAction(world: WorldView, actor: ActorState, action: Te
   }
   const terrain = world.terrainAt(actor.position);
   actor.staminaLeft -= ACTION_COST[action]!;
-  // Trying a failed action again at once, on the same fragment, is the same test: no fatigue is added
-  // (Jacob, 2026-11-29: "przy powtarzaniu tego samego testu na tą samą akcję nie ma ujemnego modyfikatora").
+  // Doing the same action again on the same fragment in the same round is the same test, however many times
+  // (Jacob, 2026-11-29: "testy mają mieć taki sam poziom trudności niezależnie od tego który raz je powtarzam
+  // w rundzie"): only the first try of it adds fatigue, so the target never drops between tries.
   const again = isRetry(world, actor, action);
-  clearRetry(actor);
   if (ACTION_COST[action]! > 0 && !again) actor.actionsSinceCamp++;
   const outcome = perform(world, actor, action, rng, terrain);
-  if (!outcome.result.success && ACTION_COST[action]! > 0) actor.counters[retryKey(world, actor, action)] = 1;
+  if (ACTION_COST[action]! > 0) actor.counters[retryKey(world, actor, action)] = 1;
   return again ? { ...outcome, retry: true } : outcome;
 }
 
-/** The mark of a failed action on this fragment this round: a try straight after it is a retry. */
+/** The mark of an action done on this fragment this round: another try of it is a repeat of the same test. */
 const retryKey = (world: Pick<WorldView, 'round'>, actor: Pick<ActorState, 'position'>, action: TerrainAction) =>
   `retry:${action}:${actor.position}@${world.round}`;
 
-/** True when this action failed here a moment ago, so trying again carries no new fatigue. */
+/** True when this action was already done here this round, so trying again carries no new fatigue. */
 export function isRetry(world: Pick<WorldView, 'round'>, actor: Pick<ActorState, 'position' | 'counters'>, action: TerrainAction): boolean {
   return !!actor.counters[retryKey(world, actor, action)];
 }
 
-/** Moving on or trying another action ends the chance of a retry. */
+/** Moving on to another fragment ends the repeats. */
 export function clearRetry(actor: Pick<ActorState, 'counters'>) {
   for (const key of Object.keys(actor.counters)) if (key.startsWith('retry:')) delete actor.counters[key];
 }
