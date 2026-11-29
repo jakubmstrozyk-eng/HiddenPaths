@@ -8,6 +8,7 @@ import { useT, type UiKey } from '../i18n';
 import type { HeroStore } from '../heroStore';
 import type { DiceRoll } from '../logText';
 import { FixedWorldMap } from '../WorldMap';
+import { LocationArt, SceneArtPicture } from '../WorldArt';
 import { StoryPanel } from './Panels';
 
 const TEST_OF: Record<Attribute, UiKey> = { str: 'testOfStr', dex: 'testOfDex', int: 'testOfInt', wil: 'testOfWil', cha: 'testOfCha', com: 'testOfCom' };
@@ -94,6 +95,7 @@ export function WorldScreen({ store, heroId, onBack, onDarkMatter }: {
       />
       {error && <p className="error">{error}</p>}
 
+      <LocationArt location={here.id} className="world-loc-art" />
       <h3>{pl ? 'Scenki w tym miejscu' : 'Scenes here'}</h3>
       <div className="world-scenes">
         {here.scenes.map((id) => {
@@ -101,9 +103,11 @@ export function WorldScreen({ store, heroId, onBack, onDarkMatter }: {
           const done = stage === 'done';
           return (
             <button key={id} className={`ghost world-scene ${done ? 'done' : ''}`} disabled={done || !!event} onClick={() => setScene(id)}>
-              <span>{done ? '✓' : stage !== 'start' ? '!' : '✦'}</span>
-              <b>{tx(WORLD_SCENES[id]!.title)}</b>
-              {stage !== 'start' && !done && <small>{pl ? 'czeka na twój powrót' : 'awaits your return'}</small>}
+              <SceneArtPicture scene={id} thumb className="world-scene-thumb" />
+              <span className="world-scene-text">
+                <b><span className="world-scene-mark">{done ? '✓' : stage !== 'start' ? '!' : '✦'}</span> {tx(WORLD_SCENES[id]!.title)}</b>
+                {stage !== 'start' && !done && <small>{pl ? 'czeka na twój powrót' : 'awaits your return'}</small>}
+              </span>
             </button>
           );
         })}
@@ -146,6 +150,7 @@ export function WorldScreen({ store, heroId, onBack, onDarkMatter }: {
         {(openScene || event) && !roll && !result && (
           <SceneCard
             key={openScene?.id ?? event!.id}
+            scene={openScene?.id}
             tag={event ? (pl ? 'Na drodze' : 'On the road') : tx(here.name)}
             title={tx(openScene?.title ?? event!.title)}
             text={tx(openScene ? openScene.stages[sceneStage(w, openScene.id)]!.text : event!.text)}
@@ -165,7 +170,8 @@ export function WorldScreen({ store, heroId, onBack, onDarkMatter }: {
 }
 
 /** A scene or road event as a card: its text and the choices; a test says only which attribute and for what. */
-function SceneCard({ tag, title, text, choices, busy, onChoose, onClose }: {
+function SceneCard({ scene, tag, title, text, choices, busy, onChoose, onClose }: {
+  scene?: string;
   tag: string;
   title: string;
   text: string;
@@ -178,6 +184,7 @@ function SceneCard({ tag, title, text, choices, busy, onChoose, onClose }: {
   return (
     <div className="overlay" onClick={onClose}>
       <motion.article className="card world-card" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} onClick={(e) => e.stopPropagation()}>
+        {scene && <SceneArtPicture scene={scene} className="world-card-art" />}
         <header className="card-head">
           <small>{tag}</small>
           <h2>{title}</h2>
