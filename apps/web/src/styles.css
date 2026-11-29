@@ -2150,3 +2150,19 @@ body:has(.overlay:not(.card-zoom)) .hand-dock:not(.fight) { visibility: hidden; 
 .world-purse { margin: 0 0 10px; color: #ffe08a; font-size: 14px; }
 .ev-retry-note { margin: 4px 0 10px; font-size: 0.95em; }
 .ev-retry-buttons { display: flex; flex-direction: column; gap: 8px; }
+
+/* Rewards on a result card (Jacob, 2026-11-29): each item in bold with what it gives, then gold. */
+.ev-gains { display: grid; gap: 6px; padding: 8px 12px 10px; background: rgba(224, 178, 92, 0.1); border: 1px solid rgba(224, 178, 92, 0.45); }
+.ev-gains > small { color: var(--edge); font: 700 11px var(--num); letter-spacing: 0.16em; text-transform: uppercase; }
+.ev-gains ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ev-gains li { display: grid; gap: 1px; font-size: 13px; line-height: 1.35; }
+.ev-gains li b { font-weight: 800; font-size: 15px; color: #fff3d6; }
+.ev-gains li span { color: rgba(236, 230, 255, 0.82); }
+.ev-gains li span:empty { display: none; }
+
+/* A round dot on the bag button while something new is in it; a "Nowe" tag in the opened bag. */
+.icon-dot { position: relative; display: inline-flex; }
+.new-dot::after { content: ''; position: absolute; top: -3px; right: -6px; width: 9px; height: 9px; border-radius: 50%; background: #ffd166; box-shadow: 0 0 0 2px #15101f, 0 0 6px rgba(255, 209, 102, 0.8); }
+.kit .kit-name { color: var(--ink); font-weight: 700; }
+.kit li.kit-new { border-color: rgba(255, 209, 102, 0.7); }
+.new-tag { margin-left: 6px; padding: 0 5px; font: 700 10px var(--num); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; color: #15101f; background: #ffd166; vertical-align: 1px; }

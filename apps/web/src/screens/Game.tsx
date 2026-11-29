@@ -15,6 +15,8 @@ import { attrShort, cardName, checkLines, combatLine, describe, diceOf, foeName,
 import { HeroArt } from '../HeroArt';
 import { VictoryScene } from '../VictoryScene';
 import { EventPanel, RetryPanel, StoryPanel } from './Panels';
+import { GAIN_MARK, isRewardEntry, mergeRewards, rewardsOf, type Reward } from '../itemInfo';
+import { useNewInBag } from '../bagNews';
 import { Duel } from './Duel';
 import { BagSheet, HeroSheet, TownSheet, questLine, questRewardText, questTown } from './Sheets';
 import { SaveDialog } from './Saves';
@@ -170,10 +172,16 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
   const [lines, setLines] = useState<string[]>([]);
   /** `fight`: the outcome of a fight, which closes only by its own button, never by a tap beside it. */
   /** `lead`: the result of the action after which a new fragment's card was drawn; it shows before the card. */
-  const [story, setStory] = useState<{ title: string; lines: string[]; xp: number; fight?: boolean; lead?: boolean } | null>(null);
+  const [story, setStory] = useState<{ title: string; lines: string[]; xp: number; fight?: boolean; lead?: boolean; gains?: Reward[] } | null>(null);
+  /** Items and gold won since the card (or fight) began, listed on its result card (Jacob, 2026-11-29). */
+  const [sceneGains, setSceneGains] = useState<Reward[]>([]);
   /** Experience gained since the card (or fight) began, shown at the foot of the card. */
   const [sceneXp, setSceneXp] = useState(0);
   const [sheet, setSheet] = useState<'town' | 'bag' | 'hero' | 'save' | 'journal' | null>(null);
+  /** A dot on the bag while something new is in it; opening the bag clears it and tags the new things (Jacob, 2026-11-29). */
+  const bagNews = useNewInBag(`${game.seed}:${me.id}`, me.inventory);
+  const [bagFresh, setBagFresh] = useState<Set<string>>(() => new Set());
+  const openBag = () => { setBagFresh(bagNews.fresh); bagNews.markSeen(); setSheet('bag'); };
   /** The campfire of the hero journal: after a camp, or before leaving the game (Jacob, 2026-11-27). */
   const [campfire, setCampfire] = useState<{ leaving: boolean } | null>(null);
   /** The campfire opens by itself once per camp; after "Not now" the journal button still writes while the fire burns. */
@@ -183,7 +191,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
    * A plain action that just failed and can be tried again at once, for its Stamina and with the same difficulty
    * (Jacob, 2026-11-29): the tries so far wait here, and 'Co się stało' shows them all once the hero stops or succeeds.
    */
-  const [retry, setRetry] = useState<{ action: TerrainAction; title: string; lines: string[]; xp: number; tries: number } | null>(null);
+  const [retry, setRetry] = useState<{ action: TerrainAction; title: string; lines: string[]; xp: number; tries: number; gains: Reward[] } | null>(null);
   const retryLegal = !!retry && actions.some((x) => x.type === 'terrain' && x.action === retry.action);
   // A retry the hero can no longer make (no Stamina left after a card, the turn is over) is dropped.
   useEffect(() => {
@@ -323,7 +331,13 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
     const gained = nextMe.character.xp - me.character.xp - foundXp;
     let xpAcc = inScene ? sceneXp + gained : gained;
     // Experience is not a line of the story: the card shows it at its foot, in full words.
-    const say = (list: LogEntry[]) => list.filter((e) => !(e.type === 'revealed' || (e.type === 'change' && e.change.what === 'xp'))).flatMap((e) => (nextMe.combat || me.combat ? [combatLine(e, T)] : e.type === 'check' ? checkLines(e, T) : [describe(e, T)])).filter((l): l is string => !!l);
+    // Items and gold won go on the card's reward list with what they give; their plain lines are marked so the card can leave them out.
+    const say = (list: LogEntry[]) => list.filter((e) => !(e.type === 'revealed' || (e.type === 'change' && e.change.what === 'xp')))
+      .map((e) => (e.type === 'test' ? { ...e, gained: e.gained.filter((g) => g.startsWith('food')) } : e))
+      .flatMap((e) => (nextMe.combat || me.combat ? [combatLine(e, T)] : e.type === 'check' ? checkLines(e, T) : [describe(e, T)]).map((l) => (l && isRewardEntry(e) ? GAIN_MARK + l : l)))
+      .filter((l): l is string => !!l);
+    const won = (list: LogEntry[]) => rewardsOf(list, me.id);
+    let gainsAcc = inScene ? mergeRewards(sceneGains, won(entries)) : won(entries);
     let fresh = say(entries);
     if (drawn && drawn.type === 'eventDrawn') {
       // The card comes after the first action on a new fragment: that action's result shows first, then the card.
@@ -337,12 +351,14 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
         const land = !onIt || onIt === 'void' ? 'core' : onIt;
         const leadTitle = rollHeading(a, me, before) ?? (land === 'core' ? tx({ pl: 'Kamień początku', en: 'Stone of Beginnings' }) : tx(TERRAINS[land].name));
         const leadLines = saidBefore.length ? saidBefore : [ok ? t('success') : t('failure')];
-        setStory({ title: leadTitle, lines: leadLines, xp: xpBefore, lead: true });
+        setStory({ title: leadTitle, lines: leadLines, xp: xpBefore, lead: true, gains: won(before) });
         // A failed first action on a new fragment can be tried again too, once the fragment's card is over.
-        if (a.type === 'terrain' && !ok) setRetry({ action: a.action, title: leadTitle, lines: leadLines, xp: 0, tries: 1 });
+        if (a.type === 'terrain' && !ok) setRetry({ action: a.action, title: leadTitle, lines: leadLines, xp: 0, tries: 1, gains: [] });
         xpAcc = gained - xpBefore;
+        gainsAcc = won(entries.slice(drawnAt + 1));
       } else {
         xpAcc = inScene ? xpAcc : gained;
+        if (!inScene) gainsAcc = won(entries.slice(drawnAt + 1));
       }
       title = tx(EVENT_BY_ID[drawn.card]!.title);
       acc = [];
@@ -353,9 +369,10 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
     acc = [...acc, ...fresh];
     const stillInScene = !!(nextMe.pendingEvent || nextMe.combat);
     if ((inScene || drawn || started) && !stillInScene) {
-      setStory({ title, lines: acc, xp: xpAcc, fight: !!(me.combat || started) });
+      setStory({ title, lines: acc, xp: xpAcc, fight: !!(me.combat || started), gains: gainsAcc });
       setLines([]);
       xpAcc = 0;
+      gainsAcc = [];
     } else if (stillInScene) {
       setLines(acc);
     } else if (entries.some((e) => (e.type === 'test' || e.type === 'check') && 'player' in e && e.player === me.id)) {
@@ -370,25 +387,40 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
       const numbered = (n: number, list: string[]) => list.map((l, i) => (i ? l : `${tx({ pl: 'Próba', en: 'Try' })} ${n} · ${l}`));
       const all = prior ? [...(prior.tries === 1 ? numbered(1, prior.lines) : prior.lines), ...numbered(tries, said)] : said;
       const xpAll = (prior?.xp ?? 0) + gained;
+      const gainsAll = mergeRewards(prior?.gains ?? [], gainsAcc);
       // A failure that is not the end: the same action can be tried again right away, while Stamina lasts.
       const again = a.type === 'terrain' && !ok && !nextMe.pendingEvent && !game.winner && !next.winner && nextMe.character.vitality > 0
         && legalActions(next, me.id).some((x) => x.type === 'terrain' && x.action === a.action);
-      if (again) setRetry({ action: a.action, title: heading, lines: all, xp: xpAll, tries });
+      if (again) setRetry({ action: a.action, title: heading, lines: all, xp: xpAll, tries, gains: gainsAll });
       else {
         setRetry(null);
-        setStory({ title: heading, lines: all, xp: xpAll });
+        setStory({ title: heading, lines: all, xp: xpAll, gains: gainsAll });
       }
     } else if (entries.some((e) => e.type === 'died' || e.type === 'levelUp' || e.type === 'stoneTaken' || e.type === 'mission')) {
       // Plain actions only open a card for big moments: death, a new level, the Stone.
       const onIt = cells[nextMe.position]?.terrain;
       const terrain = !onIt || onIt === 'void' ? 'core' : onIt;
-      setStory({ title: terrain === 'core' ? tx({ pl: 'Kamień początku', en: 'Stone of Beginnings' }) : tx(TERRAINS[terrain].name), lines: fresh, xp: gained });
+      setStory({ title: terrain === 'core' ? tx({ pl: 'Kamień początku', en: 'Stone of Beginnings' }) : tx(TERRAINS[terrain].name), lines: fresh, xp: gained, gains: gainsAcc });
+    } else if ((gainsAcc.length || (gained > 0 && a.type !== 'move')) && a.type !== 'buy' && a.type !== 'sell') {
+      // Anything else that brought an item, gold or experience (a quest handed in, a skill card that made
+      // something, a smelting) ends on the same summary, with what it gives (Jacob, 2026-11-29). A step's own
+      // experience shows on the new fragment's reveal instead.
+      const quest = entries.find((e) => e.type === 'quest' && e.player === me.id && e.what === 'done');
+      const made = entries.find((e) => e.type === 'crafted' && e.player === me.id);
+      const onIt = cells[nextMe.position]?.terrain;
+      const terrain = !onIt || onIt === 'void' ? 'core' : onIt;
+      const heading = quest && quest.type === 'quest' ? tx(QUEST_BY_ID[quest.quest]?.title ?? { pl: 'Zadanie', en: 'Quest' })
+        : made && made.type === 'crafted' ? cardName(made.card, locale)
+        : terrain === 'core' ? tx({ pl: 'Kamień początku', en: 'Stone of Beginnings' }) : tx(TERRAINS[terrain].name);
+      setSheet(null);
+      setStory({ title: heading, lines: fresh.length ? fresh : [t('success')], xp: gained, gains: gainsAcc });
     }
     setSceneXp(stillInScene ? xpAcc : 0);
+    setSceneGains(stillInScene ? gainsAcc : []);
     setStoryTitle(title);
     onChange(next);
     void submit?.(game, a);
-  }, [game, me, lines, sceneXp, storyTitle, retry, T, t, tx, cells, onChange, submit]);
+  }, [game, me, lines, sceneXp, sceneGains, storyTitle, retry, T, t, tx, locale, cells, onChange, submit]);
 
   /** A journal entry: written by this player, even when it is not their turn (camping ends the turn). */
   const writeJournal = useCallback((entry?: JournalWrite) => {
@@ -508,7 +540,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
         {/* Hero, bag and journal: in the bar on a computer, pinned to the bottom of the screen on a phone. */}
         <nav className="game-nav" aria-label={tx({ pl: 'Bohater', en: 'Hero' })}>
           <button className={`ghost with-icon ${c.unspentPoints > 0 ? 'badge' : ''}`} disabled={!quiet} onClick={() => setSheet('hero')}><Icon name="xp" /><span>{t('heroSheet')}</span></button>
-          <button className="ghost with-icon" disabled={!quiet} onClick={() => setSheet('bag')}><Icon name="bag" /><span>{t('bag')}</span></button>
+          <button className="ghost with-icon" disabled={!quiet} onClick={openBag} aria-label={bagNews.fresh.size ? tx({ pl: 'Ekwipunek: coś nowego', en: 'Bag: something new' }) : undefined}><span className={`icon-dot ${bagNews.fresh.size ? 'new-dot' : ''}`}><Icon name="bag" /></span><span>{t('bag')}</span></button>
           <button className="ghost with-icon" onClick={() => setSheet('journal')}><span aria-hidden="true" className="nav-emoji">📖</span><span>{tx({ pl: 'Dziennik', en: 'Journal' })}</span></button>
         </nav>
         <div className="stats">
@@ -875,7 +907,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
             <Icon name="sword" />{tx({ pl: 'Wróć do walki', en: 'Back to the fight' })}
           </button>
         )}
-        {!onTheWay && !replay && !discovery && story && (!me.pendingEvent || story.lead) && !me.combat && <StoryPanel key="story" title={story.title} lines={story.lines} xp={story.xp} level={c.level} xpNow={c.xp} locked={story.fight} onClose={() => setStory(null)} />}
+        {!onTheWay && !replay && !discovery && story && (!me.pendingEvent || story.lead) && !me.combat && <StoryPanel key="story" title={story.title} lines={story.lines} xp={story.xp} level={c.level} xpNow={c.xp} gains={story.gains} goldNow={c.gold} locked={story.fight} onClose={() => setStory(null)} />}
         {!onTheWay && !replay && !discovery && !story && retry && !me.pendingEvent && !me.combat && retryLegal && (
           <RetryPanel
             key="retry"
@@ -884,11 +916,11 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
             cost={ACTION_COST[retry.action] ?? 1}
             staminaLeft={me.staminaLeft}
             onRetry={() => act({ type: 'terrain', action: retry.action })}
-            onStop={() => { setStory({ title: retry.title, lines: retry.lines, xp: retry.xp }); setRetry(null); }}
+            onStop={() => { setStory({ title: retry.title, lines: retry.lines, xp: retry.xp, gains: retry.gains }); setRetry(null); }}
           />
         )}
         {sheet === 'town' && quiet && <TownSheet key="town" game={game} me={me} act={act} onClose={() => setSheet(null)} />}
-        {sheet === 'bag' && quiet && <BagSheet key="bag" game={game} me={me} act={act} onClose={() => setSheet(null)} onAim={(item) => { setAim(item); setSheet(null); }} />}
+        {sheet === 'bag' && quiet && <BagSheet key="bag" game={game} me={me} act={act} fresh={bagFresh} onClose={() => setSheet(null)} onAim={(item) => { setAim(item); setSheet(null); }} />}
         {sheet === 'save' && <SaveDialog key="save" game={game} onClose={() => setSheet(null)} />}
         {sheet === 'hero' && quiet && <HeroSheet key="hero" game={game} me={me} act={act} onClose={() => setSheet(null)} />}
         {sheet === 'journal' && me.journal && (
