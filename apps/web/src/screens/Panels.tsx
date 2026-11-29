@@ -10,6 +10,8 @@ import { Afflictions } from '../Afflictions';
 import { xpWords, PUZZLE_NAME, testLabel, testOf } from '../outcomeText';
 import { PuzzleView } from '../Puzzles';
 import { useT } from '../i18n';
+import { GAIN_MARK, itemInfo, type Reward } from '../itemInfo';
+import { itemName } from '../logText';
 
 const rise = {
   initial: { y: 60, opacity: 0, scale: 0.96 },
@@ -227,8 +229,10 @@ function CardBackArt() {
 }
 
 /** The outcome of a card (or a fight) after it is over, on the same kind of card as the event. */
-export function StoryPanel({ title, lines, xp = 0, level, xpNow, locked = false, onClose }: {
+export function StoryPanel({ title, lines, xp = 0, level, xpNow, gains = [], goldNow, locked = false, onClose }: {
   title: string; lines: string[]; xp?: number; level?: number; xpNow?: number;
+  /** What the hero won: each item in bold with what it does, and gold (Jacob, 2026-11-29). */
+  gains?: Reward[]; goldNow?: number;
   /** A fight's outcome: only its own button closes it, a stray tap beside the card does nothing. */
   locked?: boolean;
   onClose: () => void;
@@ -242,16 +246,46 @@ export function StoryPanel({ title, lines, xp = 0, level, xpNow, locked = false,
           <h2>{title}</h2>
         </header>
         <ul className="ev-lines">
-          {lines.map((l, i) => (
+          {(gains.length ? lines.filter((l) => !l.startsWith(GAIN_MARK)) : lines).map((l, i) => (
             <motion.li key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08 * i }}>{l}</motion.li>
           ))}
         </ul>
+        {gains.length > 0 && <GainList gains={gains} goldNow={goldNow} />}
         {xp > 0 && level !== undefined && xpNow !== undefined && <XpFoot gained={xp} xp={xpNow} level={level} />}
         <button className="ev-continue" onClick={onClose}>{t('continueStory')}</button>
       </motion.article>
     </div>
   );
 }
+
+/** The rewards of a card: "Zdobywasz" and each item in bold with what it gives, then gold. */
+export function GainList({ gains, goldNow }: { gains: Reward[]; goldNow?: number }) {
+  const { tx, locale } = useT();
+  const pl = locale === 'pl';
+  return (
+    <section className="ev-gains">
+      <small>{tx({ pl: 'Zdobywasz', en: 'You win' })}</small>
+      <ul>
+        {gains.map((g) => (g.kind === 'item' ? (
+          <li key={g.id}>
+            <b>{itemName(g.id, locale)}{g.n > 1 ? ` ×${g.n}` : ''}</b>
+            <span>{itemInfo(g.id, locale)}</span>
+          </li>
+        ) : (
+          <li key="gold">
+            <b>+{fmtGold(g.amount, pl)} {pl ? 'złota' : 'gold'}</b>
+            <span>{goldNow === undefined ? '' : pl ? `Masz teraz ${fmtGold(goldNow, pl)} zł. Wydasz je w wiosce lub mieście.` : `You now have ${fmtGold(goldNow, pl)} gold to spend in a village or city.`}</span>
+          </li>
+        )))}
+      </ul>
+    </section>
+  );
+}
+
+const fmtGold = (n: number, pl: boolean) => {
+  const s = Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, '');
+  return pl ? s.replace('.', ',') : s;
+};
 
 /**
  * A plain action (fishing, hunting, gathering, mining...) has just failed and can be tried again at once:

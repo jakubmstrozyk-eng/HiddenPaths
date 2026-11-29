@@ -7,6 +7,7 @@ import {
   landAt,
 } from '@hp/engine';
 import { useT } from '../i18n';
+import { itemInfo } from '../itemInfo';
 import { attrShort, itemName } from '../logText';
 import { Icon } from '../Icons';
 import { FigureLegend, HeroFigure } from '../ArmouredFigure';
@@ -363,7 +364,11 @@ export function HeroDoll({ me }: { me: PlayerState }) {
 }
 
 /** Worn gear, the backpack, materials, herbs, effects and level-up points. */
-export function BagSheet({ game, me, act, onClose, onAim }: { game: GameState; me: PlayerState; act: (a: Action) => void; onClose: () => void; onAim?: (scroll: string) => void }) {
+export function BagSheet({ game, me, act, onClose, onAim, fresh }: {
+  game: GameState; me: PlayerState; act: (a: Action) => void; onClose: () => void; onAim?: (scroll: string) => void;
+  /** What came in since the bag was last opened: tagged "Nowe". */
+  fresh?: Set<string>;
+}) {
   const { t, tx, locale } = useT();
   const c = me.character;
   const legal = legalActions(game, me.id);
@@ -386,10 +391,11 @@ export function BagSheet({ game, me, act, onClose, onAim }: { game: GameState; m
       {items.length === 0 ? <p className="muted">{t('empty')}</p> : (
         <ul className="kit">
           {items.map((id) => (
-            <li key={id}>
+            <li key={id} className={fresh?.has(id) ? 'kit-new' : undefined}>
               <span>
-                {itemName(id, locale)}{me.inventory.items.filter((x) => x === id).length > 1 ? ` ×${me.inventory.items.filter((x) => x === id).length}` : ''}
-                {ITEMS[id]?.kind === 'scroll' && <small className="muted kit-note">{tx((ITEMS[id] as ScrollItem).effect)}</small>}
+                <b className="kit-name">{itemName(id, locale)}</b>{me.inventory.items.filter((x) => x === id).length > 1 ? ` ×${me.inventory.items.filter((x) => x === id).length}` : ''}
+                {fresh?.has(id) && <em className="new-tag">{tx({ pl: 'Nowe', en: 'New' })}</em>}
+                <small className="muted kit-note">{itemInfo(id, locale)}</small>
               </span>
               <span className="kit-actions">
                 {ITEMS[id]?.kind === 'scroll' && (ITEMS[id] as ScrollItem).spell !== 'teleport' && (
@@ -418,7 +424,17 @@ export function BagSheet({ game, me, act, onClose, onAim }: { game: GameState; m
       {(materials.length > 0 || herbs.length > 0) && (
         <>
           <h3>{t('materials')} · {t('herbs')}</h3>
-          <p className="muted">{[...materials, ...herbs].map(([id, n]) => `${itemName(id, locale)} ×${n}`).join(' · ')}</p>
+          <ul className="kit">
+            {[...materials, ...herbs].map(([id, n]) => (
+              <li key={id} className={fresh?.has(id) ? 'kit-new' : undefined}>
+                <span>
+                  <b className="kit-name">{itemName(id, locale)}</b> ×{n}
+                  {fresh?.has(id) && <em className="new-tag">{tx({ pl: 'Nowe', en: 'New' })}</em>}
+                  <small className="muted kit-note">{itemInfo(id, locale)}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
         </>
       )}
 
