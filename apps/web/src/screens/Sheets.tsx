@@ -154,7 +154,7 @@ function goodsName(what: QuestGoods, locale: Locale): string {
 }
 
 /** What a quest has reached so far, in words. */
-function questLine(game: GameState, me: PlayerState, q: Quest, locale: Locale): string {
+export function questLine(game: GameState, me: PlayerState, q: Quest, locale: Locale): string {
   const pl = locale === 'pl';
   const t = QUEST_BY_ID[q.id]!;
   const { have, need, ready } = questProgress(me, q);
@@ -171,6 +171,16 @@ function questLine(game: GameState, me: PlayerState, q: Quest, locale: Locale): 
   }
 }
 
+/** A quest's reward in words: XP after the difficulty, gold and maybe an item. */
+export function questRewardText(game: GameState, id: string, locale: Locale): string {
+  const pl = locale === 'pl';
+  const r = questReward(game, id);
+  return `+${r.xp} ${pl ? 'PD' : 'XP'} · +${r.gold} ${pl ? 'zł' : 'gold'}${r.item ? ` · ${itemName(r.item, locale)}` : ''}`;
+}
+
+/** Where the quest is handed in: the settlement whose board posted it. */
+export const questTown = (game: GameState, q: Quest, locale: Locale) => cellName(game, q.town, locale).trim();
+
 const cellName = (game: GameState, cell: number, locale: Locale) => {
   const land = landAt(game.map, cell);
   return `${land === 'core' ? '' : TERRAINS[land].name[locale === 'pl' ? 'pl' : 'en']} ${cell % game.map.width + 1},${Math.floor(cell / game.map.width) + 1}`;
@@ -186,10 +196,7 @@ function NoticeBoard({ game, me, act }: { game: GameState; me: PlayerState; act:
   const offered = offeredQuests(game, me);
   const mine = me.quests ?? [];
   const full = !canTakeQuest(me);
-  const reward = (id: string) => {
-    const r = questReward(game, id);
-    return `${pl ? 'Nagroda' : 'Reward'}: +${r.xp} ${pl ? 'PD' : 'XP'} · +${r.gold} ${pl ? 'zł' : 'gold'}${r.item ? ` · ${itemName(r.item, locale)}` : ''}`;
-  };
+  const reward = (id: string) => `${pl ? 'Nagroda' : 'Reward'}: ${questRewardText(game, id, locale)}`;
   const text = (id: string, need: number) => tx(QUEST_BY_ID[id]!.text).replace('{n}', String(need));
   return (
     <>
