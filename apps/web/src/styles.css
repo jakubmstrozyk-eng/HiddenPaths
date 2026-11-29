@@ -2161,8 +2161,8 @@ body:has(.overlay:not(.card-zoom)) .hand-dock:not(.fight) { visibility: hidden; 
 .ev-gains li span:empty { display: none; }
 
 /* A round dot on the bag button while something new is in it; a "Nowe" tag in the opened bag. */
-.new-dot { position: relative; }
-.new-dot::after { content: ''; position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #ffd166; box-shadow: 0 0 0 2px #15101f, 0 0 6px rgba(255, 209, 102, 0.8); }
+.icon-dot { position: relative; display: inline-flex; }
+.new-dot::after { content: ''; position: absolute; top: -3px; right: -6px; width: 9px; height: 9px; border-radius: 50%; background: #ffd166; box-shadow: 0 0 0 2px #15101f, 0 0 6px rgba(255, 209, 102, 0.8); }
 .kit .kit-name { color: var(--ink); font-weight: 700; }
 .kit li.kit-new { border-color: rgba(255, 209, 102, 0.7); }
 .new-tag { margin-left: 6px; padding: 0 5px; font: 700 10px var(--num); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; color: #15101f; background: #ffd166; vertical-align: 1px; }

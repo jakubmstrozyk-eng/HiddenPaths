@@ -540,7 +540,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
         {/* Hero, bag and journal: in the bar on a computer, pinned to the bottom of the screen on a phone. */}
         <nav className="game-nav" aria-label={tx({ pl: 'Bohater', en: 'Hero' })}>
           <button className={`ghost with-icon ${c.unspentPoints > 0 ? 'badge' : ''}`} disabled={!quiet} onClick={() => setSheet('hero')}><Icon name="xp" /><span>{t('heroSheet')}</span></button>
-          <button className={`ghost with-icon ${bagNews.fresh.size ? 'new-dot' : ''}`} disabled={!quiet} onClick={openBag} aria-label={bagNews.fresh.size ? tx({ pl: 'Ekwipunek: coś nowego', en: 'Bag: something new' }) : undefined}><Icon name="bag" /><span>{t('bag')}</span></button>
+          <button className="ghost with-icon" disabled={!quiet} onClick={openBag} aria-label={bagNews.fresh.size ? tx({ pl: 'Ekwipunek: coś nowego', en: 'Bag: something new' }) : undefined}><span className={`icon-dot ${bagNews.fresh.size ? 'new-dot' : ''}`}><Icon name="bag" /></span><span>{t('bag')}</span></button>
           <button className="ghost with-icon" onClick={() => setSheet('journal')}><span aria-hidden="true" className="nav-emoji">📖</span><span>{tx({ pl: 'Dziennik', en: 'Journal' })}</span></button>
         </nav>
         <div className="stats">
