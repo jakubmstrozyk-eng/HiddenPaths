@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { QUEST_GOLD, QUEST_XP, RACES, WORLD_LOCATIONS, WORLD_QUESTS, WORLD_ROADS, WORLD_SCENES, WORLD_TERRITORIES, territoryLocations } from '@hp/content';
-import { applyWorld, createGame, heroCharacter, landAfterGame, newWorld, sceneChoices, worldRoads, type HeroWorld } from '../src/index';
+import { applyWorld, createGame, heroCharacter, knowsLocation, landAfterGame, newWorld, sceneChoices, worldRoads, type HeroWorld } from '../src/index';
 
 const attrs = { ...RACES.humans.attributes };
 
@@ -107,5 +107,20 @@ describe('fixed world', () => {
     const seen = new Set<string>();
     for (let i = 0; i < 60; i++) seen.add(landAfterGame(w, `g${i}`, 'h5').territory);
     expect(seen.size).toBe(6);
+  });
+
+  it('knows every place of a territory it lands in, so each territory map is named whole', () => {
+    const start = newWorld('keepers');
+    let game = 0;
+    let w = start;
+    while (w.territory === 'keepers' && game < 50) w = landAfterGame(start, `g${game++}`, 'h');
+    expect(w.territory).not.toBe('keepers');
+    for (const l of territoryLocations(w.territory)) {
+      expect(w.known).toContain(l.id);
+      expect(knowsLocation(w, l.id)).toBe(true);
+    }
+    // An old save that knew only the landing spot still shows the territory's names.
+    const old: HeroWorld = { ...w, known: [w.location] };
+    for (const l of territoryLocations(w.territory)) expect(knowsLocation(old, l.id)).toBe(true);
   });
 });

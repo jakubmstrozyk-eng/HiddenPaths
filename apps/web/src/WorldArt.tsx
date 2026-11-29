@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { WORLD_LOCATIONS, WORLD_SCENES, type SceneArt } from '@hp/content';
 
 /**
  * Pictures of the fixed world (Jacob, 2026-11-29): a simple flat picture above each location's scenes and one for
- * each scene. Still SVG, no gradients, no animation, light enough for a phone.
+ * each scene. Still SVG with a few gradients for light and distance (Jacob 2026-11-29: less plain, prettier), no
+ * filters and no animation, light enough for a phone.
  *
  * To change a picture: a location names its backdrop and landmark by `art` (its own key by default) and a scene
  * names the figure drawn in front by `art` (its kind: talk, search, trial…). Both live in content/world.ts, so a
@@ -13,59 +14,156 @@ import { WORLD_LOCATIONS, WORLD_SCENES, type SceneArt } from '@hp/content';
 const INK = '#1a1424';
 /** Point lists typed as pairs. */
 const P = (a: [number, number][]) => a;
-const line = { stroke: INK, strokeWidth: 0.9, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
+const line = { stroke: INK, strokeWidth: 0.7, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 
 /* ------------------------------------------------------------------------------------------ */
-/* Backdrops: a sky in two bands, a ground line, and a few stars for night places              */
+/* Backdrops: a graded sky with its light, clouds or stars, two ridges fading into the distance, */
+/* and graded ground. Gradients are cheap still fills, so a phone draws them once like any other. */
 /* ------------------------------------------------------------------------------------------ */
 
-type Back = { sky: [string, string]; ground: string; far?: string; night?: boolean; water?: boolean; under?: boolean };
+type Back = {
+  sky: [string, string];
+  ground: string;
+  far?: string;
+  night?: boolean;
+  water?: boolean;
+  under?: boolean;
+  /** Indoors: the sky is a wall, so no clouds, light or ridges. */
+  indoor?: boolean;
+  /** Where the light comes from (sun, moon or lamp), in picture units; none for an even sky. */
+  light?: [number, number];
+  /** The light's colour. */
+  glow?: string;
+  /** Soft clouds in a day sky. */
+  clouds?: boolean;
+};
 
 const B = {
-  steppe: { sky: ['#9cc6dc', '#cfe2d8'], ground: '#a8a44e', far: '#8e9a4a' },
-  snow: { sky: ['#a9bccb', '#dfe7ee'], ground: '#eef2f6', far: '#c7d3de' },
-  aurora: { sky: ['#14243a', '#24506a'], ground: '#dfe7ee', far: '#9fb4c6', night: true },
-  meadow: { sky: ['#9cc6dc', '#d6e6d4'], ground: '#6f8f42', far: '#5d7c3a' },
-  pine: { sky: ['#93b9c9', '#cfe0d6'], ground: '#4d6a3a', far: '#3f5a34' },
-  rock: { sky: ['#8f9bae', '#c3c9d2'], ground: '#6a6460', far: '#58524f' },
-  sea: { sky: ['#8cc4dc', '#d2ecf0'], ground: '#2f7aa6', far: '#4a95bb', water: true },
-  deep: { sky: ['#1d4f6e', '#2f7aa0'], ground: '#c8b27a', under: true },
-  dusk: { sky: ['#3a3a66', '#e0a070'], ground: '#2f6a90', far: '#4a86a6', water: true },
-  city: { sky: ['#a3c3d8', '#e2e4d8'], ground: '#8c846a', far: '#78705a' },
-  gold: { sky: ['#9ec8de', '#f0e2b0'], ground: '#c9b04e', far: '#b39c42' },
-  desert: { sky: ['#e8c890', '#f6e4b8'], ground: '#dcb46a', far: '#c99c52' },
-  river: { sky: ['#a8cfd8', '#e8e2c0'], ground: '#c2a25e', far: '#a88a4e' },
-  canyon: { sky: ['#e6b080', '#f4d8b0'], ground: '#b8643a', far: '#9c5232' },
-  jungle: { sky: ['#9ec8a8', '#d4e4c0'], ground: '#2f6a32', far: '#285a2c' },
-  night: { sky: ['#141634', '#2c2c5c'], ground: '#4a4458', far: '#3a3448', night: true },
-  forest: { sky: ['#a6c8b4', '#dbe8cc'], ground: '#3e6a36', far: '#335a30' },
-  grove: { sky: ['#1c2a36', '#34505a'], ground: '#2c4a3a', far: '#243c30', night: true },
-  mountain: { sky: ['#8ea2b8', '#cdd6e0'], ground: '#5e6470', far: '#4e5462' },
-  hall: { sky: ['#2a1e18', '#4a3424'], ground: '#5a4232', far: '#4a3628' },
-  cave: { sky: ['#1e1a22', '#2e2832'], ground: '#4a4246', far: '#3a3438' },
+  steppe: { sky: ['#7fb4d4', '#e4ecd4'], ground: '#a8a44e', far: '#8e9a4a', light: [130, 14], clouds: true },
+  snow: { sky: ['#9bb2c6', '#eef2f4'], ground: '#eef2f6', far: '#c7d3de', clouds: true },
+  aurora: { sky: ['#0c1a2e', '#2a5a72'], ground: '#dfe7ee', far: '#9fb4c6', night: true, light: [120, 10], glow: '#9ef0c8' },
+  meadow: { sky: ['#7fb6d8', '#e6eedc'], ground: '#6f8f42', far: '#5d7c3a', light: [24, 12], clouds: true },
+  pine: { sky: ['#7aa8bc', '#dce8dc'], ground: '#4d6a3a', far: '#3f5a34', light: [140, 10], clouds: true },
+  rock: { sky: ['#7e8aa0', '#d2d4d8'], ground: '#6a6460', far: '#58524f', clouds: true },
+  sea: { sky: ['#6cb2d6', '#e4f2f2'], ground: '#2f7aa6', far: '#4a95bb', water: true, light: [138, 12], clouds: true },
+  deep: { sky: ['#0e3450', '#2f86a8'], ground: '#c8b27a', under: true, light: [80, -6], glow: '#bfefff' },
+  dusk: { sky: ['#2c2c5a', '#f0a868'], ground: '#2f6a90', far: '#4a86a6', water: true, light: [128, 40], glow: '#ffc890' },
+  city: { sky: ['#86b2d0', '#f0ead8'], ground: '#8c846a', far: '#78705a', light: [132, 12], clouds: true },
+  gold: { sky: ['#82bada', '#f8e6b0'], ground: '#c9b04e', far: '#b39c42', light: [22, 14], glow: '#fff0b0' },
+  desert: { sky: ['#e0b070', '#fbecc4'], ground: '#dcb46a', far: '#c99c52', light: [60, 10], glow: '#fff4c8' },
+  river: { sky: ['#8cc2d4', '#f0e6c4'], ground: '#c2a25e', far: '#a88a4e', light: [130, 12], clouds: true },
+  canyon: { sky: ['#d89060', '#f8dcb4'], ground: '#b8643a', far: '#9c5232', light: [134, 30], glow: '#ffd8a0' },
+  jungle: { sky: ['#7cb894', '#e0ecc8'], ground: '#2f6a32', far: '#285a2c', light: [140, 8], glow: '#f4ffc8' },
+  night: { sky: ['#0c0e26', '#34346a'], ground: '#4a4458', far: '#3a3448', night: true, light: [128, 14], glow: '#f4f2d8' },
+  forest: { sky: ['#8ebca4', '#e6eed4'], ground: '#3e6a36', far: '#335a30', light: [30, 8], glow: '#fff6c8', clouds: true },
+  grove: { sky: ['#0e1a26', '#30525c'], ground: '#2c4a3a', far: '#243c30', night: true, light: [130, 12], glow: '#c8fff0' },
+  mountain: { sky: ['#7890aa', '#dfe4ea'], ground: '#5e6470', far: '#4e5462', light: [140, 12], clouds: true },
+  hall: { sky: ['#1e140f', '#4e3626'], ground: '#5a4232', far: '#4a3628', indoor: true, light: [56, 44], glow: '#ffb860' },
+  cave: { sky: ['#141016', '#3a3036'], ground: '#4a4246', far: '#3a3438', indoor: true, light: [40, 40], glow: '#ff9a50' },
 } satisfies Record<string, Back>;
 
 const HORIZON = 46;
 
-function Backdrop({ b }: { b: Back }) {
+/** Mixes two #rrggbb colours: t = 0 gives a, 1 gives b. */
+function mix(a: string, b: string, t: number) {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  return `#${pa.map((v, i) => Math.round(v + (pb[i]! - v) * t).toString(16).padStart(2, '0')).join('')}`;
+}
+
+const STARS: [number, number, number][] = [[14, 8, 0.7], [36, 14, 0.5], [58, 6, 0.8], [88, 11, 0.5], [104, 4, 0.6], [118, 7, 0.9], [146, 15, 0.6], [130, 24, 0.4], [24, 24, 0.5], [70, 20, 0.4], [152, 4, 0.5], [6, 16, 0.4], [96, 26, 0.4], [46, 28, 0.35]];
+
+function Cloud({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`} opacity={0.85}>
+      <ellipse cx={0} cy={1.4} rx={13} ry={2.6} fill="#ffffff" opacity={0.55} />
+      <ellipse cx={-5} cy={-0.4} rx={6} ry={3.6} fill="#ffffff" opacity={0.8} />
+      <ellipse cx={2} cy={-1.8} rx={6.5} ry={4.4} fill="#ffffff" opacity={0.85} />
+      <ellipse cx={8} cy={0} rx={4.6} ry={3} fill="#ffffff" opacity={0.75} />
+    </g>
+  );
+}
+
+/** The sky, its light, the distance and the ground; everything behind the landmark. */
+function Backdrop({ b, id }: { b: Back; id: string }) {
+  const haze = b.sky[1];
+  const ridge1 = b.far ? mix(b.far, haze, 0.62) : undefined;
+  const ridge2 = b.far ? mix(b.far, haze, 0.3) : undefined;
+  const glow = b.glow ?? '#fff8dc';
   return (
     <>
-      <rect width={160} height={64} fill={b.sky[0]} />
-      <rect y={22} width={160} height={42} fill={b.sky[1]} />
-      {b.night && [[14, 8], [36, 14], [58, 6], [88, 11], [118, 7], [146, 15], [130, 22], [24, 24]].map(([x, y]) => <circle key={`${x}`} cx={x} cy={y} r={0.7} fill="#f4f2ff" />)}
+      <defs>
+        <linearGradient id={`${id}-sky`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={b.sky[0]} />
+          <stop offset={b.indoor ? '1' : '0.72'} stopColor={b.sky[1]} />
+        </linearGradient>
+        <linearGradient id={`${id}-ground`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={mix(b.ground, haze, b.indoor ? 0.08 : 0.22)} />
+          <stop offset="1" stopColor={mix(b.ground, '#000000', 0.28)} />
+        </linearGradient>
+        {b.light && (
+          <radialGradient id={`${id}-light`} cx={b.light[0]} cy={b.light[1]} r={b.indoor ? 60 : 70} gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor={glow} stopOpacity={b.night ? 0.5 : 0.75} />
+            <stop offset="0.35" stopColor={glow} stopOpacity={b.night ? 0.16 : 0.28} />
+            <stop offset="1" stopColor={glow} stopOpacity={0} />
+          </radialGradient>
+        )}
+        <radialGradient id={`${id}-vig`} cx="80" cy="34" r="98" gradientUnits="userSpaceOnUse">
+          <stop offset="0.55" stopColor="#000" stopOpacity={0} />
+          <stop offset="1" stopColor="#000" stopOpacity={b.night || b.indoor ? 0.55 : 0.32} />
+        </radialGradient>
+      </defs>
+      <rect width={160} height={64} fill={`url(#${id}-sky)`} />
+      {b.light && <rect width={160} height={64} fill={`url(#${id}-light)`} />}
+      {b.night && STARS.map(([x, y, r]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={r} fill="#f4f2ff" opacity={0.6 + r * 0.4} />)}
+      {b.clouds && <><Cloud x={34} y={12} s={1.1} /><Cloud x={96} y={7} s={0.75} /><Cloud x={146} y={22} s={0.6} /></>}
       {b.under ? (
         <>
-          <path d="M0 6 Q20 2 40 6 T80 6 T120 6 T160 6" stroke="#9ed4ea" strokeWidth={0.8} fill="none" opacity={0.6} />
-          <path d="M0 54 Q30 48 60 53 T120 52 T160 50 L160 64 L0 64 Z" fill={b.ground} {...line} />
+          {/* Light falling through the water. */}
+          {([[56, 10], [80, 14], [104, 9]] as [number, number][]).map(([x, w]) => <path key={x} d={`M${x - w / 2} -2 L${x + w / 2} -2 L${x + w * 1.6} 64 L${x - w * 0.4} 64 Z`} fill="#d8f6ff" opacity={0.09} />)}
+          <path d="M0 6 Q20 2 40 6 T80 6 T120 6 T160 6" stroke="#bfefff" strokeWidth={0.8} fill="none" opacity={0.6} />
+          {([[20, 30, 1], [126, 18, 0.8], [140, 40, 1.2], [36, 44, 0.7]] as [number, number, number][]).map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} fill="none" stroke="#dff6ff" strokeWidth={0.4} opacity={0.6} />)}
+          <path d="M0 54 Q30 48 60 53 T120 52 T160 50 L160 64 L0 64 Z" fill={`url(#${id}-ground)`} {...line} />
+          <path d="M0 58 Q24 55 50 58 T110 57 T160 56" stroke={mix(b.ground, '#ffffff', 0.3)} strokeWidth={0.6} fill="none" opacity={0.7} />
+        </>
+      ) : b.indoor ? (
+        <>
+          {/* Stone or timber courses on the wall. */}
+          {[12, 24, 36].map((y) => <path key={y} d={`M0 ${y} L160 ${y}`} stroke="#000" strokeOpacity={0.18} strokeWidth={0.5} />)}
+          {([[20, 6], [60, 18], [100, 6], [140, 18], [40, 30], [120, 30]] as [number, number][]).map(([x, y]) => <path key={`${x}-${y}`} d={`M${x} ${y} L${x} ${y + 6}`} stroke="#000" strokeOpacity={0.15} strokeWidth={0.5} />)}
+          <rect y={HORIZON} width={160} height={64 - HORIZON} fill={`url(#${id}-ground)`} />
+          <path d={`M0 ${HORIZON} L160 ${HORIZON}`} {...line} />
+          {[52, 58].map((y) => <path key={y} d={`M0 ${y} L160 ${y}`} stroke="#000" strokeOpacity={0.15} strokeWidth={0.5} />)}
         </>
       ) : (
         <>
-          {b.far && <path d={`M0 ${HORIZON - 2} Q30 ${HORIZON - 8} 60 ${HORIZON - 3} T120 ${HORIZON - 5} T160 ${HORIZON - 2} L160 ${HORIZON + 2} L0 ${HORIZON + 2} Z`} fill={b.far} />}
-          <rect y={HORIZON} width={160} height={64 - HORIZON} fill={b.ground} />
-          <path d={`M0 ${HORIZON} L160 ${HORIZON}`} {...line} />
-          {b.water && <path d={`M10 ${HORIZON + 6} q4 -1.6 8 0 M60 ${HORIZON + 10} q4 -1.6 8 0 M120 ${HORIZON + 5} q4 -1.6 8 0 M90 ${HORIZON + 14} q4 -1.6 8 0`} stroke="#d8f0ff" strokeWidth={0.8} fill="none" strokeLinecap="round" />}
+          {ridge1 && <path d={`M0 ${HORIZON - 9} Q14 ${HORIZON - 16} 30 ${HORIZON - 11} T64 ${HORIZON - 13} T100 ${HORIZON - 9} T134 ${HORIZON - 15} T160 ${HORIZON - 10} L160 ${HORIZON + 2} L0 ${HORIZON + 2} Z`} fill={ridge1} />}
+          {ridge2 && <path d={`M0 ${HORIZON - 3} Q24 ${HORIZON - 9} 48 ${HORIZON - 4} T96 ${HORIZON - 6} T144 ${HORIZON - 3} T160 ${HORIZON - 4} L160 ${HORIZON + 2} L0 ${HORIZON + 2} Z`} fill={ridge2} />}
+          <rect y={HORIZON} width={160} height={64 - HORIZON} fill={`url(#${id}-ground)`} />
+          <path d={`M0 ${HORIZON} L160 ${HORIZON}`} stroke={INK} strokeWidth={0.6} opacity={0.7} />
+          {b.water ? (
+            <>
+              {b.light && <path d={`M${b.light[0] - 6} ${HORIZON + 1} L${b.light[0] + 6} ${HORIZON + 1} L${b.light[0] + 12} 64 L${b.light[0] - 12} 64 Z`} fill={glow} opacity={0.18} />}
+              <path d={`M10 ${HORIZON + 6} q4 -1.6 8 0 M60 ${HORIZON + 10} q4 -1.6 8 0 M120 ${HORIZON + 5} q4 -1.6 8 0 M90 ${HORIZON + 14} q4 -1.6 8 0 M30 ${HORIZON + 13} q3 -1.2 6 0 M140 ${HORIZON + 12} q3 -1.2 6 0`} stroke="#e8f8ff" strokeWidth={0.7} fill="none" strokeLinecap="round" opacity={0.85} />
+            </>
+          ) : (
+            /* A few strokes of texture on the ground, darker towards the front. */
+            <path d={`M12 ${HORIZON + 5} l3 0 M40 ${HORIZON + 3} l4 0 M96 ${HORIZON + 4} l3 0 M128 ${HORIZON + 6} l4 0 M24 ${HORIZON + 11} l5 0 M70 ${HORIZON + 13} l5 0 M112 ${HORIZON + 12} l5 0 M146 ${HORIZON + 15} l5 0`} stroke="#000" strokeOpacity={0.14} strokeWidth={0.7} strokeLinecap="round" />
+          )}
         </>
       )}
+    </>
+  );
+}
+
+/** Drawn over everything: a soft light from the light source and darker corners, so the picture has depth. */
+function Atmosphere({ b, id }: { b: Back; id: string }) {
+  return (
+    <>
+      {!b.under && !b.indoor && !b.water && (
+        <path d="M1 64 Q2 58 0 53 M4 64 Q5 57 7 52 M7 64 Q9 59 12 56 M11 64 Q12 60 16 58 M159 64 Q158 58 160 53 M156 64 Q155 57 152 52 M152 64 Q150 59 147 56 M148 64 Q147 61 143 59" stroke={mix(b.ground, '#000000', 0.42)} strokeWidth={1.2} strokeLinecap="round" fill="none" opacity={0.55} />
+      )}
+      <rect width={160} height={64} fill={`url(#${id}-vig)`} pointerEvents="none" />
     </>
   );
 }
@@ -78,6 +176,8 @@ const Pine = ({ x, y, s = 1, c = '#1f5a32' }: { x: number; y: number; s?: number
   <g transform={`translate(${x} ${y}) scale(${s})`}>
     <rect x={-0.9} y={0} width={1.8} height={3} fill="#5a3a22" />
     <path d="M0 -13 L6 -3 L3.5 -3 L7 1.5 L-7 1.5 L-3.5 -3 L-6 -3 Z" fill={c} {...line} />
+    <path d="M0 -13 L6 -3 L3.5 -3 L7 1.5 L0.5 1.5 Z" fill="#000" opacity={0.2} />
+    <path d="M-1 -10 L-3.6 -4.2 M-2 -2 L-5 1" stroke="#ffffff" strokeWidth={0.5} opacity={0.25} strokeLinecap="round" />
   </g>
 );
 
@@ -85,6 +185,8 @@ const Leafy = ({ x, y, s = 1, c = '#3f7a3a' }: { x: number; y: number; s?: numbe
   <g transform={`translate(${x} ${y}) scale(${s})`}>
     <rect x={-1} y={-4} width={2} height={6} fill="#5a3a22" {...line} />
     <circle cx={0} cy={-8} r={6} fill={c} {...line} />
+    <path d="M1.5 -13.8 A6 6 0 0 1 1.5 -2.2 A4.6 4.6 0 0 0 1.5 -13.8 Z" fill="#000" opacity={0.2} />
+    <circle cx={-2.2} cy={-10.2} r={1.8} fill="#ffffff" opacity={0.18} />
   </g>
 );
 
@@ -94,15 +196,21 @@ const House = ({ x, y, w = 12, h = 9, wall = '#e2d4ae', roof = '#a04632' }: { x:
   <g>
     <rect x={x} y={y - h} width={w} height={h} fill={wall} {...line} />
     <path d={`M${x - 1.5} ${y - h} L${x + w / 2} ${y - h - w * 0.5} L${x + w + 1.5} ${y - h} Z`} fill={roof} {...line} />
+    <rect x={x + w * 0.62} y={y - h} width={w * 0.38} height={h} fill="#000" opacity={0.14} />
     <rect x={x + w / 2 - 1.3} y={y - 4} width={2.6} height={4} fill="#4a2e1a" />
+    {w >= 14 && <rect x={x + 2} y={y - h + 2.4} width={2.4} height={2.4} fill="#ffd98a" stroke={INK} strokeWidth={0.4} />}
   </g>
 );
 
 /** A plain person: head, body, in one colour (no faces, so any race fits). */
 const Person = ({ x, y, c = '#7a4a8a', s = 1, flip = false }: { x: number; y: number; c?: string; s?: number; flip?: boolean }) => (
   <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
+    <ellipse cx={0.5} cy={0.4} rx={5.5} ry={1.2} fill="#000" opacity={0.25} />
     <path d="M-4 0 L-3 -9 Q0 -11 3 -9 L4 0 Z" fill={c} {...line} />
+    <path d="M1 -10.4 Q2.6 -10 3 -9 L4 0 L1.4 0 Z" fill="#000" opacity={0.2} />
+    <path d="M-3.4 -4 L3.6 -4" stroke="#000" strokeOpacity={0.3} strokeWidth={0.8} />
     <circle cx={0} cy={-13} r={3.2} fill="#e8c8a0" {...line} />
+    <path d="M-3.2 -13.4 Q-3 -16.6 0 -16.4 Q3.2 -16.4 3.2 -13 Q1.6 -14.8 -3.2 -13.4 Z" fill="#4a3426" />
   </g>
 );
 
@@ -114,7 +222,8 @@ const Glint = ({ x, y, r = 3, c = '#fff6c8' }: { x: number; y: number; r?: numbe
 /* Landmarks: one per location key, kept mostly left of x 115 so a scene figure fits on the right */
 /* ------------------------------------------------------------------------------------------ */
 
-type Landmark = { back: Back; draw: () => ReactNode };
+/** `wide`: the drawing spans the whole picture (a river, dunes, a wall), so it is not moved to the middle when alone. */
+type Landmark = { back: Back; draw: () => ReactNode; wide?: boolean };
 
 const LANDMARK: Record<string, Landmark> = {
   /* Nomads */
@@ -201,7 +310,7 @@ const LANDMARK: Record<string, Landmark> = {
     <path d="M47 8 L54 3 L61 8 Z" fill="#3a3a4a" {...line} />
     <path d="M60 10 L112 0 L112 20 Z" fill="#ffe08a" opacity={0.35} />
   </>) },
-  bay: { back: B.sea, draw: () => (<>
+  bay: { back: B.sea, wide: true, draw: () => (<>
     <path d="M0 46 Q30 40 50 50 Q60 58 0 60 Z" fill="#dcc48a" {...line} />
     <path d="M60 50 L96 50 L90 56 L66 56 Z" fill="#8a5a2a" {...line} />
     <path d="M78 50 L78 28 L94 46 Z" fill="#f0e8d8" {...line} />
@@ -226,7 +335,7 @@ const LANDMARK: Record<string, Landmark> = {
       <circle r={3.4} fill="#6a5a4a" {...line} />
     </g>
   </>) },
-  fields: { back: B.gold, draw: () => (<>
+  fields: { back: B.gold, wide: true, draw: () => (<>
     <Sun x={22} y={14} />
     {[0, 1, 2, 3].map((i) => <path key={i} d={`M0 ${48 + i * 4} L160 ${47 + i * 4}`} stroke="#a8903a" strokeWidth={0.8} />)}
     <rect x={70} y={22} width={10} height={24} fill="#e2d4ae" {...line} />
@@ -235,7 +344,7 @@ const LANDMARK: Record<string, Landmark> = {
       {[0, 90, 180, 270].map((a) => <rect key={a} x={-1.5} y={-16} width={3} height={14} fill="#f0e8d8" transform={`rotate(${a + 20})`} />)}
     </g>
   </>) },
-  sawmill: { back: B.forest, draw: () => (<>
+  sawmill: { back: B.forest, wide: true, draw: () => (<>
     <Pine x={10} y={44} s={1.6} /><Pine x={100} y={44} s={1.4} />
     <path d="M0 52 Q40 48 80 54 T160 52 L160 58 Q80 60 0 58 Z" fill="#3f8cc4" />
     <House x={30} y={46} w={30} h={14} wall="#a06a3a" roof="#5a3a22" />
@@ -266,13 +375,13 @@ const LANDMARK: Record<string, Landmark> = {
     {[0, 1, 2, 3].map((i) => <rect key={i} x={24 + i * 8} y={22 + i * 6} width={72 - i * 16} height={6} fill={i % 2 ? '#d8b878' : '#e8c890'} {...line} transform={`translate(0 ${-i * 12 + 18})`} />)}
     <rect x={56} y={38} width={8} height={8} fill="#4a2e1a" />
   </>) },
-  dunes: { back: B.desert, draw: () => (<>
+  dunes: { back: B.desert, wide: true, draw: () => (<>
     <Sun x={124} y={14} r={6} />
     <path d="M0 40 Q30 28 60 40 T120 38 L160 42 L160 64 L0 64 Z" fill="#e8c27a" {...line} />
     <path d="M0 52 Q40 44 80 52 T160 50 L160 64 L0 64 Z" fill="#dcb46a" {...line} />
     <g transform="translate(70 36)"><path d="M-6 0 Q-4 -5 0 -4 Q3 -9 6 -4 L8 -5 L8 0 M-4 0 L-4 4 M5 0 L5 4" fill="#b88a4a" {...line} /></g>
   </>) },
-  fords: { back: B.river, draw: () => (<>
+  fords: { back: B.river, wide: true, draw: () => (<>
     <path d="M0 50 Q40 44 80 52 T160 48 L160 58 Q80 62 0 60 Z" fill="#3f8cc4" {...line} />
     {[[20, 54], [36, 53], [52, 55], [68, 54], [84, 56]].map(([x, y]) => <ellipse key={x} cx={x} cy={y} rx={4} ry={1.8} fill="#9a9aa4" {...line} />)}
     <Leafy x={104} y={46} s={1.4} c="#5a8a3a" />
@@ -361,7 +470,7 @@ const LANDMARK: Record<string, Landmark> = {
     <path d="M50 46 L50 36 Q56 31 62 36 L62 46" fill="#2a2420" {...line} />
     {[40, 70].map((x) => <rect key={x} x={x} y={30} width={3} height={4} fill="#ffd070" />)}
   </>) },
-  tunnels: { back: B.cave, draw: () => (<>
+  tunnels: { back: B.cave, wide: true, draw: () => (<>
     <path d="M0 46 L0 10 L112 10 L112 46 Z" fill="#5a5258" {...line} />
     <path d="M28 46 L28 28 Q56 6 84 28 L84 46 Z" fill="#141018" {...line} />
     <path d="M28 28 Q56 6 84 28" stroke="#8a8088" strokeWidth={3} fill="none" />
@@ -472,10 +581,16 @@ const landmarkOf = (locationId: string): Landmark => {
 /** The picture above a location's scenes. */
 export function LocationArt({ location, className = '' }: { location: string; className?: string }) {
   const l = landmarkOf(location);
+  const id = useId().replace(/:/g, '');
   return (
     <svg className={`world-art ${className}`} viewBox="0 0 160 64" preserveAspectRatio="xMidYMid slice" aria-hidden>
-      <Backdrop b={l.back} />
-      {l.draw()}
+      <Backdrop b={l.back} id={id} />
+      {/* Landmarks leave room on the right for a scene's figure; alone, they stand in the middle. */}
+      <g transform={l.wide ? undefined : 'translate(22 0)'}>
+        {!l.back.under && <ellipse cx={58} cy={HORIZON + 1.5} rx={50} ry={3.2} fill="#000" opacity={0.16} />}
+        {l.draw()}
+      </g>
+      <Atmosphere b={l.back} id={id} />
     </svg>
   );
 }
@@ -487,11 +602,13 @@ const VIEW = ['', `translate(-14 ${HORIZON}) scale(1.3) translate(0 ${-HORIZON})
 export function SceneArtPicture({ scene, thumb = false, className = '' }: { scene: string; thumb?: boolean; className?: string }) {
   const s = WORLD_SCENES[scene];
   const l = landmarkOf(scene.replace(/-\d+$/, ''));
+  const id = useId().replace(/:/g, '');
   return (
     <svg className={`world-art ${className}`} viewBox={thumb ? '104 20 56 44' : '0 0 160 64'} preserveAspectRatio="xMidYMid slice" aria-hidden>
-      <Backdrop b={l.back} />
-      <g opacity={0.75} transform={VIEW[Number(scene.match(/(\d+)$/)?.[1] ?? 0) % VIEW.length]}>{l.draw()}</g>
+      <Backdrop b={l.back} id={id} />
+      <g opacity={0.8} transform={VIEW[Number(scene.match(/(\d+)$/)?.[1] ?? 0) % VIEW.length]}>{l.draw()}</g>
       {s && FIGURE[s.art]?.()}
+      <Atmosphere b={l.back} id={id} />
     </svg>
   );
 }

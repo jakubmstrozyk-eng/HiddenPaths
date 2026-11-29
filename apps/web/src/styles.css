@@ -2113,7 +2113,11 @@ body:has(.overlay:not(.card-zoom)) .hand-dock:not(.fight) { visibility: hidden; 
 .world-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
 .world-head h2 { margin: 2px 0; }
 .fixed-world .fog { fill: #07040f; fill-opacity: 0.9; stroke: #3a2470; stroke-width: 2; }
+.fixed-world .shade { fill: #0b0716; fill-opacity: 0.62; stroke: none; pointer-events: none; }
+.fixed-world .fw-road-bed { stroke: #fff6d8; stroke-linecap: round; opacity: 0.28; }
 .fixed-world .fw-road { stroke: #3a2a14; stroke-dasharray: 6 5; stroke-linecap: round; opacity: 0.75; }
+.fixed-world .fw-road.dim { opacity: 0.4; }
+.fixed-world .fw-here-ring { fill: #8f7bff; fill-opacity: 0.22; stroke: #fff; stroke-opacity: 0.85; pointer-events: none; }
 .fixed-world .fw-road.near { stroke: #fff2c0; opacity: 0.95; }
 .fixed-world .fw-loc { cursor: pointer; }
 .fixed-world .fw-loc .dot { fill: #f6efd8; stroke: #2a2620; }
@@ -2122,14 +2126,16 @@ body:has(.overlay:not(.card-zoom)) .hand-dock:not(.fight) { visibility: hidden; 
 .fixed-world .fw-loc.here .dot { fill: #8f7bff; stroke: #fff; }
 .fixed-world .fw-done { font: 700 12px var(--num); fill: #2a2620; pointer-events: none; }
 .fixed-world .fw-loc.unknown .fw-done, .fixed-world .fw-loc.here .fw-done { fill: #fff; }
-.fixed-world .fw-name { font: 700 15px var(--num); fill: #1e1a14; paint-order: stroke; stroke: rgba(255, 252, 240, 0.85); stroke-width: 3px; pointer-events: none; }
+.fixed-world .fw-name { font: 700 15px var(--num); fill: #1e1a14; paint-order: stroke; stroke: rgba(255, 252, 240, 0.88); stroke-linejoin: round; pointer-events: none; }
+.fixed-world .fw-name.here { fill: #2a1c66; }
 .world-scenes { display: grid; gap: 8px; }
 .world-scene { display: grid; grid-template-columns: 64px 1fr; align-items: center; text-align: left; gap: 2px 12px; padding: 8px 12px 8px 8px; }
 .world-scene-text { display: grid; gap: 2px; }
 .world-scene-thumb { width: 64px; height: 50px; border-radius: 8px; }
 .world-scene-mark { opacity: 0.7; margin-right: 2px; }
 .world-art { display: block; width: 100%; height: auto; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14); }
-.world-loc-art { aspect-ratio: 5 / 2; border-radius: 12px; margin: 14px 0 4px; }
+.world-loc-art { aspect-ratio: 5 / 2; border-radius: 12px; margin: 2px 0 10px; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.world-roads-head { margin-top: 12px; }
 .world-card-art { aspect-ratio: 5 / 2; border-radius: 10px; margin-bottom: 10px; }
 .world-scene small { color: var(--muted); }
 .world-scene.done { opacity: 0.5; }

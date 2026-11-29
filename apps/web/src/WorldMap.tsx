@@ -1,7 +1,8 @@
 import { memo, useMemo } from 'react';
 import { RACES, RACE_IDS, WORLD_LOCATIONS, WORLD_ROADS, type RaceId, type Text } from '@hp/content';
-import { scenesDone, type HeroWorld } from '@hp/engine';
+import { knowsLocation, scenesDone, type HeroWorld } from '@hp/engine';
 import { useT } from './i18n';
+import { DRAWN_ON_LAND, MapMark } from './MapMarks';
 
 /**
  * Utopia after the Rift: one continent in a dark sea, its six lands split by the rifts torn from
@@ -470,9 +471,29 @@ export function visibleLocations(w: HeroWorld): Set<string> {
   return new Set([...w.known, ...(WORLD_ROADS[w.location] ?? [])]);
 }
 
+/** A label's box on the map, to keep names from lying over each other. */
+type Box = { x0: number; y0: number; x1: number; y1: number };
+/** Width to height of a territory brought close. */
+const CLOSE = 1.12;
+
+/** A long name is set on two lines, split at the space nearest its middle. */
+function twoLines(name: string): string[] {
+  if (name.length < 14) return [name];
+  const mid = name.length / 2;
+  let best = -1;
+  for (let i = 0; i < name.length; i++) if (name[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+  return best < 0 ? [name] : [name.slice(0, best), name.slice(best + 1)];
+}
+
+const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
 /**
  * The hero's map of the fixed world: the territories it has found are clear, the rest lie under the dark.
  * `view` is the whole world or one territory brought close. Plain still SVG, like the creation map.
+ *
+ * Every territory brought close reads like the first Keepers map (Jacob, 2026-11-29): the land in the light and its
+ * neighbours in shadow, each place drawn on the land with its pin at the foot, roads between them, names that do not
+ * lie over each other.
  */
 export function FixedWorldMap({ world, view, onTerritory, onLocation }: {
   world: HeroWorld;
@@ -484,14 +505,17 @@ export function FixedWorldMap({ world, view, onTerritory, onLocation }: {
   const seen = visibleLocations(world);
   const near = new Set(WORLD_ROADS[world.location] ?? []);
   const found = new Set(world.territories);
+  const close = view !== 'world';
+  // Brought close, a found territory shows all six of its places (the ones not reached yet as '?').
+  if (close && found.has(view)) for (const l of Object.values(WORLD_LOCATIONS)) if (l.territory === view) seen.add(l.id);
   const box = useMemo(() => {
     if (view === 'world') return { x: 0, y: 0, w: W, h: H };
     const ps = Object.values(WORLD_LOCATIONS).filter((l) => l.territory === view).map((l) => locationAt(l.id));
-    const pad = 70;
+    const pad = 64;
     const x0 = Math.min(...ps.map((p) => p.x)) - pad, x1 = Math.max(...ps.map((p) => p.x)) + pad;
-    const y0 = Math.min(...ps.map((p) => p.y)) - pad, y1 = Math.max(...ps.map((p) => p.y)) + pad;
-    // Keep the map's own shape so the territory fills the frame without stretching.
-    const wv = Math.max(x1 - x0, ((y1 - y0) * W) / H), hv = (wv * H) / W;
+    const y0 = Math.min(...ps.map((p) => p.y)) - pad - 26, y1 = Math.max(...ps.map((p) => p.y)) + pad;
+    // A territory brought close is drawn a little taller than the world, so six names fit on a phone.
+    const wv = Math.max(x1 - x0, (y1 - y0) * CLOSE), hv = wv / CLOSE;
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     return { x: cx - wv / 2, y: cy - hv / 2, w: wv, h: hv };
   }, [view]);
@@ -499,14 +523,61 @@ export function FixedWorldMap({ world, view, onTerritory, onLocation }: {
   const roads: [string, string][] = [];
   for (const [a, list] of Object.entries(WORLD_ROADS)) for (const b of list) if (a < b && seen.has(a) && seen.has(b)) roads.push([a, b]);
   const shown = [...seen].filter((id) => found.has(WORLD_LOCATIONS[id]!.territory) || near.has(id));
+  const markS = 2.6 * k;
+  const marked = (id: string) => close && found.has(WORLD_LOCATIONS[id]!.territory) && !DRAWN_ON_LAND.has(WORLD_LOCATIONS[id]!.art);
+
+  // Names: the hero's place first, then the rest; each tries above its mark, below its pin, right, then left.
+  const fs = close ? 31 * k : 15 * Math.max(k, 0.6);
+  const labels = new Map<string, { x: number; y: number; anchor: 'middle' | 'start' | 'end'; lines: string[] }>();
+  if (close) {
+    const taken: Box[] = shown.flatMap((id) => {
+      const p = locationAt(id);
+      const pin: Box = { x0: p.x - 8 * k, y0: p.y - 8 * k, x1: p.x + 8 * k, y1: p.y + 8 * k };
+      const lift = (id === world.location ? 13 : 8) * Math.max(k, 0.55);
+      return marked(id) ? [pin, { x0: p.x - 16 * markS, y0: p.y - lift - 26 * markS, x1: p.x + 16 * markS, y1: p.y - lift }] : [pin];
+    });
+    const order = [...shown].sort((a, b) => (a === world.location ? -1 : b === world.location ? 1 : 0));
+    for (const id of order) {
+      if (!knowsLocation(world, id)) continue;
+      const p = locationAt(id);
+      const lines = twoLines(tx(WORLD_LOCATIONS[id]!.name));
+      const w = Math.max(...lines.map((l) => l.length)) * fs * 0.58, h = fs * 1.1 * lines.length;
+      const top = (marked(id) ? 27 * markS : 24 * k) + (id === world.location ? 13 : 8) * Math.max(k, 0.55);
+      const side = (marked(id) ? 17 * markS : 12 * k);
+      const spot = (x: number, y: number, anchor: 'middle' | 'start' | 'end') => {
+        const x0 = anchor === 'middle' ? x - w / 2 : anchor === 'start' ? x : x - w;
+        // y is the first line's baseline when the label hangs below, the last line's when it stands above.
+        const y0 = y - fs * 0.85;
+        return { x, y, anchor, lines, b: { x0, y0, x1: x0 + w, y1: y0 + h } };
+      };
+      const tries = [
+        spot(p.x, p.y + 10 * k + fs * 0.85, 'middle'),
+        spot(p.x, p.y - top - h + fs * 0.85, 'middle'),
+        spot(p.x + side, p.y - h / 2 + fs * 0.85, 'start'),
+        spot(p.x - side, p.y - h / 2 + fs * 0.85, 'end'),
+        spot(p.x + side, p.y - 14 * markS - h / 2 + fs * 0.85, 'start'),
+        spot(p.x - side, p.y - 14 * markS - h / 2 + fs * 0.85, 'end'),
+      ];
+      const inside = (b: Box) => b.x0 > box.x + 3 * k && b.x1 < box.x + box.w - 3 * k && b.y0 > box.y + 2 * k && b.y1 < box.y + box.h - 2 * k;
+      // The first spot inside the frame that covers nothing; failing that, the one inside covering least.
+      const cover = (b: Box) => taken.reduce((sum, q) => sum + (hits(q, b) ? (Math.min(q.x1, b.x1) - Math.max(q.x0, b.x0)) * (Math.min(q.y1, b.y1) - Math.max(q.y0, b.y0)) : 0), 0);
+      const fits = tries.filter((t) => inside(t.b));
+      const pool = fits.length ? fits : tries;
+      const pick = fits.find((t) => cover(t.b) === 0) ?? pool.slice().sort((x, y) => cover(x.b) - cover(y.b))[0]!;
+      taken.push(pick.b);
+      labels.set(id, pick);
+    }
+  }
+
   return (
     <svg className="world-map fixed-world" viewBox={`${box.x.toFixed(0)} ${box.y.toFixed(0)} ${box.w.toFixed(0)} ${box.h.toFixed(0)}`} role="img" aria-label={tx({ pl: 'Mapa świata', en: 'World map' })}>
       <MapDefs />
       <rect x={-200} y={-200} width={W + 400} height={H + 400} fill="url(#sea)" />
       <Terrain placeNames={PLACES.map(() => '')} />
-      {/* Territories not found yet lie under the dark. */}
+      {/* Territories not found yet lie under the dark; brought close, the found neighbours fall into shadow. */}
       <g clipPath="url(#continent)">
         {RACE_IDS.filter((r) => !found.has(r)).map((r) => <path key={r} d={wedge(r)} className="fog" />)}
+        {close && RACE_IDS.filter((r) => found.has(r) && r !== view).map((r) => <path key={r} d={wedge(r)} className="shade" />)}
       </g>
       {view === 'world' && (
         <g clipPath="url(#lands)">
@@ -526,22 +597,37 @@ export function FixedWorldMap({ world, view, onTerritory, onLocation }: {
       })}
       {roads.map(([a, b]) => {
         const p = locationAt(a), q = locationAt(b);
-        return <line key={`${a}|${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} className={`fw-road ${(a === world.location || b === world.location) ? 'near' : ''}`} strokeWidth={3 * Math.max(k, 0.5)} />;
+        const lit = a === world.location || b === world.location;
+        const dim = !knowsLocation(world, a) || !knowsLocation(world, b);
+        return (
+          <g key={`${a}|${b}`}>
+            {close && <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} className="fw-road-bed" strokeWidth={7 * k} />}
+            <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} className={`fw-road ${lit ? 'near' : ''} ${dim && !lit ? 'dim' : ''}`} strokeWidth={3 * Math.max(k, 0.5)} />
+          </g>
+        );
+      })}
+      {close && shown.filter(marked).map((id) => {
+        const p = locationAt(id);
+        return <MapMark key={`mark-${id}`} art={WORLD_LOCATIONS[id]!.art} x={p.x} y={p.y - (id === world.location ? 13 : 8) * Math.max(k, 0.55)} s={markS} />;
       })}
       {shown.map((id) => {
         const p = locationAt(id);
         const here = id === world.location;
-        const known = world.known.includes(id);
+        const known = knowsLocation(world, id);
         const done = scenesDone(world, id);
-        const r = (here ? 13 : 10) * Math.max(k, 0.55);
+        const r = (here ? 12 : 9) * Math.max(k, 0.55);
+        const label = labels.get(id);
         return (
           <g key={id} className={`fw-loc ${here ? 'here' : ''} ${near.has(id) ? 'near' : ''} ${known ? '' : 'unknown'}`} onClick={() => onLocation(id)}>
-            <circle cx={p.x} cy={p.y} r={r * 2.2} fill="transparent" />
+            <circle cx={p.x} cy={p.y - 10 * k} r={r * 2.6} fill="transparent" />
+            {here && <circle cx={p.x} cy={p.y} r={r * 1.9} className="fw-here-ring" strokeWidth={2 * k} />}
             <circle cx={p.x} cy={p.y} r={r} className="dot" strokeWidth={2.4 * Math.max(k, 0.5)} />
             {known && done > 0 && <text x={p.x} y={p.y + r * 0.42} textAnchor="middle" className="fw-done" fontSize={r * 1.2}>{done}</text>}
             {!known && <text x={p.x} y={p.y + r * 0.42} textAnchor="middle" className="fw-done" fontSize={r * 1.2}>?</text>}
-            {view !== 'world' && known && (
-              <text x={p.x} y={p.y - r - 6 * k} textAnchor="middle" className="fw-name" fontSize={15 * Math.max(k, 0.6)}>{tx(WORLD_LOCATIONS[id]!.name)}</text>
+            {label && (
+              <text x={label.x} y={label.y} textAnchor={label.anchor} className={`fw-name ${here ? 'here' : ''}`} style={{ fontSize: fs, strokeWidth: fs * 0.28 }}>
+                {label.lines.map((l, i) => <tspan key={i} x={label.x} dy={i ? fs * 1.1 : 0}>{l}</tspan>)}
+              </text>
             )}
           </g>
         );
