@@ -2125,3 +2125,5 @@ body:has(.overlay:not(.card-zoom)) .hand-dock:not(.fight) { visibility: hidden; 
 .world-close { color: #15101f; border-color: rgba(21, 16, 31, 0.3); }
 .game-summary .landing { font-style: italic; }
 .world-purse { margin: 0 0 10px; color: #ffe08a; font-size: 14px; }
+.ev-retry-note { margin: 4px 0 10px; font-size: 0.95em; }
+.ev-retry-buttons { display: flex; flex-direction: column; gap: 8px; }

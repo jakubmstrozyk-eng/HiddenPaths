@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ATTRIBUTES, DUNGEON_THEMES, EVENT_BY_ID, MAX_VOWS, MISSIONS, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
 import {
-  activeVows, applyAction, canWriteJournal, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, worldView,
+  ACTION_COST, activeVows, applyAction, canWriteJournal, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
   landAt, neighbours, questProgress, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
 } from '@hp/engine';
@@ -14,7 +14,7 @@ import { useT } from '../i18n';
 import { attrShort, cardName, checkLines, combatLine, describe, diceOf, foeName, itemName, type DiceRoll } from '../logText';
 import { HeroArt } from '../HeroArt';
 import { VictoryScene } from '../VictoryScene';
-import { EventPanel, StoryPanel } from './Panels';
+import { EventPanel, RetryPanel, StoryPanel } from './Panels';
 import { Duel } from './Duel';
 import { BagSheet, HeroSheet, TownSheet } from './Sheets';
 import { SaveDialog } from './Saves';
@@ -161,6 +161,11 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
   /** The campfire opens by itself once per camp; after "Not now" the journal button still writes while the fire burns. */
   const campShown = useRef(false);
   const [storyTitle, setStoryTitle] = useState('');
+  /**
+   * A plain action that just failed and can be tried again at once, for its Stamina and with the same difficulty
+   * (Jacob, 2026-11-29): the tries so far wait here, and 'Co się stało' shows them all once the hero stops or succeeds.
+   */
+  const [retry, setRetry] = useState<{ action: TerrainAction; title: string; lines: string[]; xp: number; tries: number } | null>(null);
   /** A new fragment just found: the short reveal with its name, motif, actions, Speed and XP (Jacob, 2026-11-28). */
   const [discovery, setDiscovery] = useState<{ terrain: Exclude<ReturnType<typeof landAt>, 'core'>; xp: number; speed: number } | null>(null);
   const endDiscovery = useCallback(() => setDiscovery(null), []);
@@ -332,7 +337,20 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
       const terrain = !onIt || onIt === 'void' ? 'core' : onIt;
       const heading = rollHeading(a, me, entries) ?? (terrain === 'core' ? tx({ pl: 'Kamień początku', en: 'Stone of Beginnings' }) : tx(TERRAINS[terrain].name));
       const ok = entries.some((e) => (e.type === 'test' || e.type === 'check') && e.result.success);
-      setStory({ title: heading, lines: fresh.length ? fresh : [ok ? t('success') : t('failure')], xp: gained });
+      const said = fresh.length ? fresh : [ok ? t('success') : t('failure')];
+      const prior = a.type === 'terrain' && retry?.action === a.action ? retry : null;
+      const tries = (prior?.tries ?? 0) + 1;
+      const numbered = (n: number, list: string[]) => list.map((l, i) => (i ? l : `${tx({ pl: 'Próba', en: 'Try' })} ${n} · ${l}`));
+      const all = prior ? [...(prior.tries === 1 ? numbered(1, prior.lines) : prior.lines), ...numbered(tries, said)] : said;
+      const xpAll = (prior?.xp ?? 0) + gained;
+      // A failure that is not the end: the same action can be tried again right away, while Stamina lasts.
+      const again = a.type === 'terrain' && !ok && !nextMe.pendingEvent && !game.winner && !next.winner && nextMe.character.vitality > 0
+        && legalActions(next, me.id).some((x) => x.type === 'terrain' && x.action === a.action);
+      if (again) setRetry({ action: a.action, title: heading, lines: all, xp: xpAll, tries });
+      else {
+        setRetry(null);
+        setStory({ title: heading, lines: all, xp: xpAll });
+      }
     } else if (entries.some((e) => e.type === 'died' || e.type === 'levelUp' || e.type === 'stoneTaken' || e.type === 'mission')) {
       // Plain actions only open a card for big moments: death, a new level, the Stone.
       const onIt = cells[nextMe.position]?.terrain;
@@ -343,7 +361,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
     setStoryTitle(title);
     onChange(next);
     void submit?.(game, a);
-  }, [game, me, lines, sceneXp, storyTitle, T, t, tx, cells, onChange, submit]);
+  }, [game, me, lines, sceneXp, storyTitle, retry, T, t, tx, cells, onChange, submit]);
 
   /** A journal entry: written by this player, even when it is not their turn (camping ends the turn). */
   const writeJournal = useCallback((entry?: JournalWrite) => {
@@ -829,6 +847,17 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
           </button>
         )}
         {!onTheWay && !replay && !discovery && story && (!me.pendingEvent || story.lead) && !me.combat && <StoryPanel key="story" title={story.title} lines={story.lines} xp={story.xp} level={c.level} xpNow={c.xp} locked={story.fight} onClose={() => setStory(null)} />}
+        {!onTheWay && !replay && !discovery && !story && retry && !me.pendingEvent && !me.combat && (
+          <RetryPanel
+            key="retry"
+            title={retry.title}
+            lines={retry.lines}
+            cost={ACTION_COST[retry.action] ?? 1}
+            staminaLeft={me.staminaLeft}
+            onRetry={() => act({ type: 'terrain', action: retry.action })}
+            onStop={() => { setStory({ title: retry.title, lines: retry.lines, xp: retry.xp }); setRetry(null); }}
+          />
+        )}
         {sheet === 'town' && quiet && <TownSheet key="town" game={game} me={me} act={act} onClose={() => setSheet(null)} />}
         {sheet === 'bag' && quiet && <BagSheet key="bag" game={game} me={me} act={act} onClose={() => setSheet(null)} onAim={(item) => { setAim(item); setSheet(null); }} />}
         {sheet === 'save' && <SaveDialog key="save" game={game} onClose={() => setSheet(null)} />}
