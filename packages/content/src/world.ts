@@ -22,7 +22,15 @@ export interface WorldLocation {
   home?: boolean;
   /** The location's three scenes, by id. */
   scenes: [string, string, string];
+  /** Which picture the location shows above its scenes (a key of the web app's world art; by default its own key). */
+  art: string;
 }
+
+/**
+ * What a scene's picture shows in front of its location's backdrop. A new story can set any of these, or a key
+ * added to the web app's world art, without touching the drawings.
+ */
+export type SceneArt = 'talk' | 'search' | 'trial' | 'sneak' | 'vigil' | 'rest' | 'quest' | 'item';
 
 /** What a choice leads to. `next` names the scene's next stage; without it the scene is done for good. */
 export interface SceneOutcome {
@@ -60,6 +68,8 @@ export interface SceneStage {
 export interface WorldScene {
   id: string;
   title: Text;
+  /** The scene's picture, drawn over its location's backdrop. */
+  art: SceneArt;
   /** The stages of the scene; every scene starts at 'start'. */
   stages: Record<string, SceneStage>;
 }
@@ -410,7 +420,7 @@ function placeholderScene(id: string, [kind, tPl, tEn, xPl, xEn]: SceneRow): Wor
         },
         leave,
       ];
-  return { id, title: t(tPl, tEn), stages: { start: { text: join(t(xPl, xEn), PLACEHOLDER), options } } };
+  return { id, title: t(tPl, tEn), art: kind, stages: { start: { text: join(t(xPl, xEn), PLACEHOLDER), options } } };
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -474,7 +484,7 @@ export const QUEST_GOLD = 8;
 
 function questScenes(q: QuestRow, giverTitle: Text, finderTitle: Text): [WorldScene, WorldScene] {
   const giver: WorldScene = {
-    id: q.giver, title: giverTitle,
+    id: q.giver, title: giverTitle, art: 'quest',
     stages: {
       start: {
         text: q.ask,
@@ -493,7 +503,7 @@ function questScenes(q: QuestRow, giverTitle: Text, finderTitle: Text): [WorldSc
     },
   };
   const finder: WorldScene = {
-    id: q.finder, title: finderTitle,
+    id: q.finder, title: finderTitle, art: 'item',
     stages: { start: { text: q.found, options: [{ label: t(`Weź: ${q.item.pl}`, `Take: ${q.item.en}`), success: { text: t(`${q.item.pl} trafia do twojej sakwy.`, `${q.item.en} goes into your satchel.`), gives: q.id, renown: 1 } }] } },
   };
   return [giver, finder];
@@ -544,7 +554,7 @@ for (const race of WORLD_TERRITORIES) {
       WORLD_SCENES[sid] = placeholderScene(sid, row);
       return sid;
     }) as [string, string, string];
-    WORLD_LOCATIONS[id] = { id, territory: race, name: t(pl, en), deg, share, scenes, ...(i === 0 ? { home: true } : {}) };
+    WORLD_LOCATIONS[id] = { id, territory: race, name: t(pl, en), deg, share, scenes, art: key, ...(i === 0 ? { home: true } : {}) };
     WORLD_ROADS[id] = [];
   });
   for (const [a, b] of ROADS[race]) {

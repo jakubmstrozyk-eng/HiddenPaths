@@ -2107,8 +2107,14 @@ body:has(.overlay:not(.card-zoom)) .hand-dock:not(.fight) { visibility: hidden; 
 .fixed-world .fw-loc.unknown .fw-done, .fixed-world .fw-loc.here .fw-done { fill: #fff; }
 .fixed-world .fw-name { font: 700 15px var(--num); fill: #1e1a14; paint-order: stroke; stroke: rgba(255, 252, 240, 0.85); stroke-width: 3px; pointer-events: none; }
 .world-scenes { display: grid; gap: 8px; }
-.world-scene { display: grid; grid-template-columns: 24px 1fr; align-items: center; text-align: left; gap: 2px 8px; padding: 10px 14px; }
-.world-scene small { grid-column: 2; color: var(--muted); }
+.world-scene { display: grid; grid-template-columns: 64px 1fr; align-items: center; text-align: left; gap: 2px 12px; padding: 8px 12px 8px 8px; }
+.world-scene-text { display: grid; gap: 2px; }
+.world-scene-thumb { width: 64px; height: 50px; border-radius: 8px; }
+.world-scene-mark { opacity: 0.7; margin-right: 2px; }
+.world-art { display: block; width: 100%; height: auto; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.world-loc-art { aspect-ratio: 5 / 2; border-radius: 12px; margin: 14px 0 4px; }
+.world-card-art { aspect-ratio: 5 / 2; border-radius: 10px; margin-bottom: 10px; }
+.world-scene small { color: var(--muted); }
 .world-scene.done { opacity: 0.5; }
 .world-roads { display: flex; flex-wrap: wrap; gap: 8px; }
 .world-bag { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
