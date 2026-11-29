@@ -430,19 +430,27 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--glow); outl
   --edge: #c9b8ff; --glow: rgba(143, 123, 255, 0.35);
   position: relative; width: 76px; height: 106px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
   padding: 8px 6px 7px; background: linear-gradient(160deg, #241a44 0%, #120c22 55%, #1b1236 100%);
-  border: 2px solid var(--edge); box-shadow: 0 0 0 2px #0b0b10, 0 0 0 3px var(--edge), 0 10px 20px rgba(0, 0, 0, 0.55), 0 0 18px var(--glow);
+  border: 2px solid var(--edge); box-shadow: 0 0 0 2px #0b0b10, 0 0 0 3px var(--ring, var(--edge)), 0 10px 20px rgba(0, 0, 0, 0.55), 0 0 18px var(--glow);
   color: var(--ink); text-align: center;
 }
 .card-face::before { content: ''; position: absolute; inset: 4px; border: 1px dashed rgba(255, 255, 255, 0.14); pointer-events: none; }
-.card-face.combat {
+.card-face.both, .card-face.fight {
   --edge: #ffb347; --glow: rgba(255, 90, 60, 0.55);
   background: linear-gradient(160deg, #4a1820 0%, #1e0c12 55%, #3a1418 100%);
   animation: combat-glow 2.4s ease-in-out infinite;
 }
-@keyframes combat-glow { 50% { box-shadow: 0 0 0 2px #0b0b10, 0 0 0 3px var(--edge), 0 10px 20px rgba(0, 0, 0, 0.55), 0 0 30px rgba(255, 120, 60, 0.85); } }
+/* Played only in a fight: a red frame (Jacob, 2026-11-28). */
+.card-face.fight { --edge: #e8453c; }
+/* Passive: works on its own, so a plain grey frame and no glow (Jacob, 2026-11-28). */
+.card-face.passive {
+  --edge: #8d8d96; --glow: transparent;
+  background: linear-gradient(160deg, #2c2c33 0%, #17171b 55%, #222228 100%);
+}
+@keyframes combat-glow { 50% { box-shadow: 0 0 0 2px #0b0b10, 0 0 0 3px var(--ring, var(--edge)), 0 10px 20px rgba(0, 0, 0, 0.55), 0 0 30px rgba(255, 120, 60, 0.85); } }
+/* The level the card was unlocked at: small, inside the top-left corner, not important (Jacob, 2026-11-28). */
 .card-level {
-  position: absolute; top: -9px; left: -9px; width: 22px; height: 22px; display: grid; place-items: center;
-  background: var(--edge); color: #0b0b10; font: 800 12px var(--num); box-shadow: 0 0 0 2px #0b0b10;
+  position: absolute; top: 6px; left: 7px; z-index: 1; line-height: 1;
+  color: var(--edge); opacity: 0.75; font: 700 9px var(--num); pointer-events: none;
 }
 .card-tags { position: absolute; top: -8px; right: 6px; display: flex; gap: 3px; }
 .card-face:not(.large) .card-tags { flex-direction: column; align-items: flex-end; gap: 2px; right: -6px; }
@@ -451,12 +459,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--glow); outl
 .card-art { flex: 1; display: grid; place-items: center; width: 100%; background: radial-gradient(circle, rgba(255, 255, 255, 0.12), transparent 70%); }
 .card-name { font: 700 12px/1.15 var(--display); letter-spacing: 0.01em; }
 .card-face.large { width: min(280px, 78vw); height: auto; min-height: 380px; padding: 22px 18px 20px; gap: 10px; justify-content: flex-start; }
-.card-face.large .card-level { width: 36px; height: 36px; font-size: 18px; top: -14px; left: -14px; }
+.card-face.large .card-level { font-size: 13px; top: 10px; left: 12px; }
 .card-face.large .card-tags { top: -12px; }
 .card-face.large .card-tag { font-size: 12px; padding: 3px 8px; }
 .card-tag.passive { background: #3a8a6a; }
 /* A combat card outside a fight rests greyed: it cannot be used until a fight breaks out. */
-.hand-card.idle .card-face { filter: grayscale(0.9) brightness(0.55); animation: none; }
+.hand-card.idle .card-face { filter: saturate(0.7) brightness(0.6); animation: none; }
 .card-face.large .card-art { min-height: 140px; flex: none; }
 .card-face.large .card-name { font-size: 24px; }
 .card-prof { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; }
@@ -467,11 +475,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--glow); outl
 .card-zoom-actions { display: flex; gap: 10px; }
 .card-uses { position: absolute; bottom: -8px; right: -6px; background: #0b0b10; color: var(--ink); border: 1px solid var(--edge); font: 800 10px var(--num); padding: 1px 4px; }
 .card-face.large .card-uses { font-size: 14px; bottom: -12px; right: -10px; padding: 2px 8px; }
-.hand-card.playable .card-face { --edge: #ffe27a; animation: card-ready 1.6s ease-in-out infinite; }
-.hand-card.playable .card-face.combat { --edge: #ffe27a; }
-@keyframes card-ready { 50% { box-shadow: 0 0 0 2px #0b0b10, 0 0 0 3px var(--edge), 0 10px 20px rgba(0, 0, 0, 0.55), 0 0 28px rgba(255, 226, 122, 0.9); } }
+/* A card playable now keeps its frame's colour and gets a golden outer rim and glow. */
+.hand-card:not(.passive) + .hand-card.passive { margin-left: 4px; }
+.hand-card.playable .card-face { --ring: #ffe27a; animation: card-ready 1.6s ease-in-out infinite; }
+@keyframes card-ready { 50% { box-shadow: 0 0 0 2px #0b0b10, 0 0 0 3px var(--ring), 0 10px 20px rgba(0, 0, 0, 0.55), 0 0 28px rgba(255, 226, 122, 0.9); } }
 .hand-card.spent .card-face { filter: grayscale(0.85) brightness(0.6); animation: none; }
-@media (prefers-reduced-motion: reduce) { .card-face.combat, .hand-card.playable .card-face { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .card-face.both, .card-face.fight, .hand-card.playable .card-face { animation: none; } }
 
 /* Duel: hero left, foes right, the throw in the middle */
 .arena.duel { width: min(860px, 100%); }

@@ -37,6 +37,17 @@ const ELSEWHERE: Record<string, 'later' | 'camp' | 'cook' | 'city' | 'town'> = {
 /** A card that is never played: it works by itself whenever its moment comes. */
 export const isPassive = (card: string) => !MAP_PLAY.includes(card) && !FIGHT_PLAY.includes(card) && !ELSEWHERE[card];
 
+/**
+ * How a card looks in the hand (Jacob, 2026-11-28): a passive card has a plain grey frame and stands
+ * upright beside the fan, a card played only in a fight has a red frame, every other card keeps the
+ * profession's colour (a card for both the map and a fight keeps its amber frame).
+ */
+type Kind = 'passive' | 'fight' | 'both' | 'map';
+const kindOf = (card: ActionCard): Kind =>
+  isPassive(card.id) ? 'passive'
+    : FIGHT_PLAY.includes(card.id) && !MAP_PLAY.includes(card.id) && !ELSEWHERE[card.id] ? 'fight'
+      : card.combat ? 'both' : 'map';
+
 type Status = 'play' | 'usedUp' | 'spent' | 'later' | 'camp' | 'cook' | 'city' | 'town' | 'map' | 'fight' | 'notNow' | 'passive';
 const NOTE: Record<Exclude<Status, 'play'>, UiKey> = {
   usedUp: 'cardUsedUp', spent: 'cardSpent', later: 'cardLater', camp: 'cardAtCamp', cook: 'cardAtCook', city: 'cardInCity', town: 'cardInTown',
@@ -75,14 +86,17 @@ export function SkillHand({ profession, owned, actor, playable = [], onPlay, inF
   dock?: boolean;
 }) {
   const { t, tx } = useT();
-  const cards = PROFESSIONS[profession].cards.filter((card) => owned.includes(card.id));
+  // Passive cards stand upright at the right end of the hand, after the fan of cards that are played.
+  const all = PROFESSIONS[profession].cards.filter((card) => owned.includes(card.id));
+  const cards = [...all.filter((c) => !isPassive(c.id)), ...all.filter((c) => isPassive(c.id))];
+  const fanned = cards.filter((c) => !isPassive(c.id)).length;
   const [open, setOpen] = useState<ActionCard | null>(null);
   // Raised by a tap on a touch screen; a mouse raises it by hovering, with no state at all.
   const [up, setUp] = useState(false);
   const pointer = useRef('mouse');
 
   if (!cards.length) return null;
-  const mid = (cards.length - 1) / 2;
+  const mid = (fanned - 1) / 2;
   const status = (card: string) => statusOf(card, actor, onPlay ? playable : [], inFight);
   const uses = (card: string) => (CARDS_PER_GAME[card] ? `${usesLeft(actor, card)}/${CARDS_PER_GAME[card]}` : null);
   const openStatus = open ? status(open.id) : null;
@@ -98,7 +112,11 @@ export function SkillHand({ profession, owned, actor, playable = [], onPlay, inF
       }}
     >
       {cards.map((card, i) => (
-        <HandCard key={card.id} card={card} status={status(card.id)} uses={uses(card.id)} tilt={(i - mid) * (dock ? 6 : 7)} lift={Math.abs(i - mid) * (dock ? 5 : 6)} idle={!!card.combat && !inFight && !MAP_PLAY.includes(card.id) && status(card.id) !== 'play'} onOpen={() => setOpen(card)} />
+        <HandCard
+          key={card.id} card={card} status={status(card.id)} uses={uses(card.id)}
+          tilt={i < fanned ? (i - mid) * (dock ? 6 : 7) : 0} lift={i < fanned ? Math.abs(i - mid) * (dock ? 5 : 6) : 0}
+          idle={kindOf(card) === 'fight' && !inFight && status(card.id) !== 'play'} onOpen={() => setOpen(card)}
+        />
       ))}
     </div>
   );
@@ -160,7 +178,7 @@ function HandCard({ card, status, uses, tilt, lift, idle, onOpen }: { card: Acti
   const rest = tilt + (sideways ? 90 : 0);
   return (
     <motion.button
-      className={`hand-card ${card.combat ? 'combat' : ''} ${status === 'play' ? 'playable' : ''} ${status === 'usedUp' || sideways ? 'spent' : ''} ${idle ? 'idle' : ''}`}
+      className={`hand-card ${kindOf(card)} ${status === 'play' ? 'playable' : ''} ${status === 'usedUp' || sideways ? 'spent' : ''} ${idle ? 'idle' : ''}`}
       style={{ rotateX, rotateY, transformPerspective: 600 }}
       initial={{ y: 80, opacity: 0, rotate: rest }}
       animate={{ y: lift + (status === 'play' ? -8 : 0), opacity: 1, rotate: rest }}
@@ -184,12 +202,13 @@ function HandCard({ card, status, uses, tilt, lift, idle, onOpen }: { card: Acti
 function CardFace({ card, profession, uses, large = false }: { card: ActionCard; profession?: ProfessionId; uses?: string | null; large?: boolean }) {
   const { t, tx } = useT();
   return (
-    <div className={`card-face ${card.combat ? 'combat' : ''} ${large ? 'large' : ''}`}>
-      <span className="card-level">{card.level}</span>
-      <span className="card-tags">
+    <div className={`card-face ${kindOf(card)} ${large ? 'large' : ''}`}>
+      <span className="card-level" title={`${t('level')} ${card.level}`}>{card.level}</span>
+      {/* In the hand the frame's colour tells the kind; the words are on the close-up only. */}
+      {large && <span className="card-tags">
         {card.combat && <span className="card-tag">{t(MAP_PLAY.includes(card.id) ? 'combatAndMapCard' : 'combatCard')}</span>}
         {isPassive(card.id) && <span className="card-tag passive">{t('passiveCard')}</span>}
-      </span>
+      </span>}
       <span className="card-art"><CardArt card={card.id} size={large ? 96 : 34} /></span>
       <b className="card-name">{tx(card.name)}</b>
       {uses && <span className="card-uses">{uses}</span>}
