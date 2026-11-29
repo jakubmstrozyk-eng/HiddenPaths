@@ -97,7 +97,7 @@ export function TownSheet({ game, me, act, onClose }: { game: GameState; me: Pla
   return (
     <Sheet title={terrain === 'core' ? t('town') : tx(TERRAINS[terrain].name)} onClose={onClose}>
       <TownScene place={place} chosen={chosen} onPick={setChosen} name={name} />
-      <p className="muted scene-hint">{tx({ pl: 'Kliknij miejsce na obrazku, żeby tam wejść.', en: 'Click a place in the picture to go there.' })}</p>
+      <p className="muted scene-hint">{tx({ pl: 'Dotknij budynku albo jego podpisu, żeby tam wejść.', en: 'Tap a building or its label to go there.' })}</p>
       <h3 className="spot-title">{name(chosen)}</h3>
       {SPOT_SERVICES[chosen] && serviceButtons(SPOT_SERVICES[chosen]!)}
       {chosen === 'castle' && !services.includes('deliver') && (

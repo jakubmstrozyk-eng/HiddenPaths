@@ -801,15 +801,18 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 @media (prefers-reduced-motion: reduce) { .movebar.food .pips i.eaten { animation: none; } }
 
 /* Settlement picture with buildings to click. */
-.town-scene { width: 100%; height: auto; display: block; border: 1px solid var(--line); margin-top: 12px; background: #120c22; }
-.town-scene .hot { cursor: pointer; outline: none; }
-.town-scene .hot > :not(.hot-tag) { transition: filter 0.15s; }
-.town-scene .hot:hover > :not(.hot-tag), .town-scene .hot:focus-visible > :not(.hot-tag) { filter: brightness(1.25) drop-shadow(0 0 6px #ffd34d); }
-.town-scene .hot.chosen > :not(.hot-tag) { filter: brightness(1.3) drop-shadow(0 0 8px #ffd34d); }
-.town-scene .hot-tag rect { fill: rgba(11, 9, 22, 0.85); stroke: #6a5a8a; }
-.town-scene .hot-tag text { fill: #f4ecd8; font: 600 12px Inter, sans-serif; }
-.town-scene .hot.chosen .hot-tag rect, .town-scene .hot:hover .hot-tag rect { fill: #ffd34d; stroke: #1a120c; }
-.town-scene .hot.chosen .hot-tag text, .town-scene .hot:hover .hot-tag text { fill: #1a120c; }
+.town-scene { position: relative; width: 100%; max-width: 640px; margin: 12px auto 0; border: 1px solid var(--line); background: #120c22; overflow: hidden; }
+.town-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.town-scene .hot { cursor: pointer; }
+.town-scene .hot.chosen { filter: brightness(1.18) drop-shadow(0 0 4px #ffd34d); }
+.town-pin {
+  position: absolute; transform: translate(-50%, -50%); white-space: nowrap; z-index: 1;
+  font: 600 10.5px/1.15 Inter, system-ui, sans-serif; letter-spacing: 0.01em; padding: 3px 6px;
+  background: rgba(24, 16, 10, 0.84); color: #f4ecd8; border: 1px solid rgba(244, 236, 216, 0.4); border-radius: 3px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+.town-pin:hover, .town-pin.chosen { background: #ffd34d; color: #1a120c; border-color: #1a120c; }
+@media (min-width: 640px) { .town-pin { font-size: 12.5px; padding: 4px 9px; } }
 .scene-hint { margin: 6px 0 0; font-size: 12px; }
 .sheet h3.spot-title { color: var(--ink); font-size: 14px; }
 
@@ -1723,7 +1726,7 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
   .hud > button.with-icon { padding: 5px 9px; font-size: 13px; }
   .who { font-size: 14px; }
   .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; width: 100%; }
-  .stat { padding: 3px 7px; }
+  .stat { padding: 3px 6px; }
   .stat small { font-size: 9px; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .xpbar { flex-basis: auto; min-width: 0; }
   .xpbar .xp-left { display: none; }
