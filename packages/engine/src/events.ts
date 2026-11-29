@@ -1,6 +1,6 @@
 import { springTrap } from './cards';
 import {
-  BOOK_READINGS, COMMON_ORES, EVENT_BY_ID, EVENTS, TOWN_EVENTS, isBountyCard, HERB_IDS, HIT_LOCATIONS, ITEMS, isDungeonCard, RARE_ORES, LOOT_COMMON, LOOT_RARE, TERRAINS, randomFoesFor,
+  BOOK_READINGS, COMMON_ORES, EVENT_BY_ID, EVENTS, TEST_STORY, TOWN_EVENTS, isBountyCard, HERB_IDS, HIT_LOCATIONS, ITEMS, isDungeonCard, RARE_ORES, LOOT_COMMON, LOOT_RARE, TERRAINS, randomFoesFor,
   type EventOption, type Outcome, type TerrainId,
 } from '@hp/content';
 import { DIFFICULTIES } from './config';
@@ -320,7 +320,9 @@ export function runOutcomes(state: GameState, player: PlayerState, rng: Rng, out
         // The journal: a person met before (+10), and the curious, the prudent and the schemer on cards.
         const journal = cardTestBonus(player, card, o.attribute);
         const result = heroTest(world, player, o.attribute, rng, (o.modifier ?? 0) + bonus + vigilance + journal);
-        log(state, { type: 'check', player: player.id, attribute: o.attribute, result });
+        // The result card tells the story on: how the scene ends and why (Jacob, 2026-11-29).
+        const story = (result.success ? o.passText : o.failText) ?? TEST_STORY[o.attribute][result.success ? 'pass' : 'fail'];
+        log(state, { type: 'check', player: player.id, attribute: o.attribute, result, base: c.attributes[o.attribute], story });
         runOutcomes(state, player, rng, (result.success ? o.pass : o.fail) ?? [], card);
         break;
       }

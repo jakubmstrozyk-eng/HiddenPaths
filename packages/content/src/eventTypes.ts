@@ -36,6 +36,11 @@ export type Outcome =
       /** A race that gets an easier test. */
       raceBonus?: { race: RaceId; amount: number };
       pass?: Outcome[]; fail?: Outcome[];
+      /**
+       * What the throw meant for the story, shown on the result card after the roll (Jacob, 2026-11-29):
+       * how the scene ends on a pass or a failure, and why. Without them the result says it from the attribute.
+       */
+      passText?: Text; failText?: Text;
     }
   | { do: 'roll'; die: number; table: { upTo: number; then: Outcome[] }[] }
   | { do: 'ifRace'; race: RaceId; then: Outcome[]; else?: Outcome[] }

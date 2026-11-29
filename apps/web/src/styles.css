@@ -476,7 +476,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--glow); outl
 .card-uses { position: absolute; bottom: -8px; right: -6px; background: #0b0b10; color: var(--ink); border: 1px solid var(--edge); font: 800 10px var(--num); padding: 1px 4px; }
 .card-face.large .card-uses { font-size: 14px; bottom: -12px; right: -10px; padding: 2px 8px; }
 /* A card playable now keeps its frame's colour and gets a golden outer rim and glow. */
-.hand-card:not(.passive) + .hand-card.passive { margin-left: 4px; }
+.hand-card.passive + .hand-card:not(.passive) { margin-left: 4px; }
 .hand-card.playable .card-face { --ring: #ffe27a; animation: card-ready 1.6s ease-in-out infinite; }
 @keyframes card-ready { 50% { box-shadow: 0 0 0 2px #0b0b10, 0 0 0 3px var(--ring), 0 10px 20px rgba(0, 0, 0, 0.55), 0 0 28px rgba(255, 226, 122, 0.9); } }
 .hand-card.spent .card-face { filter: grayscale(0.85) brightness(0.6); animation: none; }

@@ -89,6 +89,41 @@ const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 const fmt = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(2).replace(/0$/, ''));
 
 /** A short line for each log entry worth showing to the player. */
+/** Full attribute names for the result of an event test: "Inteligencja 35". */
+const ATTR_FULL: Record<Attribute, Text> = {
+  dex: { pl: 'Zręczność', en: 'Dexterity' }, cha: { pl: 'Charyzma', en: 'Charisma' }, str: { pl: 'Siła', en: 'Strength' },
+  wil: { pl: 'Siła Woli', en: 'Willpower' }, int: { pl: 'Inteligencja', en: 'Intelligence' }, com: { pl: 'Walka', en: 'Combat' },
+};
+
+/**
+ * A test on an event card, told on the result card (Jacob, 2026-11-29): the throw against what it
+ * had to beat and why, then what it meant for the scene, so the story never just stops at "failure".
+ * Other tests keep their one short line.
+ */
+export function checkLines(e: Extract<LogEntry, { type: 'check' }>, T: T): string[] {
+  if (!e.story) return [describe(e, T)!];
+  const { t, tx, locale } = T;
+  const pl = locale === 'pl';
+  const r = e.result;
+  const name = tx(ATTR_FULL[e.attribute]);
+  const mods = e.base === undefined ? 0 : r.target - e.base;
+  const from = e.base === undefined ? '' : ` (${name} ${e.base}${mods ? ` ${mods > 0 ? '+' : '−'} ${Math.abs(mods)} ${pl ? 'z modyfikatorów' : 'from modifiers'}` : ''})`;
+  // A 100 always fails and a 1 always passes, so the number to beat lies between them.
+  const need = Math.min(99, Math.max(1, r.target));
+  let why: string;
+  if (r.success) {
+    why = r.roll === 1 && r.roll > r.target
+      ? (pl ? 'Rzut 1: zawsze sukces.' : 'A roll of 1: always a success.')
+      : (pl ? `Rzut ${r.roll}, potrzeba było ${need} lub mniej${from}.` : `Rolled ${r.roll}, needed ${need} or less${from}.`);
+  } else {
+    why = r.roll === 100 && r.roll <= r.target
+      ? (pl ? 'Rzut 100: zawsze porażka.' : 'A roll of 100: always a failure.')
+      : (pl ? `Rzut ${r.roll}, a potrzeba było ${need} lub mniej${from}.` : `Rolled ${r.roll}, but needed ${need} or less${from}.`);
+  }
+  const again = r.rerolled && r.first !== undefined ? (pl ? ` Pierwszy rzut ${r.first}, drugi dzięki: ${cardName(r.rerolled, locale)}.` : ` First roll ${r.first}, a second one thanks to ${cardName(r.rerolled, locale)}.`) : '';
+  return [`${pl ? 'Test' : 'Test'}: ${name} · ${(r.success ? t('success') : t('failure')).toLowerCase()}. ${why}${again}`, tx(e.story)];
+}
+
 export function describe(e: LogEntry, { t, tx, locale }: T): string | null {
   const pl = locale === 'pl';
   switch (e.type) {

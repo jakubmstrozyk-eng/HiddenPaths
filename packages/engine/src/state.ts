@@ -1,4 +1,4 @@
-import type { ArmourSlot, Attribute, Attributes, TerrainAction } from '@hp/content';
+import type { ArmourSlot, Attribute, Attributes, TerrainAction, Text } from '@hp/content';
 import type { Character } from './character';
 import type { CombatEvent, CombatMove, CombatResult, CombatState } from './combat';
 import type { GameConfig } from './config';
@@ -88,7 +88,11 @@ export type LogEntry =
   | { type: 'eventEnded'; player: string; card: number }
   /** A mini-game on an event card was played: `score` is what its result table read. */
   | { type: 'puzzle'; player: string; card: number; kind: string; score: number; won: boolean; helped: boolean | null }
-  | { type: 'check'; player: string; attribute: Attribute; result: TestResult }
+  /**
+   * An attribute test. On an event card it also carries `base`, the hero's own attribute before
+   * modifiers, and `story`, what the throw meant for the scene: the result card says why it went so.
+   */
+  | { type: 'check'; player: string; attribute: Attribute; result: TestResult; base?: number; story?: Text }
   | { type: 'roll'; player: string; die: number; value: number }
   | { type: 'change'; player: string; change: Change }
   | { type: 'condition'; player: string; id: string; added: boolean }
