@@ -192,6 +192,11 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
    * (Jacob, 2026-11-29): the tries so far wait here, and 'Co się stało' shows them all once the hero stops or succeeds.
    */
   const [retry, setRetry] = useState<{ action: TerrainAction; title: string; lines: string[]; xp: number; tries: number; gains: Reward[] } | null>(null);
+  const retryLegal = !!retry && actions.some((x) => x.type === 'terrain' && x.action === retry.action);
+  // A retry the hero can no longer make (no Stamina left after a card, the turn is over) is dropped.
+  useEffect(() => {
+    if (retry && !retryLegal && !me.pendingEvent && !me.combat) setRetry(null);
+  }, [retry, retryLegal, me.pendingEvent, me.combat]);
   /** A new fragment just found: the short reveal with its name, motif, actions, Speed and XP (Jacob, 2026-11-28). */
   const [discovery, setDiscovery] = useState<{ terrain: Exclude<ReturnType<typeof landAt>, 'core'>; xp: number; speed: number } | null>(null);
   const endDiscovery = useCallback(() => setDiscovery(null), []);
@@ -344,7 +349,11 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
         const ok = before.some((e) => (e.type === 'test' || e.type === 'check') && e.result.success);
         const onIt = cells[nextMe.position]?.terrain;
         const land = !onIt || onIt === 'void' ? 'core' : onIt;
-        setStory({ title: rollHeading(a, me, before) ?? (land === 'core' ? tx({ pl: 'Kamień początku', en: 'Stone of Beginnings' }) : tx(TERRAINS[land].name)), lines: saidBefore.length ? saidBefore : [ok ? t('success') : t('failure')], xp: xpBefore, lead: true, gains: won(before) });
+        const leadTitle = rollHeading(a, me, before) ?? (land === 'core' ? tx({ pl: 'Kamień początku', en: 'Stone of Beginnings' }) : tx(TERRAINS[land].name));
+        const leadLines = saidBefore.length ? saidBefore : [ok ? t('success') : t('failure')];
+        setStory({ title: leadTitle, lines: leadLines, xp: xpBefore, lead: true, gains: won(before) });
+        // A failed first action on a new fragment can be tried again too, once the fragment's card is over.
+        if (a.type === 'terrain' && !ok) setRetry({ action: a.action, title: leadTitle, lines: leadLines, xp: 0, tries: 1, gains: [] });
         xpAcc = gained - xpBefore;
         gainsAcc = won(entries.slice(drawnAt + 1));
       } else {
@@ -899,7 +908,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
           </button>
         )}
         {!onTheWay && !replay && !discovery && story && (!me.pendingEvent || story.lead) && !me.combat && <StoryPanel key="story" title={story.title} lines={story.lines} xp={story.xp} level={c.level} xpNow={c.xp} gains={story.gains} goldNow={c.gold} locked={story.fight} onClose={() => setStory(null)} />}
-        {!onTheWay && !replay && !discovery && !story && retry && !me.pendingEvent && !me.combat && (
+        {!onTheWay && !replay && !discovery && !story && retry && !me.pendingEvent && !me.combat && retryLegal && (
           <RetryPanel
             key="retry"
             title={retry.title}

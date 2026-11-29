@@ -176,6 +176,21 @@ describe('trying a failed action again at once (Jacob, 2026-11-29)', () => {
     }
   });
 
+  it('a repeat after a success on a lake is the same test too: same target, no new fatigue', () => {
+    let game = standingOn('lake', 'retry-3');
+    const p = currentPlayer(game);
+    p.staminaLeft = 3;
+    p.actionsSinceCamp = 5;
+    game = applyAction(game, 'p1', { type: 'terrain', action: 'hunt' });
+    const first = tests(game).at(-1)!;
+    expect(first.type === 'test' && first.result.success).toBe(true);
+    game = applyAction(game, 'p1', { type: 'terrain', action: 'hunt' });
+    const second = tests(game).at(-1)!;
+    expect(second.type === 'test' && second.retry).toBe(true);
+    expect(second.type === 'test' && second.result.target).toBe(first.type === 'test' ? first.result.target : -1);
+    expect(currentPlayer(game).actionsSinceCamp).toBe(6);
+  });
+
   it('a step away ends the retry: the next try is a new action with its fatigue', () => {
     let game = failing('retry-2');
     game = applyAction(game, 'p1', { type: 'terrain', action: 'hunt' });
