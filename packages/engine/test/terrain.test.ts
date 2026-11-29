@@ -146,3 +146,44 @@ describe('terrain actions', () => {
     expect(testModifier(worldView(game), p, 'dex')).toBe(-10);
   });
 });
+
+describe('trying a failed action again at once (Jacob, 2026-11-29)', () => {
+  /** A hero on a lake who all but always fails, with plenty of Stamina and 5 actions since the last camp. */
+  function failing(seed: string) {
+    const game = standingOn('lake', seed);
+    const p = currentPlayer(game);
+    p.character.attributes.dex = -200;
+    p.staminaLeft = 3;
+    p.actionsSinceCamp = 5;
+    return game;
+  }
+  const tests = (g: GameState) => g.log.filter((e) => e.type === 'test' && e.action === 'hunt');
+
+  it('three tries on the same fragment with 3 Stamina: each costs 1, at the same difficulty, no new fatigue', () => {
+    let game = failing('retry-1');
+    game = applyAction(game, 'p1', { type: 'terrain', action: 'hunt' });
+    const first = tests(game).at(-1)!;
+    expect(first.type === 'test' && first.result.success).toBe(false);
+    expect(currentPlayer(game).actionsSinceCamp).toBe(6);
+    const target = first.type === 'test' ? first.result.target : 0;
+    for (const left of [1, 0]) {
+      game = applyAction(game, 'p1', { type: 'terrain', action: 'hunt' });
+      const again = tests(game).at(-1)!;
+      expect(again.type === 'test' && again.retry).toBe(true);
+      expect(again.type === 'test' && again.result.target).toBe(target);
+      expect(currentPlayer(game).staminaLeft).toBe(left);
+      expect(currentPlayer(game).actionsSinceCamp).toBe(6);
+    }
+  });
+
+  it('a step away ends the retry: the next try is a new action with its fatigue', () => {
+    let game = failing('retry-2');
+    game = applyAction(game, 'p1', { type: 'terrain', action: 'hunt' });
+    const p = currentPlayer(game);
+    expect(Object.keys(p.counters).some((k) => k.startsWith('retry:'))).toBe(true);
+    const move = legalActions(game, 'p1').find((a) => a.type === 'move');
+    if (!move) return;
+    game = applyAction(game, 'p1', move);
+    expect(Object.keys(currentPlayer(game).counters).some((k) => k.startsWith('retry:'))).toBe(false);
+  });
+});

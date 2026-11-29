@@ -16,7 +16,7 @@ import { Rng, seedFromString } from './rng';
 import { OUTSIDE, SIDES, type Action, type GameState, type NewPlayer, type PlayerState, type Side } from './state';
 import type { GameMap } from './mapgen';
 import { coverForgotten, deplete, DEPLETING_ACTIONS } from './tiles';
-import { availableTerrainActions, effectBonus, heroTest, isWater, runTerrainAction } from './terrain';
+import { availableTerrainActions, clearRetry, effectBonus, heroTest, isWater, runTerrainAction } from './terrain';
 import { ENDS_ROUND, startSpeed } from './cardsHigh';
 import { bountyAt, canTakeQuest, dropQuest, handInQuest, offeredQuests, progressQuests, questsToHandIn, takeQuest } from './quests';
 import {
@@ -287,6 +287,7 @@ function step(state: GameState, player: PlayerState, to: number, rng: Rng) {
     player.staminaLeft += MOVE_STAMINA;
   }
   player.crossedRiver = false;
+  clearRetry(player);
   log(state, { type: 'moved', player: player.id, from: player.position, to, cost });
   delete player.counters[`hiddenAt:${player.position}`];
   player.speedLeft -= cost;

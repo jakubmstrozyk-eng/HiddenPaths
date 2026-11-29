@@ -252,3 +252,36 @@ export function StoryPanel({ title, lines, xp = 0, level, xpNow, locked = false,
     </div>
   );
 }
+
+/**
+ * A plain action (fishing, hunting, gathering, mining...) has just failed and can be tried again at once:
+ * the same test, at the same difficulty, for its Stamina (Jacob, 2026-11-29). Stopping shows 'Co się stało'.
+ */
+export function RetryPanel({ title, lines, cost, staminaLeft, onRetry, onStop }: {
+  title: string; lines: string[]; cost: number; staminaLeft: number; onRetry: () => void; onStop: () => void;
+}) {
+  const { tx } = useT();
+  return (
+    <div className="overlay">
+      <motion.article className="ev-card ev-story ev-retry" {...rise} onClick={(e) => e.stopPropagation()}>
+        <header className="ev-head">
+          <small>{tx({ pl: 'Nie udało się', en: 'It did not work' })}</small>
+          <h2>{title}</h2>
+        </header>
+        <ul className="ev-lines">
+          {lines.map((l, i) => <li key={i}>{l}</li>)}
+        </ul>
+        <p className="ev-retry-note">
+          {tx({
+            pl: `Możesz spróbować jeszcze raz za ${cost} Wt. Ten sam test, ta sama trudność. Zostało Ci ${staminaLeft} Wt.`,
+            en: `You can try again for ${cost} Stamina. The same test, the same difficulty. You have ${staminaLeft} Stamina left.`,
+          })}
+        </p>
+        <div className="ev-retry-buttons">
+          <button className="ev-continue" onClick={onRetry}>{tx({ pl: `Spróbuj ponownie (−${cost} Wt)`, en: `Try again (−${cost} Stamina)` })}</button>
+          <button className="ghost" onClick={onStop}>{tx({ pl: 'Wystarczy', en: 'Enough' })}</button>
+        </div>
+      </motion.article>
+    </div>
+  );
+}
