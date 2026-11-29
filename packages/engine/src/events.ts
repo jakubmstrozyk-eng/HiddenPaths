@@ -261,7 +261,9 @@ export function runOutcomes(state: GameState, player: PlayerState, rng: Rng, out
         change(state, player, 'vitality', -Math.ceil(c.vitality / 2));
         break;
       case 'effect': {
-        const untilRound = o.rounds === 0 ? FOREVER : state.round + o.rounds - 1;
+        // Jacob, 2026-11-29: an event's "N rounds" are N FULL rounds after the one it happens in, so a
+        // 1-round penalty (e.g. the Tempest) lasts until the end of the NEXT round, not just the rest of this one.
+        const untilRound = o.rounds === 0 ? FOREVER : state.round + o.rounds;
         player.effects.push({ id: `card${card ?? ''}`, attribute: o.target, amount: o.amount, untilRound, ...(o.vs ? { vs: o.vs } : {}) });
         if (o.target === 'speed') player.speedLeft = Math.max(0, player.speedLeft + o.amount);
         if (o.target === 'stamina') player.staminaLeft = Math.max(0, player.staminaLeft + o.amount);
