@@ -7,8 +7,8 @@ export type TipId = 'move' | 'event' | 'combat' | 'town' | 'endTurn';
 
 const TIPS: Record<TipId, { pl: string; en: string }> = {
   move: {
-    pl: 'Dotknij sąsiedni fragment, by tam wyruszyć. Każdy krok kosztuje Szybkość i 1 Wytrzymałość. Ciemne fragmenty odsłaniają się, gdy na nie wejdziesz.',
-    en: 'Tap a neighbouring fragment to travel there. Each step costs Speed and 1 Stamina. Dark fragments are revealed when you enter them.',
+    pl: 'Dotknij sąsiedni fragment, by tam wyruszyć. Krok kosztuje tyle Szybkości, ile fragment, z którego wychodzisz (trudny teren 2, reszta 1), i 1 Wytrzymałość. Ciemne fragmenty odsłaniają się, gdy na nie wejdziesz.',
+    en: 'Tap a neighbouring fragment to travel there. A step costs the Speed of the fragment you leave (2 for hard terrain, else 1) and 1 Stamina. Dark fragments are revealed when you enter them.',
   },
   event: {
     pl: 'Zdarzenie! Przy wyborze widać, którą cechę sprawdza test; co przyniesie, zobaczysz po rzucie. Niektóre kosztują Wytrzymałość albo złoto.',

@@ -127,25 +127,22 @@ export function entryCell(map: Pick<GameMap, 'width' | 'height'> & { cells?: Gam
 
 export const isOutside = (player: Pick<PlayerState, 'position'>) => player.position === OUTSIDE;
 
-/** Speed to step onto a fragment: 2 on hard terrain, except for the Explorer (Sense of Direction) or a levitating Mystic. */
-export function moveCost(state: GameState, to: number, player?: PlayerState): number {
-  const terrain = landAt(state.map, to);
+/**
+ * Speed a step costs. Jacob (2026-11-29): it is set by the fragment the hero stands on and leaves,
+ * not by where they go: 2 to leave hard terrain or the Stone, 1 otherwise, and 1 for the first step
+ * onto the map. The Explorer (Sense of Direction) or a levitating Mystic always pay 1 on hard terrain.
+ * The same for every direction, so if a hero can step at all, they can step any way.
+ */
+export function moveCost(state: GameState, from: number, player?: PlayerState): number {
+  if (from === OUTSIDE) return 1;
+  const terrain = landAt(state.map, from);
   if (terrain === 'core') return 2;
   const light = !!player && (player.character.cards.includes('explorer-direction') || levitating(state, player));
   return TERRAINS[terrain].hard && !light ? 2 : 1;
 }
 
-/**
- * Speed a step really takes. Jacob (2026-11-29): from any fragment the hero can always step in each of
- * the 4 directions while any Speed is left (only a river or the map's edge stops them), so the last
- * point of Speed is enough even for hard ground; the step then uses up the rest.
- */
-export function stepCost(state: GameState, to: number, player: PlayerState): number {
-  return Math.min(moveCost(state, to, player), player.speedLeft);
-}
-
-/** Speed and Stamina allow a step: at least 1 Speed and the Stamina a step takes. */
-export const canStep = (player: PlayerState) => player.speedLeft >= 1 && player.staminaLeft >= MOVE_STAMINA;
+/** Enough Speed and Stamina left for one more step from where the hero stands. */
+const canStep = (state: GameState, player: PlayerState) => moveCost(state, player.position, player) <= player.speedLeft && player.staminaLeft >= MOVE_STAMINA;
 
 function canCamp(state: GameState, player: PlayerState): { ok: boolean; cost: number } {
   const terrain = landAt(state.map, player.position);
@@ -189,7 +186,7 @@ export function legalActions(state: GameState, playerId: string): Action[] {
   const actions: Action[] = [];
   if (isOutside(player)) {
     for (const side of SIDES) {
-      if (canStep(player)) actions.push({ type: 'enter', side });
+      if (canStep(state, player)) actions.push({ type: 'enter', side });
     }
     if (canEat(state, player)) actions.push({ type: 'eat' });
     if (player.character.newCards?.length || player.character.chooseCards) actions.push({ type: 'keepCards', cards: [] });
@@ -199,7 +196,7 @@ export function legalActions(state: GameState, playerId: string): Action[] {
   if (player.delve) return delveActions(state, player);
   if (canDescend(state, player) && canAfford(state, player)) for (const to of state.dungeon!.entry) actions.push({ type: 'dungeon', to });
   for (const n of neighbours(state.map, player.position)) {
-    if (flying(state, player) || (canStep(player) && !blockedByRiver(state, player, n))) actions.push({ type: 'move', to: n });
+    if (flying(state, player) || (canStep(state, player) && !blockedByRiver(state, player, n))) actions.push({ type: 'move', to: n });
   }
   const hidden = hiddenHere(player);
   if (!hidden) for (const action of availableTerrainActions(worldView(state), player)) actions.push({ type: 'terrain', action });
@@ -282,8 +279,8 @@ const flying = (state: GameState, player: PlayerState) => !!player.counters[`rav
 
 function step(state: GameState, player: PlayerState, to: number, rng: Rng) {
   const raven = flying(state, player);
-  const cost = raven ? 0 : stepCost(state, to, player);
-  if (!raven && player.speedLeft < 1) throw new EngineError('move.noSpeed', 'Not enough Speed left.');
+  const cost = raven ? 0 : moveCost(state, player.position, player);
+  if (cost > player.speedLeft) throw new EngineError('move.noSpeed', 'Not enough Speed left.');
   if (!raven && player.staminaLeft < MOVE_STAMINA) throw new EngineError('move.noStamina', 'Not enough Stamina left.');
   if (raven) {
     delete player.counters[`raven@${state.round}`];

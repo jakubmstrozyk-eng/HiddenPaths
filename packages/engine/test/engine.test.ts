@@ -144,8 +144,9 @@ describe('turns', () => {
     const move = legalActions(game, 'p1').find((a) => a.type === 'move');
     expect(move).toBeDefined();
     if (move?.type !== 'move') return;
-    const terrain = landAt(game.map, move.to);
-    const cost = terrain !== 'core' && TERRAINS[terrain].hard ? 2 : 1;
+    // The fragment the hero leaves sets the cost (Jacob, 2026-11-29).
+    const terrain = landAt(game.map, me.position);
+    const cost = terrain === 'core' || TERRAINS[terrain].hard ? 2 : 1;
     game = applyAction(game, 'p1', move);
     const after = currentPlayer(game);
     expect(after.position).toBe(move.to);
