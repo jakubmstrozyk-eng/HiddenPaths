@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BADGES, DEFAULT_DICE, DEFAULT_LOOK } from '@hp/content';
-import { badgeShare, createGame, heroCharacter, startBadges, withBadges, type GameState, type HeroBadges, type LogEntry } from '../src/index';
+import { badgeShare, badgesReached, createGame, heroCharacter, startBadges, withBadges, type GameState, type HeroBadges, type LogEntry } from '../src/index';
 import { log } from '../src/progress';
 import { onMap } from './helpers';
 
@@ -42,7 +42,7 @@ describe('hero badges', () => {
 
   it('hunts count up through the tiers and failed hunts do not count', () => {
     const g = solo();
-    for (let i = 0; i < 4; i++) log(g, hunt(g));
+    for (let i = 0; i < 14; i++) log(g, hunt(g));
     log(g, hunt(g, false));
     expect(got(g)).not.toContain('tracker');
     log(g, hunt(g));
@@ -51,7 +51,7 @@ describe('hero badges', () => {
   });
 
   it('counts carry over from the hero’s earlier games, and an earned badge is not given again', () => {
-    const kept: HeroBadges = { earned: { tracker: { at: '2026-11-01T00:00:00.000Z', game: 'old' } }, games: { old: { hunts: 19 } } };
+    const kept: HeroBadges = { earned: { tracker: { at: '2026-11-01T00:00:00.000Z', game: 'old' } }, games: { old: { hunts: 29 } } };
     const g = solo(kept);
     log(g, hunt(g));
     expect(got(g)).toEqual(['huntsman']);
@@ -68,17 +68,29 @@ describe('hero badges', () => {
   });
 
   it('deeds split over games played at the same time still earn the badge on the hero', () => {
-    let hero = withBadges(undefined, 'g1', { deeds: { hunts: 3 }, got: [] }, '2026-11-28T10:00:00.000Z');
-    hero = withBadges(hero, 'g2', { deeds: { hunts: 2 }, got: [] }, '2026-11-28T11:00:00.000Z');
+    let hero = withBadges(undefined, 'g1', { deeds: { hunts: 9 }, got: [] }, '2026-11-28T10:00:00.000Z');
+    hero = withBadges(hero, 'g2', { deeds: { hunts: 6 }, got: [] }, '2026-11-28T11:00:00.000Z');
     expect(hero.earned.tracker?.game).toBe('g2');
     // A new game starts from the totals of the others.
-    expect(startBadges(hero, 'g3').base.hunts).toBe(5);
-    expect(startBadges(hero, 'g2').base.hunts).toBe(3);
+    expect(startBadges(hero, 'g3').base.hunts).toBe(15);
+    expect(startBadges(hero, 'g2').base.hunts).toBe(9);
   });
 
   it('the hero brings its badges into a new game', () => {
     const badges: HeroBadges = { earned: {}, games: { old: { fights: 4 } } };
     const input = heroCharacter({ ...character('A'), look: DEFAULT_LOOK, dice: DEFAULT_DICE, badges }, ['hunter']);
     expect(input.badges).toEqual(badges);
+  });
+
+  it('a typical first game earns about five badges, not ten (Jacob, 2026-11-30)', () => {
+    const firstGame = {
+      fights: 8, foes: 12, games: 1, wins: 1, hunts: 8, fish: 4, herbs: 6, forage: 5, ores: 4, fragments: 45, deaths: 1,
+      hungry: 2, rooms: 3, quests: 2, camps: 8, entries: 4, puzzles: 3, talks: 8, crits: 1, trades: 6, missions: 2,
+      gold: 120, level: 3,
+    };
+    const earned = badgesReached(firstGame);
+    expect(earned).toEqual(expect.arrayContaining(['first-fight', 'first-journey']));
+    expect(earned.length).toBeGreaterThanOrEqual(3);
+    expect(earned.length).toBeLessThanOrEqual(6);
   });
 });

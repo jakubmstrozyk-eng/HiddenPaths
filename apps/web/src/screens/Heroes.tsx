@@ -55,7 +55,7 @@ export function HeroCard({ hero, active, onClick, compact, children }: {
   const inPlay = heroGamesInPlay(hero.id);
   return (
     <div className={`hero-card ${compact ? 'compact' : ''} ${active ? 'active' : ''} ${onClick ? 'pickable' : ''}`} onClick={onClick} role={onClick ? 'button' : undefined} aria-pressed={onClick ? !!active : undefined}>
-      <div className="hero-card-avatar"><HeroArt race={hero.race} profession={hero.profession} look={hero.look} size={compact ? 52 : 72} gear={hero.growth?.equipment ? gearOfEquipment({ ...hero.growth.equipment, weapon: professionWeapon(hero.profession, hero.growth.equipment.weapon) }) : undefined} /></div>
+      <div className="hero-card-avatar"><HeroArt race={hero.race} profession={hero.profession} look={hero.look} size={compact ? 52 : 108} gear={hero.growth?.equipment ? gearOfEquipment({ ...hero.growth.equipment, weapon: professionWeapon(hero.profession, hero.growth.equipment.weapon) }) : undefined} /></div>
       <div className="hero-card-body">
         <b>{hero.name}</b>
         <small>{tx(RACES[hero.race].name)} · {tx(PROFESSIONS[hero.profession].name)}</small>
@@ -71,13 +71,15 @@ export function HeroCard({ hero, active, onClick, compact, children }: {
           </>
         )}
       </div>
-      {children}
+      {children && <div className="hero-card-actions">{children}</div>}
       {!compact && <BadgeRow heroId={hero.id} badges={hero.badges} />}
     </div>
   );
 }
 
-/** The level and a bar filling towards the next one, as in a game (Jacob, 2026-11-30). */
+/**
+ * The level, picked out, with a bar filling towards the next one beside it; no raw XP numbers (Jacob, 2026-11-30).
+ */
 function HeroLevel({ hero }: { hero: Hero }) {
   const { tx } = useT();
   const level = hero.growth?.level ?? 1;
@@ -85,30 +87,28 @@ function HeroLevel({ hero }: { hero: Hero }) {
   const from = LEVEL_XP[level] ?? 0;
   const to = LEVEL_XP[level + 1];
   const share = to === undefined ? 1 : Math.min(1, Math.max(0, (xp - from) / (to - from)));
+  const label = to === undefined
+    ? tx({ pl: `Poziom ${level}, najwyższy`, en: `Level ${level}, the top` })
+    : tx({ pl: `Poziom ${level}, ${Math.round(share * 100)}% drogi do poziomu ${level + 1}`, en: `Level ${level}, ${Math.round(share * 100)}% of the way to level ${level + 1}` });
   return (
-    <span className="hero-level" role="meter" aria-label={tx({ pl: `Poziom ${level}`, en: `Level ${level}` })} aria-valuemin={from} aria-valuemax={to ?? from} aria-valuenow={xp}>
-      <span className="hero-level-top">
-        <b>{tx({ pl: `Poziom ${level}`, en: `Level ${level}` })}</b>
-        <small>{to === undefined ? tx({ pl: 'najwyższy poziom', en: 'top level' }) : `${xp} / ${to} ${tx({ pl: 'PD', en: 'XP' })}`}</small>
-      </span>
+    <span className="hero-level" role="meter" aria-label={label} title={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
+      <span className="hero-level-chip"><small>{tx({ pl: 'Poziom', en: 'Level' })}</small><b>{level}</b></span>
       <span className="xp-track" aria-hidden="true"><span style={{ width: `${share * 100}%` }} /></span>
+      {to !== undefined && <span className="hero-level-next" aria-hidden="true">{level + 1}</span>}
     </span>
   );
 }
 
-/** Career goals across all the hero's games: a title once reached, otherwise how far along. */
+/** Career titles the hero has earned. No counters for the ones still ahead (Jacob, 2026-11-30). */
 export function CareerBadges({ hero }: { hero: Hero }) {
   const { tx, locale } = useT();
-  const progress = careerProgress(Object.values(hero.career ?? {}));
+  const done = careerProgress(Object.values(hero.career ?? {})).filter((p) => p.done);
+  if (!done.length) return null;
   return (
-    <span className="career" title={locale === 'pl' ? 'Cele kariery' : 'Career goals'}>
-      {progress.map((p) => {
+    <span className="career" title={locale === 'pl' ? 'Tytuły' : 'Titles'}>
+      {done.map((p) => {
         const m = MISSIONS.find((x) => x.id === p.id)!;
-        return (
-          <span key={p.id} className={`career-badge ${p.done ? 'done' : ''}`} title={missionGoal(m, 'short', locale)}>
-            {p.done ? `★ ${tx(m.title ?? m.name)}` : `${tx(m.name)} ${p.count}/${p.target}`}
-          </span>
-        );
+        return <span key={p.id} className="career-badge done" title={missionGoal(m, 'short', locale)}>★ {tx(m.title ?? m.name)}</span>;
       })}
     </span>
   );
