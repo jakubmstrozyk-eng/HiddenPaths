@@ -154,6 +154,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--glow); outl
 .choice.active { background: var(--tile); color: #0a0814; border-color: var(--tile); }
 .choice:disabled { opacity: 0.4; }
 .choice small { opacity: 0.75; font-size: 12px; line-height: 1.35; }
+.sex-choice { grid-template-columns: 1fr 1fr; }
+.sex-choice .choice { min-height: 0; padding: 10px 12px; align-items: center; }
 .races .race { align-items: center; text-align: center; }
 .passives { color: var(--muted); font-size: 14px; padding-left: 18px; margin: 12px 0 0; line-height: 1.5; }
 .attrs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }

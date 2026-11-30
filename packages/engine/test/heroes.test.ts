@@ -17,6 +17,17 @@ describe('heroes', () => {
     expect(() => validateHero({ ...hero, mode: 'both' as never })).toThrow();
   });
 
+  it('a heroine keeps her sex into the game; heroes without one stay men', () => {
+    const her = validateHero({ ...hero, look: { head: 3, torso: 0, legs: 0, sex: 'f' } });
+    expect(her.look.sex).toBe('f');
+    expect(validateHero({ ...hero, look: { head: 0, torso: 0, legs: 0, sex: 'm' } }).look.sex).toBeUndefined();
+    expect(validateHero(hero).look.sex).toBeUndefined();
+    expect(validateHero({ ...hero, look: { head: 0, torso: 0, legs: 0, sex: 'x' as never } }).look.sex).toBeUndefined();
+    const g = createGame('h', { size: 'short', difficulty: 'normal', winMode: 'exploration', multiplayer: false },
+      [{ id: 'p', character: heroCharacter(her, ['hunter']) }]);
+    expect(g.players[0]!.character.look?.sex).toBe('f');
+  });
+
   it('dice keep their finish, engraving and box, and odd ones are refused', () => {
     const dice = { d6: 'ruby', d10: 'gold', d100: 'void', finish: 'pearl', engrave: 'runes', box: 'leather' } as const;
     expect(validateHero({ ...hero, dice: { ...dice, junk: 1 } as never }).dice).toEqual(dice);

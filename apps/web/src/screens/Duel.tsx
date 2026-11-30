@@ -271,7 +271,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   onClose: () => void;
 }) {
   const T = useT();
-  const { t, locale } = T;
+  const { t, locale, g } = T;
   const combat = me.combat!;
   const c = me.character;
   const world = worldView(game);
@@ -604,7 +604,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                   {step.roll !== undefined && <SpotKey beast={isBeast(step.target)} roll={rolled ? step.roll : undefined} />}
                   {step.roll === undefined && (
                     <small>{locale === 'pl'
-                      ? (step.who === HERO ? 'Bardzo celny cios: sam wybrałeś miejsce.' : 'Bardzo celny cios: wróg sam wybrał słabe miejsce.')
+                      ? (step.who === HERO ? g('Bardzo celny cios: sam wybrałeś miejsce.') : 'Bardzo celny cios: wróg sam wybrał słabe miejsce.')
                       : (step.who === HERO ? 'A very good hit: you picked the spot.' : 'A very good hit: the foe picked a weak spot.')}</small>
                   )}
                 </motion.div>

@@ -3,8 +3,8 @@ import { gearOfEquipment } from '../heroGear';
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  ATTRIBUTES, CLOTH_COLOURS, DEFAULT_DICE, DEFAULT_LOOK, DICE_STYLES, HAIR_COLOURS, LEGWEAR_COLOURS, LOOK_NAMES, LOOK_OPTIONS, SKIN_TONES, MISSIONS, PROFESSIONS, RACES, ITEMS, STARTING_WEAPON,
-  type Attribute, type DiceLook, type HeroLook, type ProfessionId, type RaceId,
+  ATTRIBUTES, CLOTH_COLOURS, DEFAULT_DICE, DEFAULT_LOOK, DICE_STYLES, HAIR_COLOURS, LEGWEAR_COLOURS, LOOK_OPTIONS, isFemale, lookName, SKIN_TONES, MISSIONS, PROFESSIONS, RACES, ITEMS, STARTING_WEAPON,
+  type Attribute, type DiceLook, type HeroLook, type HeroSex, type ProfessionId, type RaceId,
 } from '@hp/content';
 import { professionWeapon } from '@hp/content';
 import {
@@ -13,7 +13,7 @@ import {
 import { heroGamesInPlay, HERO_GAMES } from '../saves';
 import { DieFace, diceStyle } from '../DiceFace';
 import type { HeroStore } from '../heroStore';
-import { useT } from '../i18n';
+import { HeroineContext, useT } from '../i18n';
 import { HeroArt, RACE_DEFAULTS, headTint } from '../HeroArt';
 import { DiceWorkshop } from '../DiceWorkshop';
 import { WorldMap } from '../WorldMap';
@@ -45,12 +45,19 @@ function useHeroes(store: HeroStore) {
   return { heroes, error, reload };
 }
 
-export function HeroCard({ hero, active, onClick, compact, children }: {
+type HeroCardProps = {
   hero: Hero; active?: boolean; onClick?: () => void;
   /** The tile on the pick screen before a game: name, race, profession and the level bar only (Jacob, 2026-11-30). */
   compact?: boolean;
   children?: React.ReactNode;
-}) {
+};
+
+/** A hero's card; a heroine's is written in feminine forms (Wojowniczka, Pogromczyni). */
+export function HeroCard(props: HeroCardProps) {
+  return <HeroineContext.Provider value={isFemale(props.hero.look)}><HeroCardBody {...props} /></HeroineContext.Provider>;
+}
+
+function HeroCardBody({ hero, active, onClick, compact, children }: HeroCardProps) {
   const { t, tx } = useT();
   const inPlay = heroGamesInPlay(hero.id);
   return (
@@ -339,7 +346,7 @@ function Swatches({ colours, base, value, onPick, label }: { colours: string[]; 
 type Step = 'intro' | 'world' | 'look' | 'attrs' | 'dice' | 'name';
 const STEPS: Step[] = ['intro', 'world', 'look', 'attrs', 'dice', 'name'];
 
-export function CreateHeroScreen({ store, mode: presetMode, multiAllowed, onBack, onSaved, onPlay }: {
+type CreateHeroProps = {
   store: HeroStore;
   /** When creating a hero for a particular game, its mode is fixed. */
   mode?: 'solo' | 'multi';
@@ -348,7 +355,20 @@ export function CreateHeroScreen({ store, mode: presetMode, multiAllowed, onBack
   onSaved: (hero: Hero) => void;
   /** Given, a finished hero is offered a new game right away instead of leaving the screen. */
   onPlay?: (hero: Hero) => void;
-}) {
+};
+
+/** Hero creation; once a woman is picked the texts speak of a heroine (Jacob, 2026-11-30). */
+export function CreateHeroScreen(props: CreateHeroProps) {
+  const [female, setFemale] = useState(false);
+  return <HeroineContext.Provider value={female}><CreateHero {...props} onFemale={setFemale} /></HeroineContext.Provider>;
+}
+
+const SEXES: { id: HeroSex; name: { pl: string; en: string } }[] = [
+  { id: 'm', name: { pl: 'Mężczyzna', en: 'Man' } },
+  { id: 'f', name: { pl: 'Kobieta', en: 'Woman' } },
+];
+
+function CreateHero({ store, mode: presetMode, multiAllowed, onBack, onSaved, onPlay, onFemale }: CreateHeroProps & { onFemale: (female: boolean) => void }) {
   const { t, tx } = useT();
   const [made, setMade] = useState<Hero | null>(null);
   const [step, setStep] = useState<Step>('intro');
@@ -356,6 +376,8 @@ export function CreateHeroScreen({ store, mode: presetMode, multiAllowed, onBack
   const [race, setRace] = useState<RaceId>('keepers');
   const [profession, setProfession] = useState<ProfessionId>('wraith');
   const [look, setLook] = useState<HeroLook>(DEFAULT_LOOK);
+  const female = isFemale(look);
+  useEffect(() => onFemale(female), [female, onFemale]);
   const [bonus, setBonus] = useState<Record<Attribute, number>>({ dex: 0, cha: 0, str: 0, wil: 0, int: 0, com: 0 });
   const [dice, setDice] = useState<DiceLook>(DEFAULT_DICE);
   const [name, setName] = useState('');
@@ -372,7 +394,7 @@ export function CreateHeroScreen({ store, mode: presetMode, multiAllowed, onBack
   const chooseRace = (id: RaceId) => {
     setRace(id);
     setProfession(Object.values(PROFESSIONS).find((p) => p.race === id && p.mvp)!.id);
-    setLook(DEFAULT_LOOK);
+    setLook(female ? { ...DEFAULT_LOOK, sex: 'f' } : DEFAULT_LOOK);
     setStep('look');
   };
   const adjust = (a: Attribute, delta: number) => {
@@ -460,6 +482,16 @@ export function CreateHeroScreen({ store, mode: presetMode, multiAllowed, onBack
               <HeroArt race={race} profession={profession} look={look} size={220} />
             </div>
             <div className="look-options">
+              <LookPart label={tx({ pl: 'Płeć', en: 'Sex' })}>
+                <div className="choices sex-choice" role="group" aria-label={tx({ pl: 'Płeć', en: 'Sex' })}>
+                  {SEXES.map((x) => (
+                    <button key={x.id} className={`choice ${(look.sex ?? 'm') === x.id ? 'active' : ''}`} aria-pressed={(look.sex ?? 'm') === x.id}
+                      onClick={() => { const { sex: _s, ...rest } = look; setLook(x.id === 'f' ? { ...rest, sex: 'f' } : rest); }}>
+                      <strong>{tx(x.name)}</strong>
+                    </button>
+                  ))}
+                </div>
+              </LookPart>
               <h3>{t('profession')}</h3>
               <div className="choices">
                 {Object.values(PROFESSIONS).filter((p) => p.race === race).map((p) => (
@@ -474,7 +506,7 @@ export function CreateHeroScreen({ store, mode: presetMode, multiAllowed, onBack
                 <Swatches colours={SKIN_TONES[race]} base={RACE_DEFAULTS[race].skin} value={look.skin} onPick={(c) => setLook(withColour(look, 'skin', c))} label={tx({ pl: 'Kolor skóry', en: 'Skin colour' })} />
               </LookPart>
               {(['head', 'torso', 'legs'] as const).map((part) => {
-                const colour = part === 'head' ? headTint(race, look.head) : part === 'torso'
+                const colour = part === 'head' ? headTint(race, look.head, female) : part === 'torso'
                   ? { label: { pl: 'Kolor stroju', en: 'Clothes colour' }, colour: RACE_DEFAULTS[race].cloth }
                   : { label: { pl: 'Kolor spodni', en: 'Trousers colour' }, colour: RACE_DEFAULTS[race].legwear };
                 const key = part === 'head' ? 'hair' : part === 'torso' ? 'cloth' : 'legwear';
@@ -483,7 +515,7 @@ export function CreateHeroScreen({ store, mode: presetMode, multiAllowed, onBack
                   <LookPart key={part} label={t(PART_KEY[part])}>
                     <div className="look-cycle">
                       <button aria-label={`← ${t(PART_KEY[part])}`} onClick={() => setLook({ ...look, [part]: (look[part] + LOOK_OPTIONS - 1) % LOOK_OPTIONS })}>‹</button>
-                      <b>{tx(LOOK_NAMES[race][part][look[part]]!)} <small className="look-count">{look[part] + 1}/{LOOK_OPTIONS}</small></b>
+                      <b>{tx(lookName(race, part, look[part], look.sex))} <small className="look-count">{look[part] + 1}/{LOOK_OPTIONS}</small></b>
                       <button aria-label={`→ ${t(PART_KEY[part])}`} onClick={() => setLook({ ...look, [part]: (look[part] + 1) % LOOK_OPTIONS })}>›</button>
                     </div>
                     {colour && (

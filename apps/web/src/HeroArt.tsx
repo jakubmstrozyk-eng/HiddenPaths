@@ -424,9 +424,81 @@ const HEADS: Record<RaceId, Head[]> = {
   ],
 };
 
+/* ------------------------------------------------------------------------------------------ */
+/* Heroines (Jacob, 2026-11-30): own heads where the man's would not fit, long hair under the   */
+/* hair options, lashes and lips, narrower shoulders over the same hips                         */
+/* ------------------------------------------------------------------------------------------ */
+
+const LIPS = '#b8485a';
+const longHair = (p: Pal) => <path d="M22.5,16 Q20.5,31 23,36.5 L28,33.5 L36,33.5 L41,36.5 Q43.5,31 41.5,16 Z" fill={p.tintD} {...S} />;
+const lips = (y: number) => <path d={`M30,${y} Q32,${y - 0.8} 34,${y} Q32,${y + 2} 30,${y} Z`} fill={LIPS} />;
+/** An upper lid over each eye with a flick at the outer corner. */
+const lids = (gap: number, y: number, w = 1.7) => both(line(`M${32 - gap + w * 0.9},${y - 0.9} Q${32 - gap},${y - 2.1} ${32 - gap - w},${y - 0.7} L${32 - gap - w - 1.1},${y - 1.3}`, 0.95));
+
+const HEADS_F: Partial<Record<RaceId, Record<number, Head>>> = {
+  humans: {
+    0: {
+      tint: HAIR,
+      back: (p) => (
+        <>
+          <path d="M37.5,9 Q47.5,10.5 46,23 Q45,31 41.5,35.5 Q42.5,26 39.5,15 Z" fill={p.tintD} {...S} />
+          <rect x="38.6" y="9.4" width="3.2" height="3" rx="1" fill={p.trim} stroke={INK} strokeWidth="0.9" transform="rotate(20 40.2 10.9)" />
+        </>
+      ),
+      front: (p) => <>{humanFace(p)}<path d="M22.8,17 Q22,7 32,7 Q42,7 41.2,17 Q39.5,11.5 33.5,12 Q30,10.5 26.5,12.5 Q24,13.5 22.8,17 Z" fill={p.tint} {...S} /></>,
+    },
+    3: {
+      tint: HAIR,
+      front: (p) => (
+        <>
+          <circle cx="32" cy="4.8" r="4.4" fill={p.tint} {...S} />
+          {line('M28.6,3.6 Q32,6.4 35.4,3.6', 0.8, shade(p.tint, 0.45))}
+          {humanFace(p)}
+          <path d="M22.8,17 Q22,7 32,7 Q42,7 41.2,17 Q40,11.6 32,11.6 Q24,11.6 22.8,17 Z" fill={p.tint} {...S} />
+          {line('M32,7.2 L32,11.4', 0.9, shade(p.tint, 0.45))}
+        </>
+      ),
+    },
+  },
+  flintborn: {
+    3: {
+      tint: { pl: 'Warkocze', en: 'Braids' }, tintDefault: '#5a5e68',
+      front: (p) => (
+        <>
+          {stoneFace(p)}
+          <path d="M22.5,13.5 L41.5,13.5 L40.5,16 L23.5,16 Z" fill={shade(p.skin, 0.3)} {...S} strokeWidth={1.1} />
+          {both(<>{[12, 17.5, 23, 28.5].map((y) => <rect key={y} x="18.6" y={y} width="4.6" height="5.4" rx="1.6" fill={p.tint} {...S} strokeWidth={1.1} />)}<circle cx="20.9" cy="35.4" r="1.6" fill="#7af0ff" stroke={INK} strokeWidth="0.8" /></>)}
+        </>
+      ),
+    },
+  },
+};
+
+/** Lids and lips on each race's face; the Sunborn's animal heads get earrings and a gold necklace instead. */
+const FEM_FACE: Record<RaceId, (() => ReactNode) | null> = {
+  humans: () => <>{lids(3.6, 18, 1.5)}{lips(21.9)}</>,
+  nomads: () => <>{lids(3.6, 18, 1.5)}{lips(21.9)}</>,
+  keepers: () => <>{lids(3.6, 17.6, 1.7)}{lips(22.2)}</>,
+  myrmids: () => lids(4.4, 15.6, 2.7),
+  flintborn: () => <>{lids(4, 16.6, 2)}{lips(21.1)}</>,
+  sunborn: () => both(<>{line('M24.6,19.6 L24.6,22.4', 0.8, GOLD)}<path d="M24.6,22.2 L26,24.4 L24.6,26.6 L23.2,24.4 Z" fill="#3ac0c0" stroke={INK} strokeWidth="0.7" /></>),
+};
+const necklace = <>{line('M25.5,29.6 Q32,35 38.5,29.6', 1.3, GOLD)}<path d="M32,32.4 L33.6,34.4 L32,36.4 L30.4,34.4 Z" fill="#3ac0c0" stroke={INK} strokeWidth="0.7" /></>;
+const bust = (p: Pal) => line('M25.6,33.4 Q28.4,36.4 31.2,34.6 M32.8,34.6 Q35.6,36.4 38.4,33.4', 0.9, p.clothD);
+/** Shoulders, arms and what they hold drawn narrower, about the middle of the body. */
+const SLIM = 'translate(3.84 0) scale(0.88 1)';
+
+/** The head option drawn for this hero. */
+function headOf(race: RaceId, option: number, female: boolean): Head {
+  const own = female ? HEADS_F[race]?.[option] : undefined;
+  if (own) return own;
+  const h = HEADS[race][option] ?? HEADS[race][0]!;
+  return female && h.tint === HAIR && !h.back ? { ...h, back: longHair } : h;
+}
+
 /** What the hair colour paints for this head and its colour before any pick, or null when the head has nothing to colour. */
-export function headTint(race: RaceId, head: number): { label: Text; colour: string } | null {
-  const h = HEADS[race][head] ?? HEADS[race][0]!;
+export function headTint(race: RaceId, head: number, female = false): { label: Text; colour: string } | null {
+  const h = headOf(race, head, female);
   return h.tint ? { label: h.tint, colour: h.tintDefault ?? RACE_DEFAULTS[race].hair } : null;
 }
 
@@ -1062,16 +1134,16 @@ function legPiece(id: string | undefined, v: number) {
   );
 }
 
-function armour(g: Gear) {
+function armour(g: Gear, part: 'legs' | 'body' | 'head') {
   const p = g.pieces;
   // With the pieces known, only real armour is drawn (not the Guardian's hide or a spell's field).
   const on = (slot: Slot) => (p ? !!p[slot] : g[slot] > 0);
+  if (part === 'legs') return on('legs') && both(legPiece(p?.legs, g.legs));
+  if (part === 'head') return on('head') && headPiece(p?.head, g.head);
   return (
     <>
-      {on('legs') && both(legPiece(p?.legs, g.legs))}
       {on('torso') && torsoPiece(p?.torso, g.torso)}
       {on('arms') && both(armPiece(p?.arms, g.arms))}
-      {on('head') && headPiece(p?.head, g.head)}
     </>
   );
 }
@@ -1093,7 +1165,8 @@ function palette(race: RaceId, look: HeroLook, trim: string, headDefault?: strin
 
 const HeroSvg = memo(function HeroSvg({ race, profession, look, gear, stride }: { race: RaceId; profession?: ProfessionId; look: HeroLook; gear?: Gear; stride: boolean }) {
   const prof = profession ? PROFESSION[profession] : null;
-  const head = HEADS[race][look.head] ?? HEADS[race][0]!;
+  const female = look.sex === 'f';
+  const head = headOf(race, look.head, female);
   const torso = TORSO[TORSO_KINDS[race][look.torso] ?? TORSO_KINDS[race][0]!]!;
   const legs = LEGS[LEG_KINDS[race][look.legs] ?? LEG_KINDS[race][0]!]!;
   const p = palette(race, look, prof?.trim ?? '#c8b070', head.tintDefault);
@@ -1102,20 +1175,29 @@ const HeroSvg = memo(function HeroSvg({ race, profession, look, gear, stride }: 
   return (
     <>
       {legs.back?.(p)}
-      {torso.back?.(p)}
+      {female ? <g transform={SLIM}>{torso.back?.(p)}</g> : torso.back?.(p)}
       {head.back?.(p)}
       <g transform={stride ? 'rotate(9 27 45)' : undefined}>{leftLeg}</g>
       <g transform={stride ? `${MIRROR} rotate(9 27 45)` : MIRROR}>{leftLeg}</g>
       {pelvis(p)}
       {legs.over?.(p)}
       <rect x="28.6" y="23.5" width="6.8" height="6" fill={p.skinD} {...S} strokeWidth={1.2} />
-      {torso.body(p)}
-      {both(<>{torso.sleeve(p)}<circle cx="18.4" cy="44.4" r="2.7" fill={p.skin} {...S} strokeWidth={1.2} /></>)}
+      <g transform={female ? SLIM : undefined}>
+        {torso.body(p)}
+        {female && bust(p)}
+        {female && race === 'sunborn' && necklace}
+        {both(<>{torso.sleeve(p)}<circle cx="18.4" cy="44.4" r="2.7" fill={p.skin} {...S} strokeWidth={1.2} /></>)}
+      </g>
       {head.front(p)}
-      {held && ITEMS[held](p)}
-      {held && held !== 'bow' && held !== 'longBow' && held !== 'daggers' && <circle cx="45.6" cy="44.4" r="2.7" fill={p.skin} {...S} strokeWidth={1.2} />}
-      {gear && armour(gear)}
-      {gear?.shield && shield}
+      {female && FEM_FACE[race]?.()}
+      <g transform={female ? SLIM : undefined}>
+        {held && ITEMS[held](p)}
+        {held && held !== 'bow' && held !== 'longBow' && held !== 'daggers' && <circle cx="45.6" cy="44.4" r="2.7" fill={p.skin} {...S} strokeWidth={1.2} />}
+      </g>
+      {gear && armour(gear, 'legs')}
+      {gear && <g transform={female ? SLIM : undefined}>{armour(gear, 'body')}</g>}
+      {gear && armour(gear, 'head')}
+      {gear?.shield && <g transform={female ? SLIM : undefined}>{shield}</g>}
     </>
   );
 });
