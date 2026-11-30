@@ -807,7 +807,8 @@ const LEG_KINDS: Record<RaceId, string[]> = {
 /* What the hero holds, and armour                                                              */
 /* ------------------------------------------------------------------------------------------ */
 
-type Item = 'sword' | 'bow' | 'trident' | 'staff' | 'daggers' | 'axe' | 'spear' | 'hammer';
+type Item = 'sword' | 'bow' | 'trident' | 'staff' | 'daggers' | 'axe' | 'spear' | 'hammer'
+  | 'dagger' | 'shortSword' | 'greatAxe' | 'minotaurAxe' | 'longBow' | 'crossbow';
 const PROFESSION: Record<ProfessionId, { item: Item; trim: string }> = {
   trapper: { item: 'bow', trim: '#6a8a3a' },
   elder: { item: 'staff', trim: '#e8dcc0' },
@@ -839,6 +840,45 @@ const ITEMS: Record<Item, (p: Pal) => ReactNode> = {
   daggers: () => both(<path d="M17.6,44 L17.6,35.5 L18.6,33.5 L19.6,35.5 L19.6,44 Z" fill={METAL} stroke={INK} strokeWidth="1" strokeLinejoin="round" />),
   axe: () => <>{shaft(16, 57)}<path d="M48,17 Q55,14 56.5,21 Q55,28 48,25 Z" fill={METAL} {...S} strokeWidth={1.2} />{line('M54,17.5 Q55.6,21 54,24.6', 0.7, '#7a808c')}</>,
   spear: () => <>{shaft(9, 58)}<path d="M47.5,1.5 L50,8 L47.5,10.5 L45,8 Z" fill={METAL} {...S} strokeWidth={1.1} /></>,
+  dagger: (p) => (
+    <>
+      <path d="M46.5,41.4 L46.5,33.6 L47.5,31 L48.5,33.6 L48.5,41.4 Z" fill={METAL} stroke={INK} strokeWidth="1" strokeLinejoin="round" />
+      <rect x="44.4" y="40.8" width="6.2" height="2" rx="0.9" fill={p.trim} stroke={INK} strokeWidth="0.9" />
+    </>
+  ),
+  shortSword: (p) => (
+    <>
+      <path d="M46,41 L46,25 L47.5,22 L49,25 L49,41 Z" fill={METAL} stroke={INK} strokeWidth="1.1" strokeLinejoin="round" />
+      {line('M47.5,25 L47.5,40', 0.6, '#8a909c')}
+      <rect x="43.6" y="40.6" width="7.8" height="2.4" rx="1" fill={LEATHER} stroke={INK} strokeWidth="1" />
+    </>
+  ),
+  greatAxe: () => (
+    <>
+      {shaft(4, 58)}
+      <path d="M48.4,3.4 Q55.6,0 57.6,7.2 Q55.6,14.4 48.4,11 Z" fill={METAL} {...S} strokeWidth={1.2} />
+      <path d="M46.6,3.4 Q42.6,1.4 41.8,7.2 Q42.6,13 46.6,11 Z" fill={METAL} {...S} strokeWidth={1.2} />
+      {line('M55.6,3.4 Q57,7.2 55.6,11', 0.7, '#7a808c')}
+    </>
+  ),
+  minotaurAxe: () => (
+    <>
+      <rect x="46.4" y="8" width="2.2" height="50" rx="1" fill="#4a2a1a" stroke={INK} strokeWidth="1" />
+      <path d="M48.6,9 Q61,4 62,16.5 Q61,29 48.6,24 Z" fill={METAL} {...S} strokeWidth={1.2} />
+      {line('M59.6,8.6 Q61.4,16.5 59.6,24.4', 1, '#a0302a')}
+      <rect x="45.6" y="25" width="3.8" height="3" fill="#a0302a" stroke={INK} strokeWidth="0.8" />
+      {line('M47.5,9 Q42.6,6 44.2,1.6 M47.5,9 Q50.2,5 48.8,1.6', 1.6, '#e8dcc0')}
+    </>
+  ),
+  longBow: () => <>{line('M50,10 Q64,36 50,62', 2.8, WOOD)}{line('M50,10 Q64,36 50,62', 0.8, INK, 0.4)}{line('M50,10 L50,62', 0.6, '#f2ead8')}<rect x="54.6" y="34" width="2.6" height="4.4" rx="0.8" fill={LEATHER_D} stroke={INK} strokeWidth="0.7" /></>,
+  crossbow: () => (
+    <>
+      <rect x="40" y="40.4" width="19" height="3.2" rx="1" fill={WOOD} stroke={INK} strokeWidth="1" />
+      {line('M56,33 Q60,42 56,51', 2.2, '#5f6672')}
+      {line('M56,33 L51.4,42 L56,51', 0.6, '#f2ead8')}
+      {line('M43,40.2 L58.4,40.2', 0.9, METAL)}
+    </>
+  ),
   hammer: () => <>{shaft(20, 55)}<rect x="41.5" y="15" width="12" height="7" rx="1.2" fill={METAL} {...S} strokeWidth={1.2} />{line('M43,16.6 L52,16.6', 0.7, '#fff', 0.7)}</>,
 };
 
@@ -847,23 +887,190 @@ export interface Gear {
   head: number; arms: number; torso: number; legs: number;
   shield: boolean;
   weapon: string;
+  /** The piece of armour worn on each spot, so each one is drawn in its own shape (Jacob, 2026-11-30). */
+  pieces?: Partial<Record<Slot, string>>;
 }
+
+type Slot = 'head' | 'arms' | 'torso' | 'legs';
 
 /** The weapon an item id is drawn as. */
 const WEAPON_ITEM: Record<string, Item> = {
-  dagger: 'daggers', shortSword: 'sword', oneHanded: 'sword', twoHanded: 'axe', minotaurAxe: 'axe', bow: 'bow', longBow: 'bow', crossbow: 'bow',
+  dagger: 'dagger', shortSword: 'shortSword', oneHanded: 'sword', twoHanded: 'greatAxe', minotaurAxe: 'minotaurAxe', bow: 'bow', longBow: 'longBow', crossbow: 'crossbow',
 };
 
 /** Leather, iron or plate by armour value. */
 export const armourTier = (v: number) => (v >= 5 ? '#e4e8f0' : v >= 3 ? '#9aa1ae' : '#9a6234');
 
-function armour(g: Gear) {
+type Tier = 'leather' | 'iron' | 'plate';
+/** Main, dark and light tone of each kind of armour. */
+export const TIER_TONES: Record<Tier, { m: string; d: string; l: string }> = {
+  leather: { m: '#9a6234', d: '#5e3a1c', l: '#c99a62' },
+  iron: { m: '#9aa1ae', d: '#5f6672', l: '#d4d8e0' },
+  plate: { m: '#e4e8f0', d: '#98a2b4', l: '#ffffff' },
+};
+const tierOf = (id: string | undefined, value: number): Tier =>
+  id?.startsWith('plate') ? 'plate' : id?.startsWith('iron') || id === 'chainmail' ? 'iron' : id ? 'leather' : value >= 5 ? 'plate' : value >= 3 ? 'iron' : 'leather';
+const MAIL = '#8d939f';
+const mailRows = (x0: number, x1: number, ys: number[]) => line(ys.map((y) => `M${x0},${y}${' q0.9,1.3 1.8,0'.repeat(Math.round((x1 - x0) / 1.8))}`).join(' '), 0.55, '#4f5560');
+const rivets = (pts: [number, number][], fill: string) => <>{pts.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="0.7" fill={fill} stroke={INK} strokeWidth="0.4" />)}</>;
+const TORSO_PLATE = 'M23,29.6 Q32,27.4 41,29.6 L40.4,42.6 Q32,44.2 23.6,42.6 Z';
+
+/** Each piece of armour in its own shape: a leather cap is not an iron kettle hat or a plate helm. */
+function headPiece(id: string | undefined, v: number) {
+  if (id === 'leatherSuit') {
+    const c = TIER_TONES.leather;
+    return <><path d="M20.8,26 Q19.6,4.8 32,4.6 Q44.4,4.8 43.2,26 Q38,23 32,23 Q26,23 20.8,26 Z M32,8.6 a7.8,8.6 0 1,0 0.01,0 Z" fill={c.m} fillRule="evenodd" {...S} />{line('M24,8.4 Q32,3.6 40,8.4', 0.8, c.l)}</>;
+  }
+  const tier = tierOf(id, v);
+  const c = TIER_TONES[tier];
+  if (tier === 'plate') {
+    return (
+      <>
+        <path d="M22.4,22.4 Q21.4,5.6 32,5.4 Q42.6,5.6 41.6,22.4 Q32,25.4 22.4,22.4 Z" fill={c.m} {...S} />
+        <rect x="25" y="15.6" width="14" height="2" rx="0.8" fill={INK} />
+        {line('M32,17.6 L32,23.8', 1, c.d)}
+        {line('M25.4,10 Q27.6,7.4 30.4,6.8', 1.1, c.l, 0.9)}
+        <path d="M32,5.6 Q30.4,0.6 36.4,0.6 Q34.4,2.6 37.4,4.4 Q34,4.4 32,5.6 Z" fill="#c0392b" {...S} strokeWidth={1} />
+      </>
+    );
+  }
+  if (tier === 'iron') {
+    return (
+      <>
+        <path d="M24.2,14.4 Q24,5.8 32,5.6 Q40,5.8 39.8,14.4 Z" fill={c.m} {...S} />
+        <path d="M19.2,16.2 Q32,11.4 44.8,16.2 L43.8,17.8 Q32,13.8 20.2,17.8 Z" fill={c.d} {...S} strokeWidth={1.1} />
+        {line('M32,6 L32,13.6', 0.9, c.d)}
+        {rivets([[27.6, 10.4], [36.4, 10.4]], c.l)}
+      </>
+    );
+  }
   return (
     <>
-      {g.head > 0 && <path d="M22.6,15.5 Q22,6.2 32,6 Q42,6.2 41.4,15.5 L38,14 L26,14 Z" fill={armourTier(g.head)} {...S} />}
-      {g.torso > 0 && <path d="M23,29.6 Q32,27.4 41,29.6 L40.2,41 Q32,43.6 23.8,41 Z" fill={armourTier(g.torso)} {...S} />}
-      {g.arms > 0 && both(<rect x="15" y="36" width="6.8" height="6" rx="1.2" fill={armourTier(g.arms)} {...S} strokeWidth={1.2} />)}
-      {g.legs > 0 && both(<path d="M23.2,48 L31.2,48 L30.8,55.6 L23.6,55.6 Z" fill={armourTier(g.legs)} {...S} strokeWidth={1.2} />)}
+      <path d="M22.8,15.2 Q22.4,6.4 32,6.2 Q41.6,6.4 41.2,15.2 Z" fill={c.m} {...S} />
+      <rect x="22.2" y="12.8" width="19.6" height="3" rx="1.2" fill={c.d} {...S} strokeWidth={1} />
+      <path d="M24,14.3 L40,14.3" fill="none" stroke={c.l} strokeWidth="0.6" strokeDasharray="1 1" />
+      <circle cx="32" cy="6.2" r="1.2" fill={c.d} stroke={INK} strokeWidth="0.8" />
+    </>
+  );
+}
+
+function torsoPiece(id: string | undefined, v: number) {
+  if (id === 'chainmail') return <><path d={TORSO_PLATE} fill={MAIL} {...S} />{mailRows(24, 40, [31, 33.4, 35.8, 38.2, 40.6])}</>;
+  if (id === 'leatherSuit') {
+    const c = TIER_TONES.leather;
+    return <><path d="M22.4,29.4 Q32,27 41.6,29.4 L42.8,50.6 Q32,52.4 21.2,50.6 Z" fill={c.m} {...S} />{line('M32,29 L32,51.4', 0.9, c.d)}{belt(41)}</>;
+  }
+  const tier = tierOf(id, v);
+  const c = TIER_TONES[tier];
+  if (tier === 'plate') {
+    return (
+      <>
+        <path d={TORSO_PLATE} fill={c.m} {...S} />
+        {line('M32,28.6 L32,43.4', 1, c.d)}
+        {line('M26,31.4 Q24.8,36 26.2,40.8', 1.3, c.l, 0.9)}
+        {line('M24,30.2 Q32,28 40,30.2', 1.2, GOLD)}
+      </>
+    );
+  }
+  if (tier === 'iron') {
+    return (
+      <>
+        <path d={TORSO_PLATE} fill={c.m} {...S} />
+        {line('M23.3,32.6 L40.7,32.6 M23.4,35.6 L40.6,35.6 M23.5,38.6 L40.5,38.6', 1, c.d)}
+        {rivets([[25, 31.1], [39, 31.1], [25, 34.1], [39, 34.1], [25, 37.1], [39, 37.1]], c.l)}
+      </>
+    );
+  }
+  return (
+    <>
+      <path d={TORSO_PLATE} fill={c.m} {...S} />
+      {line('M30.4,30.6 L33.6,32.2 L30.4,33.8 L33.6,35.4 L30.4,37 L33.6,38.6', 0.8, c.l)}
+      {belt(40.4)}
+    </>
+  );
+}
+
+/** The left arm's piece; it is mirrored onto the right. */
+function armPiece(id: string | undefined, v: number) {
+  if (id === 'chainmail') return <><path d={SLEEVE} fill={MAIL} {...S} />{mailRows(16, 21, [32.6, 35, 37.4, 39.8])}</>;
+  if (id === 'leatherSuit') return <><path d={SLEEVE} fill={TIER_TONES.leather.m} {...S} />{line('M18.6,31.6 L18.4,42', 0.8, TIER_TONES.leather.d)}</>;
+  const tier = tierOf(id, v);
+  const c = TIER_TONES[tier];
+  const bracer = <rect x="15.1" y="37.4" width="6.8" height="5" rx="1.2" fill={c.m} {...S} strokeWidth={1.1} />;
+  if (tier === 'plate') {
+    return (
+      <>
+        <rect x="14.9" y="35.6" width="7.2" height="7" rx="1.2" fill={c.m} {...S} strokeWidth={1.1} />
+        <path d="M13.2,36.4 Q12.4,28.4 22.6,28.2 L23.8,30.8 Q18.6,31.4 16.8,36.4 Z" fill={c.m} {...S} strokeWidth={1.1} />
+        {line('M14.4,33 Q16.2,30 21.8,29.8', 0.9, c.d)}
+        <circle cx="18.4" cy="44.6" r="2.9" fill={c.m} {...S} strokeWidth={1.1} />
+      </>
+    );
+  }
+  if (tier === 'iron') {
+    return (
+      <>
+        {bracer}
+        <path d="M14.6,35.4 Q14.2,29.4 21.9,29.3 L23,31.2 Q18.8,31.8 17.6,35.6 Z" fill={c.m} {...S} strokeWidth={1.1} />
+        {rivets([[17, 31.6]], c.l)}
+      </>
+    );
+  }
+  return <>{bracer}{line('M16.4,39 L20.6,39 M16.4,41 L20.6,41', 0.7, c.l)}</>;
+}
+
+/** The left leg's piece; it is mirrored onto the right. */
+function legPiece(id: string | undefined, v: number) {
+  if (id === 'reinforcedBoots') {
+    const c = TIER_TONES.leather;
+    return (
+      <>
+        <path d="M23.4,50.6 L31,50.6 L31,61.4 L20.6,61.4 Q20.2,57.6 23.4,57 Z" fill={c.d} {...S} />
+        <path d="M20.6,61.4 Q20.2,58.4 22.6,57.6 L23.6,61.4 Z" fill={METAL} stroke={INK} strokeWidth="0.8" />
+        {rivets([[25, 52.6], [29.2, 52.6], [25, 55.2], [29.2, 55.2]], METAL)}
+      </>
+    );
+  }
+  if (id === 'leatherSuit') return <path d="M22.6,46 L31.2,46 L30.8,57 L23.6,57 Z" fill={TIER_TONES.leather.m} {...S} />;
+  const tier = tierOf(id, v);
+  const c = TIER_TONES[tier];
+  if (tier === 'plate') {
+    return (
+      <>
+        <path d="M23,47.6 L31.4,47.6 L30.9,57.4 L23.5,57.4 Z" fill={c.m} {...S} />
+        <ellipse cx="27.2" cy="50" rx="3.4" ry="2.3" fill={c.l} {...S} strokeWidth={1} />
+        <path d="M23.4,57 L31,57 L31,61.4 L20.6,61.4 Q20.2,58 23.4,57 Z" fill={c.m} {...S} strokeWidth={1.1} />
+        {line('M24,59.2 L30.4,59.2', 0.8, c.d)}
+      </>
+    );
+  }
+  if (tier === 'iron') {
+    return (
+      <>
+        <path d="M23.2,48 L31.2,48 L30.8,57 L23.6,57 Z" fill={c.m} {...S} />
+        {line('M27.2,51.6 L27.2,56.4', 0.9, c.d)}
+        <circle cx="27.2" cy="49.8" r="1.9" fill={c.l} stroke={INK} strokeWidth="0.9" />
+      </>
+    );
+  }
+  return (
+    <>
+      <path d="M23.6,48.4 L30.8,48.4 L30.8,56.6 L23.6,56.6 Z" fill={c.m} {...S} strokeWidth={1.2} />
+      {line('M23.8,50.4 L30.6,51.8 M23.8,52.8 L30.6,54.2 M23.8,55.2 L30.6,56.4', 0.8, c.d)}
+    </>
+  );
+}
+
+function armour(g: Gear) {
+  const p = g.pieces;
+  // With the pieces known, only real armour is drawn (not the Guardian's hide or a spell's field).
+  const on = (slot: Slot) => (p ? !!p[slot] : g[slot] > 0);
+  return (
+    <>
+      {on('legs') && both(legPiece(p?.legs, g.legs))}
+      {on('torso') && torsoPiece(p?.torso, g.torso)}
+      {on('arms') && both(armPiece(p?.arms, g.arms))}
+      {on('head') && headPiece(p?.head, g.head)}
     </>
   );
 }
@@ -905,7 +1112,7 @@ const HeroSvg = memo(function HeroSvg({ race, profession, look, gear, stride }: 
       {both(<>{torso.sleeve(p)}<circle cx="18.4" cy="44.4" r="2.7" fill={p.skin} {...S} strokeWidth={1.2} /></>)}
       {head.front(p)}
       {held && ITEMS[held](p)}
-      {held && held !== 'bow' && held !== 'daggers' && <circle cx="45.6" cy="44.4" r="2.7" fill={p.skin} {...S} strokeWidth={1.2} />}
+      {held && held !== 'bow' && held !== 'longBow' && held !== 'daggers' && <circle cx="45.6" cy="44.4" r="2.7" fill={p.skin} {...S} strokeWidth={1.2} />}
       {gear && armour(gear)}
       {gear?.shield && shield}
     </>

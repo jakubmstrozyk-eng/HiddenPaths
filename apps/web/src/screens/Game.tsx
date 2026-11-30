@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { gearOfEquipment } from '../heroGear';
 import { AnimatePresence, motion } from 'motion/react';
 import { ATTRIBUTES, DUNGEON_THEMES, EVENT_BY_ID, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
 import {
@@ -668,7 +669,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
               style={{ width: `${100 / width}%`, height: `${100 / height}%` }}
             >
               <span className="figurine">
-                <HeroArt race={c.race} profession={c.profession} look={c.look} size={40} walking={walking} facing={facing} />
+                <HeroArt race={c.race} profession={c.profession} look={c.look} size={40} walking={walking} facing={facing} gear={gearOfEquipment(c.equipment)} />
               </span>
             </motion.div>
           </div>
