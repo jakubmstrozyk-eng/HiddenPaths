@@ -116,7 +116,7 @@ const list: Item[] = [
   weapon('oneHanded', t('Miecz', 'Sword'), 0, 4),
   weapon('twoHanded', t('Broń dwuręczna', 'Two-handed axe'), 1, 8),
   weapon('bow', t('Łuk', 'Bow'), 0, 3, { ranged: true }),
-  weapon('longBow', t('Długi łuk', 'Longbow'), 1, 6, { ranged: true }),
+  weapon('longBow', t('Długi łuk', 'Longbow'), 0, 6, { ranged: true }), // S+0 like every starting weapon (Jacob, 2026-11-30)
   weapon('crossbow', t('Kusza', 'Crossbow'), 2, 10, { ranged: true, reload: true }),
   // Profession weapons: each hero starts with the weapon of their calling (Jacob, 2026-11-30).
   weapon('staff', t('Kostur', 'Staff'), 0, 4),
