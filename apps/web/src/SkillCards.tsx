@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'motion/react';
 import { PROFESSIONS, type ActionCard, type ProfessionId } from '@hp/content';
-import { CARDS_PER_GAME, isSpent, MAX_CARDS, usesLeft, type ActorState } from '@hp/engine';
+import { CARDS_PER_GAME, isSpent, MAX_CARDS, onCooldown, spentInFight, usesLeft, type ActorState, type CombatState } from '@hp/engine';
 import { useT, type UiKey } from './i18n';
 import { Icon } from './Icons';
 
@@ -51,16 +51,18 @@ const kindOf = (card: ActionCard): Kind =>
 /** Left to right in the hand. */
 const ORDER: Record<Kind, number> = { passive: 0, fight: 1, both: 2, map: 3 };
 
-type Status = 'play' | 'usedUp' | 'spent' | 'later' | 'camp' | 'cook' | 'city' | 'town' | 'map' | 'fight' | 'notNow' | 'passive';
+type Status = 'play' | 'usedUp' | 'spent' | 'fightSpent' | 'resting' | 'later' | 'camp' | 'cook' | 'city' | 'town' | 'map' | 'fight' | 'notNow' | 'passive';
 const NOTE: Record<Exclude<Status, 'play'>, UiKey> = {
-  usedUp: 'cardUsedUp', spent: 'cardSpent', later: 'cardLater', camp: 'cardAtCamp', cook: 'cardAtCook', city: 'cardInCity', town: 'cardInTown',
+  usedUp: 'cardUsedUp', spent: 'cardSpent', fightSpent: 'cardFightSpent', resting: 'cardResting', later: 'cardLater', camp: 'cardAtCamp', cook: 'cardAtCook', city: 'cardInCity', town: 'cardInTown',
   map: 'cardOnMap', fight: 'cardInFight', notNow: 'cardNotNow', passive: 'cardPassive',
 };
 
-function statusOf(card: string, actor: Pick<ActorState, 'counters'>, playable: string[], inFight: boolean): Status {
+function statusOf(card: string, actor: Pick<ActorState, 'counters'>, playable: string[], inFight: boolean, combat?: CombatState, round?: number): Status {
   if (playable.includes(card)) return 'play';
   if (usesLeft(actor, card) === 0) return 'usedUp';
   if (isSpent(actor, card)) return 'spent';
+  if (combat && spentInFight(combat, card)) return 'fightSpent';
+  if (round !== undefined && onCooldown(round, actor, card)) return 'resting';
   if (ELSEWHERE[card]) return ELSEWHERE[card];
   if (inFight && MAP_PLAY.includes(card) && !FIGHT_PLAY.includes(card)) return 'map';
   if (!inFight && FIGHT_PLAY.includes(card) && !MAP_PLAY.includes(card)) return 'fight';
@@ -77,13 +79,17 @@ function statusOf(card: string, actor: Pick<ActorState, 'counters'>, playable: s
  * pointer is over it; on a touch screen the first tap raises it and the next tap on a card opens it.
  * Only a CSS transform moves, and nothing animates while the hand is still.
  */
-export function SkillHand({ profession, owned, actor, playable = [], onPlay, inFight = false, compact = false, dock = false }: {
+export function SkillHand({ profession, owned, actor, playable = [], onPlay, inFight = false, combat, round, compact = false, dock = false }: {
   profession: ProfessionId;
   owned: string[];
   actor: Pick<ActorState, 'counters'>;
   playable?: string[];
   onPlay?: (card: string) => void;
   inFight?: boolean;
+  /** The fight under way: a card played once a fight lies sideways until it ends. */
+  combat?: CombatState;
+  /** The game round, for cards that come back after a few rounds. */
+  round?: number;
   compact?: boolean;
   /** Pinned to the bottom of the screen, peeking up. */
   dock?: boolean;
@@ -105,7 +111,7 @@ export function SkillHand({ profession, owned, actor, playable = [], onPlay, inF
 
   if (!cards.length) return null;
   const mid = (fanned - 1) / 2;
-  const status = (card: string) => statusOf(card, actor, onPlay ? playable : [], inFight);
+  const status = (card: string) => statusOf(card, actor, onPlay ? playable : [], inFight, combat, round);
   const uses = (card: string) => (CARDS_PER_GAME[card] ? `${usesLeft(actor, card)}/${CARDS_PER_GAME[card]}` : null);
   const openStatus = open ? status(open.id) : null;
   const playableNow = cards.filter((card) => status(card.id) === 'play').length;
@@ -181,8 +187,8 @@ function HandCard({ card, status, uses, tilt, lift, idle, onOpen }: { card: Acti
   const py = useMotionValue(0);
   const rotateY = useSpring(useTransform(px, [-0.5, 0.5], [-16, 16]), { stiffness: 300, damping: 20 });
   const rotateX = useSpring(useTransform(py, [-0.5, 0.5], [14, -14]), { stiffness: 300, damping: 20 });
-  // A card used until the next camp lies turned sideways, as on the table; a used-up one is greyed.
-  const sideways = status === 'spent';
+  // A card used until the next camp, or until the fight ends, lies turned sideways, as on the table; a used-up one is greyed.
+  const sideways = status === 'spent' || status === 'fightSpent' || status === 'resting';
   const rest = tilt + (sideways ? 90 : 0);
   return (
     <motion.button

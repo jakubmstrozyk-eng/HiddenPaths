@@ -97,6 +97,8 @@ const UI = {
   cardOnMap: { pl: 'Tę kartę zagrywasz na mapie, poza walką.', en: 'You play this card on the map, outside a fight.' },
   cardUsedUp: { pl: 'Wykorzystana do końca gry.', en: 'Used up for this game.' },
   cardSpent: { pl: 'Użyta. Wróci po obozowisku.', en: 'Used. It comes back after a camp.' },
+  cardFightSpent: { pl: 'Użyta w tej walce. Wróci po walce.', en: 'Used in this fight. It comes back after the fight.' },
+  cardResting: { pl: 'Użyta. Wróci za kilka rund.', en: 'Used. It comes back in a few rounds.' },
   cardNotNow: { pl: 'Teraz nie możesz jej zagrać.', en: 'You cannot play it right now.' },
   cardLater: { pl: 'Budowanie dojdzie w kolejnym etapie, wtedy karta zacznie działać.', en: 'Building arrives in a later stage; the card works from then.' },
   campResearch: { pl: 'Obóz i badania', en: 'Camp and research' },
