@@ -75,6 +75,7 @@ export function rewardsOf(entries: LogEntry[], player: string): Reward[] {
     if (!('player' in e) || e.player !== player) continue;
     if (e.type === 'change' && e.change.what === 'item' && e.change.amount > 0 && !bought.has(e.change.item)) add(e.change.item, e.change.amount);
     else if (e.type === 'change' && e.change.what === 'gold' && e.change.amount > 0) gold += e.change.amount;
+    else if (e.type === 'change' && e.change.what === 'herbs' && e.change.amount > 0) for (const h of e.change.ids ?? []) add(h);
     else if (e.type === 'crafted') add(e.item);
     else if (e.type === 'smelted') add(e.into);
     else if (e.type === 'test') {
@@ -105,7 +106,8 @@ export function mergeRewards(a: Reward[], b: Reward[]): Reward[] {
 
 /** A log entry the reward list says better, so the story lines leave it out. */
 export function isRewardEntry(e: LogEntry): boolean {
-  return e.type === 'change' && ((e.change.what === 'item' && e.change.amount >= 0) || (e.change.what === 'gold' && e.change.amount > 0));
+  return e.type === 'change' && ((e.change.what === 'item' && e.change.amount >= 0) || (e.change.what === 'gold' && e.change.amount > 0)
+    || (e.change.what === 'herbs' && e.change.amount > 0 && !!e.change.ids?.length));
 }
 
 const SLOT_PL: Record<string, string> = { head: 'głowa', arms: 'ręce', torso: 'tułów', legs: 'nogi' };
