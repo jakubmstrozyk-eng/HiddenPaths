@@ -490,6 +490,9 @@ export function writeJournal(state: GameState, player: PlayerState, write: Journ
     if (!offer.people.includes(id) || !['friend', 'debtor', 'foe'].includes(mark)) throw new EngineError('journal.mark', 'Unknown person.');
   }
   const c = player.character;
+  // Making a vow brings no Inspiration now: it comes only once the vow is kept in play (Jacob, 2026-11-30).
+  // The new events stay counted, so the next entry without a vow can still be a full one.
+  const rewarded = offer.rewarded && !write.vow;
   const entry: JournalEntry = {
     id: `${state.seed}:${player.id}:${j.written.length + 1}:${state.round}`,
     game: state.seed,
@@ -498,7 +501,7 @@ export function writeJournal(state: GameState, player: PlayerState, write: Journ
     facts: j.facts,
     xp: Math.max(0, Math.round(c.xp - j.xpAt)),
     gold: Math.round((c.gold - j.goldAt) * 100) / 100,
-    rewarded: offer.rewarded,
+    rewarded,
     tests: { ...j.tests },
     ...(j.met.length ? { met: [...j.met] } : {}),
   };
@@ -534,9 +537,9 @@ export function writeJournal(state: GameState, player: PlayerState, write: Journ
   if (j.written.length > MAX_JOURNAL_ENTRIES) j.written.splice(0, j.written.length - MAX_JOURNAL_ENTRIES);
   const traitsBefore = j.summary.traits.join();
   foldEntry(j.summary, entry);
-  log({ type: 'journal', player: player.id, what: 'entry', rewarded: offer.rewarded });
+  log({ type: 'journal', player: player.id, what: 'entry', rewarded });
   if (traitsBefore !== j.summary.traits.join()) log({ type: 'journal', player: player.id, what: 'traits', traits: [...j.summary.traits] });
-  if (offer.rewarded) {
+  if (rewarded) {
     j.notable = 0;
     j.explored = 0;
     if (gainInspiration(player)) log({ type: 'journal', player: player.id, what: 'inspiration' });

@@ -52,6 +52,21 @@ describe('hero journal', () => {
     expect(g.log.some((e) => e.type === 'journal' && e.what === 'inspiration')).toBe(true);
   });
 
+  it('making a vow gives no Inspiration; it comes only when the vow is kept (Jacob, 2026-11-30)', () => {
+    let g = make();
+    happen(g, 4);
+    journalOf(me(g)).open = true;
+    const offer = campfireOffer(g, me(g));
+    expect(offer.rewarded).toBe(true);
+    g = applyAction(g, 'p', { type: 'journal', entry: { vow: offer.vows[0]! } });
+    expect(journalOf(me(g)).inspiration).toBe(0);
+    expect(g.log.some((e) => e.type === 'journal' && e.what === 'inspiration')).toBe(false);
+    expect(journalOf(me(g)).vows).toHaveLength(1);
+    // Keeping it in play pays the Inspiration.
+    payVows([{ player: me(g), kind: journalOf(me(g)).vows[0]!.kind }], () => {}, () => {});
+    expect(journalOf(me(g)).inspiration).toBe(1);
+  });
+
   it('nothing to write without new things or a camp', () => {
     const g = make();
     expect(() => applyAction(g, 'p', { type: 'journal', entry: {} })).toThrow();

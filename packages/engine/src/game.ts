@@ -18,7 +18,7 @@ import type { GameMap } from './mapgen';
 import { coverForgotten, deplete, DEPLETING_ACTIONS } from './tiles';
 import { availableTerrainActions, clearRetry, effectBonus, heroTest, isWater, runTerrainAction } from './terrain';
 import { ENDS_ROUND, startSpeed } from './cardsHigh';
-import { bountyAt, canTakeQuest, dropQuest, handInQuest, offeredQuests, progressQuests, questsToHandIn, takeQuest } from './quests';
+import { bountyAt, canTakeQuest, dropQuest, handInQuest, offeredQuests, pinBoard, progressQuests, questsToHandIn, takeQuest } from './quests';
 import {
   availableServices, buy, buyPrice, canSmelt, mysticStock, portalTargets, reinforce, reinforceSlots, sell, sellPrice, shopStock, smelt, useService, usePortal,
 } from './towns';
@@ -591,6 +591,8 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
 
 function finish(state: GameState, player: PlayerState, fromSeq: number, rng: Rng): GameState {
   afterAction(state, player);
+  // A village's or city's quests are fixed on the first visit (Jacob, 2026-11-30).
+  if (!isOutside(player)) pinBoard(state, player.position);
   chronicle(state, fromSeq);
   // The state keeps a short recent log for the app; the server stores the full history.
   if (state.log.length > LOG_LIMIT) state.log.splice(0, state.log.length - LOG_LIMIT);
