@@ -895,7 +895,7 @@ type Slot = 'head' | 'arms' | 'torso' | 'legs';
 
 /** The weapon an item id is drawn as. */
 const WEAPON_ITEM: Record<string, Item> = {
-  dagger: 'dagger', shortSword: 'shortSword', oneHanded: 'sword', twoHanded: 'greatAxe', minotaurAxe: 'minotaurAxe', bow: 'bow', longBow: 'longBow', crossbow: 'crossbow',
+  dagger: 'dagger', shortSword: 'shortSword', oneHanded: 'sword', twoHanded: 'greatAxe', minotaurAxe: 'minotaurAxe', bow: 'bow', longBow: 'longBow', trapperLongBow: 'longBow', crossbow: 'crossbow',
   staff: 'staff', trident: 'trident', twinDaggers: 'daggers', spear: 'spear', warHammer: 'hammer', handAxe: 'axe',
 };
 

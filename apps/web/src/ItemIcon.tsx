@@ -60,6 +60,7 @@ function weaponIcon(id: string): ReactNode {
     case 'twoHanded': return <><rect x="11" y="2" width="2" height="20" rx="0.8" fill={WOOD} stroke={INK} strokeWidth="0.9" /><path d="M13,3 Q19,0.6 20.6,6.4 Q19,12 13,9.6 Z" fill={METAL} {...S} /><path d="M11,3 Q5,0.6 3.4,6.4 Q5,12 11,9.6 Z" fill={METAL} {...S} /></>;
     case 'minotaurAxe': return <><rect x="7" y="3" width="2" height="19" rx="0.8" fill="#4a2a1a" stroke={INK} strokeWidth="0.9" /><path d="M9,4 Q21,0.6 21.6,9.6 Q21,18.4 9,15 Z" fill={METAL} {...S} />{ln('M19.4,4 Q21,9.6 19.4,15.2', 1, '#a0302a')}{ln('M8,4 Q3.6,2 4.6,0.8 M8,4 Q10.4,1.6 9.6,0.6', 1.3, '#e8dcc0')}</>;
     case 'bow': return <>{ln('M8,3 Q20,12 8,21', 2.2, WOOD)}{ln('M8,3 L8,21', 0.6, '#5a5040')}</>;
+    case 'trapperLongBow':
     case 'longBow': return <>{ln('M7,1.4 Q21.6,12 7,22.6', 2.4, WOOD)}{ln('M7,1.4 L7,22.6', 0.6, '#5a5040')}<rect x="13.2" y="10.6" width="1.8" height="2.8" fill="#4f2f18" stroke={INK} strokeWidth="0.6" /></>;
     case 'crossbow': return <><rect x="10.8" y="6" width="2.4" height="16" rx="0.8" fill={WOOD} stroke={INK} strokeWidth="0.9" />{ln('M3,9 Q12,3 21,9', 2, '#5f6672')}{ln('M3,9 L12,12.4 L21,9', 0.6, '#5a5040')}{ln('M12,3 L12,13', 1, METAL)}</>;
     case 'staff': return <><rect x="11" y="7" width="2" height="16" rx="0.8" fill={WOOD} stroke={INK} strokeWidth="0.9" /><circle cx="12" cy="4.6" r="3.6" fill="#b080ff" opacity="0.3" /><circle cx="12" cy="4.6" r="2.6" fill="#b080ff" {...S} /><circle cx="11.2" cy="3.8" r="0.7" fill="#fff" /></>;
