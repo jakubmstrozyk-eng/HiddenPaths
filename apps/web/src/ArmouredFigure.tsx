@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ArmourSlot, EnemyKind, HeroLook, ProfessionId, RaceId } from '@hp/content';
+import { bodySpot, type Scars } from '@hp/engine';
 import { useT } from './i18n';
 import { HeroArt, type Gear } from './HeroArt';
 import { FoeArt, fourLegged } from './FoeArt';
@@ -73,11 +74,12 @@ export interface FigureProps {
   /** The spot a blow just landed on; `roll` picks the side for arms and legs. */
   hit?: { slot: ArmourSlot; roll?: number } | null;
   /** Makes each spot a button. */
-  onPick?: (slot: ArmourSlot) => void;
+  /** `roll` names the side: 2 or 5 left, 3 or 6 right (none on a beast's paired legs). */
+  onPick?: (slot: ArmourSlot, roll?: number) => void;
   /** Shows the k6 number of each spot. */
   showRolls?: boolean;
   /** Hits taken on each spot in this fight: a wound is drawn there, deeper with each hit (Jacob, 2026-11-30). */
-  scars?: Partial<Record<ArmourSlot, number>>;
+  scars?: Scars;
   title?: string;
   className?: string;
 }
@@ -98,12 +100,11 @@ function Figure({ body, sprite, armour, size = 72, aim, hit, onPick, showRolls =
       <svg className="armoured-marks" viewBox={`${-pad} 0 ${g + pad * 2} ${g}`} width={width} height={size} aria-hidden={onPick ? undefined : true}>
         {body.spots.map((s) => {
           const v = armour[s.slot] ?? 0;
-          const n = scars?.[s.slot] ?? 0;
+          const n = spotScars(scars, s);
           const name = `${spotName(s.slot, s.rolls.length === 1 ? s.rolls[0] : undefined, locale)} · ${t('armour')} ${v}${n ? ` · ${woundWords(n, locale)}` : ''}`;
-          // The count of hits sits on the first spot of the part only (both arms are one place).
-          const pip = n > 0 && body.spots.find((x) => x.slot === s.slot) === s;
+          const pip = n > 0;
           const bx = s.side === -1 ? -pad + rollW + r + 0.3 : g + pad - rollW - r - 0.3;
-          const pick = onPick ? () => onPick(s.slot) : undefined;
+          const pick = onPick ? () => onPick(s.slot, s.rolls.length === 1 ? s.rolls[0] : undefined) : undefined;
           return (
             <g
               key={s.rolls.join('')}
@@ -140,7 +141,7 @@ function Figure({ body, sprite, armour, size = 72, aim, hit, onPick, showRolls =
         {scars && (
           <g className="scars" aria-hidden="true">
             {body.spots.map((s) => {
-              const n = scars[s.slot] ?? 0;
+              const n = spotScars(scars, s);
               return n > 0 ? <Wound key={s.rolls.join('')} rect={s.rect} n={n} /> : null;
             })}
           </g>
@@ -148,6 +149,12 @@ function Figure({ body, sprite, armour, size = 72, aim, hit, onPick, showRolls =
       </svg>
     </span>
   );
+}
+
+/** Hits on one drawn spot; a beast's pair of legs shows the more hurt of the two. */
+function spotScars(scars: Scars | undefined, s: Spot): number {
+  if (!scars) return 0;
+  return Math.max(0, ...s.rolls.map((r) => scars[bodySpot(s.slot, r)] ?? 0));
 }
 
 /** "trafiony 2 razy" for a spot's label. */

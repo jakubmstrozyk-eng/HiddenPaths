@@ -3,7 +3,7 @@ import { heroGear } from '../heroGear';
 import { AnimatePresence, motion } from 'motion/react';
 import { ENEMIES, ITEMS, type ArmourSlot, type DiceLook } from '@hp/content';
 import {
-  applyAction, attacksPerTurn, canBoost, canDisarm, canMaster, canRule, canTame, combatMoves, MASTER_STEPS, SCAR_BONUS, fightOdds, magicBonus, foeDamage, heroArmour, heroWeapon, strengthStep, successChance, testModifier, worldView,
+  applyAction, attacksPerTurn, canBoost, canDisarm, canMaster, canRule, canTame, combatMoves, MASTER_STEPS, SCAR_BONUS, strikeSpot, type BodySpot, type Scars, fightOdds, magicBonus, foeDamage, heroArmour, heroWeapon, strengthStep, successChance, testModifier, worldView,
   newEntries, type Action, type CombatMove, type GameState, type LogEntry, type PlayerState, type TestResult,
 } from '@hp/engine';
 import { useT, type UiKey } from '../i18n';
@@ -32,9 +32,9 @@ type Fx = { on?: string; off?: string };
 type Step = (
   | { kind: 'roll'; who: string; test: UiKey; result: TestResult; vs?: string; card?: string }
   /** `repeat`: which hit on that spot it is this fight; `plain`: the damage before a repeated hit made it worse. */
-  | { kind: 'hit'; who: string; target: string; damage: number; location?: ArmourSlot; roll?: number; damageRoll?: number; armour?: number; card?: string; repeat?: number; plain?: number }
+  | { kind: 'hit'; who: string; target: string; damage: number; location?: ArmourSlot; roll?: number; damageRoll?: number; armour?: number; card?: string; repeat?: number; plain?: number; spot?: BodySpot }
   /** Where a blow lands: the k6 for the spot, or the striker's own pick after a hit by 20 or more. */
-  | { kind: 'spot'; who: string; target: string; slot: ArmourSlot; roll?: number; margin: number; repeat?: number }
+  | { kind: 'spot'; who: string; target: string; slot: ArmourSlot; roll?: number; margin: number; repeat?: number; side?: number }
   /** The k6 for extra damage, thrown after every hit: strength + k6 − armour on the spot. */
   | { kind: 'dmg'; who: string; target: string; roll: number; strength: number; armour: number; damage: number; halved?: boolean; repeat?: number; plain?: number }
   | { kind: 'note'; who: string; text: string }
@@ -106,11 +106,13 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
         else if (ev.blocked) out.push({ kind: 'note', who: HERO, text: pl ? 'Bariera zatrzymuje cios!' : 'The barrier stops the blow!' });
         else if (ev.result.success && ev.damage !== undefined) {
           const scar = { ...(ev.repeat ? { repeat: ev.repeat } : {}), ...(ev.plain !== undefined ? { plain: ev.plain } : {}) };
-          if (ev.location) out.push({ kind: 'spot', who: ev.by, target: ev.target, slot: ev.location, roll: ev.locationRoll, margin: ev.result.margin, ...(ev.repeat ? { repeat: ev.repeat } : {}) });
+          // An aimed blow at an arm or a leg names its side as the die would: 2 and 5 left, 3 and 6 right.
+          const side = ev.side && ev.location ? (ev.location === 'arms' ? 2 : 5) + (ev.side === 'right' ? 1 : 0) : undefined;
+          if (ev.location) out.push({ kind: 'spot', who: ev.by, target: ev.target, slot: ev.location, roll: ev.locationRoll, margin: ev.result.margin, ...(ev.repeat ? { repeat: ev.repeat } : {}), ...(side ? { side } : {}) });
           if (ev.damageRoll !== undefined && ev.strength !== undefined) {
             out.push({ kind: 'dmg', who: ev.by, target: ev.target, roll: ev.damageRoll, strength: ev.strength, armour: ev.armour ?? 0, damage: ev.damage, ...(ev.halved ? { halved: true } : {}), ...scar });
           }
-          out.push({ kind: 'hit', who: ev.by, target: ev.target, damage: ev.damage, location: ev.location, roll: ev.locationRoll, damageRoll: ev.damageRoll, armour: ev.armour, card: ev.card ?? ev.scroll, ...scar });
+          out.push({ kind: 'hit', who: ev.by, target: ev.target, damage: ev.damage, location: ev.location, roll: ev.locationRoll ?? side, ...(ev.location ? { spot: strikeSpot({ location: ev.location, locationRoll: ev.locationRoll, side: ev.side }) } : {}), damageRoll: ev.damageRoll, armour: ev.armour, card: ev.card ?? ev.scroll, ...scar });
         }
         break;
       }
@@ -357,10 +359,10 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
     .reduce((sum, s) => sum + (s.kind === 'hit' && s.target === who ? s.damage : 0), 0);
   const heroVit = Math.max(0, c.vitality - lost(HERO));
   /** Hits on each spot as they stand at this point of the playback (the 2nd there deals +2, the 3rd on x2). */
-  const scarsOf = (who: string): Partial<Record<ArmourSlot, number>> => {
+  const scarsOf = (who: string): Scars => {
     const out = { ...(who === HERO ? combat.scars : combat.foes.find((f) => f.uid === who)?.scars) };
     for (const s of steps.slice(0, shown ? at + (step?.kind === 'hit' ? 1 : 0) : 0)) {
-      if (s.kind === 'hit' && s.target === who && s.location && s.repeat) out[s.location] = s.repeat;
+      if (s.kind === 'hit' && s.target === who && s.spot && s.repeat) out[s.spot] = s.repeat;
     }
     return out;
   };
@@ -452,10 +454,12 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
     act({ type: 'combat', move });
   };
   /** The spot tapped after a hit by 20 or more: now the round is played for real, with that aim. */
-  const pickSpot = (slot: ArmourSlot) => {
+  const pickSpot = (slot: ArmourSlot, roll?: number) => {
     if (!preview) return;
     setResumeAt(preview.pickAt);
-    const move = { ...preview.move, aim: slot } as CombatMove;
+    // The arm or leg tapped: left and right are separate spots for repeated hits (Jacob, 2026-11-30).
+    const side = slot === 'arms' || slot === 'legs' ? (roll === 3 || roll === 6 ? 'right' : roll === 2 || roll === 5 ? 'left' : undefined) : undefined;
+    const move = { ...preview.move, aim: slot, ...(side ? { side } : {}) } as CombatMove;
     setPreview(null);
     act({ type: 'combat', move });
   };
@@ -475,7 +479,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   };
   /** The spot hit at this point of the playback, for the body maps. */
   const spotHit = (who: string) => (step && (step.kind === 'spot' || step.kind === 'hit') && step.target === who && (step.kind === 'spot' ? step.slot : step.location)
-    ? { slot: (step.kind === 'spot' ? step.slot : step.location)!, roll: step.roll }
+    ? { slot: (step.kind === 'spot' ? step.slot : step.location)!, roll: step.kind === 'spot' ? step.roll ?? step.side : step.roll }
     : null);
 
   // Buffs and debuffs as they stand at this point of the playback: a barrier shows from the throw
@@ -608,7 +612,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                     ? <D6Throw value={step.roll} rolled={rolled} onTap={waitingForTap ? () => setRolled(true) : undefined} dice={c.dice} />
                     : <span className="big-aim" aria-hidden="true">◎</span>}
                   <span className="spot-line">{step.roll === undefined
-                    ? cap(spotLabel(step.slot, step.roll, isBeast(step.target), locale))
+                    ? cap(spotLabel(step.slot, step.side, isBeast(step.target), locale))
                     : rolled
                       ? (locale === 'pl' ? `Wypadło ${step.roll}: ${spotLabel(step.slot, step.roll, isBeast(step.target), locale)}` : `It shows ${step.roll}: ${spotLabel(step.slot, step.roll, isBeast(step.target), locale)}`)
                       : (locale === 'pl' ? 'Rzut kością na miejsce trafienia' : 'A die decides where the blow lands')}</span>

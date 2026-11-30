@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { ENEMIES, type ArmourSlot, type Locale } from '@hp/content';
-import { MIST, SCAR_BONUS, type CombatState, type Foe, type GameState, type PlayerState } from '@hp/engine';
+import { ENEMIES, type Locale } from '@hp/content';
+import { MIST, SCAR_BONUS, type BodySpot, type Scars, type CombatState, type Foe, type GameState, type PlayerState } from '@hp/engine';
 import { afflictionsOf } from './Afflictions';
 import { cardName } from './logText';
+import { fourLegged } from './FoeArt';
 import { heroBuffs } from './heroBuffs';
 import { useT } from './i18n';
 import './combatStatus.css';
@@ -41,23 +42,30 @@ export interface LiveFlags {
   /** The combat turn the statuses describe: the coming one, or the one being played back. */
   turn: number;
   /** Hits on each spot of the hero (HERO) or a foe at this point of the playback. */
-  scars?: (uid: string) => Partial<Record<ArmourSlot, number>>;
+  scars?: (uid: string) => Scars;
 }
 
-const PARTS: Record<ArmourSlot, { pl: string; en: string }> = {
-  head: { pl: 'głowa', en: 'head' }, arms: { pl: 'ręce', en: 'arms' }, torso: { pl: 'korpus', en: 'torso' }, legs: { pl: 'nogi', en: 'legs' },
+const PARTS: Record<BodySpot, { pl: string; en: string }> = {
+  head: { pl: 'głowa', en: 'head' }, torso: { pl: 'korpus', en: 'torso' },
+  armL: { pl: 'lewa ręka', en: 'left arm' }, armR: { pl: 'prawa ręka', en: 'right arm' },
+  legL: { pl: 'lewa noga', en: 'left leg' }, legR: { pl: 'prawa noga', en: 'right leg' },
 };
 
 /**
  * Wounds: the spots already hit in this fight (Jacob, 2026-11-30). The 2nd hit on a spot deals +2 damage,
  * the 3rd and every later one double. The same picture is drawn on the figure (ArmouredFigure `scars`).
  */
-export function woundStatus(scars: Partial<Record<ArmourSlot, number>> | undefined, onHero: boolean, locale: Locale): Status | null {
+const PAWS: Partial<Record<BodySpot, { pl: string; en: string }>> = {
+  armL: { pl: 'lewa przednia łapa', en: 'left front leg' }, armR: { pl: 'prawa przednia łapa', en: 'right front leg' },
+  legL: { pl: 'lewa tylna łapa', en: 'left hind leg' }, legR: { pl: 'prawa tylna łapa', en: 'right hind leg' },
+};
+
+export function woundStatus(scars: Scars | undefined, onHero: boolean, locale: Locale, beast = false): Status | null {
   const pl = locale === 'pl';
-  const hit = (['head', 'torso', 'arms', 'legs'] as ArmourSlot[]).filter((s) => (scars?.[s] ?? 0) > 0);
+  const hit = (['head', 'torso', 'armL', 'armR', 'legL', 'legR'] as BodySpot[]).filter((s) => (scars?.[s] ?? 0) > 0);
   if (!hit.length) return null;
-  const list = hit.map((s) => `${PARTS[s][pl ? 'pl' : 'en']} ${scars![s]}×`).join(', ');
-  const next = hit.map((s) => `${PARTS[s][pl ? 'pl' : 'en']}: ${scars![s]! >= 2 ? (pl ? 'podwójne obrażenia' : 'double damage') : `+${SCAR_BONUS}`}`).join(', ');
+  const list = hit.map((s) => `${((beast ? PAWS[s] : undefined) ?? PARTS[s])[pl ? 'pl' : 'en']} ${scars![s]}×`).join(', ');
+  const next = hit.map((s) => `${((beast ? PAWS[s] : undefined) ?? PARTS[s])[pl ? 'pl' : 'en']}: ${scars![s]! >= 2 ? (pl ? 'podwójne obrażenia' : 'double damage') : `+${SCAR_BONUS}`}`).join(', ');
   return {
     key: 'wounds', icon: '✗', tone: 'debuff',
     name: pl ? 'Rany' : 'Wounds',
@@ -302,7 +310,7 @@ export function foeStatuses(combat: CombatState, foe: Foe, live: LiveFlags, loca
   if (foe.venom) out.push({ key: 'venom', icon: '☠', tone: 'debuff', name: cardName('diver-toxin', locale), short: pl ? `−${foe.venom} Żyw. co rundę` : `−${foe.venom} Vitality a round`, effect: pl ? `−${foe.venom} Żyw. co rundę.` : `−${foe.venom} Vitality a round.`, duration: thisFightFoe(pl) });
   if (foe.rising !== undefined) out.push({ key: 'rising', icon: '☠', tone: 'debuff', name: cardName('gourmet-venom-bone', locale), short: pl ? `−${foe.rising + 1} Żyw. w nast. rundzie` : `−${foe.rising + 1} Vitality next round`, effect: pl ? `W następnej rundzie −${foe.rising + 1} Żyw., potem coraz więcej.` : `Next round −${foe.rising + 1} Vitality, then more each round.`, duration: thisFightFoe(pl) });
   if (foe.gash) out.push({ key: 'gash', icon: '♦', tone: 'debuff', name: cardName('wraith-pierce', locale), short: pl ? '−1 Żyw./rundę, −10 do Walki' : '−1 Vit./round, −10 Combat', effect: pl ? '−1 Żyw. co rundę i −10 do Walki.' : '−1 Vitality a round and −10 Combat.', duration: thisFightFoe(pl) });
-  const wounds = woundStatus(live.scars?.(foe.uid) ?? foe.scars, false, locale);
+  const wounds = woundStatus(live.scars?.(foe.uid) ?? foe.scars, false, locale, !!enemy && fourLegged(foe.enemy, enemy.kind));
   if (wounds) out.push(wounds);
   if (foe.shattered?.length) out.push({ key: 'shattered', icon: '✕', tone: 'debuff', name: pl ? 'Rozbity pancerz' : 'Smashed armour', short: pl ? 'pancerz tam nie chroni' : 'armour there stops nothing', effect: pl ? 'Pancerz w rozbitym miejscu nie chroni.' : 'Its armour where it was smashed stops nothing.', duration: thisFightFoe(pl) });
   if (foe.inferno !== undefined) out.push({ key: 'inferno', icon: '♨', tone: 'debuff', mark: 'fire', name: pl ? 'Podpalony' : 'Ablaze', short: pl ? 'straci połowę Żyw.' : 'loses half its Vitality', effect: pl ? 'W następnej rundzie traci połowę Żyw. i testuje Int.; porażka = śmierć.' : 'Next round it loses half its Vitality and tests Int; a failure kills it.', duration: pl ? 'następna runda' : 'next round' });
