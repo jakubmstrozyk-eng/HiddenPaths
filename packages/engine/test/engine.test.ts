@@ -146,7 +146,7 @@ describe('turns', () => {
     if (move?.type !== 'move') return;
     // The fragment the hero leaves sets the cost (Jacob, 2026-11-29).
     const terrain = landAt(game.map, me.position);
-    const cost = terrain === 'core' || TERRAINS[terrain].hard ? 2 : 1;
+    const cost = terrain !== 'core' && TERRAINS[terrain].hard ? 2 : 1;
     game = applyAction(game, 'p1', move);
     const after = currentPlayer(game);
     expect(after.position).toBe(move.to);
