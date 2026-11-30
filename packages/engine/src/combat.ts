@@ -345,6 +345,19 @@ export function combatMoves(actor: ActorState, combat: CombatState): CombatMove[
 /** Whether a once-a-fight card is still unplayed in this fight. */
 export const freshInFight = (combat: Pick<CombatState, 'once'>, card: string) => !(combat.once ?? []).includes(card);
 
+/**
+ * Whether a card is used up for the rest of this fight and comes back once it is over (Jacob, 2026-11-30: such a card
+ * lies sideways in the hand, like a per-camp card, until it can be played again).
+ */
+export function spentInFight(combat: Pick<CombatState, 'once' | 'stanceUsed' | 'studied' | 'blindUsed' | 'arrows'>, card: string): boolean {
+  if (!freshInFight(combat, card)) return true;
+  if (card === 'guardian-stance') return !!combat.stanceUsed;
+  if (card === 'warrior-strategist') return !!combat.studied;
+  if (card === 'cavedelver-blind') return !!combat.blindUsed;
+  if (card === 'trapper-poison-arrow') return (combat.arrows ?? 0) >= POISON_ARROWS;
+  return false;
+}
+
 /** Companions the hero has room for: 2, or 3 with the Druid's Lord of the Forest. Called beasts (dog, wolves, voidling) do not count. */
 export const maxCompanions = (actor: Pick<ActorState, 'character'>) => ((actor.character.cards ?? []).includes('druid-forest-lord') ? 3 : MAX_COMPANIONS);
 export const boundCompanions = (actor: Pick<ActorState, 'companions'>) => (actor.companions ?? []).filter((p) => !p.summoned).length;

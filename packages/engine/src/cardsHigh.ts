@@ -85,6 +85,12 @@ export const REFLEX_RUNES = 2;
 /** Healthy Eating: rounds between the dishes; Special Recipe: rounds between its dishes. */
 export const HEALTHY_EVERY = 10;
 export const RECIPE_EVERY = 2;
+/** Whether a card played every few rounds is still waiting to come back (Jacob, 2026-11-30: it lies sideways in the hand meanwhile). */
+export function onCooldown(round: number, actor: Pick<ActorState, 'counters'>, card: string): boolean {
+  if (card === 'gourmet-recipe') return actor.counters.recipeRound !== undefined && round - actor.counters.recipeRound < RECIPE_EVERY;
+  if (card === 'gourmet-healthy') return actor.counters.healthyRound !== undefined && round - actor.counters.healthyRound < HEALTHY_EVERY;
+  return false;
+}
 /** Helping Hand: rounds of work, and the discount it earns. */
 export const HELP_ROUNDS = 2;
 export const DISCOUNT = 0.8;

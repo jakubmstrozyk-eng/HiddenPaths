@@ -911,6 +911,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
           actor={me}
           playable={quiet ? actions.flatMap((a) => (a.type === 'card' ? [a.card] : [])) : []}
           onPlay={(card) => (card === 'trapper-tannery' ? setTannery(true) : PICKED.includes(card) ? setPicker(card) : act({ type: 'card', card }))}
+          round={game.round}
           dock
         />
         <GoalsPanel game={game} me={me} />

@@ -723,7 +723,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                 </button>
               ))}
             </div>
-            <SkillHand profession={c.profession} owned={c.cards} actor={me} playable={cardMoves} onPlay={playCard} inFight compact dock />
+            <SkillHand profession={c.profession} owned={c.cards} actor={me} playable={cardMoves} onPlay={playCard} inFight combat={combat} compact dock />
           </>
         )}
         {busy && <p className="duel-hint">{picking ? (locale === 'pl' ? 'Dotknij miejsca na sylwetce przeciwnika.' : 'Tap a spot on the foe.') : waitingForTap ? t('tapDie') : ' '}</p>}
