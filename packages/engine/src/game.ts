@@ -129,14 +129,14 @@ export const isOutside = (player: Pick<PlayerState, 'position'>) => player.posit
 
 /**
  * Speed a step costs. Jacob (2026-11-29): it is set by the fragment the hero stands on and leaves,
- * not by where they go: 2 to leave hard terrain or the Stone, 1 otherwise, and 1 for the first step
- * onto the map. The Explorer (Sense of Direction) or a levitating Mystic always pay 1 on hard terrain.
+ * not by where they go: 2 to leave hard terrain, 1 otherwise; 1 to leave the Stone (Jacob, 2026-11-30)
+ * and 1 for the first step onto the map. The Explorer (Sense of Direction) or a levitating Mystic always pay 1 on hard terrain.
  * The same for every direction, so if a hero can step at all, they can step any way.
  */
 export function moveCost(state: GameState, from: number, player?: PlayerState): number {
   if (from === OUTSIDE) return 1;
   const terrain = landAt(state.map, from);
-  if (terrain === 'core') return 2;
+  if (terrain === 'core') return 1;
   const light = !!player && (player.character.cards.includes('explorer-direction') || levitating(state, player));
   return TERRAINS[terrain].hard && !light ? 2 : 1;
 }
