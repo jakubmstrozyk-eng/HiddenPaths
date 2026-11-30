@@ -475,16 +475,29 @@ const HEADS_F: Partial<Record<RaceId, Record<number, Head>>> = {
 };
 
 /** Lids and lips on each race's face; the Sunborn's animal heads get earrings and a gold necklace instead. */
-const FEM_FACE: Record<RaceId, (() => ReactNode) | null> = {
+const FEM_FACE: Record<RaceId, ((head: number) => ReactNode) | null> = {
   humans: () => <>{lids(3.6, 18, 1.5)}{lips(21.9)}</>,
   nomads: () => <>{lids(3.6, 18, 1.5)}{lips(21.9)}</>,
   keepers: () => <>{lids(3.6, 17.6, 1.7)}{lips(22.2)}</>,
   myrmids: () => lids(4.4, 15.6, 2.7),
   flintborn: () => <>{lids(4, 16.6, 2)}{lips(21.1)}</>,
-  sunborn: () => both(<>{line('M24.6,19.6 L24.6,22.4', 0.8, GOLD)}<path d="M24.6,22.2 L26,24.4 L24.6,26.6 L23.2,24.4 Z" fill="#3ac0c0" stroke={INK} strokeWidth="0.7" /></>),
+  sunborn: (head) => (
+    <>
+      {[lids(4, 16.1, 2.1), lids(5, 16.6, 2.2), lids(4, 16.1, 2.1), lids(4.4, 16.2, 1.7), lids(3, 15.6, 1.5)][head] ?? null}
+      {both(<>{line('M24.6,19.6 L24.6,22.4', 0.8, GOLD)}<path d="M24.6,22.2 L26,24.4 L24.6,26.6 L23.2,24.4 Z" fill="#3ac0c0" stroke={INK} strokeWidth="0.7" /></>)}
+    </>
+  ),
 };
 const necklace = <>{line('M25.5,29.6 Q32,35 38.5,29.6', 1.3, GOLD)}<path d="M32,32.4 L33.6,34.4 L32,36.4 L30.4,34.4 Z" fill="#3ac0c0" stroke={INK} strokeWidth="0.7" /></>;
-const bust = (p: Pal) => line('M25.6,33.4 Q28.4,36.4 31.2,34.6 M32.8,34.6 Q35.6,36.4 38.4,33.4', 0.9, p.clothD);
+/** A soft bust: a shaded curve under each side of the chest, drawn on the clothes and again on body armour. */
+const bust = (c: string, w = 1.1, o = 0.5) => (
+  <>
+    <path d="M24.8,32.2 Q25.6,37.4 31.2,35.4 Q32,35 32.8,35.4 Q38.4,37.4 39.2,32.2 Q38.6,35.6 32.8,34.2 Q32,34 31.2,34.2 Q25.4,35.6 24.8,32.2 Z" fill={c} opacity={o} />
+    {line('M24.8,32.2 Q25.6,37.4 31.2,35.4 M32.8,35.4 Q38.4,37.4 39.2,32.2', w, c)}
+  </>
+);
+/** Hips: wider than the slim shoulders, in the trousers' colour. */
+const hips = (p: Pal) => <path d="M22.4,41.6 L41.6,41.6 Q44.6,45.2 43.6,49.4 L20.4,49.4 Q19.4,45.2 22.4,41.6 Z" fill={p.leg} {...S} />;
 /** Shoulders, arms and what they hold drawn narrower, about the middle of the body. */
 const SLIM = 'translate(3.84 0) scale(0.88 1)';
 
@@ -1179,23 +1192,23 @@ const HeroSvg = memo(function HeroSvg({ race, profession, look, gear, stride }: 
       {head.back?.(p)}
       <g transform={stride ? 'rotate(9 27 45)' : undefined}>{leftLeg}</g>
       <g transform={stride ? `${MIRROR} rotate(9 27 45)` : MIRROR}>{leftLeg}</g>
-      {pelvis(p)}
+      {female ? hips(p) : pelvis(p)}
       {legs.over?.(p)}
       <rect x="28.6" y="23.5" width="6.8" height="6" fill={p.skinD} {...S} strokeWidth={1.2} />
       <g transform={female ? SLIM : undefined}>
         {torso.body(p)}
-        {female && bust(p)}
+        {female && bust(p.clothD)}
         {female && race === 'sunborn' && necklace}
         {both(<>{torso.sleeve(p)}<circle cx="18.4" cy="44.4" r="2.7" fill={p.skin} {...S} strokeWidth={1.2} /></>)}
       </g>
       {head.front(p)}
-      {female && FEM_FACE[race]?.()}
+      {female && FEM_FACE[race]?.(look.head)}
       <g transform={female ? SLIM : undefined}>
         {held && ITEMS[held](p)}
         {held && held !== 'bow' && held !== 'longBow' && held !== 'daggers' && <circle cx="45.6" cy="44.4" r="2.7" fill={p.skin} {...S} strokeWidth={1.2} />}
       </g>
       {gear && armour(gear, 'legs')}
-      {gear && <g transform={female ? SLIM : undefined}>{armour(gear, 'body')}</g>}
+      {gear && <g transform={female ? SLIM : undefined}>{armour(gear, 'body')}{female && (gear.pieces ? !!gear.pieces.torso : gear.torso > 0) && bust(INK, 0.8, 0.15)}</g>}
       {gear && armour(gear, 'head')}
       {gear?.shield && <g transform={female ? SLIM : undefined}>{shield}</g>}
     </>
