@@ -752,6 +752,8 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .goal.vow.free { border-style: dashed; background: none; opacity: 0.7; }
 .goal.vow.free .goal-title b { color: var(--muted); }
 .vows-head { color: #d8b860; }
+.vows-head .vows-game { opacity: 0.75; font-weight: normal; }
+.vows-done { opacity: 0.75; font-style: italic; }
 /* Notice-board quests beside the goals: gold (Jacob, 2026-11-29). */
 .quests-head { color: #ffd34d; }
 .goal.quest { border-color: #e0a820; background: linear-gradient(180deg, rgba(255, 200, 40, 0.16), rgba(255, 200, 40, 0.04)), var(--panel); }
@@ -1462,6 +1464,8 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .jr-page h3 { margin: 0; font: 700 13px/1.2 var(--num); letter-spacing: 0.08em; text-transform: uppercase; color: #2f6b5e; }
 .jr-chron { margin: 0; padding-left: 20px; }
 .jr-chron li { margin: 2px 0; }
+.jr-more { margin-top: 6px; font-size: 0.85em; }
+.jr-more-row { list-style: none; text-align: center; }
 .jr-sum { margin: 0; font-weight: 600; }
 .jr-muted { margin: 0; color: var(--paper-muted); font-size: 14px; }
 .jr-reward { margin: 0; font-size: 15px; color: var(--paper-muted); }

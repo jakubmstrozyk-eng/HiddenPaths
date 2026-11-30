@@ -160,6 +160,9 @@ export const VOW_XP = 2;
 /** At most this many vows at once (Jacob, 2026-11-27: "max. 2 postanowienia jednocześnie"). */
 export const MAX_VOWS = 2;
 
+/** At most this many vows made in one game, kept or not (Jacob, 2026-11-30: "na jedną grę max. 3 postanowienia w sumie"). */
+export const MAX_GAME_VOWS = 3;
+
 /** People met on event cards: the journal remembers them, and they may cross the hero's path again. */
 export interface JournalPerson { id: string; name: Text; cards: number[] }
 export const JOURNAL_PEOPLE: JournalPerson[] = [

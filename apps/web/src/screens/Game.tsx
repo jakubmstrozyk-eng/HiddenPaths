@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gearOfEquipment } from '../heroGear';
 import { AnimatePresence, motion } from 'motion/react';
-import { ATTRIBUTES, DUNGEON_THEMES, EVENT_BY_ID, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
+import { ATTRIBUTES, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
 import {
-  ACTION_COST, activeVows, applyAction, canWriteJournal, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, worldView,
+  ACTION_COST, activeVows, applyAction, canWriteJournal, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
   landAt, neighbours, questProgress, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
 } from '@hp/engine';
@@ -952,6 +952,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
             entries={me.journal.written}
             inspiration={me.journal.inspiration}
             vows={activeVows(me.journal)}
+            gameVows={vowsThisGame(me.journal)}
             campNote
             level={c.level}
             note={me.journal.summary.entries > me.journal.written.length ? tx({ pl: 'Kronika pokazuje wpisy z tej gry. Cały dziennik znajdziesz w ekranie Bohaterowie.', en: 'The chronicle shows entries from this game. The whole journal is on the Heroes screen.' }) : undefined}
@@ -1310,10 +1311,13 @@ function GoalsPanel({ game, me }: { game: GameState; me: PlayerState }) {
 function VowGoals({ me }: { me: PlayerState }) {
   const { tx, locale } = useT();
   const vows = activeVows(me.journal!);
+  const made = vowsThisGame(me.journal!);
+  // Jacob, 2026-11-30: at most 3 vows in one game, 2 at once.
+  const free = Math.max(0, Math.min(MAX_VOWS - vows.length, MAX_GAME_VOWS - made));
   const pl = locale === 'pl';
   return (
     <>
-      <small className="goals-head vows-head">{pl ? `Postanowienia ${vows.length}/${MAX_VOWS}` : `Vows ${vows.length}/${MAX_VOWS}`}</small>
+      <small className="goals-head vows-head">{pl ? `Postanowienia ${vows.length}/${MAX_VOWS}` : `Vows ${vows.length}/${MAX_VOWS}`} <span className="vows-game">· {pl ? `w tej grze ${made}/${MAX_GAME_VOWS}` : `this game ${made}/${MAX_GAME_VOWS}`}</span></small>
       {vows.map((v) => {
         const def = VOWS.find((d) => d.kind === v.kind);
         if (!def) return null;
@@ -1325,12 +1329,15 @@ function VowGoals({ me }: { me: PlayerState }) {
           </div>
         );
       })}
-      {Array.from({ length: Math.max(0, MAX_VOWS - vows.length) }, (_, i) => (
+      {Array.from({ length: free }, (_, i) => (
         <div key={`free-${i}`} className="goal vow free">
           <span className="goal-title"><b>{pl ? 'Wolne postanowienie' : 'Free vow'}</b></span>
           <small className="goal-text">{pl ? 'Złożysz je w obozowisku' : 'Make one at camp'}</small>
         </div>
       ))}
+      {made >= MAX_GAME_VOWS && vows.length === 0 && (
+        <small className="goal-text vows-done">{pl ? `Złożono już ${MAX_GAME_VOWS} postanowienia w tej grze.` : `${MAX_GAME_VOWS} vows already made this game.`}</small>
+      )}
     </>
   );
 }

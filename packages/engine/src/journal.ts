@@ -1,6 +1,6 @@
 import {
   ATTRIBUTE_LESSON, ATTRIBUTE_LESSON_MAX, ATTRIBUTES, AXIS_LIMIT, CHAPTER_ENTRIES, ENEMIES, ENTRY_EVENTS, JOURNAL_AXES, JOURNAL_PROMPTS,
-  MAX_VOWS, PERSON_OF_CARD, RETURN_BONUS, STORY_BONUS, TRAIT_AT, TRAIT_OF, TRAIT_OPTIONS, VOW_XP, VOWS,
+  MAX_GAME_VOWS, MAX_VOWS, PERSON_OF_CARD, RETURN_BONUS, STORY_BONUS, TRAIT_AT, TRAIT_OF, TRAIT_OPTIONS, VOW_XP, VOWS,
   type Attribute, type EventOption, type JournalAxis, type LessonId, type PersonMark, type PromptTopic, type TraitId, type VowKind,
   QUIET_CARD,
 } from '@hp/content';
@@ -409,8 +409,15 @@ export function vowSlot(state: GameState, j: GameJournal): { free: true } | { fr
   return { free: false, replaces: active.find((v) => staleVow(state, v)) };
 }
 
-/** A new vow can be made while fewer than MAX_VOWS are open, or one of them is from an earlier day or game. */
+/** Vows made in this game so far, kept, open or given up. */
+export const vowsThisGame = (j: GameJournal) => j.written.filter((e) => e.vow).length;
+
+/**
+ * A new vow can be made while fewer than MAX_VOWS are open, or one of them is from an earlier day or game,
+ * and fewer than MAX_GAME_VOWS were made in this game.
+ */
 export function canVow(state: GameState, j: GameJournal): boolean {
+  if (vowsThisGame(j) >= MAX_GAME_VOWS) return false;
   const slot = vowSlot(state, j);
   return slot.free || !!slot.replaces;
 }

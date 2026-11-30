@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import {
-  AXIS_LIMIT, AXIS_NAMES, MAX_VOWS, ENEMIES, EVENT_BY_ID, JOURNAL_AXES, JOURNAL_COVERS, JOURNAL_PEOPLE, JOURNAL_PROMPTS, LESSON_NAMES, LESSONS, MISSIONS,
+  AXIS_LIMIT, AXIS_NAMES, MAX_GAME_VOWS, MAX_VOWS, ENEMIES, EVENT_BY_ID, JOURNAL_AXES, JOURNAL_COVERS, JOURNAL_PEOPLE, JOURNAL_PROMPTS, LESSON_NAMES, LESSONS, MISSIONS,
   PERSON_MARKS, TERRAINS, TRAIT_AT, TRAITS, VOWS, type Locale, type PersonMark, type Text,
 } from '@hp/content';
 import {
-  activeVows, campfireOffer, inspirationCap, notableCount, journalOf,
+  activeVows, campfireOffer, vowsThisGame, inspirationCap, notableCount, journalOf,
   type GameState, type JournalEntry, type JournalFact, type JournalSummary, type JournalWrite, type PlayerState, type Vow,
 } from '@hp/engine';
 import { useT } from './i18n';
@@ -87,6 +87,8 @@ export function Campfire({ game, me, leaving, onWrite, onSkip }: {
   const [title, setTitle] = useState('');
   const [lesson, setLesson] = useState(offer.chapter?.lessons[0]);
   const lines = chronicleLines(j.facts, locale);
+  const [chronOpen, setChronOpen] = useState(false);
+  const made = vowsThisGame(j);
   const xp = Math.max(0, Math.round(me.character.xp - j.xpAt));
   const gold = Math.round((me.character.gold - j.goldAt) * 100) / 100;
   const axisPreview = (axis: (typeof JOURNAL_AXES)[number], delta: number) => (pl ? `${delta < 0 ? AXIS_NAMES[axis].low.pl : AXIS_NAMES[axis].high.pl}` : `${delta < 0 ? AXIS_NAMES[axis].low.en : AXIS_NAMES[axis].high.en}`);
@@ -111,7 +113,16 @@ export function Campfire({ game, me, leaving, onWrite, onSkip }: {
 
         <section className="jr-page">
           <h3>I. {pl ? 'Kronika' : 'Chronicle'}</h3>
-          {lines.length ? <ul className="jr-chron">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul> : <p className="jr-muted">{pl ? 'Spokojny dzień. Nic nowego.' : 'A quiet day. Nothing new.'}</p>}
+          {lines.length ? (
+            <>
+              <ul className="jr-chron">{(chronOpen ? lines : lines.slice(-CHRONICLE_FOLDED)).map((l, i) => <li key={i}>{l}</li>)}</ul>
+              {lines.length > CHRONICLE_FOLDED && (
+                <button className="ghost small jr-more" aria-expanded={chronOpen} onClick={() => setChronOpen(!chronOpen)}>
+                  {chronOpen ? (pl ? 'Zwiń kronikę' : 'Fold the chronicle') : (pl ? `Pokaż wcześniejsze (${lines.length - CHRONICLE_FOLDED})` : `Show earlier (${lines.length - CHRONICLE_FOLDED})`)}
+                </button>
+              )}
+            </>
+          ) : <p className="jr-muted">{pl ? 'Spokojny dzień. Nic nowego.' : 'A quiet day. Nothing new.'}</p>}
           {(xp > 0 || gold !== 0) && <p className="jr-sum">{xp > 0 ? `+${xp} ${pl ? 'Punktów Doświadczenia' : 'Experience Points'}` : ''}{xp > 0 && gold ? ' · ' : ''}{gold ? `${gold > 0 ? '+' : ''}${gold} ${pl ? 'złota' : 'gold'}` : ''}</p>}
           <p className={`jr-reward ${offer.rewarded ? 'ok' : ''}`}>
             {offer.rewarded
@@ -172,14 +183,14 @@ export function Campfire({ game, me, leaving, onWrite, onSkip }: {
 
         {offer.vows.length > 0 && (
           <section className="jr-page">
-            <h3>{pl ? 'Postanowienie' : 'A vow'} <small className="jr-vow-count">{activeVows(j).length}/{MAX_VOWS}</small></h3>
+            <h3>{pl ? 'Postanowienie' : 'A vow'} <small className="jr-vow-count">{activeVows(j).length}/{MAX_VOWS} · {pl ? `w tej grze ${made}/${MAX_GAME_VOWS}` : `this game ${made}/${MAX_GAME_VOWS}`}</small></h3>
             {activeVows(j).map((v) => (
               <p key={v.kind} className={`jr-muted ${offer.replaces === v.kind ? 'jr-replaced' : ''}`}>
                 {offer.replaces === v.kind ? (pl ? 'Nowe zastąpi: ' : 'A new one replaces: ') : (pl ? 'Trwa: ' : 'Open: ')}
                 {tx(VOWS.find((d) => d.kind === v.kind)!.text)} ({v.have}/{v.need})
               </p>
             ))}
-            <p className="jr-muted">{pl ? `Najwyżej ${MAX_VOWS} postanowienia jednocześnie.` : `At most ${MAX_VOWS} vows at once.`}</p>
+            <p className="jr-muted">{pl ? `Najwyżej ${MAX_VOWS} postanowienia jednocześnie i ${MAX_GAME_VOWS} w jednej grze.` : `At most ${MAX_VOWS} vows at once and ${MAX_GAME_VOWS} in one game.`}</p>
             <div className="jr-opts">
               {offer.vows.map((k) => (
                 <button key={k} className={`jr-opt ${vow === k ? 'on' : ''}`} aria-pressed={vow === k} onClick={() => setVow(vow === k ? undefined : k)}>
@@ -190,7 +201,13 @@ export function Campfire({ game, me, leaving, onWrite, onSkip }: {
             <p className="jr-muted">{pl ? 'Spełnione: +2 Punkty Doświadczenia i Natchnienie.' : 'Kept: +2 Experience Points and Inspiration.'}</p>
           </section>
         )}
-        {offer.vows.length === 0 && activeVows(j).length >= MAX_VOWS && (
+        {offer.vows.length === 0 && made >= MAX_GAME_VOWS && (
+          <section className="jr-page">
+            <h3>{pl ? 'Postanowienia' : 'Vows'} <small className="jr-vow-count">{pl ? `w tej grze ${made}/${MAX_GAME_VOWS}` : `this game ${made}/${MAX_GAME_VOWS}`}</small></h3>
+            <p className="jr-muted">{pl ? `W tej grze złożono już ${MAX_GAME_VOWS} postanowienia. Kolejne złożysz w następnej grze.` : `You have made ${MAX_GAME_VOWS} vows this game. Make more in the next game.`}</p>
+          </section>
+        )}
+        {offer.vows.length === 0 && made < MAX_GAME_VOWS && activeVows(j).length >= MAX_VOWS && (
           <section className="jr-page">
             <h3>{pl ? 'Postanowienia' : 'Vows'} <small className="jr-vow-count">{MAX_VOWS}/{MAX_VOWS}</small></h3>
             <p className="jr-muted">{pl ? `Masz już ${MAX_VOWS} postanowienia. Nowe złożysz, gdy spełnisz któreś z nich albo następnego dnia (zastąpi najstarsze).` : `You already hold ${MAX_VOWS} vows. Make a new one once you keep one, or on a later day (it replaces the oldest).`}</p>
@@ -221,12 +238,17 @@ export function Campfire({ game, me, leaving, onWrite, onSkip }: {
   );
 }
 
+/** Folded, the chronicle shows only this many of the newest entries or lines (Jacob, 2026-11-30: "2-3 ostatnie"). */
+const CHRONICLE_FOLDED = 3;
+
 type Tab = 'chronicle' | 'character' | 'people' | 'vow' | 'chapters';
 
 /** The book: every page the hero has written, the character, people, the vows and the chapters. */
-export function JournalBook({ hero, summary, entries, inspiration, vows, level, onClose, note, onWrite, campNote }: {
+export function JournalBook({ hero, summary, entries, inspiration, vows, gameVows, level, onClose, note, onWrite, campNote }: {
   hero: { name: string; race: PlayerState['character']['race']; profession: PlayerState['character']['profession']; look?: PlayerState['character']['look'] };
   summary: JournalSummary; entries: JournalEntry[]; inspiration: number; vows: Vow[]; level: number;
+  /** Vows made in the game being played (none outside a game). */
+  gameVows?: number;
   onClose: () => void; note?: string;
   /** Opens a new entry: only at camp (Jacob, 2026-11-27). */
   onWrite?: () => void;
@@ -236,6 +258,22 @@ export function JournalBook({ hero, summary, entries, inspiration, vows, level, 
   const { t, tx, locale } = useT();
   const pl = locale === 'pl';
   const [tab, setTab] = useState<Tab>('chronicle');
+  // Jacob, 2026-11-30: the chronicle opens folded, showing only the latest entries.
+  const [chronOpen, setChronOpen] = useState(false);
+  const newest = [...entries].reverse().map((e) => ({ e, lines: chronicleLines(e.facts, locale) }));
+  // Folded: the newest pages, cut to the last CHRONICLE_FOLDED lines of the chronicle in all.
+  const shown: typeof newest = [];
+  if (chronOpen) shown.push(...newest);
+  else {
+    let left = CHRONICLE_FOLDED;
+    for (const x of newest) {
+      if (left <= 0) break;
+      const lines = x.lines.slice(-left);
+      shown.push({ e: x.e, lines });
+      left -= Math.max(1, lines.length);
+    }
+  }
+  const hidden = newest.reduce((n, x) => n + x.lines.length, 0) - shown.reduce((n, x) => n + x.lines.length, 0);
   const cover = [...JOURNAL_COVERS].reverse().find((c) => summary.entries >= c.from)!;
   const tabs: { id: Tab; name: string }[] = [
     { id: 'chronicle', name: pl ? 'Kronika' : 'Chronicle' },
@@ -271,10 +309,10 @@ export function JournalBook({ hero, summary, entries, inspiration, vows, level, 
         {tab === 'chronicle' && (
           entries.length ? (
             <ol className="jr-entries">
-              {[...entries].reverse().map((e) => (
+              {shown.map(({ e, lines }) => (
                 <li key={e.id} className="jr-entry">
                   <span className="jr-date">{pl ? `Dzień ${e.round}` : `Day ${e.round}`}{e.terrain && TERRAINS[e.terrain as 'forest'] ? ` · ${tx(TERRAINS[e.terrain as 'forest'].name)}` : ''}{e.rewarded ? ' · ✒' : ''}</span>
-                  <ul className="jr-chron">{chronicleLines(e.facts, locale).map((l, i) => <li key={i}>{l}</li>)}</ul>
+                  {lines.length > 0 && <ul className="jr-chron">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul>}
                   {e.prompt && (() => {
                     const p = JOURNAL_PROMPTS.find((x) => x.id === e.prompt!.id);
                     return p ? <p className="jr-answer">{tx(p.answers[e.prompt.answer]!.text)}</p> : null;
@@ -284,6 +322,13 @@ export function JournalBook({ hero, summary, entries, inspiration, vows, level, 
                   {e.chapter && <p className="jr-chapter-mark">{pl ? 'Koniec rozdziału' : 'End of chapter'}: „{e.chapter.title}”</p>}
                 </li>
               ))}
+              {(chronOpen || hidden > 0 || shown.length < newest.length) && (
+                <li className="jr-more-row">
+                  <button className="ghost small jr-more" aria-expanded={chronOpen} onClick={() => setChronOpen(!chronOpen)}>
+                    {chronOpen ? (pl ? 'Zwiń kronikę' : 'Fold the chronicle') : (pl ? `Rozwiń całą kronikę (${newest.length} ${plural(newest.length, 'wpis', 'wpisy', 'wpisów')})` : `Show the whole chronicle (${newest.length} ${newest.length === 1 ? 'entry' : 'entries'})`)}
+                  </button>
+                </li>
+              )}
             </ol>
           ) : <p className="jr-muted">{pl ? 'Puste strony. Pierwszy wpis zrobisz przy ognisku, na obozowisku.' : 'Empty pages. Write the first entry by the fire, at a camp.'}</p>
         )}
@@ -335,7 +380,8 @@ export function JournalBook({ hero, summary, entries, inspiration, vows, level, 
             })}
             <p className="jr-muted">{vows.length
               ? (pl ? `Najwyżej ${MAX_VOWS} postanowienia jednocześnie (${vows.length}/${MAX_VOWS}).` : `At most ${MAX_VOWS} vows at once (${vows.length}/${MAX_VOWS}).`)
-              : (pl ? `Brak postanowień. Złożysz je przy ognisku (najwyżej ${MAX_VOWS} jednocześnie).` : `No vows. Make them by the fire (at most ${MAX_VOWS} at once).`)}</p>
+              : (pl ? `Brak postanowień. Złożysz je przy ognisku (najwyżej ${MAX_VOWS} jednocześnie).` : `No vows. Make them by the fire (at most ${MAX_VOWS} at once).`)}
+              {' '}{pl ? `W jednej grze najwyżej ${MAX_GAME_VOWS}` : `At most ${MAX_GAME_VOWS} in one game`}{gameVows !== undefined ? ` (${gameVows}/${MAX_GAME_VOWS})` : ''}.</p>
           </>
         )}
 
