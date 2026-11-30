@@ -164,7 +164,7 @@ export function BadgeRow({ heroId, badges }: { heroId: string; badges: HeroBadge
             <button key={b.id} type="button" className={`badge-btn ${open === b.id ? 'on' : ''} ${fresh.has(b.id) ? 'fresh' : ''}`}
               title={`${tx(def.name)}: ${tx(def.why)}`} aria-label={tx(def.name)} aria-pressed={open === b.id}
               onClick={() => setOpen(open === b.id ? null : b.id)}>
-              <BadgeMedal id={b.id} size={28} />
+              <BadgeMedal id={b.id} size={20} />
             </button>
           );
         })}
