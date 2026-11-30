@@ -1,5 +1,5 @@
-import { ATTRIBUTES, ENEMIES, HERBS, ITEMS, MATERIALS, MISSIONS, PROFESSIONS, QUEST_BY_ID, type Attribute, type Locale, type Text } from '@hp/content';
-import type { LogEntry } from '@hp/engine';
+import { ATTRIBUTES, ENEMIES, HERBS, ITEMS, MATERIALS, MISSIONS, PROFESSIONS, QUEST_BY_ID, TERRAINS, type Attribute, type Locale, type Text } from '@hp/content';
+import { SAFE_TERRAINS, type LogEntry } from '@hp/engine';
 import type { useT } from './i18n';
 
 type T = ReturnType<typeof useT>;
@@ -198,6 +198,11 @@ export function describe(e: LogEntry, { t, tx, locale }: T): string | null {
       return e.pushed ? (pl ? 'Zostajesz przeniesiony.' : 'You are carried away.') : null;
     case 'died':
       return t('died');
+    case 'respawned': {
+      const land = e.place && e.place in TERRAINS ? TERRAINS[e.place as keyof typeof TERRAINS] : null;
+      if (!land || !(SAFE_TERRAINS as readonly string[]).includes(e.place!)) return pl ? 'Budzisz się na skraju mapy, tam gdzie zaczęła się wędrówka.' : 'You wake at the edge of the map, where the journey began.';
+      return pl ? `Budzisz się w najbliższym bezpiecznym miejscu: ${land.name.pl}.` : `You wake at the nearest safe place: ${land.name.en}.`;
+    }
     case 'robbed':
       return pl ? `${foeName(e.enemy, locale)} zabiera całe Twoje złoto (−${fmt(e.gold)}).` : `${foeName(e.enemy, locale)} takes all your gold (−${fmt(e.gold)}).`;
     case 'stoneTaken':

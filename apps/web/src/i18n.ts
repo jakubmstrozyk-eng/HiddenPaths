@@ -249,7 +249,7 @@ const UI = {
   victoryExploration: { pl: 'Odkryłeś każdy fragment świata.', en: 'You have revealed every fragment of the world.' },
   newGameShort: { pl: 'Nowa gra', en: 'New game' },
   levelUpNote: { pl: 'Nowy poziom! Rozdaj punkty w ekwipunku.', en: 'Level up! Spend your points in the bag.' },
-  died: { pl: 'Giniesz i budzisz się w bezpiecznym miejscu.', en: 'You die and wake up somewhere safe.' },
+  died: { pl: 'Giniesz.', en: 'You die.' },
   speedShort: { pl: 'Sz', en: 'Spd' },
   staminaShort: { pl: 'Wt', en: 'Sta' },
   vitalityShort: { pl: 'Żyw', en: 'Vit' },
