@@ -12,7 +12,7 @@ import { attrShort, itemName } from '../logText';
 import { Icon } from '../Icons';
 import { ItemIcon } from '../ItemIcon';
 import { heroGear } from '../heroGear';
-import { FigureLegend, HeroFigure } from '../ArmouredFigure';
+import { HeroFigure } from '../ArmouredFigure';
 import { SPOT_NAME, SPOTS, TownScene, type Spot } from '../TownScene';
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
@@ -335,12 +335,11 @@ export function HeroDoll({ me }: { me: PlayerState }) {
       </ul>
       <div className="doll-figure">
         <HeroFigure
-          race={c.race} profession={c.profession} look={c.look} size={150} showRolls
+          race={c.race} profession={c.profession} look={c.look} size={150} className="plain"
           armour={armour}
           gear={heroGear(me)}
           title={t('armour')}
         />
-        <FigureLegend rolls />
       </div>
       <ul className="doll-side">
         <li className="doll-slot doll-weapon">
@@ -361,8 +360,8 @@ export function HeroDoll({ me }: { me: PlayerState }) {
         {slot('legs')}
       </ul>
       <p className="doll-note muted">{tx({
-        pl: 'Pancerz odejmuje się od obrażeń w trafione miejsce. Miejsce trafienia losuje k6 (małe cyfry przy wartościach); przy trafieniu o 20 lub więcej wybiera atakujący.',
-        en: 'Armour is taken off the damage of a hit on that spot. A k6 picks the spot (the small numbers beside the values); a hit by 20 or more lets the attacker choose.',
+        pl: 'Liczba przy części ciała to pancerz: o tyle mniej obrażeń zadaje cios w to miejsce. Gdzie trafi cios, zwykle decyduje rzut kością; po bardzo celnym ciosie atakujący sam wybiera miejsce.',
+        en: 'The number by each body part is its armour: a blow there deals that much less damage. Where a blow lands is usually up to a die; after a very good hit the attacker picks the spot.',
       })}</p>
     </div>
   );

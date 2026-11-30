@@ -7,7 +7,7 @@ import {
   type Attribute, type DiceLook, type HeroLook, type ProfessionId, type RaceId,
 } from '@hp/content';
 import {
-  BONUS_POINTS, MISSIONS_KEPT, Rng, careerProgress, heroVows, summarize, drawMissionChoices, missionGoal, type SizePreset, heroFits, seedFromString, validateHero, type Hero,
+  BONUS_POINTS, LEVEL_XP, MISSIONS_KEPT, Rng, careerProgress, heroVows, summarize, drawMissionChoices, missionGoal, type SizePreset, heroFits, seedFromString, validateHero, type Hero,
 } from '@hp/engine';
 import { heroGamesInPlay, HERO_GAMES } from '../saves';
 import { DieFace, diceStyle } from '../DiceFace';
@@ -44,24 +44,54 @@ function useHeroes(store: HeroStore) {
   return { heroes, error, reload };
 }
 
-export function HeroCard({ hero, active, onClick, children }: { hero: Hero; active?: boolean; onClick?: () => void; children?: React.ReactNode }) {
+export function HeroCard({ hero, active, onClick, compact, children }: {
+  hero: Hero; active?: boolean; onClick?: () => void;
+  /** The tile on the pick screen before a game: name, race, profession and the level bar only (Jacob, 2026-11-30). */
+  compact?: boolean;
+  children?: React.ReactNode;
+}) {
   const { t, tx } = useT();
+  const inPlay = heroGamesInPlay(hero.id);
   return (
-    <div className={`hero-card ${active ? 'active' : ''} ${onClick ? 'pickable' : ''}`} onClick={onClick} role={onClick ? 'button' : undefined} aria-pressed={onClick ? !!active : undefined}>
-      <div className="hero-card-avatar"><HeroArt race={hero.race} profession={hero.profession} look={hero.look} size={72} gear={hero.growth?.equipment ? gearOfEquipment(hero.growth.equipment) : undefined} /></div>
+    <div className={`hero-card ${compact ? 'compact' : ''} ${active ? 'active' : ''} ${onClick ? 'pickable' : ''}`} onClick={onClick} role={onClick ? 'button' : undefined} aria-pressed={onClick ? !!active : undefined}>
+      <div className="hero-card-avatar"><HeroArt race={hero.race} profession={hero.profession} look={hero.look} size={compact ? 52 : 72} gear={hero.growth?.equipment ? gearOfEquipment(hero.growth.equipment) : undefined} /></div>
       <div className="hero-card-body">
         <b>{hero.name}</b>
-        <small>{tx(RACES[hero.race].name)} · {tx(PROFESSIONS[hero.profession].name)} · {t('level')} {hero.growth?.level ?? 1}{hero.growth ? ` · ${hero.growth.xp} ${t('xp')}` : ''}</small>
-        {heroGamesInPlay(hero.id) > 0 && <small>{tx({ pl: 'Gry w toku', en: 'Games in play' })}: {heroGamesInPlay(hero.id)}/{HERO_GAMES}</small>}
-        <span className={`mode-badge ${hero.mode}`}>{hero.mode === 'solo' ? t('heroSolo') : t('heroMulti')}</span>
-        <span className="hero-dice">
-          {(['d6', 'd10', 'd100'] as const).map((k) => <DieFace key={k} kind={k} value={k === 'd6' ? 6 : 7} style={diceStyle(hero.dice[k])} size={22} />)}
-        </span>
-        <CareerBadges hero={hero} />
+        <small>{tx(RACES[hero.race].name)} · {tx(PROFESSIONS[hero.profession].name)}</small>
+        <HeroLevel hero={hero} />
+        {inPlay > 0 && <small>{tx({ pl: 'Gry w toku', en: 'Games in play' })}: {inPlay}/{HERO_GAMES}</small>}
+        {!compact && (
+          <>
+            <span className={`mode-badge ${hero.mode}`}>{hero.mode === 'solo' ? t('heroSolo') : t('heroMulti')}</span>
+            <span className="hero-dice">
+              {(['d6', 'd10', 'd100'] as const).map((k) => <DieFace key={k} kind={k} value={k === 'd6' ? 6 : 7} style={diceStyle(hero.dice[k])} size={22} />)}
+            </span>
+            <CareerBadges hero={hero} />
+          </>
+        )}
       </div>
       {children}
-      <BadgeRow heroId={hero.id} badges={hero.badges} />
+      {!compact && <BadgeRow heroId={hero.id} badges={hero.badges} />}
     </div>
+  );
+}
+
+/** The level and a bar filling towards the next one, as in a game (Jacob, 2026-11-30). */
+function HeroLevel({ hero }: { hero: Hero }) {
+  const { tx } = useT();
+  const level = hero.growth?.level ?? 1;
+  const xp = Math.floor(hero.growth?.xp ?? 0);
+  const from = LEVEL_XP[level] ?? 0;
+  const to = LEVEL_XP[level + 1];
+  const share = to === undefined ? 1 : Math.min(1, Math.max(0, (xp - from) / (to - from)));
+  return (
+    <span className="hero-level" role="meter" aria-label={tx({ pl: `Poziom ${level}`, en: `Level ${level}` })} aria-valuemin={from} aria-valuemax={to ?? from} aria-valuenow={xp}>
+      <span className="hero-level-top">
+        <b>{tx({ pl: `Poziom ${level}`, en: `Level ${level}` })}</b>
+        <small>{to === undefined ? tx({ pl: 'najwyższy poziom', en: 'top level' }) : `${xp} / ${to} ${tx({ pl: 'PD', en: 'XP' })}`}</small>
+      </span>
+      <span className="xp-track" aria-hidden="true"><span style={{ width: `${share * 100}%` }} /></span>
+    </span>
   );
 }
 
@@ -194,7 +224,7 @@ export function HeroPickScreen({ store, multiplayer, size, heroId, onBack, onCre
         </div>
       )}
       <div className="hero-list">
-        {fitting.map((h) => <HeroCard key={h.id} hero={h} active={hero?.id === h.id} onClick={() => setPicked(h.id)} />)}
+        {fitting.map((h) => <HeroCard key={h.id} hero={h} compact active={hero?.id === h.id} onClick={() => setPicked(h.id)} />)}
       </div>
       {fitting.length > 0 && (
         <button className="ghost small add-hero" onClick={onCreate}>+ {t('createHero')}</button>
