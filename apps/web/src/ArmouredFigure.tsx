@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import type { ArmourSlot, EnemyKind, HeroLook, ProfessionId, RaceId } from '@hp/content';
 import { useT } from './i18n';
-import { FoeArt, HeroArt, type Gear } from './HeroArt';
+import { HeroArt, type Gear } from './HeroArt';
+import { FoeArt, fourLegged } from './FoeArt';
 import { spotName } from './ArmourBody';
 
 /**
@@ -137,7 +138,7 @@ export function HeroFigure({ race, profession, look, gear, ...rest }: FigureProp
   return <Figure body={HERO} sprite={<HeroArt race={race} profession={profession} look={look} size={rest.size ?? 72} gear={gear} />} {...rest} />;
 }
 
-/** A foe, with the value of each spot beside it. */
-export function FoeFigure({ kind, ...rest }: FigureProps & { kind: EnemyKind }) {
-  return <Figure body={kind === 'beast' ? BEAST : BIPED} sprite={<FoeArt kind={kind} size={rest.size ?? 72} armour={rest.armour} />} {...rest} />;
+/** A foe in its own portrait (FoeArt.tsx), with the value of each spot beside it. */
+export function FoeFigure({ enemy, kind, ...rest }: FigureProps & { enemy: string; kind: EnemyKind }) {
+  return <Figure body={fourLegged(enemy, kind) ? BEAST : BIPED} sprite={<FoeArt enemy={enemy} kind={kind} size={rest.size ?? 72} />} {...rest} />;
 }

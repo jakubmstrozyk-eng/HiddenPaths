@@ -14,7 +14,7 @@ import { FoeFigure, HeroFigure } from '../ArmouredFigure';
 import { buzz, clack, ShakeToThrow, Verdict } from '../Throw';
 import { HitFx, hitKind } from '../HitFx';
 import { hurtSound } from '../Feedback';
-import { FoeArt } from '../HeroArt';
+import { FoeArt, fourLegged } from '../FoeArt';
 import { cardName, combatLine, foeName, itemName, statusWords } from '../logText';
 import { SkillHand } from '../SkillCards';
 import { foeStatuses, heroStatuses, StatusChips, StatusDetail, StatusFigure, type LiveFlags } from '../CombatStatus';
@@ -461,7 +461,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   /** A four-legged target: its front legs take the arm results of the hit-location die. */
   const isBeast = (uid: string) => {
     const f = combat.foes.find((x) => x.uid === uid) ?? pets.find((x) => x.uid === uid);
-    return !!f && ENEMIES[f.enemy]?.kind === 'beast';
+    return !!f && !!ENEMIES[f.enemy] && fourLegged(f.enemy, ENEMIES[f.enemy]!.kind);
   };
   /** The spot hit at this point of the playback, for the body maps. */
   const spotHit = (who: string) => (step && (step.kind === 'spot' || step.kind === 'hit') && step.target === who && (step.kind === 'spot' ? step.slot : step.location)
@@ -562,7 +562,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                       animate={step?.kind === 'hit' && step.target === pet.uid ? { x: [0, -8, 6, 0] } : step?.kind === 'hit' && step.who === pet.uid ? { x: [0, 30, 0] } : { x: 0 }}
                       title={foeName(pet.uid, locale)}
                     >
-                      <FoeArt kind={ENEMIES[pet.enemy]!.kind} size={34} />
+                      <FoeArt enemy={pet.enemy} size={34} />
                       <span className="bar hero-bar"><motion.span animate={{ width: `${(vit / pet.maxVitality) * 100}%` }} /></span>
                       <small>{vit}/{pet.maxVitality}{pet.tame ? '' : ` · ${locale === 'pl' ? 'więź' : 'bond'} ${pet.bond}/3`}</small>
                       {hitFx && step?.kind === 'hit' && step.target === pet.uid && <HitFx key={`pfx-${at}`} kind={hitFx} />}
@@ -586,7 +586,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                 <motion.div key={`pick-${at}`} className="spot-step aim-pick" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
                   <small>{c.name} · {locale === 'pl' ? 'bardzo celny cios!' : 'a very good hit!'}</small>
                   <b>{locale === 'pl' ? 'Wybierz miejsce trafienia' : 'Pick where the blow lands'}</b>
-                  <FoeFigure kind={ENEMIES[pickFoe.enemy]!.kind} armour={ENEMIES[pickFoe.enemy]!.armour} size={120} onPick={pickSpot} title={foeName(pickFoe.uid, locale)} />
+                  <FoeFigure enemy={pickFoe.enemy} kind={ENEMIES[pickFoe.enemy]!.kind} armour={ENEMIES[pickFoe.enemy]!.armour} size={120} onPick={pickSpot} title={foeName(pickFoe.uid, locale)} />
                   <small>{locale === 'pl' ? 'Dotknij części ciała. Liczba przy niej to pancerz: im mniejsza, tym mocniej zrani cios.' : 'Tap a body part. The number by it is armour: the lower it is, the harder the blow lands.'}</small>
                 </motion.div>
               )}
@@ -660,7 +660,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                   {active === f.uid && !down && <span className="foe-flag attack">{locale === 'pl' ? 'Atakuje!' : 'Attacking!'}</span>}
                   {chosen?.uid === f.uid && !down && active !== f.uid && alive.length > 1 && <span className="foe-flag target">◎ {locale === 'pl' ? 'Twój cel' : 'Your target'}</span>}
                   <StatusFigure list={foeFx[f.uid] ?? []}>
-                    <FoeFigure kind={enemy.kind} armour={enemy.armour} size={combat.foes.length > 1 ? 64 : 96} hit={spotHit(f.uid)} title={foeName(f.uid, locale)} />
+                    <FoeFigure enemy={f.enemy} kind={enemy.kind} armour={enemy.armour} size={combat.foes.length > 1 ? 64 : 96} hit={spotHit(f.uid)} title={foeName(f.uid, locale)} />
                   </StatusFigure>
                   <b>{foeName(f.uid, locale)}</b>
                   <span className="bar"><motion.span animate={{ width: `${(vit / f.maxVitality) * 100}%` }} /></span>

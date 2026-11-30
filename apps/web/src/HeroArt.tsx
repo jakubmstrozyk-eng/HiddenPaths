@@ -1,5 +1,5 @@
 import { memo, useEffect, useState, type ReactNode } from 'react';
-import { DEFAULT_LOOK, type EnemyKind, type HeroLook, type ProfessionId, type RaceId, type Text } from '@hp/content';
+import { DEFAULT_LOOK, type HeroLook, type ProfessionId, type RaceId, type Text } from '@hp/content';
 
 /**
  * The hero as a clean, minimalist vector figure (Jacob, 2026-11-27: clearer, not pixel art, and
@@ -1143,85 +1143,6 @@ export function HeroArt({ race, profession, look, size = 48, walking = false, fa
       style={facing === -1 ? { transform: 'scaleX(-1)' } : undefined}
     >
       <HeroSvg race={race} profession={profession} look={look ?? DEFAULT_LOOK} gear={gear} stride={walking && frame === 1} />
-    </svg>
-  );
-}
-
-/* ------------------------------------------------------------------------------------------ */
-/* Foes                                                                                         */
-/* ------------------------------------------------------------------------------------------ */
-
-/** Foes on a 48×48 grid (four units to each square of the 12-square hit-location grid). */
-const FOE_ART: Record<EnemyKind, (armourOn: (slot: 'head' | 'arms' | 'torso' | 'legs') => string | null) => ReactNode> = {
-  beast: (a) => (
-    <>
-      <path d="M14,14 Q30,8 42,14 Q47,17 46,24 Q45,31 38,32 L18,32 Q12,30 12,22 Z" fill={a('torso') ?? '#8a5a3a'} {...S} />
-      {[[8, 30], [16, 30], [32, 30], [40, 30]].map(([x, y], i) => <path key={i} d={`M${x},${y} L${x! + 5},${y} L${x! + 4.5},${y! + 13} L${x! + 0.5},${y! + 13} Z`} fill={(i < 2 ? a('arms') : a('legs')) ?? '#6e4630'} {...S} />)}
-      <path d="M46,18 Q52,20 52,26" fill="none" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M2,14 Q2,6 10,5 L8,0.5 L13,4.5 L17,6 Q20,10 18,17 L12,20 L3,19 Z" fill={a('head') ?? '#8a5a3a'} {...S} />
-      <path d="M2,14 L0.5,16.5 L3,19 Z" fill={INK} />
-      <circle cx="10" cy="10.5" r="1.4" fill="#ff4040" />
-      <path d="M4,18 L5,20.5 L6.5,18.4 M8,18.8 L9,21 L10.4,18.8" fill="#fff" stroke={INK} strokeWidth="0.6" />
-    </>
-  ),
-  demon: (a) => (
-    <>
-      <path d="M12,22 L1,10 L4,26 L12,30 Z M36,22 L47,10 L44,26 L36,30 Z" fill="#4a1a3a" {...S} />
-      <path d="M17,36 L23,36 L22,47 L16,47 Z M25,36 L31,36 L32,47 L26,47 Z" fill={a('legs') ?? '#5e1f46'} {...S} />
-      <path d="M14,20 Q24,17 34,20 L32,37 L16,37 Z" fill={a('torso') ?? '#7a2a5a'} {...S} />
-      <path d="M14,20.5 L9,33 L13,34 L16,25 Z M34,20.5 L39,33 L35,34 L32,25 Z" fill={a('arms') ?? '#7a2a5a'} {...S} />
-      <path d="M17,6 L14,0.5 L19,4 M31,6 L34,0.5 L29,4" fill="#ffb030" {...S} strokeWidth={1.2} />
-      <path d="M16,10 Q16,3 24,3 Q32,3 32,10 L31,17 Q24,21 17,17 Z" fill={a('head') ?? '#7a2a5a'} {...S} />
-      <path d="M19,10.5 L22.5,11.5 L19.5,12.6 Z M29,10.5 L25.5,11.5 L28.5,12.6 Z" fill="#ffb030" />
-      {line('M21,15.5 L27,15.5', 1.2)}
-    </>
-  ),
-  thug: (a) => (
-    <>
-      <path d="M16,36 L23,36 L22.5,47 L15.5,47 Z M25,36 L32,36 L32.5,47 L25.5,47 Z" fill={a('legs') ?? '#3e3e4a'} {...S} />
-      <path d="M12,21 Q24,17 36,21 L34,37 L14,37 Z" fill={a('torso') ?? '#5a5a6a'} {...S} />
-      <path d="M12,21.5 L7,34 L12,35 L15,26 Z M36,21.5 L41,34 L36,35 L33,26 Z" fill={a('arms') ?? '#5a5a6a'} {...S} />
-      <circle cx="9.5" cy="35" r="2.6" fill="#c8a080" {...S} strokeWidth={1.1} />
-      <circle cx="38.5" cy="35" r="2.6" fill="#c8a080" {...S} strokeWidth={1.1} />
-      {line('M39,35 L45,22', 3, WOOD)}
-      <path d="M15,12 Q15,2 24,2 Q33,2 33,12 L32,19 L16,19 Z" fill={a('head') ?? '#3a3a46'} {...S} />
-      <path d="M18,9 L30,9 L29.5,17 L18.5,17 Z" fill="#c8a080" {...S} strokeWidth={1.1} />
-      <circle cx="21.4" cy="12.4" r="1.1" fill="#ff4040" />
-      <circle cx="26.6" cy="12.4" r="1.1" fill="#ff4040" />
-    </>
-  ),
-  wraith: (a) => (
-    <>
-      <path d="M14,18 Q24,14 34,18 L37,40 L33,36 L30,42 L26,37 L22,43 L18,37 L15,42 L11,40 Z" fill={a('torso') ?? '#8aa0b8'} {...S} opacity="0.92" />
-      <path d="M14,20 Q7,26 5,34 L10,32 L15,26 Z M34,20 Q41,26 43,34 L38,32 L33,26 Z" fill={a('arms') ?? '#8aa0b8'} {...S} opacity="0.92" />
-      <path d="M15,12 Q15,2 24,2 Q33,2 33,12 L32,19 Q24,22 16,19 Z" fill={a('head') ?? '#a8bcd0'} {...S} />
-      <ellipse cx="20.5" cy="11.5" rx="2" ry="2.6" fill="#e0f0ff" stroke={INK} strokeWidth="0.8" />
-      <ellipse cx="27.5" cy="11.5" rx="2" ry="2.6" fill="#e0f0ff" stroke={INK} strokeWidth="0.8" />
-      <ellipse cx="24" cy="16.5" rx="1.6" ry="2" fill={INK} />
-      {a('legs') && <path d="M14,36 L34,36 L33.5,40 L14.5,40 Z" fill={a('legs')!} {...S} />}
-    </>
-  ),
-  human: (a) => (
-    <>
-      <path d="M16,36 L23,36 L22.5,47 L15.5,47 Z M25,36 L32,36 L32.5,47 L25.5,47 Z" fill={a('legs') ?? '#5a4630'} {...S} />
-      <path d="M13,21 Q24,18 35,21 L34,37 L14,37 Z" fill={a('torso') ?? '#9a7a4a'} {...S} />
-      {line('M14.5,31 L33.5,31', 2.2, LEATHER_D)}
-      <path d="M13,21.5 L8,34 L12.5,35 L15.5,26 Z M35,21.5 L40,34 L35.5,35 L32.5,26 Z" fill={a('arms') ?? '#9a7a4a'} {...S} />
-      <path d="M39,35 L42,18 L43.5,17 L44,19 L41,35 Z" fill={METAL} stroke={INK} strokeWidth="1" />
-      <path d="M15,13 Q15,2 24,2 Q33,2 33,13 L33,20 L15,20 Z" fill={a('head') ?? '#5a4a3a'} {...S} />
-      <circle cx="24" cy="12.5" r="6" fill="#e8c8a0" {...S} strokeWidth={1.1} />
-      <circle cx="21.8" cy="12.5" r="0.9" fill={INK} />
-      <circle cx="26.2" cy="12.5" r="0.9" fill={INK} />
-      <path d="M18,15 Q24,19 30,15 L29,18.5 Q24,20 19,18.5 Z" fill="#3a2a20" />
-    </>
-  ),
-};
-
-export function FoeArt({ kind, size = 48, armour: plates }: { kind: EnemyKind; size?: number; armour?: Partial<Record<'head' | 'arms' | 'torso' | 'legs', number>> }) {
-  const on = (slot: 'head' | 'arms' | 'torso' | 'legs') => ((plates?.[slot] ?? 0) > 0 ? armourTier(plates![slot]!) : null);
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className="foe-art">
-      {FOE_ART[kind](on)}
     </svg>
   );
 }
