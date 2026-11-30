@@ -563,9 +563,9 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   return (
     <div className={`game ${shaking ? 'shaking' : ''}`}>
       <header className="hud">
-        <button className="ghost small with-icon hud-menu" onClick={leave}><Icon name="menu" />{t('menu')}</button>
+        <button className="ghost small with-icon" onClick={leave}><Icon name="menu" />{t('menu')}</button>
         {canSave && (
-          <button className="ghost small with-icon" onClick={() => setSheet('save')} title={tx({ pl: 'Zapisz grę', en: 'Save game' })}>
+          <button className="ghost small with-icon hud-save" onClick={() => setSheet('save')} title={tx({ pl: 'Zapisz grę', en: 'Save game' })}>
             <Icon name="save" />{tx({ pl: 'Zapisz grę', en: 'Save game' })}
           </button>
         )}
@@ -576,11 +576,11 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
           </span>
         </div>
         {/* Hero (with the bag) and journal, side by side at the top on a computer; on a phone pinned to the bottom
-            of the screen with the menu as the third place (Jacob, 2026-11-30). */}
+            of the screen with saving as the third place, the menu staying top-left (Jacob, 2026-11-30). */}
         <nav className="game-nav" aria-label={tx({ pl: 'Bohater', en: 'Hero' })}>
           <button className={`ghost with-icon ${c.unspentPoints > 0 ? 'badge' : ''}`} disabled={!quiet} onClick={openHero} aria-label={bagNews.fresh.size ? tx({ pl: 'Bohater: coś nowego w plecaku', en: 'Hero: something new in the bag' }) : undefined}><span className={`icon-dot ${bagNews.fresh.size ? 'new-dot' : ''}`}><Icon name="xp" /></span><span>{t('heroSheet')}</span></button>
           {me.journal && <JournalNav me={me} onOpen={() => (canWriteJournal(me) ? setCampfire({ leaving: false }) : setSheet('journal'))} />}
-          <button className="ghost with-icon nav-menu" onClick={leave}><Icon name="menu" /><span>{t('menu')}</span></button>
+          {canSave && <button className="ghost with-icon nav-save" onClick={() => setSheet('save')}><Icon name="save" /><span>{tx({ pl: 'Zapisz grę', en: 'Save game' })}</span></button>}
         </nav>
         <div className="stats">
           <MoveBar icon="speed" label={t('speed')} left={me.speedLeft} max={c.speed} kind="speed" />
