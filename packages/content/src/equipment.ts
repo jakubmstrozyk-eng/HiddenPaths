@@ -118,6 +118,13 @@ const list: Item[] = [
   weapon('bow', t('Łuk', 'Bow'), 0, 3, { ranged: true }),
   weapon('longBow', t('Długi łuk', 'Longbow'), 1, 6, { ranged: true }),
   weapon('crossbow', t('Kusza', 'Crossbow'), 2, 10, { ranged: true, reload: true }),
+  // Profession weapons: each hero starts with the weapon of their calling (Jacob, 2026-11-30).
+  weapon('staff', t('Kostur', 'Staff'), 0, 4),
+  weapon('trident', t('Trójząb', 'Trident'), 0, 4),
+  weapon('twinDaggers', t('Para sztyletów', 'Twin daggers'), 0, 4),
+  weapon('spear', t('Włócznia', 'Spear'), 0, 4),
+  weapon('warHammer', t('Młot bojowy', 'War hammer'), 0, 4),
+  weapon('handAxe', t('Topór', 'Axe'), 0, 4),
   weapon('minotaurAxe', t('Topór minotaura', "Minotaur's axe"), 0, 12, { penetrating: true, rare: true }),
   // Quartermaster armour.
   armour('leather', 'head', 1, 5), armour('leather', 'arms', 1, 3), armour('leather', 'torso', 1, 5), armour('leather', 'legs', 1, 3),
@@ -191,3 +198,16 @@ export const LOOT_RARE = ['bigLifePotion', 'staminaPotion', 'speedPotion', 'neck
 
 /** What every hero starts with: a sword, a leather jerkin and greaves. */
 export const STARTING_KIT = { weapon: 'oneHanded', armour: ['leather-torso', 'leather-legs'] };
+
+/**
+ * The weapon each profession starts with (Jacob, 2026-11-30): the Trapper a longbow, the Runemaster a hammer and
+ * so on. The Wraith's skill cards shoot arrows, so the Wraith carries a bow.
+ */
+export const STARTING_WEAPON: Record<string, string> = {
+  trapper: 'longBow', elder: 'staff', diver: 'trident', gourmet: 'twinDaggers', explorer: 'spear', warrior: 'oneHanded',
+  mystic: 'staff', guardian: 'spear', wraith: 'bow', druid: 'staff', runemaster: 'warHammer', cavedelver: 'handAxe',
+};
+
+/** A hero's weapon, with the old common starting sword swapped for the profession's own one. */
+export const professionWeapon = (profession: string, weapon: string | undefined): string =>
+  !weapon || weapon === STARTING_KIT.weapon ? STARTING_WEAPON[profession] ?? STARTING_KIT.weapon : weapon;

@@ -3,9 +3,10 @@ import { gearOfEquipment } from '../heroGear';
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  ATTRIBUTES, CLOTH_COLOURS, DEFAULT_DICE, DEFAULT_LOOK, DICE_STYLES, HAIR_COLOURS, LEGWEAR_COLOURS, LOOK_NAMES, LOOK_OPTIONS, SKIN_TONES, MISSIONS, PROFESSIONS, RACES,
+  ATTRIBUTES, CLOTH_COLOURS, DEFAULT_DICE, DEFAULT_LOOK, DICE_STYLES, HAIR_COLOURS, LEGWEAR_COLOURS, LOOK_NAMES, LOOK_OPTIONS, SKIN_TONES, MISSIONS, PROFESSIONS, RACES, ITEMS, STARTING_WEAPON,
   type Attribute, type DiceLook, type HeroLook, type ProfessionId, type RaceId,
 } from '@hp/content';
+import { professionWeapon } from '@hp/content';
 import {
   BONUS_POINTS, LEVEL_XP, MISSIONS_KEPT, Rng, careerProgress, heroVows, summarize, drawMissionChoices, missionGoal, type SizePreset, heroFits, seedFromString, validateHero, type Hero,
 } from '@hp/engine';
@@ -54,7 +55,7 @@ export function HeroCard({ hero, active, onClick, compact, children }: {
   const inPlay = heroGamesInPlay(hero.id);
   return (
     <div className={`hero-card ${compact ? 'compact' : ''} ${active ? 'active' : ''} ${onClick ? 'pickable' : ''}`} onClick={onClick} role={onClick ? 'button' : undefined} aria-pressed={onClick ? !!active : undefined}>
-      <div className="hero-card-avatar"><HeroArt race={hero.race} profession={hero.profession} look={hero.look} size={compact ? 52 : 72} gear={hero.growth?.equipment ? gearOfEquipment(hero.growth.equipment) : undefined} /></div>
+      <div className="hero-card-avatar"><HeroArt race={hero.race} profession={hero.profession} look={hero.look} size={compact ? 52 : 72} gear={hero.growth?.equipment ? gearOfEquipment({ ...hero.growth.equipment, weapon: professionWeapon(hero.profession, hero.growth.equipment.weapon) }) : undefined} /></div>
       <div className="hero-card-body">
         <b>{hero.name}</b>
         <small>{tx(RACES[hero.race].name)} · {tx(PROFESSIONS[hero.profession].name)}</small>
@@ -516,6 +517,7 @@ export function CreateHeroScreen({ store, mode: presetMode, multiAllowed, onBack
           <ul className="passives">
             {r.passives.map((p, i) => <li key={i}>{tx(p)}</li>)}
             <li>{t('speed')} {r.speed} · {t('stamina')} {r.stamina} · {t('vitality')} {r.vitality}</li>
+            {profession && ITEMS[STARTING_WEAPON[profession] ?? ''] && <li>{t('weapon')}: {tx(ITEMS[STARTING_WEAPON[profession]!]!.name)}</li>}
           </ul>
         </>
       )}

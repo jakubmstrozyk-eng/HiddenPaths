@@ -1,5 +1,5 @@
 import type { GameState } from '@hp/engine';
-import { PROFESSIONS } from '@hp/content';
+import { PROFESSIONS, professionWeapon } from '@hp/content';
 
 /** A game kept on this device: named by the player, or the automatic save of a game in progress. */
 export interface SaveSlot {
@@ -23,6 +23,8 @@ const valid = (game: GameState | null | undefined): game is GameState =>
 function withCards(game: GameState): GameState {
   for (const p of game.players) {
     const c = p.character;
+    // Games from before profession weapons: the common starting sword becomes the profession's own (Jacob, 2026-11-30).
+    if (c.equipment) c.equipment.weapon = professionWeapon(c.profession, c.equipment.weapon);
     if (Array.isArray(c.cards)) continue;
     c.cards = (PROFESSIONS[c.profession]?.cards ?? []).filter((card) => card.level <= c.level).map((card) => card.id).slice(0, 5);
   }

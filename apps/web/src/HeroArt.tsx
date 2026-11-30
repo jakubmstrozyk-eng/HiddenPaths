@@ -810,7 +810,7 @@ const LEG_KINDS: Record<RaceId, string[]> = {
 type Item = 'sword' | 'bow' | 'trident' | 'staff' | 'daggers' | 'axe' | 'spear' | 'hammer'
   | 'dagger' | 'shortSword' | 'greatAxe' | 'minotaurAxe' | 'longBow' | 'crossbow';
 const PROFESSION: Record<ProfessionId, { item: Item; trim: string }> = {
-  trapper: { item: 'bow', trim: '#6a8a3a' },
+  trapper: { item: 'longBow', trim: '#6a8a3a' },
   elder: { item: 'staff', trim: '#e8dcc0' },
   diver: { item: 'trident', trim: '#7af0e0' },
   gourmet: { item: 'daggers', trim: '#ffb347' },
@@ -818,7 +818,7 @@ const PROFESSION: Record<ProfessionId, { item: Item; trim: string }> = {
   warrior: { item: 'sword', trim: '#c0392b' },
   mystic: { item: 'staff', trim: '#b080ff' },
   guardian: { item: 'spear', trim: '#e8c040' },
-  wraith: { item: 'daggers', trim: '#8aa0b8' },
+  wraith: { item: 'bow', trim: '#8aa0b8' },
   druid: { item: 'staff', trim: '#4a9a3a' },
   runemaster: { item: 'hammer', trim: '#7af0ff' },
   cavedelver: { item: 'axe', trim: '#ffb347' },
@@ -896,6 +896,7 @@ type Slot = 'head' | 'arms' | 'torso' | 'legs';
 /** The weapon an item id is drawn as. */
 const WEAPON_ITEM: Record<string, Item> = {
   dagger: 'dagger', shortSword: 'shortSword', oneHanded: 'sword', twoHanded: 'greatAxe', minotaurAxe: 'minotaurAxe', bow: 'bow', longBow: 'longBow', crossbow: 'crossbow',
+  staff: 'staff', trident: 'trident', twinDaggers: 'daggers', spear: 'spear', warHammer: 'hammer', handAxe: 'axe',
 };
 
 /** Leather, iron or plate by armour value. */

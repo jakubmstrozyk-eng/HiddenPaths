@@ -1,5 +1,5 @@
 import {
-  ATTRIBUTES, DICE_BOXES, DICE_ENGRAVINGS, DICE_FINISHES, DICE_STYLE_IDS, ITEMS, LOOK_COLOURS, LOOK_OPTIONS, MISSIONS, GAME_MISSIONS, PROFESSIONS, RACES, STARTING_KIT,
+  ATTRIBUTES, DICE_BOXES, DICE_ENGRAVINGS, DICE_FINISHES, DICE_STYLE_IDS, ITEMS, LOOK_COLOURS, LOOK_OPTIONS, MISSIONS, GAME_MISSIONS, PROFESSIONS, RACES, STARTING_KIT, professionWeapon,
   type Attributes, type DiceLook, type HeroLook, type ProfessionId, type RaceId, type SkillId,
 } from '@hp/content';
 import { EngineError } from './errors';
@@ -172,7 +172,7 @@ export function createCharacter(input: CharacterInput, startFood: number, offere
     food: startFood,
     cards: PROFESSIONS[input.profession].cards.filter((c) => c.level === 1).map((c) => c.id),
     missions: [...input.missions],
-    equipment: { weapon: STARTING_KIT.weapon, armour: [...STARTING_KIT.armour], shield: false, rune: null },
+    equipment: { weapon: professionWeapon(input.profession, undefined), armour: [...STARTING_KIT.armour], shield: false, rune: null },
     skills: {},
     unspentPoints: 0,
     ...(input.look ? { look: cleanLook(input.look) } : {}),
@@ -312,7 +312,7 @@ function grown(input: CharacterInput): Partial<Character> {
     level: g.level, xp: carriedXp(g.level, g.xp), attributes: { ...g.attributes }, maxVitality: g.maxVitality, vitality: g.maxVitality,
     stamina: g.stamina, unspentPoints: g.unspentPoints, skills: { ...g.skills }, cards: all.slice(0, MAX_CARDS),
     ...(g.gold !== undefined ? { gold: g.gold } : {}),
-    ...(g.equipment ? { equipment: structuredClone(g.equipment) } : {}),
+    ...(g.equipment ? { equipment: { ...structuredClone(g.equipment), weapon: professionWeapon(input.profession, g.equipment.weapon) } } : {}),
   };
   if (all.length > MAX_CARDS) {
     out.benched = all.slice(MAX_CARDS);
