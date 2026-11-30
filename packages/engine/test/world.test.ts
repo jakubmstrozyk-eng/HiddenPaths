@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { QUEST_GOLD, QUEST_XP, RACES, WORLD_LOCATIONS, WORLD_QUESTS, WORLD_ROADS, WORLD_SCENES, WORLD_TERRITORIES, territoryLocations } from '@hp/content';
+import { QUEST_GOLD, QUEST_XP, RACES, WORLD_CROSSINGS, WORLD_LOCATIONS, WORLD_QUESTS, WORLD_ROADS, WORLD_SCENES, WORLD_TERRITORIES, territoryLocations } from '@hp/content';
 import { applyWorld, createGame, heroCharacter, knowsLocation, landAfterGame, newWorld, sceneChoices, worldRoads, type HeroWorld } from '../src/index';
 
 const attrs = { ...RACES.humans.attributes };
@@ -19,6 +19,15 @@ describe('fixed world', () => {
     const queue = [locs[0]!.id];
     while (queue.length) for (const to of WORLD_ROADS[queue.shift()!]!) if (!seen.has(to)) (seen.add(to), queue.push(to));
     expect(seen.size).toBe(36);
+  });
+
+  it('has two crossings over every rift into each neighbouring land, from different border places', () => {
+    for (let i = 0; i < 6; i++) {
+      const a = WORLD_TERRITORIES[i]!, b = WORLD_TERRITORIES[(i + 1) % 6]!;
+      const over = WORLD_CROSSINGS.filter(([x, y]) => [x, y].map((id) => WORLD_LOCATIONS[id]!.territory).sort().join() === [a, b].sort().join());
+      expect(over).toHaveLength(2);
+      for (const [x, y] of over) expect(WORLD_ROADS[x]).toContain(y);
+    }
   });
 
   it('starts at home with every home location known and no scene done', () => {
