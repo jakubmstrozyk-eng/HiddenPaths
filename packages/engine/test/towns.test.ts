@@ -94,6 +94,25 @@ describe('notice boards', () => {
     expect(boardPostings(state, to)).toHaveLength(0);
   });
 
+  it('a board keeps the quests of the first visit: nothing new goes up, however long (Jacob, 2026-11-30)', () => {
+    const { state, to } = beside('fixed-board', 'village');
+    let s = applyAction(state, 'p1', { type: 'move', to });
+    currentPlayer(s).eventDue = null;
+    const first = boardPostings(s, to);
+    expect(s.boards?.[to]?.posted).toEqual(first);
+    // The land around changes later: the board stays as it was.
+    for (const n of neighbours(s.map, to)) (s.map.cells[n] as { terrain: string }).terrain = 'core';
+    expect(boardPostings(s, to)).toEqual(first);
+    for (const p of first) {
+      s = applyAction(s, 'p1', { type: 'quest', op: 'take', id: p.id });
+      currentPlayer(s).quests = [];
+    }
+    expect(boardPostings(s, to)).toEqual([]);
+    s.round += 50;
+    expect(boardPostings(s, to)).toEqual([]);
+    expect(offeredQuests(s, currentPlayer(s))).toEqual([]);
+  });
+
   it('a quest is taken at the board, leaves it, and pays XP and gold when handed in', () => {
     const { state, to } = beside('quest', 'city');
     let s = applyAction(state, 'p1', { type: 'move', to });
