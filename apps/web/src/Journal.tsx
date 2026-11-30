@@ -124,8 +124,10 @@ export function Campfire({ game, me, leaving, onWrite, onSkip }: {
             </>
           ) : <p className="jr-muted">{pl ? 'Spokojny dzień. Nic nowego.' : 'A quiet day. Nothing new.'}</p>}
           {(xp > 0 || gold !== 0) && <p className="jr-sum">{xp > 0 ? `+${xp} ${pl ? 'Punktów Doświadczenia' : 'Experience Points'}` : ''}{xp > 0 && gold ? ' · ' : ''}{gold ? `${gold > 0 ? '+' : ''}${gold} ${pl ? 'złota' : 'gold'}` : ''}</p>}
-          <p className={`jr-reward ${offer.rewarded ? 'ok' : ''}`}>
-            {offer.rewarded
+          <p className={`jr-reward ${offer.rewarded && !vow ? 'ok' : ''}`}>
+            {offer.rewarded && vow
+              ? (pl ? 'Wpis z postanowieniem nie daje Natchnienia. Natchnienie przyjdzie, gdy spełnisz postanowienie w grze.' : 'An entry with a vow gives no Inspiration. It comes once you keep the vow in play.')
+              : offer.rewarded
               ? (j.inspiration >= inspirationCap(me.character.level)
                 ? (pl ? 'Ten wpis jest pełny, ale Natchnienie masz już w zapasie.' : 'A full entry, but you already hold all the Inspiration you can.')
                 : (pl ? '✒ Ten wpis da Natchnienie: jedno przerzucenie nieudanego testu.' : '✒ This entry gives Inspiration: one failed test thrown again.'))
@@ -198,7 +200,7 @@ export function Campfire({ game, me, leaving, onWrite, onSkip }: {
                 </button>
               ))}
             </div>
-            <p className="jr-muted">{pl ? 'Spełnione: +2 Punkty Doświadczenia i Natchnienie.' : 'Kept: +2 Experience Points and Inspiration.'}</p>
+            <p className="jr-muted">{pl ? 'Złożenie nic nie daje. Gdy je spełnisz w grze: +2 Punkty Doświadczenia i Natchnienie.' : 'Making it gives nothing. Once you keep it in play: +2 Experience Points and Inspiration.'}</p>
           </section>
         )}
         {offer.vows.length === 0 && made >= MAX_GAME_VOWS && (

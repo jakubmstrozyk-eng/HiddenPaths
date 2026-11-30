@@ -1,5 +1,5 @@
 import {
-  BOARD_REFRESH, BOARD_SIZE, COMMON_ORES, HERB_IDS, ITEMS, MAX_QUESTS, QUEST_BY_ID, QUEST_TEMPLATES, QUIET_CARD, RARE_ORES,
+  BOARD_SIZE, COMMON_ORES, HERB_IDS, ITEMS, MAX_QUESTS, QUEST_BY_ID, QUEST_TEMPLATES, QUIET_CARD, RARE_ORES,
   isBountyCard, isDungeonCard, type HerbId, type MaterialId, type QuestGoods, type QuestTemplate,
 } from '@hp/content';
 import { DIFFICULTIES } from './config';
@@ -27,8 +27,11 @@ export interface Quest {
   done?: boolean;
 }
 
-/** A board's state in the game: which posting it shows and what has been taken from it. */
-export interface Board { serial: number; since: number; taken: string[] }
+/**
+ * A board's state in the game: the postings it got on the hero's first visit and what has been taken from it.
+ * `serial`/`since` remain for older saves only.
+ */
+export interface Board { serial: number; since: number; taken: string[]; posted?: Posting[] }
 
 /** A quest as the board shows it, before anyone takes it. */
 export interface Posting { id: string; target?: number; cells?: number[] }
@@ -39,11 +42,19 @@ const townAt = (state: GameState, cell: number): Town | null => {
   return t === 'village' || t === 'city' ? t : null;
 };
 
-/** The posting a board shows now: a new one once it was picked from and BOARD_REFRESH rounds have passed. */
+/**
+ * A board's state. Each village and city has one fixed set of quests from the first visit: they never change,
+ * and nothing new goes up once they are taken (Jacob, 2026-11-30).
+ */
 function boardNow(state: GameState, cell: number): Board {
-  const b = state.boards?.[cell] ?? { serial: 0, since: 0, taken: [] };
-  if (b.taken.length > 0 && state.round - b.since >= BOARD_REFRESH) return { serial: b.serial + 1, since: state.round, taken: [] };
-  return b;
+  return state.boards?.[cell] ?? { serial: 0, since: 0, taken: [] };
+}
+
+/** Fixes a settlement's postings the first time a hero is there, so later changes on the map never alter them. */
+export function pinBoard(state: GameState, cell: number) {
+  if (!townAt(state, cell) || state.boards?.[cell]?.posted) return;
+  const board = boardNow(state, cell);
+  state.boards = { ...(state.boards ?? {}), [cell]: { ...board, posted: drawPostings(state, cell, board.serial) } };
 }
 
 /** Fragments 2 to 4 steps away where a bounty's foes can camp: on the map, not the centre or a building. */
@@ -65,10 +76,14 @@ function bountySpots(state: GameState, town: number): number[] {
  * quest among them; a village 2, with a hard one now and then.
  */
 export function boardPostings(state: GameState, cell: number): Posting[] {
-  const town = townAt(state, cell);
-  if (!town) return [];
+  if (!townAt(state, cell)) return [];
   const board = boardNow(state, cell);
-  const rng = new Rng(seedFromString(`${state.seed}:board:${cell}:${board.serial}`));
+  return (board.posted ?? drawPostings(state, cell, board.serial)).filter((p) => !board.taken.includes(p.id));
+}
+
+function drawPostings(state: GameState, cell: number, serial: number): Posting[] {
+  const town = townAt(state, cell)!;
+  const rng = new Rng(seedFromString(`${state.seed}:board:${cell}:${serial}`));
   const around = neighbours(state.map, cell).filter((n) => landAt(state.map, n) !== 'core');
   const spots = bountySpots(state, cell);
   const fits = (q: QuestTemplate) => (q.kind !== 'scout' || around.length >= 2) && (q.kind !== 'bounty' || spots.length > 0);
@@ -81,8 +96,7 @@ export function boardPostings(state: GameState, cell: number): Posting[] {
       id: q.id,
       ...(q.kind === 'bounty' ? { target: spots[rng.int(spots.length)]! } : {}),
       ...(q.kind === 'scout' ? { cells: around } : {}),
-    }))
-    .filter((p) => !board.taken.includes(p.id));
+    }));
 }
 
 /** The quests the hero can take where they stand. */
@@ -129,6 +143,7 @@ export function takeQuest(state: GameState, player: PlayerState, id: string) {
   const posting = offeredQuests(state, player).find((p) => p.id === id);
   if (!posting) throw new EngineError('quest.notOffered', 'That quest is not on this board.');
   if (!canTakeQuest(player)) throw new EngineError('quest.tooMany', `You can carry at most ${MAX_QUESTS} quests.`);
+  pinBoard(state, player.position);
   const board = boardNow(state, player.position);
   state.boards = { ...(state.boards ?? {}), [player.position]: { ...board, taken: [...board.taken, id] } };
   const t = QUEST_BY_ID[id]!;

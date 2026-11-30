@@ -93,5 +93,3 @@ export const QUEST_BY_ID: Record<string, QuestTemplate> = Object.fromEntries(QUE
 export const BOARD_SIZE = { village: 2, city: 4 } as const;
 /** A hero carries at most this many quests at once. */
 export const MAX_QUESTS = 3;
-/** A board puts up new quests in place of the taken ones after this many rounds. */
-export const BOARD_REFRESH = 5;
