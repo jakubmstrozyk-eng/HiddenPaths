@@ -725,7 +725,7 @@ function weaponStrike(id: string, locale: string): string {
   if (id === 'warHammer') return pl ? 'Uderzenie młotem' : 'Hammer blow';
   if (id === 'handAxe') return pl ? 'Cios toporem' : 'Axe blow';
   if (id === 'twoHanded' || id === 'minotaurAxe') return pl ? 'Cios toporem' : 'Axe blow';
-  if (id === 'bow' || id === 'longBow') return pl ? 'Strzał z łuku' : 'Bow shot';
+  if (id === 'bow' || id === 'longBow' || id === 'trapperLongBow') return pl ? 'Strzał z łuku' : 'Bow shot';
   if (id === 'crossbow') return pl ? 'Strzał z kuszy' : 'Crossbow shot';
   return pl ? 'Atak mieczem' : 'Sword strike';
 }

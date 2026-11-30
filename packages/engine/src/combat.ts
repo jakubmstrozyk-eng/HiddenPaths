@@ -653,7 +653,7 @@ export function combatTurn(
     // Critical Point: +1 damage for each 10 the roll beat the target by, at most 4.
     const critical = !magic && cards.includes('wraith-critical') ? Math.min(4, Math.floor(result.margin / 10)) : 0;
     // Precise Shot: a longbow hit that beat the target by 15 or more deals +2.
-    const precise = cards.includes('trapper-precise-shot') && weapon.id === 'longBow' && result.margin >= 15 ? 2 : 0;
+    const precise = cards.includes('trapper-precise-shot') && (weapon.id === 'longBow' || weapon.id === 'trapperLongBow') && result.margin >= 15 ? 2 : 0;
     // Whetstone: a sharpened hand weapon deals +2 in this fight.
     const whet = actor.counters.whetted && !weapon.ranged && !magic && !opts.card?.startsWith('cavedelver') ? WHETSTONE : 0;
     // A scroll's magic is not a blade: weapon runes and weapon bonuses do not add to it.

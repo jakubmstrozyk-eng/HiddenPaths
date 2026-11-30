@@ -116,9 +116,11 @@ const list: Item[] = [
   weapon('oneHanded', t('Miecz', 'Sword'), 0, 4),
   weapon('twoHanded', t('Broń dwuręczna', 'Two-handed axe'), 1, 8),
   weapon('bow', t('Łuk', 'Bow'), 0, 3, { ranged: true }),
-  weapon('longBow', t('Długi łuk', 'Longbow'), 0, 6, { ranged: true }), // S+0 like every starting weapon (Jacob, 2026-11-30)
+  weapon('longBow', t('Długi łuk', 'Longbow'), 1, 6, { ranged: true }),
   weapon('crossbow', t('Kusza', 'Crossbow'), 2, 10, { ranged: true, reload: true }),
   // Profession weapons: each hero starts with the weapon of their calling (Jacob, 2026-11-30).
+  // The Trapper's own longbow: S+0 like every starting weapon, while the shop's longbow stays S+1 (Jacob, 2026-11-30).
+  weapon('trapperLongBow', t('Długi łuk', 'Longbow'), 0, 3, { ranged: true, rare: true }),
   weapon('staff', t('Kostur', 'Staff'), 0, 4),
   weapon('trident', t('Trójząb', 'Trident'), 0, 4),
   weapon('twinDaggers', t('Para sztyletów', 'Twin daggers'), 0, 4),
@@ -204,7 +206,7 @@ export const STARTING_KIT = { weapon: 'oneHanded', armour: ['leather-torso', 'le
  * so on. The Wraith's skill cards shoot arrows, so the Wraith carries a bow.
  */
 export const STARTING_WEAPON: Record<string, string> = {
-  trapper: 'longBow', elder: 'staff', diver: 'trident', gourmet: 'twinDaggers', explorer: 'spear', warrior: 'oneHanded',
+  trapper: 'trapperLongBow', elder: 'staff', diver: 'trident', gourmet: 'twinDaggers', explorer: 'spear', warrior: 'oneHanded',
   mystic: 'staff', guardian: 'spear', wraith: 'bow', druid: 'staff', runemaster: 'warHammer', cavedelver: 'handAxe',
 };
 
