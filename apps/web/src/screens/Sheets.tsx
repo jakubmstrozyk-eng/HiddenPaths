@@ -10,6 +10,8 @@ import { useT } from '../i18n';
 import { itemInfo } from '../itemInfo';
 import { attrShort, itemName } from '../logText';
 import { Icon } from '../Icons';
+import { ItemIcon } from '../ItemIcon';
+import { heroGear } from '../heroGear';
 import { HeroFigure } from '../ArmouredFigure';
 import { SPOT_NAME, SPOTS, TownScene, type Spot } from '../TownScene';
 
@@ -312,6 +314,7 @@ export function HeroDoll({ me }: { me: PlayerState }) {
     const id = pieceOn(key);
     return (
       <li key={key} className={`doll-slot doll-${key} ${id ? '' : 'bare'}`}>
+        {id && <ItemIcon id={id} size={30} />}
         <small>{t(key)}</small>
         <b>{id ? itemName(id, locale) : (pl ? 'nic' : 'nothing')}</b>
         <span>{t('armour')} {armour[key]}</span>
@@ -324,6 +327,7 @@ export function HeroDoll({ me }: { me: PlayerState }) {
         {slot('head')}
         {slot('arms')}
         <li className={`doll-slot doll-shield ${c.equipment.shield ? '' : 'bare'}`}>
+          {c.equipment.shield && <ItemIcon id="shield" size={30} />}
           <small>{t('shield')}</small>
           <b>{c.equipment.shield ? itemName('shield', locale) : (pl ? 'brak' : 'none')}</b>
           {c.equipment.shield && <span>+15 {t('parry').toLowerCase()}</span>}
@@ -333,12 +337,13 @@ export function HeroDoll({ me }: { me: PlayerState }) {
         <HeroFigure
           race={c.race} profession={c.profession} look={c.look} size={150} className="plain"
           armour={armour}
-          gear={{ ...armour, shield: c.equipment.shield, weapon: c.equipment.weapon }}
+          gear={heroGear(me)}
           title={t('armour')}
         />
       </div>
       <ul className="doll-side">
         <li className="doll-slot doll-weapon">
+          <ItemIcon id={c.equipment.weapon} size={30} />
           <small>{t('weapon')}</small>
           <b>{itemName(c.equipment.weapon, locale)}</b>
           {w && (
@@ -390,7 +395,8 @@ export function BagSheet({ game, me, act, onClose, onAim, fresh }: {
       {items.length === 0 ? <p className="muted">{t('empty')}</p> : (
         <ul className="kit">
           {items.map((id) => (
-            <li key={id} className={fresh?.has(id) ? 'kit-new' : undefined}>
+            <li key={id} className={`kit-item ${fresh?.has(id) ? 'kit-new' : ''}`}>
+              <ItemIcon id={id} size={32} />
               <span>
                 <b className="kit-name">{itemName(id, locale)}</b>{me.inventory.items.filter((x) => x === id).length > 1 ? ` ×${me.inventory.items.filter((x) => x === id).length}` : ''}
                 {fresh?.has(id) && <em className="new-tag">{tx({ pl: 'Nowe', en: 'New' })}</em>}
@@ -425,7 +431,8 @@ export function BagSheet({ game, me, act, onClose, onAim, fresh }: {
           <h3>{t('materials')} · {t('herbs')}</h3>
           <ul className="kit">
             {[...materials, ...herbs].map(([id, n]) => (
-              <li key={id} className={fresh?.has(id) ? 'kit-new' : undefined}>
+              <li key={id} className={`kit-item ${fresh?.has(id) ? 'kit-new' : ''}`}>
+                <ItemIcon id={id} size={28} />
                 <span>
                   <b className="kit-name">{itemName(id, locale)}</b> ×{n}
                   {fresh?.has(id) && <em className="new-tag">{tx({ pl: 'Nowe', en: 'New' })}</em>}

@@ -60,7 +60,7 @@ export function itemInfo(id: string, locale: Locale): string {
 }
 
 /** Something the hero just won, for the reward list on the result card. */
-export type Reward = { kind: 'item'; id: string; n: number } | { kind: 'gold'; amount: number };
+export type Reward = { kind: 'item'; id: string; n: number; /** Put on at once, on a bare spot. */ worn?: boolean } | { kind: 'gold'; amount: number };
 
 /**
  * The items and gold the hero won in these log entries. Bought goods are not won, and a test of
@@ -84,7 +84,9 @@ export function rewardsOf(entries: LogEntry[], player: string): Reward[] {
       }
     }
   }
-  const out: Reward[] = [...items].map(([id, n]) => ({ kind: 'item' as const, id, n }));
+  const worn = new Set(entries.filter((e) => 'player' in e && e.player === player && e.type === 'change' && e.change.what === 'item' && e.change.amount === 0)
+    .map((e) => (e as { change: { item: string } }).change.item));
+  const out: Reward[] = [...items].map(([id, n]) => ({ kind: 'item' as const, id, n, ...(worn.has(id) ? { worn: true } : {}) }));
   if (gold > 0) out.push({ kind: 'gold', amount: Math.round(gold * 100) / 100 });
   return out;
 }
@@ -96,14 +98,14 @@ export function mergeRewards(a: Reward[], b: Reward[]): Reward[] {
     const same = out.find((x) => x.kind === r.kind && (x.kind === 'gold' || (r.kind === 'item' && x.kind === 'item' && x.id === r.id)));
     if (!same) out.push({ ...r });
     else if (same.kind === 'gold' && r.kind === 'gold') same.amount = Math.round((same.amount + r.amount) * 100) / 100;
-    else if (same.kind === 'item' && r.kind === 'item') same.n += r.n;
+    else if (same.kind === 'item' && r.kind === 'item') { same.n += r.n; if (r.worn) same.worn = true; }
   }
   return out;
 }
 
 /** A log entry the reward list says better, so the story lines leave it out. */
 export function isRewardEntry(e: LogEntry): boolean {
-  return e.type === 'change' && ((e.change.what === 'item' && e.change.amount > 0) || (e.change.what === 'gold' && e.change.amount > 0));
+  return e.type === 'change' && ((e.change.what === 'item' && e.change.amount >= 0) || (e.change.what === 'gold' && e.change.amount > 0));
 }
 
 const SLOT_PL: Record<string, string> = { head: 'głowa', arms: 'ręce', torso: 'tułów', legs: 'nogi' };

@@ -84,7 +84,7 @@ describe('level 3 cards', () => {
     // One hide makes a helmet; the torso takes 2.
     expect(() => applyAction(g, 'p', { type: 'card', card: 'trapper-tannery', target: 'torso' })).toThrow();
     g = applyAction(g, 'p', { type: 'card', card: 'trapper-tannery', target: 'head' });
-    expect(g.players[0]!.inventory.items).toContain('leather-head');
+    expect(g.players[0]!.character.equipment.armour).toContain('leather-head'); // a bare head: it goes straight on
     expect(g.players[0]!.counters.hides).toBe(0);
   });
 

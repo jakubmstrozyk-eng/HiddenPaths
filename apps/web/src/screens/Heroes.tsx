@@ -1,4 +1,5 @@
 import { BackArrow } from '../BackArrow';
+import { gearOfEquipment } from '../heroGear';
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -53,7 +54,7 @@ export function HeroCard({ hero, active, onClick, compact, children }: {
   const inPlay = heroGamesInPlay(hero.id);
   return (
     <div className={`hero-card ${compact ? 'compact' : ''} ${active ? 'active' : ''} ${onClick ? 'pickable' : ''}`} onClick={onClick} role={onClick ? 'button' : undefined} aria-pressed={onClick ? !!active : undefined}>
-      <div className="hero-card-avatar"><HeroArt race={hero.race} profession={hero.profession} look={hero.look} size={compact ? 52 : 72} /></div>
+      <div className="hero-card-avatar"><HeroArt race={hero.race} profession={hero.profession} look={hero.look} size={compact ? 52 : 72} gear={hero.growth?.equipment ? gearOfEquipment(hero.growth.equipment) : undefined} /></div>
       <div className="hero-card-body">
         <b>{hero.name}</b>
         <small>{tx(RACES[hero.race].name)} · {tx(PROFESSIONS[hero.profession].name)}</small>

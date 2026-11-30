@@ -10,6 +10,7 @@ import { Afflictions } from '../Afflictions';
 import { xpWords, PUZZLE_NAME, testLabel, testOf } from '../outcomeText';
 import { PuzzleView } from '../Puzzles';
 import { useT } from '../i18n';
+import { ItemIcon } from '../ItemIcon';
 import { GAIN_MARK, itemInfo, type Reward } from '../itemInfo';
 import { itemName } from '../logText';
 
@@ -267,8 +268,9 @@ export function GainList({ gains, goldNow }: { gains: Reward[]; goldNow?: number
       <small>{tx({ pl: 'Zdobywasz', en: 'You win' })}</small>
       <ul>
         {gains.map((g) => (g.kind === 'item' ? (
-          <li key={g.id}>
-            <b>{itemName(g.id, locale)}{g.n > 1 ? ` ×${g.n}` : ''}</b>
+          <li key={g.id} className="gain-item">
+            <ItemIcon id={g.id} size={34} />
+            <b>{itemName(g.id, locale)}{g.n > 1 ? ` ×${g.n}` : ''}{g.worn && <em className="worn-tag">{pl ? 'założone' : 'now worn'}</em>}</b>
             <span>{itemInfo(g.id, locale)}</span>
           </li>
         ) : (
