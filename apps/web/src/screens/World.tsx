@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { RACES, WORLD_EVENTS, WORLD_ITEMS, WORLD_LOCATIONS, WORLD_QUESTS, WORLD_SCENES, type Attribute, type RaceId, type SceneOption } from '@hp/content';
+import { isFemale, RACES, WORLD_EVENTS, WORLD_ITEMS, WORLD_LOCATIONS, WORLD_QUESTS, WORLD_SCENES, type Attribute, type RaceId, type SceneOption } from '@hp/content';
 import { knowsLocation, sceneChoices, sceneStage, worldAttributes, worldOf, worldRoads, type Hero, type HeroWorld, type WorldAction } from '@hp/engine';
 import { BackArrow } from '../BackArrow';
 import { DiceTray } from '../Dice';
-import { useT, type UiKey } from '../i18n';
+import { HeroineContext, useT, type UiKey } from '../i18n';
 import type { HeroStore } from '../heroStore';
 import type { DiceRoll } from '../logText';
 import { FixedWorldMap } from '../WorldMap';
@@ -72,6 +72,7 @@ export function WorldScreen({ store, heroId, onBack, onDarkMatter }: {
   const quests = Object.entries(w.quests);
 
   return (
+    <HeroineContext.Provider value={isFemale(hero.look)}>
     <div className="panel world-panel">
       <header className="world-head">
         <div>
@@ -167,6 +168,7 @@ export function WorldScreen({ store, heroId, onBack, onDarkMatter }: {
       </AnimatePresence>
       {roll && <DiceTray rolls={roll} heading={w.last ? tx(w.last.title) : ''} base={attrs} dice={hero.dice} onDone={() => setRoll(null)} />}
     </div>
+    </HeroineContext.Provider>
   );
 }
 

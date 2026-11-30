@@ -117,6 +117,7 @@ export function validateCharacter(input: CharacterInput, offered?: string[]): vo
       const v = input.look[part];
       if (v !== undefined && !(typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v))) throw new EngineError('character.look', 'Unknown colour.');
     }
+    if (input.look.sex !== undefined && input.look.sex !== 'm' && input.look.sex !== 'f') throw new EngineError('character.look', 'Unknown sex.');
   }
   if (input.dice) {
     for (const die of ['d6', 'd10', 'd100'] as const) {
@@ -147,6 +148,7 @@ export function cleanDice(dice: DiceLook): DiceLook {
 /** A look with only the parts and colours a hero may have. */
 export function cleanLook(look: HeroLook): HeroLook {
   const out: HeroLook = { head: look.head, torso: look.torso, legs: look.legs };
+  if (look.sex === 'f') out.sex = 'f';
   for (const part of LOOK_COLOURS) if (look[part]) out[part] = look[part];
   return out;
 }

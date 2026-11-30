@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gearOfEquipment } from '../heroGear';
 import { AnimatePresence, motion } from 'motion/react';
-import { ATTRIBUTES, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
+import { ATTRIBUTES, isFemale, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
 import {
   ACTION_COST, activeVows, applyAction, canWriteJournal, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
@@ -11,7 +11,7 @@ import { Discovery } from '../Discovery';
 import { TerrainArt } from '../TerrainArt';
 import { actionInfo, huntName } from '../actionInfo';
 import { DiceTray } from '../Dice';
-import { useT } from '../i18n';
+import { HeroineContext, useT } from '../i18n';
 import { attrShort, cardName, checkLines, combatLine, describe, diceOf, foeName, itemName, type DiceRoll } from '../logText';
 import { HeroArt } from '../HeroArt';
 import { VictoryScene } from '../VictoryScene';
@@ -110,7 +110,13 @@ function actionChance(game: GameState, me: PlayerState, action: TerrainAction): 
   }
 }
 
-export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names = {}, deadline, canSave = false, worldKey, onWorld }: {
+/** The game seen by its player: a heroine's screens speak to her in feminine forms. */
+export function GameScreen(props: Parameters<typeof GameView>[0]) {
+  const me = (props.meId && props.game.players.find((p) => p.id === props.meId)) || currentPlayer(props.game);
+  return <HeroineContext.Provider value={isFemale(me.character.look)}><GameView {...props} /></HeroineContext.Provider>;
+}
+
+function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, deadline, canSave = false, worldKey, onWorld }: {
   game: GameState;
   /** The game's id as the hero's world knows it, for where the ending drops the hero; and the way to its world map. */
   worldKey?: string;

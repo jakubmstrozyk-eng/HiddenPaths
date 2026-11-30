@@ -273,11 +273,70 @@ export type UiKey = keyof typeof UI;
 
 export const LocaleContext = createContext<Locale>('en');
 
+/**
+ * True while the screen belongs to a heroine (Jacob, 2026-11-30): Polish texts about the hero then
+ * take the feminine forms ("sama wybrałaś", "Bohaterka gotowa", "Pogromczyni").
+ */
+export const HeroineContext = createContext(false);
+
+/** Whole names that change for a heroine: professions, badges and career titles. */
+const FEM_NAMES: Record<string, string> = {
+  Traper: 'Traperka', Starszy: 'Starsza', Smakosz: 'Smakoszka', Odkrywca: 'Odkrywczyni', Wojownik: 'Wojowniczka',
+  Mistyk: 'Mistyczka', Strażnik: 'Strażniczka', Druid: 'Druidka', Runmistrz: 'Runmistrzyni', Grotołaz: 'Grotołazka',
+  Pogromca: 'Pogromczyni', Wędrowiec: 'Wędrowniczka', Zwycięzca: 'Zwyciężczyni', Czempion: 'Czempionka',
+  'Strażnik Kamienia': 'Strażniczka Kamienia', Tropiciel: 'Tropicielka', Myśliwy: 'Myśliwa', Łowca: 'Łowczyni',
+  Wędkarz: 'Wędkarka', 'Pan jezior': 'Pani jezior', Zielarz: 'Zielarka', 'Znawca ziół': 'Znawczyni ziół',
+  Zbieracz: 'Zbieraczka', Górnik: 'Górniczka', 'Mistrz kilofa': 'Mistrzyni kilofa', Kartograf: 'Kartografka',
+  'Pogromca mroku': 'Pogromczyni mroku', Nieśmiertelny: 'Nieśmiertelna', 'Łupieżca skarbca': 'Łupieżczyni skarbca',
+  'Bohater ludu': 'Bohaterka ludu', Kronikarz: 'Kronikarka', Złotousty: 'Złotousta',
+  Szczęściarz: 'Szczęściara', 'Ulubieniec losu': 'Ulubienica losu', Pechowiec: 'Pechowiczka', Kupiec: 'Kupcowa',
+  Magnat: 'Magnatka', Skarbnik: 'Skarbniczka', 'Przyjaciel bestii': 'Przyjaciółka bestii', Niezawodny: 'Niezawodna',
+  Adept: 'Adeptka', Doświadczony: 'Doświadczona', Mistrz: 'Mistrzyni', Dyplomata: 'Dyplomatka',
+  Specjalista: 'Specjalistka', Ekspert: 'Ekspertka', Profesjonalista: 'Profesjonalistka', Bohater: 'Bohaterka',
+};
+
+/** Phrases about the hero inside longer texts, masculine → feminine. */
+const FEM_PHRASES: [RegExp, string][] = [
+  [/Twój bohater nie zjadł/g, 'Twoja bohaterka nie zjadła'],
+  [/Twój bohater/g, 'Twoja bohaterka'],
+  [/Bohater gotowy/g, 'Bohaterka gotowa'],
+  [/Bohater zapisany/g, 'Bohaterka zapisana'],
+  [/Zapisz bohatera/g, 'Zapisz bohaterkę'],
+  [/tym bohaterem/g, 'tą bohaterką'],
+  [/\bSam noszę/g, 'Sama noszę'],
+  [/\bsam wybierzesz/g, 'sama wybierzesz'],
+  [/\bsam wybrałeś/g, 'sama wybrałaś'],
+  [/przyjacielu/g, 'przyjaciółko'],
+  [/wędrowcze/g, 'wędrowniczko'],
+  [/Wolałbym/g, 'Wolałabym'],
+  [/ukryłbym/g, 'ukryłabym'],
+  [/potraktowałem/g, 'potraktowałam'],
+  [/wszedłeś/g, 'weszłaś'],
+  [/odszedłeś/g, 'odeszłaś'],
+  [/szedłeś/g, 'szłaś'],
+  [/łeś(?![\p{L}])/gu, 'łaś'],
+  [/łbyś(?![\p{L}])/gu, 'łabyś'],
+];
+
+/** A Polish text as said to (or about) a heroine. */
+export function feminine(text: string): string {
+  const whole = FEM_NAMES[text];
+  if (whole) return whole;
+  let out = text;
+  for (const [from, to] of FEM_PHRASES) out = out.replace(from, to);
+  return out;
+}
+
 export function useT() {
   const locale = useContext(LocaleContext);
+  const heroine = useContext(HeroineContext) && locale === 'pl';
+  const g = (s: string) => (heroine ? feminine(s) : s);
   return {
     locale,
-    t: (key: UiKey) => UI[key][locale],
-    tx: (text: Text) => text[locale],
+    heroine,
+    t: (key: UiKey) => g(UI[key][locale]),
+    tx: (text: Text) => g(text[locale]),
+    /** A literal text about the hero, in the heroine's forms when the hero is a woman. */
+    g,
   };
 }

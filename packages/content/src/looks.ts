@@ -2,6 +2,8 @@ import type { RaceId, Text } from './types';
 
 /** How a hero looks: one of a few heads, torsos and legs, drawn to fit the hero's race. */
 export interface HeroLook {
+  /** 'f' for a heroine; heroes made before the choice existed (and without it) are men. */
+  sex?: HeroSex;
   head: number;
   torso: number;
   legs: number;
@@ -12,6 +14,8 @@ export interface HeroLook {
   /** Trousers, kilt or leg wraps. */
   legwear?: string;
 }
+export type HeroSex = 'm' | 'f';
+export const isFemale = (look?: { sex?: HeroSex } | null) => look?.sex === 'f';
 export const LOOK_OPTIONS = 5;
 export const LOOK_COLOURS = ['skin', 'hair', 'cloth', 'legwear'] as const;
 
@@ -65,6 +69,17 @@ export const LOOK_NAMES: Record<RaceId, Record<'head' | 'torso' | 'legs', Text[]
     legs: [{ pl: 'Ciężkie buty', en: 'Heavy boots' }, { pl: 'Kamienne stopy', en: 'Stone feet' }, { pl: 'Okute buty', en: 'Iron-shod boots' }, { pl: 'Kilt', en: 'Kilt' }, { pl: 'Spodnie z nakolannikami', en: 'Trousers with knee pads' }],
   },
 };
+
+/** A heroine's own head options where the man's one would not fit her (a beard). */
+export const LOOK_NAMES_F: Partial<Record<RaceId, Partial<Record<'head' | 'torso' | 'legs', Record<number, Text>>>>> = {
+  humans: { head: { 0: { pl: 'Kucyk', en: 'Ponytail' }, 3: { pl: 'Kok', en: 'Bun' } } },
+  flintborn: { head: { 3: { pl: 'Kamienne warkocze', en: 'Stone braids' } } },
+};
+
+/** The name of a look option, the heroine's own where she has one. */
+export function lookName(race: RaceId, part: 'head' | 'torso' | 'legs', option: number, sex?: HeroSex): Text {
+  return (sex === 'f' ? LOOK_NAMES_F[race]?.[part]?.[option] : undefined) ?? LOOK_NAMES[race][part][option]!;
+}
 
 /** A colour scheme for the hero's dice. */
 export interface DiceStyle {
