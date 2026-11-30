@@ -1,4 +1,5 @@
 import { springTrap } from './cards';
+import { wearIfFree } from './gear';
 import {
   BOOK_READINGS, COMMON_ORES, EVENT_BY_ID, EVENTS, TEST_STORY, TOWN_EVENTS, isBountyCard, HERB_IDS, HIT_LOCATIONS, ITEMS, isDungeonCard, RARE_ORES, LOOT_COMMON, LOOT_RARE, TERRAINS, randomFoesFor,
   type EventOption, type Outcome, type TerrainId,
@@ -164,6 +165,7 @@ export function giveItem(state: GameState, player: PlayerState, item: string) {
   if (!ITEMS[item]) throw new EngineError('item.unknown', `Unknown item ${item}.`);
   player.inventory.items.push(item);
   log(state, { type: 'change', player: player.id, change: { what: 'item', item, amount: 1 } });
+  wearIfFree(state, player, item);
 }
 
 const RUNES: Rune[] = ['venom', 'venom', 'sharp', 'sharp', 'precise', 'precise', 'stunning', 'stunning', 'piercing', 'piercing'];

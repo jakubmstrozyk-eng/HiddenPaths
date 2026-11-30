@@ -175,13 +175,13 @@ export function legalActions(state: GameState, playerId: string): Action[] {
   if (player.id !== playerId) return [];
   if (player.combat) return combatMoves(player, player.combat).map((move) => ({ type: 'combat', move }));
   if (player.pendingEvent && (player.character.newCards?.length || player.character.chooseCards)) {
-    return [...eventOptions(state, player).filter((o) => o.affordable).map((o): Action => ({ type: 'event', option: o.index })), { type: 'keepCards', cards: [] }];
+    return [...eventOptions(state, player).filter((o) => o.affordable).map((o): Action => ({ type: 'event', option: o.index })), { type: 'keepCards', cards: [] }, ...gearActions(player)];
   }
-  if (player.pendingEvent?.puzzle) return [{ type: 'puzzle', answer: {} }];
+  if (player.pendingEvent?.puzzle) return [{ type: 'puzzle', answer: {} }, ...gearActions(player)];
   if (player.pendingEvent) {
     const options = eventOptions(state, player).filter((o) => o.affordable).map((o): Action => ({ type: 'event', option: o.index }));
     // Quick skill cards may be played before answering the event (a buff for its test, or first aid).
-    return hiddenHere(player) ? options : [...options, ...playableCards(state, player).map((card): Action => ({ type: 'card', card }))];
+    return [...(hiddenHere(player) ? options : [...options, ...playableCards(state, player).map((card): Action => ({ type: 'card', card }))]), ...gearActions(player)];
   }
   const actions: Action[] = [];
   if (isOutside(player)) {
@@ -190,6 +190,7 @@ export function legalActions(state: GameState, playerId: string): Action[] {
     }
     if (canEat(state, player)) actions.push({ type: 'eat' });
     if (player.character.newCards?.length || player.character.chooseCards) actions.push({ type: 'keepCards', cards: [] });
+    actions.push(...gearActions(player));
     actions.push({ type: 'endTurn' });
     return actions;
   }
@@ -229,15 +230,28 @@ export function legalActions(state: GameState, playerId: string): Action[] {
   for (const id of new Set(player.inventory.items)) {
     const kind = ITEMS[id]?.kind;
     if (kind === 'potion') actions.push({ type: 'use', item: id });
-    if (kind === 'weapon' || kind === 'armour' || (kind === 'shield' && !player.character.equipment.shield)) actions.push({ type: 'equip', item: id });
     if (kind === 'book' && !player.counters[readKey(state, id)]) actions.push({ type: 'read', item: id });
   }
+  actions.push(...gearActions(player));
   for (const slot of reinforceSlots(state, player, heroArmour(player))) actions.push({ type: 'reinforce', slot });
   if (player.character.unspentPoints > 0) actions.push({ type: 'spend', bonus: {} });
   if (player.character.newCards?.length || player.character.chooseCards) actions.push({ type: 'keepCards', cards: [] });
   if (canEat(state, player)) actions.push({ type: 'eat' });
   actions.push({ type: 'endTurn' });
   return actions;
+}
+
+/**
+ * Putting on armour, a weapon or a shield from the bag: any time on the hero's turn outside a fight,
+ * also before stepping onto the map and while an event card waits (Jacob, 2026-11-30).
+ */
+function gearActions(player: PlayerState): Action[] {
+  const out: Action[] = [];
+  for (const id of new Set(player.inventory.items)) {
+    const kind = ITEMS[id]?.kind;
+    if (kind === 'weapon' || kind === 'armour' || (kind === 'shield' && !player.character.equipment.shield)) out.push({ type: 'equip', item: id });
+  }
+  return out;
 }
 
 /** What a hero inside the dungeon may do: walk between rooms, climb out, eat, drink, read scrolls and play cards. */
@@ -254,8 +268,8 @@ function delveActions(state: GameState, player: PlayerState): Action[] {
   for (const id of new Set(player.inventory.items)) {
     const kind = ITEMS[id]?.kind;
     if (kind === 'potion') actions.push({ type: 'use', item: id });
-    if (kind === 'weapon' || kind === 'armour' || (kind === 'shield' && !player.character.equipment.shield)) actions.push({ type: 'equip', item: id });
   }
+  actions.push(...gearActions(player));
   if (player.character.unspentPoints > 0) actions.push({ type: 'spend', bonus: {} });
   if (player.character.newCards?.length) actions.push({ type: 'keepCards', cards: [] });
   actions.push({ type: 'endTurn' });
@@ -396,9 +410,12 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
   const player = currentPlayer(state);
   if (player.id !== playerId) throw new EngineError('turn.notYours', 'It is not your turn.');
   const anytime = action.type === 'spend' || action.type === 'keepCards';
+  // Gear goes on whenever the hero is not fighting: before entering the map and with an event card waiting too.
+  const dressing = action.type === 'equip';
+  if (dressing && player.combat) throw new EngineError('combat.inProgress', 'Finish the fight first.');
   // A card checks for itself whether it may be played now (quick ones also during an event, none in a fight).
-  if (action.type !== 'combat' && action.type !== 'event' && action.type !== 'puzzle' && action.type !== 'card' && !anytime) busy(player);
-  if (isOutside(player) && action.type !== 'enter' && action.type !== 'endTurn' && action.type !== 'eat' && !anytime) {
+  if (action.type !== 'combat' && action.type !== 'event' && action.type !== 'puzzle' && action.type !== 'card' && !anytime && !dressing) busy(player);
+  if (isOutside(player) && action.type !== 'enter' && action.type !== 'endTurn' && action.type !== 'eat' && !anytime && !dressing) {
     throw new EngineError('enter.first', 'Step onto the map first.');
   }
   if (hiddenHere(player) && ['terrain', 'camp', 'card', 'cook', 'reinforce'].includes(action.type)) {
@@ -407,7 +424,7 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
 
   if (player.delve && MAP_ONLY.has(action.type)) throw new EngineError('dungeon.inside', 'Climb out of the dungeon first.');
   // The journal is written only at camp (Jacob, 2026-11-27): the campfire stays lit until the hero does something else.
-  if (player.journal?.open && action.type !== 'camp' && action.type !== 'eat' && !anytime) player.journal.open = false;
+  if (player.journal?.open && action.type !== 'camp' && action.type !== 'eat' && !anytime && !dressing) player.journal.open = false;
 
   const due = eventDueHere(player) && !player.pendingEvent && !player.combat;
   if (due && leavesFragment(action)) {

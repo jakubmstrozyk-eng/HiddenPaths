@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { heroGear } from '../heroGear';
 import { AnimatePresence, motion } from 'motion/react';
 import { ENEMIES, ITEMS, type ArmourSlot, type DiceLook } from '@hp/content';
 import {
@@ -533,7 +534,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
               <StatusFigure list={heroFx}>
                 <HeroFigure
                   race={c.race} profession={c.profession} look={c.look} size={combat.foes.length > 1 ? 84 : 96}
-                  gear={{ ...heroArmour(me), shield: c.equipment.shield, weapon: weapon.id }}
+                  gear={heroGear(me, weapon.id)}
                   armour={heroArmour(me)} hit={spotHit(HERO)} title={locale === 'pl' ? 'Twój pancerz' : 'Your armour'}
                 />
               </StatusFigure>

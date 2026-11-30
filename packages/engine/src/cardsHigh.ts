@@ -4,6 +4,7 @@ import { EngineError } from './errors';
 import { drawEvent, startEvent } from './events';
 import { landAt } from './mapgen';
 import { log, reveal, worldView } from './progress';
+import { wearIfFree } from './gear';
 import type { Rng } from './rng';
 import type { GameState, PlayerState } from './state';
 import { heroTest, isWater, type ActorState } from './terrain';
@@ -183,6 +184,7 @@ export function playHighCard(state: GameState, player: PlayerState, card: string
         player.counters.leatherSuit = 1;
         player.inventory.items.push('leatherSuit');
         log(state, { type: 'crafted', player: player.id, card, item: 'leatherSuit' });
+        wearIfFree(state, player, 'leatherSuit');
       } else done(false);
       break;
     }

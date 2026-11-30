@@ -3,6 +3,7 @@ import { ENEMIES, ITEMS, TERRAINS, type ArmourSlot, type Attribute } from '@hp/c
 import { test } from './dice';
 import { EngineError } from './errors';
 import { log, reveal, worldView } from './progress';
+import { wearIfFree } from './gear';
 import type { Rng } from './rng';
 import type { GameState, Meal, PlayerState } from './state';
 import { heroTest, NATURE_BONUS, runesOf, setRune, type ActorState } from './terrain';
@@ -339,6 +340,7 @@ export function playCard(state: GameState, player: PlayerState, card: string, rn
         const item = `leather-${slot}`;
         player.inventory.items.push(item);
         log(state, { type: 'crafted', player: player.id, card, item });
+        wearIfFree(state, player, item);
       }
       break;
     }

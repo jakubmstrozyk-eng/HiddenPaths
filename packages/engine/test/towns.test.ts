@@ -122,7 +122,7 @@ describe('notice boards', () => {
     expect(after.quests).toHaveLength(0);
     expect(after.character.gold).toBe(gold + t.gold);
     expect(after.character.xp).toBe(xp + t.xp);
-    if (t.item) expect(after.inventory.items).toContain(t.item);
+    if (t.item) expect([...after.inventory.items, ...after.character.equipment.armour]).toContain(t.item);
   });
 
   it('scouting counts the fragments around the town that the hero stood on', () => {
@@ -201,7 +201,9 @@ describe('a failed haggle still leaves a deal (Jacob, 2026-11-28)', () => {
       const price = step === 'dear' ? 4 : 2;
       s = applyAction(s, 'p1', { type: 'event', option: 0 });
       expect(currentPlayer(s).character.gold).toBe(10 - price);
-      expect(currentPlayer(s).inventory.items.length).toBeGreaterThan(me.inventory.items.length);
+      // A piece of armour for a bare spot goes straight on (Jacob, 2026-11-30).
+      const owned = (p: typeof me) => p.inventory.items.length + p.character.equipment.armour.length + (p.character.equipment.shield ? 1 : 0);
+      expect(owned(currentPlayer(s))).toBeGreaterThan(owned(me));
     }
   });
 });
