@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TRAIT_OPTIONS, type Attribute } from '@hp/content';
 import {
-  applyAction, campfireOffer, canWriteJournal, combatJournal, payVows, createGame, eventOptions, heroTest, journalOf, journalShare, legalActions, noteLog, Rng, summarize, testModifier, withJournal, worldView,
+  applyAction, campfireOffer, canWriteJournal, combatJournal, payVows, createGame, eventOptions, heroTest, journalOf, journalShare, legalActions, noteLog, Rng, summarize, testModifier, vowsThisGame, withJournal, worldView,
   type GameState, type HeroJournal, type JournalEntry, type PlayerState,
 } from '../src/index';
 import { onMap } from './helpers';
@@ -99,6 +99,24 @@ describe('hero journal', () => {
     expect(offer.replaces).toBe(oldest);
     expect(journalOf(me(g)).vows).toHaveLength(2);
     expect(journalOf(me(g)).vows.map((v) => v.kind)).not.toContain(oldest);
+  });
+
+  it('at most three vows in one game, kept or replaced', () => {
+    let g = make();
+    for (let i = 0; i < 3; i++) {
+      g.round += 1;
+      journalOf(me(g)).open = true;
+      const offer = campfireOffer(g, me(g));
+      expect(offer.vows.length).toBeGreaterThan(0);
+      g = applyAction(g, 'p', { type: 'journal', entry: { vow: offer.vows[0]! } });
+    }
+    expect(vowsThisGame(journalOf(me(g)))).toBe(3);
+    // A kept vow frees a place at once, yet the game's three are used up.
+    journalOf(me(g)).vows = [];
+    g.round += 1;
+    journalOf(me(g)).open = true;
+    expect(campfireOffer(g, me(g)).vows).toEqual([]);
+    expect(() => applyAction(g, 'p', { type: 'journal', entry: { vow: 'town' } })).toThrow();
   });
 
   it('a kept vow frees its place; an old single vow is read as one of two', () => {
