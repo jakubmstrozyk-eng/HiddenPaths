@@ -238,8 +238,53 @@ const ICONS: Record<IconName, { rows: string[]; main: string; light: string; dar
   ] },
 };
 
+/**
+ * Smooth vector drawings for the stat icons in the hero bar (Jacob, 2026-11-30: less pixelated).
+ * The 24×24 shapes keep each stat's colours from the pixel set.
+ */
+const VECTOR: Partial<Record<IconName, (c: { main: string; light: string; dark: string }) => React.ReactNode>> = {
+  speed: (c) => (
+    <>
+      <path d="M9 4.5c2.6 0 3.6 1.4 3.6 3.6v3.1l5.6 2.3c1.6.7 2.3 1.6 2.3 3v1.8H6.2v-2.6l1.2-2.6V6.5C7.4 5.3 7.9 4.5 9 4.5Z" fill={c.main} stroke="#0b0b10" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M6.2 18.3h14.3v1.6H6.2z" fill={c.dark} stroke="#0b0b10" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M9 7.2h2.2" stroke={c.light} strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M1.5 9h3.6M.8 12.5h3.6M1.5 16h3" stroke={c.main} strokeWidth="1.6" strokeLinecap="round" />
+    </>
+  ),
+  stamina: (c) => (
+    <path d="M14 1.8 4.6 13.4h6l-1.8 8.8 10.6-12.6h-6.2L14 1.8Z" fill={c.main} stroke="#0b0b10" strokeWidth="1.4" strokeLinejoin="round" />
+  ),
+  vitality: (c) => (
+    <>
+      <path d="M12 21.2S2.6 15.2 2.6 8.9C2.6 5.8 4.9 3.6 7.6 3.6c2 0 3.5 1.1 4.4 2.7.9-1.6 2.4-2.7 4.4-2.7 2.7 0 5 2.2 5 5.3 0 6.3-9.4 12.3-9.4 12.3Z" fill={c.main} stroke="#0b0b10" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M6 8.6c.1-1.4 1-2.3 2.2-2.4" stroke={c.light} strokeWidth="1.6" strokeLinecap="round" fill="none" />
+    </>
+  ),
+  food: (c) => (
+    <>
+      <path d="M3 13.6C3 9 7 6.4 12 6.4s9 2.6 9 7.2c0 2.6-1.4 4-3.4 4H6.4C4.4 17.6 3 16.2 3 13.6Z" fill={c.main} stroke="#0b0b10" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M8 10.4l1.4 2.6M11.6 9.6l1.4 2.8M15.2 10.2l1.4 2.6" stroke={c.dark} strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M5.6 11.4c.6-1.6 1.8-2.6 3.4-3.1" stroke={c.light} strokeWidth="1.4" strokeLinecap="round" fill="none" />
+    </>
+  ),
+  xp: (c) => (
+    <>
+      <path d="m12 2.2 2.9 6.2 6.7.8-5 4.6 1.4 6.7L12 17.1l-6 3.4 1.4-6.7-5-4.6 6.7-.8L12 2.2Z" fill={c.main} stroke="#0b0b10" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M12 6.2v5.2" stroke={c.light} strokeWidth="1.6" strokeLinecap="round" />
+    </>
+  ),
+};
+
 export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   const icon = ICONS[name];
+  const vector = VECTOR[name];
+  if (vector) {
+    return (
+      <svg className="icon vector" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+        {vector(icon)}
+      </svg>
+    );
+  }
   const fill: Record<string, string> = { o: '#0b0b10', m: icon.main, l: icon.light, d: icon.dark };
   if (name === 'menu') fill.o = icon.main;
   return (
