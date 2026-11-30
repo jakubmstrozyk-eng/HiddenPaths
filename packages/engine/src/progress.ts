@@ -77,8 +77,33 @@ export function reveal(state: GameState, player: PlayerState, cell: number, rng?
 /** Hunger rounds a hero who starved to death wakes with: both penalties paid, 3 rounds before starving again. */
 const STARVED_WAKE = 6;
 
+/** Places a hero can wake in after death: an inn, a village or a city (Jacob, 2026-11-30). */
+export const SAFE_TERRAINS = ['inn', 'village', 'city'] as const;
+
 /**
- * Death: the hero wakes at the start or at the last city's Fountain of rebirth with half Vitality.
+ * Where a hero who dies at `from` wakes: the nearest safe place they have found on the map (fewest steps,
+ * a city before a village before an inn on a tie), or the place they stepped in when none is found yet.
+ */
+export function respawnCell(state: GameState, player: PlayerState, from: number): number {
+  const { width } = state.map;
+  let best = player.respawnAt;
+  let bestScore = Infinity;
+  if (from >= 0) {
+    for (const cell of player.revealed) {
+      const terrain = state.map.cells[cell]?.terrain;
+      const rank = (SAFE_TERRAINS as readonly string[]).indexOf(terrain ?? '');
+      if (rank < 0) continue;
+      const steps = Math.abs((cell % width) - (from % width)) + Math.abs(Math.floor(cell / width) - Math.floor(from / width));
+      const score = steps * 10 + (SAFE_TERRAINS.length - 1 - rank);
+      if (score < bestScore) { bestScore = score; best = cell; }
+    }
+  }
+  return best;
+}
+
+/**
+ * Death: the hero wakes with half Vitality at the nearest safe place found on the map (inn, village, city),
+ * or where they stepped in if they have found none yet (Jacob, 2026-11-30).
  * Food and hunger stay as they were at death (Jacob, 2026-11-27); a thinking foe that killed the hero takes their gold.
  */
 export function respawn(state: GameState, player: PlayerState) {
@@ -90,7 +115,8 @@ export function respawn(state: GameState, player: PlayerState) {
     log(state, { type: 'robbed', player: player.id, enemy: robber.enemy, gold: c.gold });
     c.gold = 0;
   }
-  player.position = player.respawnAt;
+  const wake = respawnCell(state, player, player.position);
+  player.position = wake;
   player.cameFrom = null;
   player.combat = null;
   player.pendingEvent = null;
@@ -102,5 +128,5 @@ export function respawn(state: GameState, player: PlayerState) {
   // Starving to death does not start the hunger over; otherwise the hero is as hungry as before.
   if (player.roundsWithoutFood >= 9) player.roundsWithoutFood = STARVED_WAKE;
   player.speedLeft = 0;
-  log(state, { type: 'respawned', player: player.id, cell: player.respawnAt });
+  log(state, { type: 'respawned', player: player.id, cell: wake, place: state.map.cells[wake]?.terrain });
 }

@@ -291,8 +291,23 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
     return null;
   };
 
+  /**
+   * A card that carries the hero off (Unstable ground and the like) throws the dice first: the new state waits
+   * here, with the new fragment's reveal, until the dice have landed, and only then does the hero move (Jacob, 2026-11-30).
+   */
+  const held = useRef<{ next: GameState; discovery: typeof discovery } | null>(null);
+  const diceDone = useCallback(() => {
+    setDice(null);
+    const h = held.current;
+    held.current = null;
+    if (!h) return;
+    if (h.next.version > game.version) onChange(h.next);
+    if (h.discovery) setDiscovery(h.discovery);
+  }, [game.version, onChange]);
+
   const act = useCallback((a: Action) => {
     if (currentPlayer(game).id !== me.id) return;
+    if (held.current) return;
     // The engine is deterministic, so playing the action here gives the same result the server will save.
     const next = applyAction(game, me.id, a);
     const entries = newEntries(game, next);
@@ -311,7 +326,10 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
       const rolls = diceOf(entries.filter((e) => !('player' in e) || e.player === me.id), T);
       // A new fragment's card drawn after this action is not what the dice were thrown for.
       const cut = entries.findIndex((e) => e.type === 'eventDrawn');
-      if (rolls.length) setDice({ rolls, heading: rollHeading(a, me, cut >= 0 && !me.pendingEvent ? entries.slice(0, cut) : entries) });
+      if (rolls.length) {
+        setDice({ rolls, heading: rollHeading(a, me, cut >= 0 && !me.pendingEvent ? entries.slice(0, cut) : entries) });
+        if (entries.some((e) => ((e.type === 'moved' && e.pushed) || e.type === 'respawned') && e.player === me.id)) held.current = { next, discovery: null };
+      }
     }
 
     const nextMe = next.players.find((p) => p.id === me.id)!;
@@ -325,7 +343,9 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
     if (found && !isOutside(nextMe)) {
       const land = landAt(next.map, found.cell);
       const moved = entries.find((e) => e.type === 'moved' && e.player === me.id && e.to === found.cell);
-      if (land !== 'core') setDiscovery({ terrain: land, xp: found.xp, speed: moved && moved.type === 'moved' ? moved.cost : 0 });
+      const reveal = land === 'core' ? null : { terrain: land, xp: found.xp, speed: moved && moved.type === 'moved' ? moved.cost : 0 };
+      if (held.current) held.current.discovery = reveal;
+      else if (reveal) setDiscovery(reveal);
     }
     let title = storyTitle;
     let acc = inScene ? [...lines] : [];
@@ -419,7 +439,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
     setSceneXp(stillInScene ? xpAcc : 0);
     setSceneGains(stillInScene ? gainsAcc : []);
     setStoryTitle(title);
-    onChange(next);
+    if (!held.current) onChange(next);
     void submit?.(game, a);
   }, [game, me, lines, sceneXp, sceneGains, storyTitle, retry, T, t, tx, locale, cells, onChange, submit]);
 
@@ -982,7 +1002,7 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
           />
         )}
         {discovery && !onTheWay && <Discovery key={`disc-${game.version}`} terrain={discovery.terrain} xp={discovery.xp} speed={discovery.speed} onDone={endDiscovery} />}
-        {dice && !discovery && <DiceTray key={`dice-${game.version}`} rolls={dice.rolls} heading={dice.heading} base={c.attributes} dice={c.dice} onDone={() => setDice(null)} />}
+        {dice && !discovery && <DiceTray key={`dice-${game.version}`} rolls={dice.rolls} heading={dice.heading} base={c.attributes} dice={c.dice} onDone={diceDone} />}
       </AnimatePresence>
       <AnimatePresence>
         {badgeQueue[0] && !dice && !replay && !discovery && (

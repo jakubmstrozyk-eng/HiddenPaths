@@ -91,3 +91,38 @@ describe('death and waking again (Jacob, 2026-11-27)', () => {
     expect(p.staminaLeft).toBe(0);
   });
 });
+
+describe('waking at the nearest safe place (Jacob, 2026-11-30)', () => {
+  const place = (g: GameState, terrain: 'inn' | 'village' | 'city' | 'forest') => g.map.cells.find((c) => c.terrain === terrain && c.index !== g.players[0]!.position)?.index;
+
+  it('a found inn, village or city is where the hero wakes; the nearest one wins', () => {
+    let g = make();
+    const p = g.players[0]!;
+    const { width } = g.map;
+    // Turn two found fragments into an inn and a village, the village nearer.
+    const free = g.map.cells.filter((c) => c.terrain !== 'void' && c.index !== p.position && !['inn', 'village', 'city'].includes(c.terrain));
+    const dist = (a: number) => Math.abs((a % width) - (p.position % width)) + Math.abs(Math.floor(a / width) - Math.floor(p.position / width));
+    free.sort((a, b) => dist(a.index) - dist(b.index));
+    const near = free[1]!;
+    const far = free[free.length - 1]!;
+    near.terrain = 'village';
+    far.terrain = 'inn';
+    p.revealed = [p.position, near.index, far.index];
+    p.character.food = 0;
+    p.roundsWithoutFood = 8;
+    g = applyAction(g, 'p', { type: 'endTurn' });
+    expect(g.players[0]!.position).toBe(near.index);
+    expect(g.log.find((e) => e.type === 'respawned')).toMatchObject({ cell: near.index, place: 'village' });
+  });
+
+  it('a safe place not yet found does not count; with none found the hero wakes where they stepped in', () => {
+    let g = make();
+    const p = g.players[0]!;
+    p.revealed = [p.position];
+    expect(place(g, 'forest')).toBeDefined();
+    p.character.food = 0;
+    p.roundsWithoutFood = 8;
+    g = applyAction(g, 'p', { type: 'endTurn' });
+    expect(g.players[0]!.position).toBe(p.respawnAt);
+  });
+});

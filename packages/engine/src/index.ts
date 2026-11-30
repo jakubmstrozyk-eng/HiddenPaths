@@ -27,3 +27,4 @@ export * from './journal';
 export * from './badges';
 export { servicePrice } from './towns';
 export * from './world';
+export { SAFE_TERRAINS, respawnCell } from './progress';
