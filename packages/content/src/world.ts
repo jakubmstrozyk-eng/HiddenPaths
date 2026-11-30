@@ -171,24 +171,10 @@ const ROADS: Record<RaceId, [string, string][]> = {
   flintborn: [['citadel', 'tunnels'], ['citadel', 'forge'], ['citadel', 'peak'], ['tunnels', 'feast'], ['feast', 'grudges'], ['peak', 'grudges'], ['forge', 'peak']],
 };
 
-/**
- * Border crossings between neighbouring territories, round the continent: two over every rift, one near the coast
- * and one further in, so a hero can always walk on into the next land (Jacob, 2026-11-30).
+/*
+ * No roads cross between territories (Jacob, 2026-11-30): the rifts of dark matter split the lands, and a hero
+ * reaches another land only by going through the dark matter and landing there after a game.
  */
-export const WORLD_CROSSINGS: [string, string][] = [
-  ['nomads-pines', 'myrmids-bay'],
-  ['nomads-steppe', 'myrmids-bay'],
-  ['myrmids-market', 'humans-fields'],
-  ['myrmids-temple', 'humans-quarter'],
-  ['humans-sawmill', 'sunborn-dunes'],
-  ['humans-tower', 'sunborn-observatory'],
-  ['sunborn-canyons', 'keepers-springs'],
-  ['sunborn-jungle', 'keepers-lake'],
-  ['keepers-grove', 'flintborn-forge'],
-  ['keepers-glade', 'flintborn-citadel'],
-  ['flintborn-grudges', 'nomads-mine'],
-  ['flintborn-feast', 'nomads-barrow'],
-];
 
 /* ------------------------------------------------------------------------------------------ */
 /* Scenes: placeholders, three per location                                                     */
@@ -570,10 +556,6 @@ for (const race of WORLD_TERRITORIES) {
     WORLD_ROADS[`${race}-${a}`]!.push(`${race}-${b}`);
     WORLD_ROADS[`${race}-${b}`]!.push(`${race}-${a}`);
   }
-}
-for (const [a, b] of WORLD_CROSSINGS) {
-  WORLD_ROADS[a]!.push(b);
-  WORLD_ROADS[b]!.push(a);
 }
 for (const q of QUEST_ROWS) {
   const [giver, finder] = questScenes(q, WORLD_SCENES[q.giver]!.title, WORLD_SCENES[q.finder]!.title);

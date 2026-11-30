@@ -92,7 +92,7 @@ export function WorldScreen({ store, heroId, onBack, onDarkMatter }: {
       <FixedWorldMap
         world={w}
         view={shownView}
-        onTerritory={(r) => setView(r)}
+        onTerritory={(r) => setView(w.territories.includes(r) ? r : shownView)}
         onLocation={(id) => (worldRoads(w).includes(id) ? act({ type: 'move', to: id }) : id === w.location ? undefined : setView(WORLD_LOCATIONS[id]!.territory))}
       />
       {error && <p className="error">{error}</p>}
@@ -104,7 +104,7 @@ export function WorldScreen({ store, heroId, onBack, onDarkMatter }: {
           const known = knowsLocation(w, id);
           return (
             <button key={id} className="ghost small" disabled={busy || !!event} onClick={() => act({ type: 'move', to: id })}>
-              → {known ? tx(l.name) : (pl ? 'Nieznane miejsce' : 'Unknown place')}{l.territory !== here.territory ? ` · ${pl ? 'przejście do krainy' : 'crossing into'} ${tx(RACES[l.territory].name)}` : ''}
+              → {known ? tx(l.name) : (pl ? 'Nieznane miejsce' : 'Unknown place')}{l.territory !== here.territory ? ` · ${w.territories.includes(l.territory) ? tx(RACES[l.territory].name) : '?'}` : ''}
             </button>
           );
         })}
