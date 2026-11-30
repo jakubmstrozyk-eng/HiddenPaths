@@ -70,7 +70,9 @@ export interface PlayerState {
 
 /** A change to a hero's stats or belongings, for the log and the app's floating numbers. */
 export type Change =
-  | { what: 'gold' | 'food' | 'xp' | 'vitality' | 'maxVitality' | 'herbs'; amount: number }
+  | { what: 'gold' | 'food' | 'xp' | 'vitality' | 'maxVitality'; amount: number }
+  /** `ids`: which herbs came, so the result card can name each one (Jacob, 2026-11-30). */
+  | { what: 'herbs'; amount: number; ids?: string[] }
   | { what: 'attribute'; attribute: Attribute; amount: number }
   | { what: 'effect'; target: string; amount: number; rounds: number }
   | { what: 'skill'; skill: string; amount: number }
@@ -84,7 +86,8 @@ export type LogEntry =
   | { type: 'revealed'; player: string; cell: number; xp: number }
   | { type: 'eventDrawn'; player: string; cell: number; card: number }
   | { type: 'eventStep'; player: string; card: number; step: string }
-  | { type: 'eventChoice'; player: string; card: number; step: string; option: number }
+  /** `paid`: what the choice cost, so the result card can say it (Jacob, 2026-11-30). */
+  | { type: 'eventChoice'; player: string; card: number; step: string; option: number; paid?: { gold?: number; food?: number } }
   | { type: 'eventEnded'; player: string; card: number }
   /** A mini-game on an event card was played: `score` is what its result table read. */
   | { type: 'puzzle'; player: string; card: number; kind: string; score: number; won: boolean; helped: boolean | null }

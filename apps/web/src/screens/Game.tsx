@@ -920,10 +920,10 @@ export function GameScreen({ game, onChange, onMenu, onNew, meId, submit, names 
             onStop={() => { setStory({ title: retry.title, lines: retry.lines, xp: retry.xp, gains: retry.gains }); setRetry(null); }}
           />
         )}
-        {sheet === 'town' && quiet && <TownSheet key="town" game={game} me={me} act={act} onClose={() => setSheet(null)} />}
-        {sheet === 'bag' && quiet && <BagSheet key="bag" game={game} me={me} act={act} fresh={bagFresh} onClose={() => setSheet(null)} onAim={(item) => { setAim(item); setSheet(null); }} />}
+        {sheet === 'town' && quiet&& !story && <TownSheet key="town" game={game} me={me} act={act} onClose={() => setSheet(null)} />}
+        {sheet === 'bag' && quiet&& !story && <BagSheet key="bag" game={game} me={me} act={act} fresh={bagFresh} onClose={() => setSheet(null)} onAim={(item) => { setAim(item); setSheet(null); }} />}
         {sheet === 'save' && <SaveDialog key="save" game={game} onClose={() => setSheet(null)} />}
-        {sheet === 'hero' && quiet && <HeroSheet key="hero" game={game} me={me} act={act} onClose={() => setSheet(null)} />}
+        {sheet === 'hero' && quiet&& !story && <HeroSheet key="hero" game={game} me={me} act={act} onClose={() => setSheet(null)} />}
         {sheet === 'journal' && me.journal && (
           <JournalBook
             key="journal"

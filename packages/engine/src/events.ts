@@ -102,7 +102,8 @@ export function chooseEventOption(state: GameState, player: PlayerState, rng: Rn
   player.character.gold -= cost.gold ?? 0;
   player.character.food -= cost.food ?? 0;
   player.speedLeft -= cost.speed ?? 0;
-  log(state, { type: 'eventChoice', player: player.id, card: pending.card, step: pending.step, option: index });
+  const paid = { ...(cost.gold ? { gold: cost.gold } : {}), ...(cost.food ? { food: cost.food } : {}) };
+  log(state, { type: 'eventChoice', player: player.id, card: pending.card, step: pending.step, option: index, ...(paid.gold || paid.food ? { paid } : {}) });
   player.pendingEvent = null;
   runOutcomes(state, player, rng, choice.option.then, pending.card);
   if (!player.pendingEvent && !player.combat) log(state, { type: 'eventEnded', player: player.id, card: pending.card });
@@ -232,13 +233,16 @@ export function runOutcomes(state: GameState, player: PlayerState, rng: Rng, out
         // Luck: gold from an event card comes 20% bigger for the Explorer.
         change(state, player, o.do, o.do === 'gold' && o.amount > 0 && card !== undefined && c.cards.includes('explorer-luck') ? Math.round(o.amount * LUCK) : o.amount);
         break;
-      case 'herbs':
+      case 'herbs': {
+        const ids: string[] = [];
         for (let i = 0; i < o.amount; i++) {
           const herb = HERB_IDS[rng.int(HERB_IDS.length)]!;
           player.inventory.herbs[herb] = (player.inventory.herbs[herb] ?? 0) + 1;
+          ids.push(herb);
         }
-        log(state, { type: 'change', player: player.id, change: { what: 'herbs', amount: o.amount } });
+        log(state, { type: 'change', player: player.id, change: { what: 'herbs', amount: o.amount, ids } });
         break;
+      }
       case 'xp': {
         let amount = o.amount;
         if (card !== undefined && !isDungeonCard(card)) {
