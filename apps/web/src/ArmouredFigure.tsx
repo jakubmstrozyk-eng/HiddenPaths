@@ -141,18 +141,3 @@ export function HeroFigure({ race, profession, look, gear, ...rest }: FigureProp
 export function FoeFigure({ kind, ...rest }: FigureProps & { kind: EnemyKind }) {
   return <Figure body={kind === 'beast' ? BEAST : BIPED} sprite={<FoeArt kind={kind} size={rest.size ?? 72} armour={rest.armour} />} {...rest} />;
 }
-
-/** What the colours of the values mean, with a word on the k6. */
-export function FigureLegend({ rolls = false }: { rolls?: boolean }) {
-  const { tx } = useT();
-  return (
-    <span className="armour-legend">
-      {tx({ pl: 'Pancerz:', en: 'Armour:' })}
-      <i className="bare" />0
-      <i className="light" />1
-      <i className="mid" />2
-      <i className="heavy" />3+
-      {rolls && <em>{tx({ pl: '· małe cyfry: wynik k6 trafienia', en: '· small numbers: the hit k6' })}</em>}
-    </span>
-  );
-}

@@ -457,6 +457,11 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
     setBoostOn(false);
   };
   const pickFoe = picking && step?.kind === 'spot' ? combat.foes.find((f) => f.uid === step.target) : undefined;
+  /** A four-legged target: its front legs take the arm results of the hit-location die. */
+  const isBeast = (uid: string) => {
+    const f = combat.foes.find((x) => x.uid === uid) ?? pets.find((x) => x.uid === uid);
+    return !!f && ENEMIES[f.enemy]?.kind === 'beast';
+  };
   /** The spot hit at this point of the playback, for the body maps. */
   const spotHit = (who: string) => (step && (step.kind === 'spot' || step.kind === 'hit') && step.target === who && (step.kind === 'spot' ? step.slot : step.location)
     ? { slot: (step.kind === 'spot' ? step.slot : step.location)!, roll: step.roll }
@@ -541,7 +546,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
             <b>{c.name}</b>
             <span className="bar hero-bar"><motion.span animate={{ width: `${(heroVit / c.maxVitality) * 100}%` }} /></span>
             <small><Icon name="vitality" size={12} /> {heroVit}/{c.maxVitality}</small>
-            <small><Icon name="sword" size={12} /> {itemName(weapon.id, locale)} S{signed(strengthStep(c.attributes.str) + weapon.power)}+k6</small>
+            <small><Icon name="sword" size={12} /> {itemName(weapon.id, locale)} · {locale === 'pl' ? 'siła' : 'strength'} {strengthStep(c.attributes.str) + weapon.power}</small>
             <StatusChips list={heroFx} owner={HERO} open={openFx} onOpen={setOpenFx} />
             {hitFx && step?.kind === 'hit' && step.target === HERO && <HitFx key={`fx-${at}`} kind={hitFx} />}
             <AnimatePresence>{step?.kind === 'hit' && step.target === HERO && <DamagePop key={at} step={step} />}</AnimatePresence>
@@ -578,31 +583,41 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
               )}
               {step?.kind === 'spot' && pickFoe && (
                 <motion.div key={`pick-${at}`} className="spot-step aim-pick" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
-                  <small>{c.name} · {locale === 'pl' ? `trafienie o ${step.margin} (20 lub więcej)` : `hit by ${step.margin} (20 or more)`}</small>
+                  <small>{c.name} · {locale === 'pl' ? 'bardzo celny cios!' : 'a very good hit!'}</small>
                   <b>{locale === 'pl' ? 'Wybierz miejsce trafienia' : 'Pick where the blow lands'}</b>
-                  <FoeFigure kind={ENEMIES[pickFoe.enemy]!.kind} armour={ENEMIES[pickFoe.enemy]!.armour} size={120} onPick={pickSpot} showRolls title={foeName(pickFoe.uid, locale)} />
-                  <small>{locale === 'pl' ? 'Dotknij części ciała. Obrażenia: siła broni + k6 − pancerz w tym miejscu.' : 'Tap a body part. Damage: weapon strength + k6 − armour there.'}</small>
+                  <FoeFigure kind={ENEMIES[pickFoe.enemy]!.kind} armour={ENEMIES[pickFoe.enemy]!.armour} size={120} onPick={pickSpot} title={foeName(pickFoe.uid, locale)} />
+                  <small>{locale === 'pl' ? 'Dotknij części ciała. Liczba przy niej to pancerz: im mniejsza, tym mocniej zrani cios.' : 'Tap a body part. The number by it is armour: the lower it is, the harder the blow lands.'}</small>
                 </motion.div>
               )}
               {step?.kind === 'spot' && !pickFoe && (
                 <motion.div key={`spot-${at}`} className="spot-step" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
-                  <small>{step.who === HERO ? c.name : foeName(step.who, locale)} · {locale === 'pl' ? 'miejsce trafienia' : 'hit location'}</small>
+                  <small>{step.who === HERO ? c.name : foeName(step.who, locale)} · {locale === 'pl' ? 'gdzie trafi cios?' : 'where does the blow land?'}</small>
                   {step.roll !== undefined
                     ? <D6Throw value={step.roll} rolled={rolled} onTap={waitingForTap ? () => setRolled(true) : undefined} dice={c.dice} />
                     : <span className="big-aim" aria-hidden="true">◎</span>}
-                  <span className="spot-line">{step.roll === undefined ? spotName(step.slot, step.roll, locale) : rolled ? `k6 = ${step.roll}: ${spotName(step.slot, step.roll, locale)}` : '\u00a0'}</span>
-                  <small>{step.roll !== undefined
-                    ? (locale === 'pl' ? `trafienie o ${step.margin} (poniżej 20): miejsce losuje k6` : `hit by ${step.margin} (under 20): a k6 picks the spot`)
-                    : (locale === 'pl' ? `trafienie o ${step.margin} (20 lub więcej): ${step.who === HERO ? 'wybierasz miejsce' : 'wybiera słabe miejsce'}` : `hit by ${step.margin} (20 or more): ${step.who === HERO ? 'you pick the spot' : 'it picks a weak spot'}`)}</small>
+                  <span className="spot-line">{step.roll === undefined
+                    ? cap(spotLabel(step.slot, step.roll, isBeast(step.target), locale))
+                    : rolled
+                      ? (locale === 'pl' ? `Wypadło ${step.roll}: ${spotLabel(step.slot, step.roll, isBeast(step.target), locale)}` : `It shows ${step.roll}: ${spotLabel(step.slot, step.roll, isBeast(step.target), locale)}`)
+                      : (locale === 'pl' ? 'Rzut kością na miejsce trafienia' : 'A die decides where the blow lands')}</span>
+                  {step.roll !== undefined && <SpotKey beast={isBeast(step.target)} roll={rolled ? step.roll : undefined} />}
+                  {step.roll === undefined && (
+                    <small>{locale === 'pl'
+                      ? (step.who === HERO ? 'Bardzo celny cios: sam wybrałeś miejsce.' : 'Bardzo celny cios: wróg sam wybrał słabe miejsce.')
+                      : (step.who === HERO ? 'A very good hit: you picked the spot.' : 'A very good hit: the foe picked a weak spot.')}</small>
+                  )}
                 </motion.div>
               )}
               {step?.kind === 'dmg' && (
                 <motion.div key={`dmg-${at}`} className="spot-step" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
-                  <small>{step.who === HERO ? c.name : step.who.startsWith('pet-') ? (locale === 'pl' ? 'Towarzysz' : 'Companion') : foeName(step.who, locale)} · {locale === 'pl' ? 'dodatkowe obrażenia' : 'extra damage'}</small>
+                  <small>{step.who === HERO ? c.name : step.who.startsWith('pet-') ? (locale === 'pl' ? 'Towarzysz' : 'Companion') : foeName(step.who, locale)} · {locale === 'pl' ? 'jak mocny jest cios?' : 'how hard is the blow?'}</small>
                   <D6Throw value={step.roll} rolled={rolled} onTap={waitingForTap ? () => setRolled(true) : undefined} dice={c.dice} />
                   <span className="spot-line">{rolled
-                    ? `k6 ${step.roll} + ${locale === 'pl' ? 'siła' : 'strength'} ${step.strength}${step.armour ? ` − ${locale === 'pl' ? 'pancerz' : 'armour'} ${step.armour}` : ''}${step.halved ? ` ÷ 2` : ''} = ${step.damage}`
-                    : `${locale === 'pl' ? 'siła' : 'strength'} ${step.strength} + k6${step.armour ? ` − ${locale === 'pl' ? 'pancerz' : 'armour'} ${step.armour}` : ''}`}</span>
+                    ? (locale === 'pl' ? `${step.damage} ${step.damage === 1 ? 'punkt' : step.damage >= 2 && step.damage <= 4 ? 'punkty' : 'punktów'} obrażeń` : `${step.damage} damage`)
+                    : (locale === 'pl' ? 'Rzut kością na siłę ciosu' : 'A die for the strength of the blow')}</span>
+                  <small className="dmg-parts">{rolled
+                    ? damageParts(step, locale)
+                    : (locale === 'pl' ? 'Im wyższy wynik, tym mocniej zrani.' : 'The higher the result, the harder it hurts.')}</small>
                 </motion.div>
               )}
               {step?.kind === 'note' && (
@@ -619,8 +634,8 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                   )}
                   {prompt !== 'flee' && !cardTest && (
                     <small className="aim-after">{locale === 'pl'
-                      ? 'Po trafieniu o 20 lub więcej sam wybierasz miejsce; inaczej miejsce wylosuje k6.'
-                      : 'Hit by 20 or more and you pick the spot; otherwise a k6 picks it.'}</small>
+                      ? 'Jeśli trafisz, kość wskaże miejsce trafienia. Gdy wyrzucisz o 20 lub więcej mniej, niż trzeba, sam wybierzesz miejsce.'
+                      : 'If you hit, a die shows where. Roll 20 or more under what you need and you pick the spot yourself.'}</small>
                   )}
                   <button className="ghost small" onClick={() => setPrompt(null)}>{t('back')}</button>
                 </motion.div>
@@ -870,7 +885,7 @@ function D6Throw({ value, rolled, onTap, dice }: { value: number; rolled: boolea
   }, [rolled, value]);
   if (onTap) {
     return (
-      <ShakeToThrow onThrow={onTap} hint={tx({ pl: 'Rzuć k6', en: 'Throw the k6' })} className="d6-throw">
+      <ShakeToThrow onThrow={onTap} hint={tx({ pl: 'Rzuć kością', en: 'Throw the die' })} className="d6-throw">
         {(shaking) => <span className={`d6-wait ${shaking ? 'shaking' : ''}`}><DieFace kind="d6" value={6} style={style} size={46} /></span>}
       </ShakeToThrow>
     );
@@ -889,8 +904,44 @@ function DamagePop({ step }: { step: Extract<Step, { kind: 'hit' }> }) {
     <motion.span className="damage-pop" initial={{ y: 0, opacity: 0, scale: 0.6 }} animate={{ y: -34, opacity: 1, scale: 1.2 }} exit={{ opacity: 0, y: -50 }} transition={{ duration: 0.45 }}>
       <span>−{step.damage}{step.location ? <small> {spotName(step.location, step.roll, locale)}</small> : null}</span>
       {step.damageRoll !== undefined && (
-        <small className="damage-sum">k6 {step.damageRoll}{step.armour ? ` · ${pl ? 'pancerz' : 'armour'} −${step.armour}` : ''}</small>
+        <small className="damage-sum">{pl ? 'kość' : 'die'} {step.damageRoll}{step.armour ? ` · ${pl ? 'pancerz' : 'armour'} −${step.armour}` : ''}</small>
       )}
     </motion.span>
   );
+}
+
+/** What each result of the hit-location die means, the rolled one lit up (Jacob, 2026-11-30: no "k6" talk). */
+function SpotKey({ beast, roll }: { beast: boolean; roll?: number }) {
+  const { locale } = useT();
+  const pl = locale === 'pl';
+  const rows: [number[], string][] = beast
+    ? [[[1], spotName('head', 1, locale)], [[2, 3], pl ? 'przednie łapy' : 'front legs'], [[4], spotName('torso', 4, locale)], [[5, 6], pl ? 'tylne łapy' : 'hind legs']]
+    : [[[1], spotName('head', 1, locale)], [[2], spotName('arms', 2, locale)], [[3], spotName('arms', 3, locale)], [[4], spotName('torso', 4, locale)], [[5], spotName('legs', 5, locale)], [[6], spotName('legs', 6, locale)]];
+  return (
+    <span className="spot-key" aria-label={pl ? 'Co oznacza wynik' : 'What the result means'}>
+      {rows.map(([rolls, name]) => (
+        <span key={rolls.join()} className={roll !== undefined && rolls.includes(roll) ? 'on' : roll !== undefined ? 'off' : ''}>
+          <b>{rolls.join('–')}</b> {name}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** A spot's name; on a four-legged foe the arm results are its front legs, the leg results its hind legs. */
+function spotLabel(slot: ArmourSlot, roll: number | undefined, beast: boolean, locale: string): string {
+  if (!beast || (slot !== 'arms' && slot !== 'legs')) return spotName(slot, roll, locale);
+  const pl = locale === 'pl';
+  const front = slot === 'arms';
+  const side = roll === 2 || roll === 5 ? (pl ? 'lewa ' : 'left ') : roll === 3 || roll === 6 ? (pl ? 'prawa ' : 'right ') : '';
+  return pl ? `${side}${front ? 'przednia' : 'tylna'} łapa` : `${side}${front ? 'front' : 'hind'} leg`;
+}
+
+/** The blow's damage in words: the die, the weapon, the armour. */
+function damageParts(step: Extract<Step, { kind: 'dmg' }>, locale: string): string {
+  const pl = locale === 'pl';
+  const parts = [pl ? `kość ${step.roll}` : `die ${step.roll}`, pl ? `siła broni ${signed(step.strength)}` : `weapon strength ${signed(step.strength)}`];
+  if (step.armour) parts.push(pl ? `pancerz −${step.armour}` : `armour −${step.armour}`);
+  if (step.halved) parts.push(pl ? 'tylko połowa' : 'halved');
+  return parts.join(' · ');
 }
