@@ -2205,3 +2205,23 @@ body:has(.overlay:not(.card-zoom)) .hand-dock:not(.fight) { visibility: hidden; 
 .ev-gains li.gain-item { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; }
 .ev-gains li.gain-item > .item-icon { grid-row: span 2; }
 .worn-tag { margin-left: 6px; font-style: normal; font-size: 11px; color: #7ad07a; }
+
+/* The hero sheet (Jacob, 2026-11-30): name, level, gold and food in one short row above the figure. */
+.kit.hero-purse { grid-template-columns: 1.4fr 1fr 1fr; gap: 4px; }
+.kit.hero-purse li { padding: 6px 8px; gap: 4px; flex-wrap: nowrap; min-width: 0; }
+.kit.hero-purse li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.kit.hero-purse .hero-name > span:first-child { color: var(--ink); font-weight: 700; }
+.kit.hero-purse b { white-space: nowrap; font-size: 13px; }
+@media (max-width: 420px) {
+  .kit.hero-purse { grid-template-columns: 1fr 1fr; }
+  .kit.hero-purse .hero-name { grid-column: 1 / -1; }
+}
+
+/* Menu: at the top on a computer, the third place of the bottom bar on a phone (Jacob, 2026-11-30). */
+.game-nav .nav-menu { display: none; }
+.nav-ink { color: #f0c040; font-weight: 700; }
+.camp-ask-icon { display: flex; justify-content: center; }
+@media (max-width: 900px) {
+  .hud .hud-menu { display: none; }
+  .game-nav .nav-menu { display: flex; }
+}

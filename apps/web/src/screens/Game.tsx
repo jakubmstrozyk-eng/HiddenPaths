@@ -19,7 +19,7 @@ import { EventPanel, RetryPanel, StoryPanel } from './Panels';
 import { GAIN_MARK, isRewardEntry, mergeRewards, rewardsOf, type Reward } from '../itemInfo';
 import { useNewInBag } from '../bagNews';
 import { Duel } from './Duel';
-import { BagSheet, HeroSheet, TownSheet, questLine, questRewardText, questTown } from './Sheets';
+import { HeroSheet, TownSheet, questLine, questRewardText, questTown } from './Sheets';
 import { SaveDialog } from './Saves';
 import { Tip, type TipId } from '../Tips';
 import { Icon, type IconName } from '../Icons';
@@ -39,7 +39,7 @@ const PICKED = ['gourmet-groundwater', 'cavedelver-shadow', 'explorer-spyglass']
 import { HurtFlash, hurtSound, munch } from '../Feedback';
 import { DungeonBoard } from '../Dungeon';
 import { BadgeReveal } from '../Badges';
-import { Campfire, JournalBook, JournalChip } from '../Journal';
+import { Campfire, JournalBook } from '../Journal';
 
 /** Which side a hero first stands at, before the player picks one: the side nearest their homeland. */
 const HOME_SIDE: Record<RaceId, Side> = { humans: 'S', sunborn: 'W', keepers: 'W', flintborn: 'N', nomads: 'N', myrmids: 'E' };
@@ -184,11 +184,12 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   const [sceneGains, setSceneGains] = useState<Reward[]>([]);
   /** Experience gained since the card (or fight) began, shown at the foot of the card. */
   const [sceneXp, setSceneXp] = useState(0);
-  const [sheet, setSheet] = useState<'town' | 'bag' | 'hero' | 'save' | 'journal' | null>(null);
+  const [sheet, setSheet] = useState<'town' | 'hero' | 'save' | 'journal' | null>(null);
   /** A dot on the bag while something new is in it; opening the bag clears it and tags the new things (Jacob, 2026-11-29). */
   const bagNews = useNewInBag(`${game.seed}:${me.id}`, me.inventory);
   const [bagFresh, setBagFresh] = useState<Set<string>>(() => new Set());
-  const openBag = () => { setBagFresh(bagNews.fresh); bagNews.markSeen(); setSheet('bag'); };
+  /** The hero sheet holds the bag too (Jacob, 2026-11-30): opening it clears the dot. */
+  const openHero = () => { setBagFresh(bagNews.fresh); bagNews.markSeen(); setSheet('hero'); };
   /** The campfire of the hero journal: after a camp, or before leaving the game (Jacob, 2026-11-27). */
   const [campfire, setCampfire] = useState<{ leaving: boolean } | null>(null);
   /** The campfire opens by itself once per camp; after "Not now" the journal button still writes while the fire burns. */
@@ -464,7 +465,8 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     if (!me.journal?.open) campShown.current = false;
     else if (!campShown.current && !campfire && !me.pendingEvent && !me.combat) {
       campShown.current = true;
-      setCampfire({ leaving: false });
+      if (wantEntry.current) setCampfire({ leaving: false });
+      wantEntry.current = false;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.version, me.id]);
@@ -492,6 +494,16 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     if (a) act(a);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.version]);
+  /**
+   * Camping asks first whether to write in the journal (Jacob, 2026-11-30): only a yes opens the campfire
+   * after the camp; a no just rests. The journal button can still write while the fire burns.
+   */
+  const [campAsk, setCampAsk] = useState<Action | null>(null);
+  const wantEntry = useRef(false);
+  const camp = (a: Action) => {
+    if (me.journal) setCampAsk(a);
+    else endWith(a);
+  };
   const noMovesLeft = !actions.some((a) => a.type === 'move' || a.type === 'enter');
 
   // Fragments revealed by the last action dissolve from the side the hero came in.
@@ -551,7 +563,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   return (
     <div className={`game ${shaking ? 'shaking' : ''}`}>
       <header className="hud">
-        <button className="ghost small with-icon" onClick={leave}><Icon name="menu" />{t('menu')}</button>
+        <button className="ghost small with-icon hud-menu" onClick={leave}><Icon name="menu" />{t('menu')}</button>
         {canSave && (
           <button className="ghost small with-icon" onClick={() => setSheet('save')} title={tx({ pl: 'Zapisz grę', en: 'Save game' })}>
             <Icon name="save" />{tx({ pl: 'Zapisz grę', en: 'Save game' })}
@@ -563,12 +575,12 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             <b>{c.name}</b> · {t('level')} {c.level} · {t('round')} {game.round}
           </span>
         </div>
-        <JournalChip me={me} onOpen={() => setSheet('journal')} />
-        {/* Hero, bag and journal: in the bar on a computer, pinned to the bottom of the screen on a phone. */}
+        {/* Hero (with the bag) and journal, side by side at the top on a computer; on a phone pinned to the bottom
+            of the screen with the menu as the third place (Jacob, 2026-11-30). */}
         <nav className="game-nav" aria-label={tx({ pl: 'Bohater', en: 'Hero' })}>
-          <button className={`ghost with-icon ${c.unspentPoints > 0 ? 'badge' : ''}`} disabled={!quiet} onClick={() => setSheet('hero')}><Icon name="xp" /><span>{t('heroSheet')}</span></button>
-          <button className="ghost with-icon" disabled={!quiet} onClick={openBag} aria-label={bagNews.fresh.size ? tx({ pl: 'Ekwipunek: coś nowego', en: 'Bag: something new' }) : undefined}><span className={`icon-dot ${bagNews.fresh.size ? 'new-dot' : ''}`}><Icon name="bag" /></span><span>{t('bag')}</span></button>
-          <button className="ghost with-icon" onClick={() => setSheet('journal')}><span aria-hidden="true" className="nav-emoji">📖</span><span>{tx({ pl: 'Dziennik', en: 'Journal' })}</span></button>
+          <button className={`ghost with-icon ${c.unspentPoints > 0 ? 'badge' : ''}`} disabled={!quiet} onClick={openHero} aria-label={bagNews.fresh.size ? tx({ pl: 'Bohater: coś nowego w plecaku', en: 'Hero: something new in the bag' }) : undefined}><span className={`icon-dot ${bagNews.fresh.size ? 'new-dot' : ''}`}><Icon name="xp" /></span><span>{t('heroSheet')}</span></button>
+          {me.journal && <JournalNav me={me} onOpen={() => (canWriteJournal(me) ? setCampfire({ leaving: false }) : setSheet('journal'))} />}
+          <button className="ghost with-icon nav-menu" onClick={leave}><Icon name="menu" /><span>{t('menu')}</span></button>
         </nav>
         <div className="stats">
           <MoveBar icon="speed" label={t('speed')} left={me.speedLeft} max={c.speed} kind="speed" />
@@ -784,19 +796,11 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
                   {(me.quests ?? []).some((q) => q.town === me.position && questProgress(me, q).ready) && <b>{tx({ pl: ' · 📜 zadanie do oddania!', en: ' · 📜 a quest to hand in!' })}</b>}</small>
               </button>
             )}
-            {me.journal && (
-              <button className="ghost act-btn journal-btn" onClick={() => (canWriteJournal(me) ? setCampfire({ leaving: false }) : setSheet('journal'))}>
-                <span className="act-title"><span aria-hidden="true">📖</span>{canWriteJournal(me) ? tx({ pl: 'Zapisz w dzienniku', en: 'Write in the journal' }) : tx({ pl: 'Otwórz dziennik', en: 'Open the journal' })}</span>
-                <small className="act-reward">{canWriteJournal(me)
-                  ? tx({ pl: 'Jesteś w obozowisku: wpis o tym, co się wydarzyło od ostatniego', en: 'You are at camp: an entry on what happened since the last one' })
-                  : tx({ pl: 'Tylko do czytania · wpisy dodasz w obozowisku', en: 'Read only · entries are written at camp' })}</small>
-              </button>
-            )}
             {myTurn && actions.some((a) => a.type === 'camp') && (
-              <button className="ghost with-icon" onClick={() => endWith({ type: 'camp' })}><ActionIcon name="camp" size={18} />{t('camp')}</button>
+              <button className="ghost with-icon" onClick={() => camp({ type: 'camp' })}><ActionIcon name="camp" size={18} />{t('camp')}</button>
             )}
             {myTurn && actions.some((a) => a.type === 'camp' && a.research) && (
-              <button className="ghost with-icon" onClick={() => endWith({ type: 'camp', research: true })}><Icon name="cards" />{t('campResearch')} <small className="odds">+1 Int</small></button>
+              <button className="ghost with-icon" onClick={() => camp({ type: 'camp', research: true })}><Icon name="cards" />{t('campResearch')} <small className="odds">+1 Int</small></button>
             )}
             {myTurn && quiet && actions.some((a) => a.type === 'cook') && (
               <div className="cook-box">
@@ -870,7 +874,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               </div>
             )}
             {myTurn && actions.some((a) => a.type === 'camp' && a.card) && actions.flatMap((a) => (a.type === 'camp' && a.card ? [a.card] : [])).map((card) => (
-              <button key={card} className="ghost with-icon" onClick={() => endWith({ type: 'camp', card, ...(card === 'druid-teacher' && me.companions?.[0] ? { target: me.companions[0].uid } : {}) })}>
+              <button key={card} className="ghost with-icon" onClick={() => camp({ type: 'camp', card, ...(card === 'druid-teacher' && me.companions?.[0] ? { target: me.companions[0].uid } : {}) })}>
                 <Icon name="camp" />{tx({ pl: 'Obóz', en: 'Camp' })} + {cardName(card, locale)} <small className="odds">{card === 'warrior-way' ? tx({ pl: '+1 Walki · −1 Wt', en: '+1 Combat · −1 Stamina' })
                   : card === 'elder-fill' ? tx({ pl: 'ładunek: Sz. i Wt. na później', en: 'a charge: Speed and Stamina for later' })
                   : card === 'cavedelver-stew' ? tx({ pl: '−2 jedzenia · +6 Żyw. · +10 S. i Zr. · −1 Wt', en: '−2 food · +6 Vit · +10 Str and Dex · −1 Stamina' })
@@ -947,9 +951,8 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
           />
         )}
         {sheet === 'town' && quiet&& !story && <TownSheet key="town" game={game} me={me} act={act} onClose={() => setSheet(null)} />}
-        {sheet === 'bag' && quiet&& !story && <BagSheet key="bag" game={game} me={me} act={act} fresh={bagFresh} onClose={() => setSheet(null)} onAim={(item) => { setAim(item); setSheet(null); }} />}
         {sheet === 'save' && <SaveDialog key="save" game={game} onClose={() => setSheet(null)} />}
-        {sheet === 'hero' && quiet&& !story && <HeroSheet key="hero" game={game} me={me} act={act} onClose={() => setSheet(null)} />}
+        {sheet === 'hero' && quiet&& !story && <HeroSheet key="hero" game={game} me={me} act={act} fresh={bagFresh} onClose={() => setSheet(null)} onAim={(item) => { setAim(item); setSheet(null); }} />}
         {sheet === 'journal' && me.journal && (
           <JournalBook
             key="journal"
@@ -996,6 +999,14 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
         )}
         {myTurn && !onTheWay && !replay && !me.combat && !dice && (!!c.newCards?.length || !!c.chooseCards) && (
           <KeepCards key="keep" profession={c.profession} held={[...c.cards, ...(c.benched ?? [])]} fresh={c.newCards ?? []} start={!!c.chooseCards && !c.newCards?.length} onKeep={(cards) => act({ type: 'keepCards', cards })} />
+        )}
+        {campAsk && (
+          <CampJournalAsk
+            key="camp-ask"
+            onYes={() => { const a = campAsk; wantEntry.current = true; setCampAsk(null); endWith(a); }}
+            onNo={() => { const a = campAsk; wantEntry.current = false; setCampAsk(null); endWith(a); }}
+            onBack={() => setCampAsk(null)}
+          />
         )}
         {mealAsk && (
           <MealReminder
@@ -1161,6 +1172,40 @@ function MealDue({ left, food, hungerRounds, canEat, onEat }: { left: number; fo
         </button>
       )}
     </div>
+  );
+}
+
+/** Asked when the hero makes camp: write in the journal by the fire, or only rest (Jacob, 2026-11-30). */
+function CampJournalAsk({ onYes, onNo, onBack }: { onYes: () => void; onNo: () => void; onBack: () => void }) {
+  const { tx } = useT();
+  return (
+    <div className="overlay" onClick={onBack}>
+      <motion.article className="card meal-card" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} onClick={(e) => e.stopPropagation()} role="alertdialog">
+        <span className="camp-ask-icon"><ActionIcon name="camp" size={48} /></span>
+        <header className="card-head">
+          <small>{tx({ pl: 'Obozowisko', en: 'Camp' })}</small>
+          <h2>{tx({ pl: 'Dodać wpis do dziennika?', en: 'Write in the journal?' })}</h2>
+        </header>
+        <p className="card-text">{tx({ pl: 'Przy ognisku możesz zapisać, co się wydarzyło od ostatniego wpisu, i złożyć postanowienie.', en: 'By the fire you can write what happened since the last entry and make a vow.' })}</p>
+        <div className="card-options">
+          <button className="primary" onClick={onYes}>{tx({ pl: 'Tak, dodaj wpis', en: 'Yes, write an entry' })}</button>
+          <button className="ghost" onClick={onNo}>{tx({ pl: 'Nie, tylko odpocznij', en: 'No, just rest' })}</button>
+        </div>
+      </motion.article>
+    </div>
+  );
+}
+
+/** The journal in the hero bar: the inspiration left, and a dot while an entry can be written by the fire. */
+function JournalNav({ me, onOpen }: { me: PlayerState; onOpen: () => void }) {
+  const { tx } = useT();
+  const j = me.journal!;
+  const fire = canWriteJournal(me);
+  return (
+    <button className="ghost with-icon" onClick={onOpen} aria-label={fire ? tx({ pl: 'Dziennik: możesz dodać wpis przy ognisku', en: 'Journal: you can write by the fire' }) : undefined}>
+      <span className={`icon-dot ${fire ? 'new-dot' : ''}`}><span aria-hidden="true" className="nav-emoji">📖</span></span>
+      <span>{tx({ pl: 'Dziennik', en: 'Journal' })}{j.inspiration > 0 && <small className="nav-ink" title={tx({ pl: 'Natchnienie: jedno przerzucenie nieudanego testu', en: 'Inspiration: one failed test thrown again' })}> ✒{j.inspiration}</small>}</span>
+    </button>
   );
 }
 

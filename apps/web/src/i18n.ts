@@ -182,7 +182,7 @@ const UI = {
   swim: { pl: 'Przepłyń', en: 'Swim across' },
   meditate: { pl: 'Medytacja', en: 'Meditate' },
   chance: { pl: 'szansa', en: 'chance' },
-  heroSheet: { pl: 'Postać', en: 'Hero' },
+  heroSheet: { pl: 'Bohater', en: 'Hero' },
   bag: { pl: 'Ekwipunek', en: 'Bag' },
   town: { pl: 'Osada', en: 'Town' },
   close: { pl: 'Zamknij', en: 'Close' },
