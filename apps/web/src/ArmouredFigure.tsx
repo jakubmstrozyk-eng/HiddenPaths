@@ -76,11 +76,13 @@ export interface FigureProps {
   onPick?: (slot: ArmourSlot) => void;
   /** Shows the k6 number of each spot. */
   showRolls?: boolean;
+  /** Hits taken on each spot in this fight: a wound is drawn there, deeper with each hit (Jacob, 2026-11-30). */
+  scars?: Partial<Record<ArmourSlot, number>>;
   title?: string;
   className?: string;
 }
 
-function Figure({ body, sprite, armour, size = 72, aim, hit, onPick, showRolls = false, title, className = '' }: FigureProps & { body: Body; sprite: ReactNode }) {
+function Figure({ body, sprite, armour, size = 72, aim, hit, onPick, showRolls = false, scars, title, className = '' }: FigureProps & { body: Body; sprite: ReactNode }) {
   const { t, locale } = useT();
   const g = body.grid;
   const unit = size / g;
@@ -96,7 +98,10 @@ function Figure({ body, sprite, armour, size = 72, aim, hit, onPick, showRolls =
       <svg className="armoured-marks" viewBox={`${-pad} 0 ${g + pad * 2} ${g}`} width={width} height={size} aria-hidden={onPick ? undefined : true}>
         {body.spots.map((s) => {
           const v = armour[s.slot] ?? 0;
-          const name = `${spotName(s.slot, s.rolls.length === 1 ? s.rolls[0] : undefined, locale)} · ${t('armour')} ${v}`;
+          const n = scars?.[s.slot] ?? 0;
+          const name = `${spotName(s.slot, s.rolls.length === 1 ? s.rolls[0] : undefined, locale)} · ${t('armour')} ${v}${n ? ` · ${woundWords(n, locale)}` : ''}`;
+          // The count of hits sits on the first spot of the part only (both arms are one place).
+          const pip = n > 0 && body.spots.find((x) => x.slot === s.slot) === s;
           const bx = s.side === -1 ? -pad + rollW + r + 0.3 : g + pad - rollW - r - 0.3;
           const pick = onPick ? () => onPick(s.slot) : undefined;
           return (
@@ -117,6 +122,12 @@ function Figure({ body, sprite, armour, size = 72, aim, hit, onPick, showRolls =
               <g transform={`translate(${bx} ${s.y})`}>
                 <rect className="spot-badge" x={-r} y={-r} width={r * 2} height={r * 2} rx={r * 0.35} vectorEffect="non-scaling-stroke" />
                 <text className="spot-value" y={0.05} fontSize={r * 1.2}>{v}</text>
+                {pip && (
+                  <g className="scar-pip" transform={`translate(${s.side * r} ${-r})`}>
+                    <circle r={r * 0.62} vectorEffect="non-scaling-stroke" />
+                    <text y={0.05} fontSize={r * 0.85}>{n}</text>
+                  </g>
+                )}
                 {showRolls && (
                   <text className="spot-roll" x={s.side * (r + 2.5 / unit)} y={0.05} fontSize={r * 0.85} textAnchor={s.side === -1 ? 'end' : 'start'}>
                     {s.rolls.join('·')}
@@ -126,8 +137,42 @@ function Figure({ body, sprite, armour, size = 72, aim, hit, onPick, showRolls =
             </g>
           );
         })}
+        {scars && (
+          <g className="scars" aria-hidden="true">
+            {body.spots.map((s) => {
+              const n = scars[s.slot] ?? 0;
+              return n > 0 ? <Wound key={s.rolls.join('')} rect={s.rect} n={n} /> : null;
+            })}
+          </g>
+        )}
       </svg>
     </span>
+  );
+}
+
+/** "trafiony 2 razy" for a spot's label. */
+export function woundWords(n: number, locale: string): string {
+  if (locale !== 'pl') return n === 1 ? 'hit once' : `hit ${n} times`;
+  return n === 1 ? 'trafiony raz' : `trafiony ${n} razy`;
+}
+
+/**
+ * A wound drawn on a body part: one cut after the first hit, two after the second, a cross with a
+ * red ring from the third on, when every new blow there deals double. Still lines, nothing moves.
+ */
+function Wound({ rect, n }: { rect: [number, number, number, number]; n: number }) {
+  const [x, y, w, h] = rect;
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  const d = Math.min(w, h, 4) * 0.32;
+  const cut = (dx: number) => `M${cx + dx - d} ${cy - d} L${cx + dx + d} ${cy + d}`;
+  const paths = n === 1 ? [cut(0)] : n === 2 ? [cut(-d * 0.55), cut(d * 0.55)] : [cut(0), `M${cx + d} ${cy - d} L${cx - d} ${cy + d}`];
+  return (
+    <g className={`wound ${n >= 3 ? 'deep' : ''}`}>
+      {n >= 3 && <circle className="wound-ring" cx={cx} cy={cy} r={d * 1.55} vectorEffect="non-scaling-stroke" />}
+      {paths.map((p) => <path key={`o${p}`} className="wound-edge" d={p} vectorEffect="non-scaling-stroke" />)}
+      {paths.map((p) => <path key={p} className="wound-cut" d={p} vectorEffect="non-scaling-stroke" />)}
+    </g>
   );
 }
 

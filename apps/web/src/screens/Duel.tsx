@@ -3,7 +3,7 @@ import { heroGear } from '../heroGear';
 import { AnimatePresence, motion } from 'motion/react';
 import { ENEMIES, ITEMS, type ArmourSlot, type DiceLook } from '@hp/content';
 import {
-  applyAction, attacksPerTurn, canBoost, canDisarm, canMaster, canRule, canTame, combatMoves, MASTER_STEPS, fightOdds, magicBonus, foeDamage, heroArmour, heroWeapon, strengthStep, successChance, testModifier, worldView,
+  applyAction, attacksPerTurn, canBoost, canDisarm, canMaster, canRule, canTame, combatMoves, MASTER_STEPS, SCAR_BONUS, fightOdds, magicBonus, foeDamage, heroArmour, heroWeapon, strengthStep, successChance, testModifier, worldView,
   newEntries, type Action, type CombatMove, type GameState, type LogEntry, type PlayerState, type TestResult,
 } from '@hp/engine';
 import { useT, type UiKey } from '../i18n';
@@ -31,11 +31,12 @@ type Fx = { on?: string; off?: string };
 
 type Step = (
   | { kind: 'roll'; who: string; test: UiKey; result: TestResult; vs?: string; card?: string }
-  | { kind: 'hit'; who: string; target: string; damage: number; location?: ArmourSlot; roll?: number; damageRoll?: number; armour?: number; card?: string }
+  /** `repeat`: which hit on that spot it is this fight; `plain`: the damage before a repeated hit made it worse. */
+  | { kind: 'hit'; who: string; target: string; damage: number; location?: ArmourSlot; roll?: number; damageRoll?: number; armour?: number; card?: string; repeat?: number; plain?: number }
   /** Where a blow lands: the k6 for the spot, or the striker's own pick after a hit by 20 or more. */
-  | { kind: 'spot'; who: string; target: string; slot: ArmourSlot; roll?: number; margin: number }
+  | { kind: 'spot'; who: string; target: string; slot: ArmourSlot; roll?: number; margin: number; repeat?: number }
   /** The k6 for extra damage, thrown after every hit: strength + k6 − armour on the spot. */
-  | { kind: 'dmg'; who: string; target: string; roll: number; strength: number; armour: number; damage: number; halved?: boolean }
+  | { kind: 'dmg'; who: string; target: string; roll: number; strength: number; armour: number; damage: number; halved?: boolean; repeat?: number; plain?: number }
   | { kind: 'note'; who: string; text: string }
 ) & {
   fx?: Fx;
@@ -104,11 +105,12 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
         else if (ev.blocked && ev.card === 'guardian-stance') out.push({ kind: 'note', who: HERO, text: pl ? 'Tarcza blokuje cios!' : 'The shield blocks the blow!' });
         else if (ev.blocked) out.push({ kind: 'note', who: HERO, text: pl ? 'Bariera zatrzymuje cios!' : 'The barrier stops the blow!' });
         else if (ev.result.success && ev.damage !== undefined) {
-          if (ev.location) out.push({ kind: 'spot', who: ev.by, target: ev.target, slot: ev.location, roll: ev.locationRoll, margin: ev.result.margin });
+          const scar = { ...(ev.repeat ? { repeat: ev.repeat } : {}), ...(ev.plain !== undefined ? { plain: ev.plain } : {}) };
+          if (ev.location) out.push({ kind: 'spot', who: ev.by, target: ev.target, slot: ev.location, roll: ev.locationRoll, margin: ev.result.margin, ...(ev.repeat ? { repeat: ev.repeat } : {}) });
           if (ev.damageRoll !== undefined && ev.strength !== undefined) {
-            out.push({ kind: 'dmg', who: ev.by, target: ev.target, roll: ev.damageRoll, strength: ev.strength, armour: ev.armour ?? 0, damage: ev.damage, ...(ev.halved ? { halved: true } : {}) });
+            out.push({ kind: 'dmg', who: ev.by, target: ev.target, roll: ev.damageRoll, strength: ev.strength, armour: ev.armour ?? 0, damage: ev.damage, ...(ev.halved ? { halved: true } : {}), ...scar });
           }
-          out.push({ kind: 'hit', who: ev.by, target: ev.target, damage: ev.damage, location: ev.location, roll: ev.locationRoll, damageRoll: ev.damageRoll, armour: ev.armour, card: ev.card ?? ev.scroll });
+          out.push({ kind: 'hit', who: ev.by, target: ev.target, damage: ev.damage, location: ev.location, roll: ev.locationRoll, damageRoll: ev.damageRoll, armour: ev.armour, card: ev.card ?? ev.scroll, ...scar });
         }
         break;
       }
@@ -354,6 +356,14 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   const lost = (who: string) => steps.slice(0, shown ? at + (step?.kind === 'hit' ? 1 : 0) : 0)
     .reduce((sum, s) => sum + (s.kind === 'hit' && s.target === who ? s.damage : 0), 0);
   const heroVit = Math.max(0, c.vitality - lost(HERO));
+  /** Hits on each spot as they stand at this point of the playback (the 2nd there deals +2, the 3rd on x2). */
+  const scarsOf = (who: string): Partial<Record<ArmourSlot, number>> => {
+    const out = { ...(who === HERO ? combat.scars : combat.foes.find((f) => f.uid === who)?.scars) };
+    for (const s of steps.slice(0, shown ? at + (step?.kind === 'hit' ? 1 : 0) : 0)) {
+      if (s.kind === 'hit' && s.target === who && s.location && s.repeat) out[s.location] = s.repeat;
+    }
+    return out;
+  };
 
   const odds = useMemo(() => fightOdds(world, me, combat), [combat.turn, c.vitality, alive.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const oddsPct = Math.round(odds.win * 100);
@@ -492,6 +502,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
     focus: fxAt('focus', combat.focus),
     mist: fxAt('mist', mistNow),
     turn: turnNow,
+    scars: scarsOf,
   };
   const heroFx = heroStatuses(game, me, combat, live, locale);
   const foeFx = Object.fromEntries(combat.foes.map((f) => [f.uid, foeStatuses(combat, f, live, locale)]));
@@ -540,7 +551,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                 <HeroFigure
                   race={c.race} profession={c.profession} look={c.look} size={combat.foes.length > 1 ? 84 : 96}
                   gear={heroGear(me, weapon.id)}
-                  armour={heroArmour(me)} hit={spotHit(HERO)} title={locale === 'pl' ? 'Twój pancerz' : 'Your armour'}
+                  armour={heroArmour(me)} hit={spotHit(HERO)} scars={scarsOf(HERO)} title={locale === 'pl' ? 'Twój pancerz' : 'Your armour'}
                 />
               </StatusFigure>
             </motion.div>
@@ -586,7 +597,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                 <motion.div key={`pick-${at}`} className="spot-step aim-pick" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
                   <small>{c.name} · {locale === 'pl' ? 'bardzo celny cios!' : 'a very good hit!'}</small>
                   <b>{locale === 'pl' ? 'Wybierz miejsce trafienia' : 'Pick where the blow lands'}</b>
-                  <FoeFigure enemy={pickFoe.enemy} kind={ENEMIES[pickFoe.enemy]!.kind} armour={ENEMIES[pickFoe.enemy]!.armour} size={120} onPick={pickSpot} title={foeName(pickFoe.uid, locale)} />
+                  <FoeFigure enemy={pickFoe.enemy} kind={ENEMIES[pickFoe.enemy]!.kind} armour={ENEMIES[pickFoe.enemy]!.armour} size={120} onPick={pickSpot} scars={scarsOf(pickFoe.uid)} title={foeName(pickFoe.uid, locale)} />
                   <small>{locale === 'pl' ? 'Dotknij części ciała. Liczba przy niej to pancerz: im mniejsza, tym mocniej zrani cios.' : 'Tap a body part. The number by it is armour: the lower it is, the harder the blow lands.'}</small>
                 </motion.div>
               )}
@@ -602,6 +613,9 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                       ? (locale === 'pl' ? `Wypadło ${step.roll}: ${spotLabel(step.slot, step.roll, isBeast(step.target), locale)}` : `It shows ${step.roll}: ${spotLabel(step.slot, step.roll, isBeast(step.target), locale)}`)
                       : (locale === 'pl' ? 'Rzut kością na miejsce trafienia' : 'A die decides where the blow lands')}</span>
                   {step.roll !== undefined && <SpotKey beast={isBeast(step.target)} roll={rolled ? step.roll : undefined} />}
+                  {(rolled || step.roll === undefined) && step.repeat !== undefined && step.repeat >= 2 && (
+                    <small className="scar-note">{repeatWords(step.repeat, step.target === HERO, locale)}</small>
+                  )}
                   {step.roll === undefined && (
                     <small>{locale === 'pl'
                       ? (step.who === HERO ? g('Bardzo celny cios: sam wybrałeś miejsce.') : 'Bardzo celny cios: wróg sam wybrał słabe miejsce.')
@@ -616,6 +630,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                   <span className="spot-line">{rolled
                     ? (locale === 'pl' ? `${step.damage} ${step.damage === 1 ? 'punkt' : step.damage >= 2 && step.damage <= 4 ? 'punkty' : 'punktów'} obrażeń` : `${step.damage} damage`)
                     : (locale === 'pl' ? 'Rzut kością na siłę ciosu' : 'A die for the strength of the blow')}</span>
+                  {rolled && step.repeat !== undefined && step.repeat >= 2 && <small className="scar-note">{repeatSum(step, locale)}</small>}
                   <small className="dmg-parts">{rolled
                     ? damageParts(step, locale)
                     : (locale === 'pl' ? 'Im wyższy wynik, tym mocniej zrani.' : 'The higher the result, the harder it hurts.')}</small>
@@ -660,7 +675,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                   {active === f.uid && !down && <span className="foe-flag attack">{locale === 'pl' ? 'Atakuje!' : 'Attacking!'}</span>}
                   {chosen?.uid === f.uid && !down && active !== f.uid && alive.length > 1 && <span className="foe-flag target">◎ {locale === 'pl' ? 'Twój cel' : 'Your target'}</span>}
                   <StatusFigure list={foeFx[f.uid] ?? []}>
-                    <FoeFigure enemy={f.enemy} kind={enemy.kind} armour={enemy.armour} size={combat.foes.length > 1 ? 64 : 96} hit={spotHit(f.uid)} title={foeName(f.uid, locale)} />
+                    <FoeFigure enemy={f.enemy} kind={enemy.kind} armour={enemy.armour} size={combat.foes.length > 1 ? 64 : 96} hit={spotHit(f.uid)} scars={scarsOf(f.uid)} title={foeName(f.uid, locale)} />
                   </StatusFigure>
                   <b>{foeName(f.uid, locale)}</b>
                   <span className="bar"><motion.span animate={{ width: `${(vit / f.maxVitality) * 100}%` }} /></span>
@@ -914,6 +929,9 @@ function DamagePop({ step }: { step: Extract<Step, { kind: 'hit' }> }) {
       {step.damageRoll !== undefined && (
         <small className="damage-sum">{pl ? 'kość' : 'die'} {step.damageRoll}{step.armour ? ` · ${pl ? 'pancerz' : 'armour'} −${step.armour}` : ''}</small>
       )}
+      {step.repeat !== undefined && step.repeat >= 2 && (
+        <small className="damage-sum scar-note">{step.repeat === 2 ? (pl ? `${step.repeat}. trafienie tu: +${SCAR_BONUS}` : `2nd hit here: +${SCAR_BONUS}`) : (pl ? `${step.repeat}. trafienie tu: x2` : `hit no. ${step.repeat} here: x2`)}</small>
+      )}
     </motion.span>
   );
 }
@@ -943,6 +961,25 @@ function spotLabel(slot: ArmourSlot, roll: number | undefined, beast: boolean, l
   const front = slot === 'arms';
   const side = roll === 2 || roll === 5 ? (pl ? 'lewa ' : 'left ') : roll === 3 || roll === 6 ? (pl ? 'prawa ' : 'right ') : '';
   return pl ? `${side}${front ? 'przednia' : 'tylna'} łapa` : `${side}${front ? 'front' : 'hind'} leg`;
+}
+
+/** Before the damage die: the spot was hit already this fight, so this blow hurts more (Jacob, 2026-11-30). */
+function repeatWords(n: number, onHero: boolean, locale: string): string {
+  if (locale !== 'pl') {
+    const where = onHero ? 'You were already hit here' : 'This spot was already hit';
+    return n === 2 ? `${where} once in this fight: this blow deals ${SCAR_BONUS} more damage.` : `${where} ${n - 1} times in this fight: this blow deals double damage.`;
+  }
+  if (n === 2) return `${onHero ? 'W to miejsce już raz cię trafiono' : 'To miejsce zostało już raz trafione'} w tej walce. Ten cios zada o ${SCAR_BONUS} obrażenia więcej.`;
+  return `${onHero ? 'W to miejsce trafiono cię już' : 'To miejsce trafiono już'} ${n - 1} razy w tej walce. Ten cios zada podwójne obrażenia.`;
+}
+
+/** After the damage die: how the repeated hit changed the sum, in words. */
+function repeatSum(step: Extract<Step, { kind: 'dmg' }>, locale: string): string {
+  const pl = locale === 'pl';
+  const n = step.repeat!;
+  const plain = step.plain ?? step.damage;
+  if (n === 2) return pl ? `${n}. trafienie w to samo miejsce: ${plain} + ${SCAR_BONUS} = ${step.damage}` : `2nd hit on the same spot: ${plain} + ${SCAR_BONUS} = ${step.damage}`;
+  return pl ? `${n}. trafienie w to samo miejsce: ${plain} x 2 = ${step.damage}` : `hit no. ${n} on the same spot: ${plain} x 2 = ${step.damage}`;
 }
 
 /** The blow's damage in words: the die, the weapon, the armour. */

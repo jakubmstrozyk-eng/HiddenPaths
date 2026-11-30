@@ -49,7 +49,7 @@ describe('hit location and damage ("Walka!", d. Atak)', () => {
       expect(h.damageRoll).toBeGreaterThanOrEqual(1);
       expect(h.damageRoll).toBeLessThanOrEqual(6);
       expect(h.armour).toBe(enemy.armour[h.location!] ?? 0);
-      expect(h.damage).toBe(Math.max(0, weapon + h.damageRoll! - h.armour!));
+      expect(h.plain ?? h.damage).toBe(Math.max(0, weapon + h.damageRoll! - h.armour!));
     }
   });
 
