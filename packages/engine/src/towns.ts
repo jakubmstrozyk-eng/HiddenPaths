@@ -4,6 +4,7 @@ import { storyBonus } from './journal';
 import { EngineError } from './errors';
 import { giveItem, runOutcomes } from './events';
 import { log, worldView } from './progress';
+import { wearIfFree } from './gear';
 import type { Rng } from './rng';
 import type { GameState, PlayerState, Service } from './state';
 import { heroTest } from './terrain';
@@ -241,6 +242,7 @@ export function smelt(state: GameState, player: PlayerState, rng: Rng, into: 'or
     const item = LOOT_COMMON[rng.int(LOOT_COMMON.length)]!;
     player.inventory.items.push(item);
     log(state, { type: 'smelted', player: player.id, items, into: item });
+    wearIfFree(state, player, item);
   }
   log(state, { type: 'card', player: player.id, card: 'runemaster-smelt', ok: true });
 }

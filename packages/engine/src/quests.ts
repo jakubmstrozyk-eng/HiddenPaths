@@ -6,6 +6,7 @@ import { DIFFICULTIES } from './config';
 import { EngineError } from './errors';
 import { insideMap, landAt, neighbours } from './mapgen';
 import { gainXp, log } from './progress';
+import { wearIfFree } from './gear';
 import { Rng, seedFromString } from './rng';
 import type { GameState, LogEntry, PlayerState } from './state';
 
@@ -154,6 +155,7 @@ export function handInQuest(state: GameState, player: PlayerState, uid: string) 
   if (reward.item && ITEMS[reward.item]) {
     player.inventory.items.push(reward.item);
     log(state, { type: 'change', player: player.id, change: { what: 'item', item: reward.item, amount: 1 } });
+    wearIfFree(state, player, reward.item);
   }
   log(state, { type: 'quest', player: player.id, quest: quest.id, what: 'done', xp: reward.xp, gold: reward.gold, ...(reward.item ? { item: reward.item } : {}) });
 }
