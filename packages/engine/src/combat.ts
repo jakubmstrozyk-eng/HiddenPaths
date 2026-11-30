@@ -58,6 +58,8 @@ export interface Foe {
   gash?: boolean;
   /** Blazing Hammer: parts of the body whose armour is smashed. */
   shattered?: ArmourSlot[];
+  /** Hits landed on each spot of the body this fight (by anyone): the 2nd on a spot deals +2, the 3rd and later x2. */
+  scars?: Scars;
   /** Flamethrower: the combat turn the foe caught fire; the next round it loses half its Vitality and tests again. */
   inferno?: number;
   /** How the foe left the fight without being beaten down: run off (Intimidation), swallowed by the void (Chasm),
@@ -120,19 +122,21 @@ export interface CombatState {
   flames?: number[];
   /** The fight is on a fragment with water (Water Bolt). */
   wet?: boolean;
+  /** Hits the hero took on each spot of the body this fight: the 2nd on a spot deals +2, the 3rd and later x2. */
+  scars?: Scars;
 }
 
 export type CombatMove =
   /** `aim`: the spot the hero goes for; it is hit when the Combat test passes by 20 or more. */
-  | { move: 'attack'; target: string; aim?: ArmourSlot; boost?: Boost }
+  | { move: 'attack'; target: string; aim?: ArmourSlot; side?: Side; boost?: Boost }
   | { move: 'parry' }
   | { move: 'focus' }
   | { move: 'flee' }
   | { move: 'potion'; item: string }
   /** A magic scroll: Fire bolt and Lightning at a foe, Healing and Renewal on the hero. */
-  | { move: 'scroll'; item: string; target?: string; aim?: ArmourSlot; boost?: Boost }
+  | { move: 'scroll'; item: string; target?: string; aim?: ArmourSlot; side?: Side; boost?: Boost }
   /** A skill card played as the hero's move; `target` for the attacking cards. */
-  | { move: 'card'; card: string; target?: string; aim?: ArmourSlot; boost?: Boost };
+  | { move: 'card'; card: string; target?: string; aim?: ArmourSlot; side?: Side; boost?: Boost };
 
 /** A card added to another move without taking the round: Taking Aim's +20 to the Combat test. */
 export type Boost = 'wraith-aim';
@@ -144,6 +148,8 @@ export type CombatEvent =
     locationRoll?: number;
     /** The striker chose where to hit: the test passed by 20 or more. */
     aimed?: boolean;
+    /** Which arm or leg an aimed blow went for (a rolled one tells it by `locationRoll`). */
+    side?: Side;
     /** The k6 added to the weapon's strength, and the armour on the spot hit that took it off. */
     damageRoll?: number; armour?: number;
     /** The strength of the blow before the k6: S plus the weapon and every bonus. */
@@ -159,6 +165,10 @@ export type CombatEvent =
     barrier?: TestResult; blocked?: boolean;
     /** The magic scroll behind the hero's strike. */
     scroll?: string;
+    /** Which hit on this part of the body it was this fight (1 = first, 2 = second); from the 2nd on the blow hurts more. */
+    repeat?: number;
+    /** The damage before the repeated hit made it worse (+2 on the 2nd hit, x2 from the 3rd). */
+    plain?: number;
   }
   /** A scroll read on the hero (Healing, Renewal); `amount` is Vitality healed. */
   | { type: 'scroll'; item: string; amount: number }
@@ -478,11 +488,45 @@ export const weakestSpot = (armour: Partial<Record<ArmourSlot, number>>): Armour
  * Where a hit lands: a strike that passed by 20 or more goes where the striker aims
  * (the weakest spot when nothing was chosen), otherwise a k6 decides.
  */
-function hitLocation(rng: Rng, margin: number, armour: Partial<Record<ArmourSlot, number>>, aim?: ArmourSlot): { location: ArmourSlot; locationRoll?: number; aimed?: boolean } {
-  if (margin >= AIM_MARGIN) return { location: aim ?? weakestSpot(armour), aimed: true };
+function hitLocation(rng: Rng, margin: number, armour: Partial<Record<ArmourSlot, number>>, scars: Scars | undefined, aim?: ArmourSlot, side?: Side): { location: ArmourSlot; locationRoll?: number; aimed?: boolean; side?: Side } {
+  if (margin >= AIM_MARGIN) {
+    const location = aim ?? weakestSpot(armour);
+    if (location !== 'arms' && location !== 'legs') return { location, aimed: true };
+    // An arm or a leg: the side the striker picked, or else the one already hurt more (the left on a tie).
+    const pick = side ?? ((scars?.[bodySpot(location, undefined, 'right')] ?? 0) > (scars?.[bodySpot(location, undefined, 'left')] ?? 0) ? 'right' : 'left');
+    return { location, aimed: true, side: pick };
+  }
   const locationRoll = rng.die(6);
   return { location: HIT_LOCATIONS[locationRoll - 1]!, locationRoll };
 }
+
+/** Left or right arm or leg. */
+export type Side = 'left' | 'right';
+/** One of the six places a blow can land; left and right count apart (Jacob, 2026-11-30). */
+export type BodySpot = 'head' | 'torso' | 'armL' | 'armR' | 'legL' | 'legR';
+export type Scars = Partial<Record<BodySpot, number>>;
+
+/** The spot from the part of the body and the die (2 and 5 left, 3 and 6 right) or the side picked. */
+export function bodySpot(location: ArmourSlot, roll?: number, side?: Side): BodySpot {
+  if (location === 'head' || location === 'torso') return location;
+  const right = side ? side === 'right' : roll === 3 || roll === 6;
+  return location === 'arms' ? (right ? 'armR' : 'armL') : right ? 'legR' : 'legL';
+}
+
+/** The spot a strike event landed on. */
+export const strikeSpot = (hit: { location: ArmourSlot; locationRoll?: number; side?: Side }): BodySpot => bodySpot(hit.location, hit.locationRoll, hit.side);
+
+/** Repeated hits on one spot (Jacob, 2026-11-30): the 2nd hit there deals +2 damage, the 3rd and every later one x2.
+ *  Counts the hit on `scars` and returns the damage with the bonus, and the event fields that explain it. */
+export function scarHit(scars: Scars, spot: BodySpot, damage: number): { damage: number; repeat?: number; plain?: number } {
+  const repeat = (scars[spot] ?? 0) + 1;
+  scars[spot] = repeat;
+  if (repeat < 2) return { damage, repeat };
+  const worse = repeat === 2 ? damage + SCAR_BONUS : damage * 2;
+  return { damage: worse, repeat, plain: damage };
+}
+/** The extra damage of the second hit on the same spot. */
+export const SCAR_BONUS = 2;
 
 function damageDie(rng: Rng, penetrating: boolean): number {
   const d = rng.die(6);
@@ -583,6 +627,8 @@ export function combatTurn(
 
   /** One blow of the hero at a foe, with the skill cards that shape it. */
   const aim = 'aim' in move ? move.aim : undefined;
+  const side = 'side' in move ? move.side : undefined;
+  if (side !== undefined && side !== 'left' && side !== 'right') throw new EngineError('combat.aim', 'Aim at the left or the right side.');
   if (aim !== undefined && !(['head', 'arms', 'torso', 'legs'] as const).includes(aim)) throw new EngineError('combat.aim', 'Aim at the head, arms, torso or legs.');
   const swing = (target: Foe, opts: {
     mod?: number; bonus?: number; power?: number; poison?: boolean; card?: string; dodge?: boolean; scroll?: string; wound?: boolean; tear?: boolean;
@@ -626,7 +672,7 @@ export function combatTurn(
     const magic = !!opts.scroll || !!opts.magic;
     // Precision: with a hand weapon the Warrior always picks where the blow lands.
     const precision = cards.includes('warrior-precision') && !weapon.ranged && !magic && !opts.card?.startsWith('cavedelver') ? AIM_MARGIN : 0;
-    const spot = hitLocation(rng, Math.max(result.margin, precision), armourOf(target), aim);
+    const spot = hitLocation(rng, Math.max(result.margin, precision), armourOf(target), target.scars, aim, side);
     const { location } = spot;
     const armour = opts.pierce || opts.fixed !== undefined ? 0 : armourOf(target)[location] ?? 0;
     if (sleeper) {
@@ -634,10 +680,12 @@ export function combatTurn(
       events.push({ type: 'status', uid: target.uid, card: 'diver-sleep', what: 'woke' });
     }
     if (opts.fixed !== undefined) {
-      const damage = Math.max(0, Math.min(target.vitality, opts.fixed));
+      // A blow that wounds nothing (the spice in the eyes) leaves no mark on the body.
+      const scar: { damage: number; repeat?: number; plain?: number } = opts.fixed > 0 ? scarHit(target.scars ??= {}, strikeSpot(spot), opts.fixed) : { damage: 0 };
+      const damage = Math.min(target.vitality, scar.damage);
       target.vitality -= damage;
       target.hits++;
-      events.push({ ...base, ...spot, damage });
+      events.push({ ...base, ...spot, ...scar, damage });
       if (target.vitality <= 0) events.push({ type: 'foeDown', uid: target.uid, enemy: target.enemy });
       startTrance();
       return true;
@@ -670,7 +718,8 @@ export function combatTurn(
     // Spirits are hurt in full only by magic or runes.
     const halved = enemy.traits.includes('ethereal') && !runes.length && !magic;
     if (halved) damage = Math.floor(damage / 2);
-    damage = Math.max(0, damage);
+    const scar = scarHit(target.scars ??= {}, strikeSpot(spot), Math.max(0, damage));
+    damage = scar.damage;
     target.vitality -= damage;
     target.hits++;
     if ((hasRune('venom') && !magic) || opts.poison) target.poisoned = true;
@@ -680,7 +729,7 @@ export function combatTurn(
     if ((opts.tear || opts.bleed || (tear?.type === 'tear' && tear.torn)) && target.bleed === undefined) target.bleed = 0;
     // Filleting, and every second hit with the Shark Blade, open a deep wound.
     if (target.wound === undefined && (opts.wound || (!magic && !opts.card && cards.includes('gourmet-shark-blade') && target.hits % 2 === 0))) target.wound = 0;
-    events.push({ ...base, ...spot, damage, damageRoll, armour, strength, ...(halved ? { halved } : {}), ...(dodge ? { dodge } : {}) });
+    events.push({ ...base, ...spot, ...scar, damage, damageRoll, armour, strength, ...(halved ? { halved } : {}), ...(dodge ? { dodge } : {}) });
     if (tear) events.push(tear);
     // Toxin: while it lasts every hit adds to the foe's poison.
     if (toxinOn() && target.vitality > 0) {
@@ -1306,7 +1355,7 @@ export function combatTurn(
       events.push({ type: 'strike', by: foe.uid, target: HERO, result, parry, parried: false });
     }
     const armour = heroArmour(actor);
-    const spot = hitLocation(rng, result.margin, armour);
+    const spot = hitLocation(rng, result.margin, armour, combat.scars);
     const { location } = spot;
     const damageRoll = damageDie(rng, enemy.traits.includes('penetrating'));
     const strength = strengthStep(enemy.str) + enemy.weapon.power + (sting ? 1 : 0);
@@ -1322,8 +1371,10 @@ export function combatTurn(
       }
       damage = Math.floor(damage / 2);
     }
+    const scar = scarHit(combat.scars ??= {}, strikeSpot(spot), damage);
+    damage = scar.damage;
     actor.character.vitality -= damage;
-    events.push({ type: 'strike', by: foe.uid, target: HERO, result, ...spot, damage, damageRoll, armour: armour[location], strength, ...(barrier ? { barrier, halved: true } : {}) });
+    events.push({ type: 'strike', by: foe.uid, target: HERO, result, ...spot, ...scar, damage, damageRoll, armour: armour[location], strength, ...(barrier ? { barrier, halved: true } : {}) });
     // Toxin: a foe that strikes the Diver's skin hand to hand takes the poison too.
     if (toxinOn() && !enemy.weapon.ranged) {
       foe.venom = (foe.venom ?? 0) + 1;
@@ -1378,13 +1429,14 @@ export function combatTurn(
       events.push({ type: 'strike', by, target: target.uid, result });
       return;
     }
-    const spot = hitLocation(rng, result.margin, armourOf(target));
+    const spot = hitLocation(rng, result.margin, armourOf(target), target.scars);
     const damageRoll = damageDie(rng, false);
     const armour = armourOf(target)[spot.location] ?? 0;
     const strength = strengthStep(beast.str + bonus + ally('str')) + beast.weapon.power + ally('damage');
-    const damage = Math.max(0, strength + damageRoll - armour);
+    const scar = scarHit(target.scars ??= {}, strikeSpot(spot), Math.max(0, strength + damageRoll - armour));
+    const damage = scar.damage;
     target.vitality -= damage;
-    events.push({ type: 'strike', by, target: target.uid, result, ...spot, damage, damageRoll, armour, strength });
+    events.push({ type: 'strike', by, target: target.uid, result, ...spot, ...scar, damage, damageRoll, armour, strength });
     if (target.vitality <= 0) events.push({ type: 'foeDown', uid: target.uid, enemy: target.enemy });
   };
 
