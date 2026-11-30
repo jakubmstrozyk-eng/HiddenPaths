@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { QUEST_GOLD, QUEST_XP, RACES, WORLD_CROSSINGS, WORLD_LOCATIONS, WORLD_QUESTS, WORLD_ROADS, WORLD_SCENES, WORLD_TERRITORIES, territoryLocations } from '@hp/content';
+import { QUEST_GOLD, QUEST_XP, RACES, WORLD_LOCATIONS, WORLD_QUESTS, WORLD_ROADS, WORLD_SCENES, WORLD_TERRITORIES, territoryLocations } from '@hp/content';
 import { applyWorld, createGame, heroCharacter, knowsLocation, landAfterGame, newWorld, sceneChoices, worldRoads, type HeroWorld } from '../src/index';
 
 const attrs = { ...RACES.humans.attributes };
 
 describe('fixed world', () => {
-  it('has 6 territories of 6 locations, 3 scenes each, all roads two-way and connected', () => {
+  it('has 6 territories of 6 locations, 3 scenes each, all roads two-way, each territory connected and none crossing to another', () => {
     expect(WORLD_TERRITORIES).toHaveLength(6);
     for (const r of WORLD_TERRITORIES) expect(territoryLocations(r)).toHaveLength(6);
     const locs = Object.values(WORLD_LOCATIONS);
@@ -15,18 +15,13 @@ describe('fixed world', () => {
       for (const s of l.scenes) expect(WORLD_SCENES[s]?.stages.start).toBeTruthy();
       for (const to of WORLD_ROADS[l.id]!) expect(WORLD_ROADS[to]).toContain(l.id);
     }
-    const seen = new Set([locs[0]!.id]);
-    const queue = [locs[0]!.id];
-    while (queue.length) for (const to of WORLD_ROADS[queue.shift()!]!) if (!seen.has(to)) (seen.add(to), queue.push(to));
-    expect(seen.size).toBe(36);
-  });
-
-  it('has two crossings over every rift into each neighbouring land, from different border places', () => {
-    for (let i = 0; i < 6; i++) {
-      const a = WORLD_TERRITORIES[i]!, b = WORLD_TERRITORIES[(i + 1) % 6]!;
-      const over = WORLD_CROSSINGS.filter(([x, y]) => [x, y].map((id) => WORLD_LOCATIONS[id]!.territory).sort().join() === [a, b].sort().join());
-      expect(over).toHaveLength(2);
-      for (const [x, y] of over) expect(WORLD_ROADS[x]).toContain(y);
+    for (const l of locs) for (const to of WORLD_ROADS[l.id]!) expect(WORLD_LOCATIONS[to]!.territory).toBe(l.territory);
+    for (const r of WORLD_TERRITORIES) {
+      const start = territoryLocations(r)[0]!.id;
+      const seen = new Set([start]);
+      const queue = [start];
+      while (queue.length) for (const to of WORLD_ROADS[queue.shift()!]!) if (!seen.has(to)) (seen.add(to), queue.push(to));
+      expect(seen.size).toBe(6);
     }
   });
 
@@ -38,7 +33,7 @@ describe('fixed world', () => {
     expect(w.scenes).toEqual({});
   });
 
-  it('moves one road a round and discovers the next territory by walking in', () => {
+  it('moves one road a round and cannot walk into another territory', () => {
     let w = newWorld('keepers', 'h1');
     expect(() => applyWorld(w, attrs, { type: 'move', to: 'keepers-grove' })).toThrow();
     w = applyWorld(w, attrs, { type: 'move', to: 'keepers-glade' });
@@ -46,9 +41,8 @@ describe('fixed world', () => {
     w = { ...w, event: undefined };
     w = applyWorld(w, attrs, { type: 'move', to: 'keepers-grove' });
     w = { ...w, event: undefined };
-    w = applyWorld(w, attrs, { type: 'move', to: 'flintborn-forge' });
-    expect(w.territories).toEqual(['keepers', 'flintborn']);
-    expect(w.known).toContain('flintborn-forge');
+    expect(() => applyWorld(w, attrs, { type: 'move', to: 'flintborn-forge' })).toThrow();
+    expect(w.territories).toEqual(['keepers']);
   });
 
   it('a road event must be answered before anything else', () => {

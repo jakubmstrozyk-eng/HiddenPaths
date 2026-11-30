@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react';
-import { RACES, RACE_IDS, WORLD_CROSSINGS, WORLD_LOCATIONS, WORLD_ROADS, type RaceId, type Text } from '@hp/content';
+import { RACES, RACE_IDS, WORLD_LOCATIONS, WORLD_ROADS, type RaceId, type Text } from '@hp/content';
 import { knowsLocation, scenesDone, type HeroWorld } from '@hp/engine';
 import { useT } from './i18n';
 import { DRAWN_ON_LAND, MapMark } from './MapMarks';
@@ -466,16 +466,10 @@ export const locationAt = (id: string) => {
   return at(l.deg, coastR(l.deg) * l.share);
 };
 
-/**
- * Locations the hero may see on the map: every place of every land (Jacob, 2026-11-30: the neighbouring lands are
- * not hidden behind the dark). Only the places the hero knows carry a name and a drawing; the rest are '?' pins.
- */
-export function visibleLocations(_w: HeroWorld): Set<string> {
-  return new Set(Object.keys(WORLD_LOCATIONS));
+/** Locations the hero may see on the map: known ones and the ones a road away from where it stands. */
+export function visibleLocations(w: HeroWorld): Set<string> {
+  return new Set([...w.known, ...(WORLD_ROADS[w.location] ?? [])]);
 }
-
-/** Roads that cross a rift into the next land. */
-const CROSSING = new Set(WORLD_CROSSINGS.map(([a, b]) => (a < b ? `${a}|${b}` : `${b}|${a}`)));
 
 /** A label's box on the map, to keep names from lying over each other. */
 type Box = { x0: number; y0: number; x1: number; y1: number };
@@ -494,8 +488,7 @@ function twoLines(name: string): string[] {
 const hits = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /**
- * The hero's map of the fixed world: the territories it has found are clear, the rest lie in a light shadow with
- * their places as '?' pins, and the roads over the rifts lead into them (Jacob, 2026-11-30).
+ * The hero's map of the fixed world: the territories it has found are clear, the rest lie under the dark.
  * `view` is the whole world or one territory brought close. Plain still SVG, like the creation map.
  *
  * Every territory brought close reads like the first Keepers map (Jacob, 2026-11-29): the land in the light and its
@@ -513,6 +506,8 @@ export function FixedWorldMap({ world, view, onTerritory, onLocation }: {
   const near = new Set(WORLD_ROADS[world.location] ?? []);
   const found = new Set(world.territories);
   const close = view !== 'world';
+  // Brought close, a found territory shows all six of its places; the ones not reached yet are '?'.
+  if (close && found.has(view)) for (const l of Object.values(WORLD_LOCATIONS)) if (l.territory === view) seen.add(l.id);
   const box = useMemo(() => {
     if (view === 'world') return { x: 0, y: 0, w: W, h: H };
     const ps = Object.values(WORLD_LOCATIONS).filter((l) => l.territory === view).map((l) => locationAt(l.id));
@@ -527,7 +522,7 @@ export function FixedWorldMap({ world, view, onTerritory, onLocation }: {
   const k = box.w / W;
   const roads: [string, string][] = [];
   for (const [a, list] of Object.entries(WORLD_ROADS)) for (const b of list) if (a < b && seen.has(a) && seen.has(b)) roads.push([a, b]);
-  const shown = [...seen];
+  const shown = [...seen].filter((id) => found.has(WORLD_LOCATIONS[id]!.territory) || near.has(id));
   const markS = 2.6 * k;
   // A place not reached yet is only a '?' pin: no drawing, no name (Jacob, 2026-11-29).
   const marked = (id: string) => close && knowsLocation(world, id) && found.has(WORLD_LOCATIONS[id]!.territory) && !DRAWN_ON_LAND.has(WORLD_LOCATIONS[id]!.art);
@@ -580,10 +575,10 @@ export function FixedWorldMap({ world, view, onTerritory, onLocation }: {
       <MapDefs />
       <rect x={-200} y={-200} width={W + 400} height={H + 400} fill="url(#sea)" />
       <Terrain placeNames={PLACES.map(() => '')} />
-      {/* Lands not found yet lie in a light shadow, still readable; brought close, the other lands fall into shadow too. */}
+      {/* Territories not found yet lie in shadow, only their shape showing; brought close, the found neighbours fall into shadow. */}
       <g clipPath="url(#continent)">
-        {!close && RACE_IDS.filter((r) => !found.has(r)).map((r) => <path key={r} d={wedge(r)} className="unfound" />)}
-        {close && RACE_IDS.filter((r) => r !== view).map((r) => <path key={r} d={wedge(r)} className="shade" />)}
+        {RACE_IDS.filter((r) => !found.has(r)).map((r) => <path key={r} d={wedge(r)} className="fog" />)}
+        {close && RACE_IDS.filter((r) => found.has(r) && r !== view).map((r) => <path key={r} d={wedge(r)} className="shade" />)}
       </g>
       {view === 'world' && (
         <g clipPath="url(#lands)">
@@ -593,9 +588,10 @@ export function FixedWorldMap({ world, view, onTerritory, onLocation }: {
       {view === 'world' && RACE_IDS.map((r) => {
         const l = LABEL[r];
         const p = l.x !== undefined && l.y !== undefined ? { x: l.x, y: l.y } : at(l.deg, coastR(l.deg) * l.share);
+        // A land not found yet shows only its shape in shadow and the name of its race (Jacob, 2026-11-30).
         const name = tx(RACES[r].name).toUpperCase();
         return (
-          <g key={`label-${r}`} className={`land-label ${r === world.territory ? 'focus' : ''} ${found.has(r) ? '' : 'unfound'}`} onClick={() => onTerritory(r)}>
+          <g key={`label-${r}`} className={`land-label ${r === world.territory ? 'focus' : ''}`} onClick={() => onTerritory(r)}>
             <rect x={p.x - name.length * 9 - 14} y={p.y - 22} width={name.length * 18 + 28} height="34" rx="6" />
             <text x={p.x} y={p.y + 4} textAnchor="middle">{name}</text>
           </g>
@@ -605,15 +601,10 @@ export function FixedWorldMap({ world, view, onTerritory, onLocation }: {
         const p = locationAt(a), q = locationAt(b);
         const lit = a === world.location || b === world.location;
         const dim = !knowsLocation(world, a) || !knowsLocation(world, b);
-        const cross = CROSSING.has(`${a}|${b}`);
-        // A crossing gets a small bridge over the rift halfway along.
-        const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, ang = (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI;
-        const bw = 22 * Math.max(k, 0.5), bh = 9 * Math.max(k, 0.5);
         return (
           <g key={`${a}|${b}`}>
             {close && <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} className="fw-road-bed" strokeWidth={7 * k} />}
-            <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} className={`fw-road ${cross ? 'cross' : ''} ${lit ? 'near' : ''} ${dim && !lit ? 'dim' : ''}`} strokeWidth={(cross ? 3.6 : 3) * Math.max(k, 0.5)} />
-            {cross && <rect x={mx - bw / 2} y={my - bh / 2} width={bw} height={bh} rx={bh * 0.25} transform={`rotate(${ang.toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)})`} className={`fw-bridge ${lit ? 'near' : ''}`} strokeWidth={1.6 * Math.max(k, 0.5)} />}
+            <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} className={`fw-road ${lit ? 'near' : ''} ${dim && !lit ? 'dim' : ''}`} strokeWidth={3 * Math.max(k, 0.5)} />
           </g>
         );
       })}
