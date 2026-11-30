@@ -717,6 +717,13 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
 function weaponStrike(id: string, locale: string): string {
   const pl = locale === 'pl';
   if (id === 'dagger') return pl ? 'Pchnięcie sztyletem' : 'Dagger thrust';
+  if (id === 'twinDaggers') return pl ? 'Cięcie sztyletami' : 'Twin-dagger slash';
+  if (id === 'shortSword') return pl ? 'Cięcie krótkim mieczem' : 'Short-sword cut';
+  if (id === 'staff') return pl ? 'Cios kosturem' : 'Staff blow';
+  if (id === 'trident') return pl ? 'Pchnięcie trójzębem' : 'Trident thrust';
+  if (id === 'spear') return pl ? 'Pchnięcie włócznią' : 'Spear thrust';
+  if (id === 'warHammer') return pl ? 'Uderzenie młotem' : 'Hammer blow';
+  if (id === 'handAxe') return pl ? 'Cios toporem' : 'Axe blow';
   if (id === 'twoHanded' || id === 'minotaurAxe') return pl ? 'Cios toporem' : 'Axe blow';
   if (id === 'bow' || id === 'longBow') return pl ? 'Strzał z łuku' : 'Bow shot';
   if (id === 'crossbow') return pl ? 'Strzał z kuszy' : 'Crossbow shot';

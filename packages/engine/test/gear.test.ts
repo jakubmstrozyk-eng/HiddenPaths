@@ -37,3 +37,13 @@ describe('gear from the bag (Jacob, 2026-11-30)', () => {
     expect(legalActions(g, 'p0').some((a) => a.type === 'equip' && a.item === 'twoHanded')).toBe(true);
   });
 });
+
+describe('profession weapons (Jacob, 2026-11-30)', () => {
+  it('gives each profession its own starting weapon', () => {
+    const start = (profession: 'trapper' | 'runemaster' | 'warrior', race: 'nomads' | 'flintborn' | 'humans') => createGame('w', { size: 'short', difficulty: 'normal', winMode: 'exploration', multiplayer: false },
+      [{ id: 'p0', character: { name: 'A', race, profession, bonus: { com: 10 }, missions: ['hunter'] } }]).players[0]!.character.equipment.weapon;
+    expect(start('trapper', 'nomads')).toBe('longBow');
+    expect(start('runemaster', 'flintborn')).toBe('warHammer');
+    expect(start('warrior', 'humans')).toBe('oneHanded');
+  });
+});
