@@ -111,3 +111,17 @@ it('a quest whose board went dark is handed in at any other board (Jacob, 2026-1
   (game.map.cells[gone] as { terrain: string }).terrain = 'city';
   expect(legalActions(game, 'p1')).not.toContainEqual({ type: 'quest', op: 'handIn', id: 'q1' });
 });
+
+describe('hero outside the map (black screen fix)', () => {
+  it('modifierParts and testModifier work before the first step onto the map', () => {
+    for (const difficulty of ['normal', 'hard', 'nightmare'] as const) {
+      const game = createGame('outside', { ...solo, difficulty }, [{ id: 'p1', character: hero }]);
+      const p = currentPlayer(game);
+      expect(p.position).toBeLessThan(0);
+      const world = worldView(game);
+      expect(() => modifierParts(world, p, 'dex')).not.toThrow();
+      expect(() => testModifier(world, p, 'dex')).not.toThrow();
+      expect(modifierParts(world, p, 'dex').find((x) => x.kind === 'danger')?.amount ?? 0).toBeCloseTo(0);
+    }
+  });
+});

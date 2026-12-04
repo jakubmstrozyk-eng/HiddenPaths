@@ -21,7 +21,8 @@ export function worldView(state: GameState): WorldView {
     round: state.round,
     difficulty: state.config.difficulty,
     terrainAt: (cell) => landAt(state.map, cell),
-    ringAt: (cell) => state.map.cells[cell]!.ring,
+    // A hero not yet on the map (position -1) stands on the outermost ring: no danger (it used to crash the screen).
+    ringAt: (cell) => state.map.cells[cell]?.ring ?? state.map.maxRing,
     maxRing: state.map.maxRing,
     near: (cell) => neighbours(state.map, cell),
     depleted: (cell, action) => depletedUntil(state, cell, action) !== null,
