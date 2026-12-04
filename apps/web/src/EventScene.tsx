@@ -11,7 +11,7 @@ import { HeroArt } from './HeroArt';
 const O = '#1a120c';
 type Sky = 'day' | 'dusk' | 'night' | 'storm' | 'hell' | 'cave' | 'void' | 'gold';
 type Land = TerrainId | 'core' | 'catacomb' | 'dungeon';
-type Fx = 'torches' | 'rain' | 'lightning' | 'wind' | 'fire' | 'fog' | 'sparkle' | 'embers' | 'quake' | 'stars' | 'greenfog' | 'void';
+type Fx = 'torches' | 'rain' | 'lightning' | 'wind' | 'leaves' | 'fire' | 'fog' | 'sparkle' | 'embers' | 'quake' | 'stars' | 'greenfog' | 'void';
 type Anim = 'bob' | 'sway' | 'float' | 'flicker' | 'pulse' | 'prowl' | 'shake' | 'spin';
 
 interface Place { a: Actor; x: number; y?: number; s?: number; flip?: boolean; anim?: Anim; o?: number }
@@ -543,6 +543,7 @@ function Effects({ fx }: { fx: Fx[] }) {
       {fx.includes('rain') && <g className="fx-rain" stroke="#a8c8ff" strokeWidth={1} opacity={0.6}>{Array.from({ length: 40 }, (_, i) => <path key={i} d={`M${(i * 37) % 410} ${(i * 23) % 120} l-4 10`} />)}</g>}
       {fx.includes('lightning') && <path className="fx-bolt" d="M260 0 L246 40 L258 40 L238 86 L270 34 L256 34 L272 0 Z" fill="#fff6c0" />}
       {fx.includes('wind') && <g className="fx-wind" stroke="#e8f0ff" strokeWidth={1.4} fill="none" opacity={0.5}>{[20, 44, 70, 90].map((y, i) => <path key={y} d={`M${-40 + i * 30} ${y} q40 -8 80 0 t80 0`} />)}</g>}
+      {fx.includes('leaves') && <g className="fx-wind">{([[60, 40], [150, 66], [230, 30], [300, 58], [360, 84]] as const).map(([x, y], i) => <path key={i} d={`M${x} ${y} q5 -6 10 0 q-5 6 -10 0 Z`} fill={i % 2 ? '#c9a24a' : '#8fae4a'} opacity={0.85} transform={`rotate(${i * 37 - 40} ${x + 5} ${y})`} />)}</g>}
       {fx.includes('fire') && <g>{Array.from({ length: 10 }, (_, i) => <path key={i} className="fx-flame" style={{ animationDelay: `${i * 0.13}s` }} d={`M${i * 42 - 6} 104 Q${i * 42 - 10} ${80 - (i % 3) * 10} ${i * 42 + 6} ${66 - (i % 2) * 12} Q${i * 42 + 10} 84 ${i * 42 + 22} 104 Z`} fill={i % 2 ? '#ff8a3a' : '#ffb03a'} opacity={0.9} />)}</g>}
       {fx.includes('embers') && <g fill="#ffb03a">{Array.from({ length: 12 }, (_, i) => <circle key={i} className="fx-rise" style={{ animationDelay: `${i * 0.25}s` }} cx={(i * 53) % 400} cy={110} r={1.4} />)}</g>}
       {fx.includes('sparkle') && <g fill="#ffe3a0">{Array.from({ length: 7 }, (_, i) => <path key={i} className="fx-twinkle" style={{ animationDelay: `${i * 0.3}s` }} d={`M${190 + ((i * 47) % 190)} ${24 + ((i * 29) % 60)} l1.2 -3.6 l1.2 3.6 l3.6 1.2 l-3.6 1.2 l-1.2 3.6 l-1.2 -3.6 l-3.6 -1.2 Z`} />)}</g>}
@@ -642,6 +643,8 @@ const SCENES: Record<number, SceneDef & { steps?: Record<string, Partial<SceneDe
   700: { sky: 'night', fx: ['stars'], actors: [P('campfire', 300), P('bandit', 260, { flip: true, anim: 'bob' }), P('bandit', 345, { flip: true, anim: 'shake' })] },
   701: { sky: 'dusk', actors: [P('bones', 250), P('beastman', 310, { flip: true, anim: 'shake', s: 1.2 })] },
   702: { sky: 'night', fx: ['greenfog'], actors: [P('hut', 340), P('witch', 280, { flip: true, anim: 'sway' })] },
+  // The quiet card: nothing but the wind blowing over the fragment (Jacob, 2026-12-04).
+  800: { sky: 'day', fx: ['wind', 'leaves'], actors: [], hero: false },
   900: { sky: 'dusk', fx: ['sparkle'], actors: [P('book', 290, { anim: 'pulse', s: 1.5 })] },
   901: { sky: 'night', fx: ['sparkle', 'stars'], actors: [P('book', 290, { anim: 'pulse', s: 1.5 })] },
   902: { sky: 'dusk', land: 'mountains', fx: ['sparkle'], actors: [P('book', 290, { anim: 'pulse', s: 1.5 })] },

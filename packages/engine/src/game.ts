@@ -351,6 +351,8 @@ function drawDueEvent(state: GameState, player: PlayerState, rng: Rng) {
   const cell = player.eventDue;
   player.eventDue = null;
   if (cell === null || cell === undefined || cell !== player.position) return;
+  // The Stone handed over at the castle ends the game at once: no card after it (Jacob, 2026-12-04).
+  if (state.winner || (state.config.winMode === 'stone' && player.counters.stoneDelivered)) return;
   const terrain = landAt(state.map, cell);
   if (isTownPlace(terrain)) {
     // The town deck: the same 7 in 10, with the quiet card otherwise (Jacob, 2026-11-28).
@@ -376,6 +378,11 @@ function leavesFragment(action: Action): boolean {
 
 /** The first action on the fragment itself (not packing the bag): the waiting card is drawn after it. */
 const FRAGMENT_ACTIONS = new Set<Action['type']>(['terrain', 'service', 'buy', 'sell', 'cook', 'smelt', 'read', 'card', 'combat', 'quest']);
+/**
+ * A plain action (hunting, gathering, mining...) ends on its own result, which a failure may try again from:
+ * the card waits until that result is closed ('settle'), or until anything else is done on the fragment (Jacob, 2026-12-04).
+ */
+const SETTLED_LATER = new Set<Action['type']>(['terrain']);
 
 /**
  * The dungeon's entrance is hidden: each time a hero steps onto its fragment they test the better of
@@ -579,11 +586,14 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
     case 'endTurn':
       endTurn(state, player, rng);
       break;
+    case 'settle':
+      if (eventDueHere(player)) drawDueEvent(state, player, rng);
+      break;
     default:
       throw new EngineError('action.unknown', 'Unknown action.');
   }
 
-  if (eventDueHere(player) && FRAGMENT_ACTIONS.has(action.type) && !player.pendingEvent && !player.combat && currentPlayer(state) === player) {
+  if (eventDueHere(player) && FRAGMENT_ACTIONS.has(action.type) && !SETTLED_LATER.has(action.type) && !player.pendingEvent && !player.combat && currentPlayer(state) === player) {
     drawDueEvent(state, player, rng);
   }
   return finish(state, player, fromSeq, rng);
