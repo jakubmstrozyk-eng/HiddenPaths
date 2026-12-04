@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ENEMIES, type Locale } from '@hp/content';
-import { MIST, SCAR_BONUS, type BodySpot, type Scars, type CombatState, type Foe, type GameState, type PlayerState } from '@hp/engine';
+import { FIGHT_ILLS, hasIll, MIST, SCAR_BONUS, WOUND_DEATH, type BodySpot, type Scars, type CombatState, type Foe, type FoeIll, type GameState, type PlayerState } from '@hp/engine';
+import { FOE_ILL_GLYPH, heroIllGlyph, IllIcon, type IllGlyph } from './ills';
 import { afflictionsOf } from './Afflictions';
 import { cardName } from './logText';
 import { fourLegged } from './FoeArt';
@@ -31,6 +32,13 @@ export interface Status {
   tone: 'buff' | 'debuff';
   /** A picture drawn on the figure itself, besides the badge. */
   mark?: StatusMark;
+  /** Poison, bleeding or fire: drawn as a green drop, a red drop or a flame instead of the `icon` letter. */
+  glyph?: IllGlyph;
+}
+
+/** The status's sign: the ill's picture, or its letter. */
+export function StatusIcon({ status, size }: { status: Status; size?: number }) {
+  return status.glyph ? <IllIcon glyph={status.glyph} size={size} /> : <>{status.icon}</>;
 }
 
 /** The hero-wide states, as they stand at this point of the playback. */
@@ -43,6 +51,10 @@ export interface LiveFlags {
   turn: number;
   /** Hits on each spot of the hero (HERO) or a foe at this point of the playback. */
   scars?: (uid: string) => Scars;
+  /** Whether a foe bears an ill at this point of the playback (it shows from the blow that gave it). */
+  ill?: (uid: string, ill: FoeIll) => boolean;
+  /** Whether the hero bears a condition (poison, rot) at this point of the playback. */
+  heroIll?: (cond: string) => boolean;
 }
 
 const PARTS: Record<BodySpot, { pl: string; en: string }> = {
@@ -177,11 +189,39 @@ export function heroStatuses(game: GameState, me: PlayerState, combat: CombatSta
   for (const b of heroBuffs(game, me, locale, true)) out.push({ ...b, tone: 'buff' });
   // Poison, nightmares and negative effects: the same list the hero sees outside the fight.
   for (const a of afflictionsOf(game, me, locale)) {
+    if (a.cond && live.heroIll && !live.heroIll(a.cond)) continue;
     const odds = a.chance !== undefined ? ` (${a.chance}%)` : '';
+    const glyph = a.cond ? heroIllGlyph(a.cond) : undefined;
+    // Poison and rot from a foe's blow bite every fight round, then the hero tests to be rid of them.
+    const fight = !!a.cond && FIGHT_ILLS.includes(a.cond);
+    const cond = a.cond ? me.conditions.find((x) => x.id === a.cond) : undefined;
+    const loss = cond?.each.find((o) => o.do === 'vitality');
+    const per = loss?.do === 'vitality' ? Math.abs(loss.amount) : 1;
     out.push({
-      key: a.key, icon: a.icon, tone: 'debuff', name: a.name, short: a.short,
-      effect: `${a.effect} ${pl ? 'Jak się pozbyć' : 'How to be rid of it'}: ${a.cure.join(' · ')}.${a.ready.length ? ` ${pl ? 'Masz pod ręką' : 'You have'}: ${a.ready.join(', ')}.` : ''}`,
-      duration: a.chance !== undefined ? (pl ? `aż przejdziesz test${odds}` : `until you pass the test${odds}`) : (a.cure[0] ?? ''),
+      key: a.key, icon: a.icon, tone: 'debuff', name: a.name, ...(glyph ? { glyph } : {}),
+      short: fight ? (pl ? `−${per} Żyw. co rundę` : `−${per} Vitality a round`) : a.short,
+      effect: fight
+        ? (pl
+          ? `Na koniec każdej rundy walki tracisz ${per} Żyw., potem rzucasz test${odds}: udany kończy ${a.name.toLowerCase()}. Po walce trwa dalej, aż przejdziesz test na początku tury. Jak się pozbyć: ${a.cure.join(' · ')}.${a.ready.length ? ` Masz pod ręką: ${a.ready.join(', ')}.` : ''}`
+          : `At the end of each fight round you lose ${per} Vitality, then test${odds}: a pass ends it. After the fight it stays until you pass the test at the start of a turn. How to be rid of it: ${a.cure.join(' · ')}.${a.ready.length ? ` You have: ${a.ready.join(', ')}.` : ''}`)
+        : `${a.effect} ${pl ? 'Jak się pozbyć' : 'How to be rid of it'}: ${a.cure.join(' · ')}.${a.ready.length ? ` ${pl ? 'Masz pod ręką' : 'You have'}: ${a.ready.join(', ')}.` : ''}`,
+      duration: fight
+        ? (pl ? `aż przejdziesz test${odds} · rzut co rundę` : `until you pass the test${odds} · thrown each round`)
+        : a.chance !== undefined ? (pl ? `aż przejdziesz test${odds}` : `until you pass the test${odds}`) : (a.cure[0] ?? ''),
+    });
+  }
+  // Poison or rot taken in the round now playing back: the hero did not bear it yet when the round began.
+  for (const id of FIGHT_ILLS) {
+    if (!live.heroIll?.(id) || me.conditions.some((x) => x.id === id)) continue;
+    const rot = id === 'rot';
+    out.push({
+      key: `c-${id}`, icon: '☠', glyph: 'venom', tone: 'debuff',
+      name: rot ? (pl ? 'Zgnilizna' : 'Rot') : (pl ? 'Zatrucie' : 'Poisoned'),
+      short: pl ? `−${rot ? 2 : 1} Żyw. co rundę` : `−${rot ? 2 : 1} Vitality a round`,
+      effect: pl
+        ? `Na koniec każdej rundy walki tracisz ${rot ? 2 : 1} Żyw., potem rzucasz test ${rot ? 'Zręczności' : 'Siły'}: udany kończy ${rot ? 'zgniliznę' : 'zatrucie'}. Po walce trwa dalej, aż przejdziesz test na początku tury.`
+        : `At the end of each fight round you lose ${rot ? 2 : 1} Vitality, then test ${rot ? 'Dexterity' : 'Strength'}: a pass ends it. After the fight it stays until you pass the test at the start of a turn.`,
+      duration: pl ? `aż przejdziesz test ${rot ? 'Zręczności' : 'Siły'} · rzut co rundę` : `until you pass a ${rot ? 'Dexterity' : 'Strength'} test · thrown each round`,
     });
   }
   return out;
@@ -252,40 +292,56 @@ export function foeStatuses(combat: CombatState, foe: Foe, live: LiveFlags, loca
       duration: pl ? 'aż się wyrwie' : 'until it tears free',
     });
   }
-  if (foe.burning !== undefined) {
+  // Poison, bleeding and fire: shown from the blow that gave them (Jacob, 2026-12-04), with what they cost a round,
+  // the foe's chance to be rid of them and how long they can last at most.
+  const has = (ill: FoeIll) => (live.ill ? live.ill(foe.uid, ill) : hasIll(foe, ill));
+  const str = enemy?.str ?? 0;
+  const glyph = (ill: FoeIll) => FOE_ILL_GLYPH[ill];
+  if (has('burning')) {
+    const n = foe.burning ?? 0;
     out.push({
-      key: 'fire', icon: '♨', tone: 'debuff', mark: 'fire',
+      key: 'fire', icon: '♨', glyph: glyph('burning'), tone: 'debuff', mark: 'fire',
       name: pl ? 'Płonie' : 'Burning',
       short: pl ? '−1 Żyw. co rundę' : '−1 Vitality a round',
-      effect: pl ? '−1 Żyw. co rundę. Udany test Siły gasi ogień; trzecia porażka zabija.' : '−1 Vitality a round. A passed Strength test puts it out; the third failure kills.',
-      duration: pl ? `aż ugasi · porażki ${foe.burning}/3` : `until put out · failures ${foe.burning}/3`,
+      effect: pl
+        ? `Na koniec każdej rundy traci 1 Żyw. i próbuje ugasić ogień testem Siły (${str}%). Trzecia nieudana próba zabija.`
+        : `At the end of each round it loses 1 Vitality and tries to put the fire out on a Strength test (${str}%). The third failure kills it.`,
+      duration: pl ? `aż ugasi (${str}%) · porażki ${n}/3` : `until put out (${str}%) · failures ${n}/3`,
     });
   }
-  if (foe.wound !== undefined) {
+  if (has('wound')) {
+    const n = foe.wound ?? 0;
     out.push({
-      key: 'wound', icon: '♦', tone: 'debuff',
+      key: 'wound', icon: '♦', glyph: glyph('wound'), tone: 'debuff',
       name: pl ? 'Głęboka rana' : 'Deep wound',
       short: pl ? '−1 Żyw. co rundę' : '−1 Vitality a round',
-      effect: pl ? '−1 Żyw. co rundę; w swoim ruchu próbuje ją zatamować (test Zręczności). Trzecia runda zabija.' : '−1 Vitality a round; it spends its move trying to staunch it (Dexterity). The third round kills.',
-      duration: pl ? `aż zatamuje · ${foe.wound}/3` : `until staunched · ${foe.wound}/3`,
+      effect: pl
+        ? `Na koniec każdej rundy −1 Żyw. W swoim ruchu zamiast ataku próbuje zatamować ranę (test Zręczności, ${enemy?.dex ?? 0}%). Trzecia runda krwawienia zabija.`
+        : `−1 Vitality at the end of each round. Instead of attacking it tries to staunch the wound (Dexterity, ${enemy?.dex ?? 0}%). The third round of bleeding kills it.`,
+      duration: pl ? `najwyżej ${Math.max(1, WOUND_DEATH - n)} ${WOUND_DEATH - n === 1 ? 'runda' : 'rundy'} · ${n}/${WOUND_DEATH}` : `${Math.max(1, WOUND_DEATH - n)} rounds at most · ${n}/${WOUND_DEATH}`,
     });
   }
-  if (foe.bleed !== undefined) {
+  if (has('bleed')) {
+    const n = foe.bleed ?? 0;
     out.push({
-      key: 'bleed', icon: '♦', tone: 'debuff',
+      key: 'bleed', icon: '♦', glyph: glyph('bleed'), tone: 'debuff',
       name: pl ? 'Krwawienie' : 'Bleeding',
       short: pl ? '−1 Żyw. co rundę' : '−1 Vitality a round',
-      effect: pl ? '−1 Żyw. co rundę, aż przejdzie test Siły. Trzecia runda zabija.' : '−1 Vitality a round until it passes a Strength test. The third round kills.',
-      duration: pl ? `aż przejdzie test · ${foe.bleed}/3` : `until it passes · ${foe.bleed}/3`,
+      effect: pl
+        ? `Na koniec każdej rundy −1 Żyw., potem test Siły (${str}%): udany tamuje krew. Trzecia runda krwawienia zabija.`
+        : `−1 Vitality at the end of each round, then a Strength test (${str}%): a pass stops the blood. The third round of bleeding kills it.`,
+      duration: pl ? `najwyżej ${Math.max(1, WOUND_DEATH - n)} ${WOUND_DEATH - n === 1 ? 'runda' : 'rundy'} · ${n}/${WOUND_DEATH}` : `${Math.max(1, WOUND_DEATH - n)} rounds at most · ${n}/${WOUND_DEATH}`,
     });
   }
-  if (foe.poisoned) {
+  if (has('poisoned')) {
     out.push({
-      key: 'poison', icon: '☠', tone: 'debuff',
+      key: 'poison', icon: '☠', glyph: glyph('poisoned'), tone: 'debuff',
       name: pl ? 'Zatruty' : 'Poisoned',
       short: pl ? '−1 Żyw. co rundę' : '−1 Vitality a round',
-      effect: pl ? '−1 Żyw. co rundę, aż przejdzie test Siły.' : '−1 Vitality a round until it passes a Strength test.',
-      duration: pl ? 'aż przejdzie test Siły' : 'until it passes a Strength test',
+      effect: pl
+        ? `Na koniec każdej rundy −1 Żyw., potem test Siły (${str}%): udany kończy zatrucie.`
+        : `−1 Vitality at the end of each round, then a Strength test (${str}%): a pass ends the poison.`,
+      duration: pl ? `aż przejdzie test Siły (${str}% co rundę)` : `until it passes a Strength test (${str}% a round)`,
     });
   }
   if (foe.controlled) {
@@ -307,13 +363,13 @@ export function foeStatuses(combat: CombatState, foe: Foe, live: LiveFlags, loca
     out.push({ key: 'dazed', icon: '✺', tone: 'debuff', name: pl ? 'Otępiały' : 'Dazed', short: pl ? `−${n} do testów` : `−${n} to tests`, effect: pl ? `−${n} do wszystkich testów (potem mniej).` : `−${n} to every test (less after).`, duration: left(foe.dazed + 2) });
   }
   if (foe.spiced !== undefined && foe.spiced >= live.turn) out.push({ key: 'spiced', icon: '◌', tone: 'debuff', mark: 'blind', name: cardName('gourmet-spice', locale), short: pl ? '−20 do Walki i Zręcz.' : '−20 Combat and Dex', effect: pl ? '−20 do Walki i Zręczności.' : '−20 Combat and Dexterity.', duration: left(foe.spiced!) });
-  if (foe.venom) out.push({ key: 'venom', icon: '☠', tone: 'debuff', name: cardName('diver-toxin', locale), short: pl ? `−${foe.venom} Żyw. co rundę` : `−${foe.venom} Vitality a round`, effect: pl ? `−${foe.venom} Żyw. co rundę.` : `−${foe.venom} Vitality a round.`, duration: thisFightFoe(pl) });
-  if (foe.rising !== undefined) out.push({ key: 'rising', icon: '☠', tone: 'debuff', name: cardName('gourmet-venom-bone', locale), short: pl ? `−${foe.rising + 1} Żyw. w nast. rundzie` : `−${foe.rising + 1} Vitality next round`, effect: pl ? `W następnej rundzie −${foe.rising + 1} Żyw., potem coraz więcej.` : `Next round −${foe.rising + 1} Vitality, then more each round.`, duration: thisFightFoe(pl) });
-  if (foe.gash) out.push({ key: 'gash', icon: '♦', tone: 'debuff', name: cardName('wraith-pierce', locale), short: pl ? '−1 Żyw./rundę, −10 do Walki' : '−1 Vit./round, −10 Combat', effect: pl ? '−1 Żyw. co rundę i −10 do Walki.' : '−1 Vitality a round and −10 Combat.', duration: thisFightFoe(pl) });
+  if (has('venom') && foe.venom) out.push({ key: 'venom', icon: '☠', glyph: 'venom', tone: 'debuff', name: cardName('diver-toxin', locale), short: pl ? `−${foe.venom} Żyw. co rundę` : `−${foe.venom} Vitality a round`, effect: pl ? `−${foe.venom} Żyw. co rundę.` : `−${foe.venom} Vitality a round.`, duration: thisFightFoe(pl) });
+  if (has('rising')) out.push({ key: 'rising', icon: '☠', glyph: 'venom', tone: 'debuff', name: cardName('gourmet-venom-bone', locale), short: pl ? `−${(foe.rising ?? 0) + 1} Żyw. w tej rundzie` : `−${(foe.rising ?? 0) + 1} Vitality this round`, effect: pl ? `Na koniec rundy −${(foe.rising ?? 0) + 1} Żyw., potem co rundę o 1 więcej.` : `At the end of the round −${(foe.rising ?? 0) + 1} Vitality, then 1 more each round.`, duration: thisFightFoe(pl) });
+  if (has('gash')) out.push({ key: 'gash', icon: '♦', glyph: 'blood', tone: 'debuff', name: cardName('wraith-pierce', locale), short: pl ? '−1 Żyw./rundę, −10 do Walki' : '−1 Vit./round, −10 Combat', effect: pl ? '−1 Żyw. co rundę i −10 do Walki.' : '−1 Vitality a round and −10 Combat.', duration: thisFightFoe(pl) });
   const wounds = woundStatus(live.scars?.(foe.uid) ?? foe.scars, false, locale, !!enemy && fourLegged(foe.enemy, enemy.kind));
   if (wounds) out.push(wounds);
   if (foe.shattered?.length) out.push({ key: 'shattered', icon: '✕', tone: 'debuff', name: pl ? 'Rozbity pancerz' : 'Smashed armour', short: pl ? 'pancerz tam nie chroni' : 'armour there stops nothing', effect: pl ? 'Pancerz w rozbitym miejscu nie chroni.' : 'Its armour where it was smashed stops nothing.', duration: thisFightFoe(pl) });
-  if (foe.inferno !== undefined) out.push({ key: 'inferno', icon: '♨', tone: 'debuff', mark: 'fire', name: pl ? 'Podpalony' : 'Ablaze', short: pl ? 'straci połowę Żyw.' : 'loses half its Vitality', effect: pl ? 'W następnej rundzie traci połowę Żyw. i testuje Int.; porażka = śmierć.' : 'Next round it loses half its Vitality and tests Int; a failure kills it.', duration: pl ? 'następna runda' : 'next round' });
+  if (has('inferno')) out.push({ key: 'inferno', icon: '♨', glyph: 'flame', tone: 'debuff', mark: 'fire', name: pl ? 'Podpalony' : 'Ablaze', short: pl ? 'straci połowę Żyw.' : 'loses half its Vitality', effect: pl ? 'W następnej rundzie traci połowę Żyw. i testuje Int.; porażka = śmierć.' : 'Next round it loses half its Vitality and tests Int; a failure kills it.', duration: pl ? 'następna runda' : 'next round' });
   if (combat.studiedKind === foe.enemy) {
     out.push({
       key: 'studied', icon: '⌕', tone: 'debuff',
@@ -355,7 +411,7 @@ export function StatusFigure({ list, children }: { list: Status[]; children: Rea
       {list.length > 0 && (
         <span className="status-badges" aria-hidden="true">
           {list.slice(0, 5).map((s) => (
-            <i key={s.key} className={`status-badge ${s.tone}`}>{s.icon}</i>
+            <i key={s.key} className={`status-badge ${s.tone} ${s.glyph ? 'glyph' : ''}`}><StatusIcon status={s} size={12} /></i>
           ))}
           {list.length > 5 && <i className="status-badge more">+{list.length - 5}</i>}
         </span>
@@ -387,7 +443,7 @@ export function StatusChips({ list, owner, open, onOpen }: { list: Status[]; own
             aria-expanded={open === id}
             title={`${s.name}: ${s.effect} (${s.duration})`}
           >
-            <i aria-hidden="true">{s.icon}</i>
+            <i aria-hidden="true"><StatusIcon status={s} size={13} /></i>
             <span className="status-chip-line"><b>{s.name}</b>{s.short && <>: <span className="status-chip-fx">{s.short}</span></>}</span>
             <small>{s.duration}</small>
           </span>
@@ -403,7 +459,7 @@ export function StatusDetail({ status, who, onClose }: { status: Status; who: st
   return (
     <div className={`status-detail ${status.tone}`} role="status">
       <span className="status-detail-head">
-        <i aria-hidden="true">{status.icon}</i>
+        <i aria-hidden="true"><StatusIcon status={status} size={16} /></i>
         <b>{status.name}</b>
         <small>{who} · {status.tone === 'buff' ? tx({ pl: 'wzmocnienie', en: 'buff' }) : tx({ pl: 'osłabienie', en: 'debuff' })}</small>
         <button type="button" className="ghost small" onClick={onClose} aria-label={tx({ pl: 'Zamknij', en: 'Close' })}>×</button>

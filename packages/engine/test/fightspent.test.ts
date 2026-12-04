@@ -7,7 +7,9 @@ describe('cards spent for the rest of a fight', () => {
     expect(spentInFight({ once: ['warrior-behead'] }, 'warrior-intimidate')).toBe(false);
   });
   it('cards tracked by their own flags', () => {
-    expect(spentInFight({ stanceUsed: true }, 'guardian-stance')).toBe(true);
+    expect(spentInFight({ stanceUsed: true }, 'guardian-stance')).toBe(false);
+    expect(spentInFight({ stances: 2 }, 'guardian-stance')).toBe(false);
+    expect(spentInFight({ stances: 3 }, 'guardian-stance')).toBe(true);
     expect(spentInFight({ studied: true }, 'warrior-strategist')).toBe(true);
     expect(spentInFight({ blindUsed: true }, 'cavedelver-blind')).toBe(true);
     expect(spentInFight({ arrows: 1 }, 'trapper-poison-arrow')).toBe(false);

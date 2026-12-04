@@ -2226,3 +2226,7 @@ body:has(.overlay:not(.card-zoom)) .hand-dock:not(.fight) { visibility: hidden; 
   .game-nav .nav-save { display: flex; }
 }
 .icon.vector { image-rendering: auto; }
+
+/* People of an event fighting beside the hero: a gold edge and their name. */
+.pet.ally { border-color: rgba(226, 178, 58, 0.55); min-width: 72px; }
+.pet.ally .ally-name { font-weight: 700; opacity: 1; color: #e8cf86; max-width: 84px; text-align: center; line-height: 1.1; }

@@ -113,7 +113,7 @@ export const EVENTS: EventCard[] = [
     title: t('Pomocna dłoń', 'A helping hand'),
     text: t('Młoda Słoneczna walczy zaciekle z pomniejszymi demonami czeluści. Pomożesz jej?', 'A young Sunborn is fighting lesser demons of the abyss. Will you help her?'),
     steps: { start: { options: [
-      opt(t('Pomagam', 'Help her'), [{ do: 'fight', enemies: ['youngVoidDemon', 'youngVoidDemon'], onWin: [{ do: 'item', item: 'sunMedallion' }] }]),
+      opt(t('Pomagam', 'Help her'), [{ do: 'fight', enemies: ['youngVoidDemon', 'youngVoidDemon'], allies: ['sunbornHeroine'], onWin: [{ do: 'item', item: 'sunMedallion' }] }]),
       leave,
     ] } },
   },
@@ -158,8 +158,8 @@ export const EVENTS: EventCard[] = [
     title: t('Karawana', 'The caravan'),
     text: t('Na horyzoncie grupa bandytów napada na małą karawanę. Co robisz?', 'On the horizon, bandits are attacking a small caravan. What do you do?'),
     steps: { start: { options: [
-      opt(t('Pomagam karawanie', 'Help the caravan'), [{ do: 'fight', enemies: ['bandit', 'bandit', 'bandit'], onWin: [{ do: 'gold', amount: 2 }, { do: 'item', item: 'protectiveAmulet' }, { do: 'xp', amount: 1 }] }]),
-      opt(t('Pomagam bandytom', 'Help the bandits'), [{ do: 'fight', enemies: ['caravanDriver'], onWin: [{ do: 'gold', amount: 2 }] }]),
+      opt(t('Pomagam karawanie', 'Help the caravan'), [{ do: 'fight', enemies: ['bandit', 'bandit', 'bandit'], allies: ['caravanGuard'], onWin: [{ do: 'gold', amount: 2 }, { do: 'item', item: 'protectiveAmulet' }, { do: 'xp', amount: 1 }] }]),
+      opt(t('Pomagam bandytom', 'Help the bandits'), [{ do: 'fight', enemies: ['caravanDriver', 'caravanGuard'], allies: ['bandit', 'bandit'], onWin: [{ do: 'gold', amount: 2 }] }]),
       leave,
     ] } },
   },

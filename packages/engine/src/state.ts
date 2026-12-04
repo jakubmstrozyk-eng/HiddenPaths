@@ -99,7 +99,7 @@ export type LogEntry =
   | { type: 'roll'; player: string; die: number; value: number }
   | { type: 'change'; player: string; change: Change }
   | { type: 'condition'; player: string; id: string; added: boolean }
-  | { type: 'combatStarted'; player: string; foes: string[] }
+  | { type: 'combatStarted'; player: string; foes: string[]; allies?: string[] }
   | ({ type: 'combat'; player: string; event: CombatEvent })
   | { type: 'combatEnded'; player: string; result: CombatResult; xp: number }
   | { type: 'camped'; player: string; cell: number; healed: number }

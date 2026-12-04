@@ -114,6 +114,69 @@ const bandit = () => {
   );
 };
 
+/** The young Sunborn of the "helping hand" event (Jacob, 2026-12-04: she fights beside the hero). */
+const sunbornHeroine = () => {
+  const skin = '#f0c898';
+  return (
+    <>
+      {legs('#e8d8a8', '#8a6a2a')}
+      {/* A radiant spear held upright, its head shining. */}
+      {ln('M41,47 L41,8', 2.2, WOOD)}
+      <path d="M41,1.4 L43.4,7.6 L41,9.6 L38.6,7.6 Z" fill="#fff2b0" {...T} />
+      {ln('M41,0 L41,-1.6 M37.2,2.2 L35.8,1.2 M44.8,2.2 L46.2,1.2', 0.9, GOLD)}
+      {/* A white tunic with a golden sun on the chest and a light shoulder plate. */}
+      <path d="M13,21 Q24,18 35,21 L35.6,38 L12.4,38 Z" fill="#f4eedc" {...S} />
+      <circle cx="24" cy="27.6" r="3" fill={GOLD} {...T} />
+      {ln('M24,22.8 L24,23.8 M24,31.4 L24,32.4 M19.2,27.6 L20.2,27.6 M27.8,27.6 L28.8,27.6 M20.6,24.2 L21.3,24.9 M27.4,24.2 L26.7,24.9 M20.6,31 L21.3,30.3 M27.4,31 L26.7,30.3', 0.8, GOLD)}
+      {ln('M13.4,34.6 L34.6,34.6', 2.2, GOLD)}
+      {both(<path d="M13,21.5 L8.6,30 L12.8,31.6 L15.8,25.4 Z" fill="#f4eedc" {...S} />)}
+      <path d="M12,20.4 Q15.4,18.6 18.4,20.6 L16.4,24.4 L11.2,23.4 Z" fill={METAL} {...T} />
+      <circle cx="10.6" cy="31.6" r="2.4" fill={skin} {...S} strokeWidth={1.1} />
+      <circle cx="40" cy="27.6" r="2.4" fill={skin} {...S} strokeWidth={1.1} />
+      {ln('M35,22 L39.4,26.6', 2.2, '#f4eedc')}
+      {/* Long golden hair, a bright face and a thin circlet. */}
+      <path d="M15.6,15 Q15,3.4 24,3.2 Q33,3.4 32.4,15 L33.6,24 L29.6,22 L29.6,15 L18.4,15 L18.4,22 L14.4,24 Z" fill="#f0c040" {...S} />
+      <circle cx="24" cy="13.6" r="6" fill={skin} {...S} strokeWidth={1.1} />
+      {ln('M18.2,9.6 Q24,7.2 29.8,9.6', 1, GOLD)}
+      {dot(24, 8.4, 0.9, '#fff2b0')}
+      {dot(21.8, 13.4, 0.85, INK)}
+      {dot(26.2, 13.4, 0.85, INK)}
+      {ln('M22.4,16.8 Q24,17.8 25.6,16.8', 0.7, '#b05a3a')}
+    </>
+  );
+};
+
+/** A caravan guard: a stout man in a padded coat and an iron cap, with a hand axe. */
+const caravanGuard = () => {
+  const skin = '#d8a070';
+  return (
+    <>
+      {legs('#5a4a36', '#3a2414')}
+      {/* Hand axe raised in the right hand. */}
+      {ln('M38,34 L43,14', 2.2, WOOD)}
+      <path d="M41.4,12 Q47.6,11.4 47,18.4 L42.6,17 Z" fill={METAL} {...T} />
+      {/* Padded coat with a belt and a round shield on the left arm. */}
+      <path d="M13,21 Q24,18 35,21 L35,37 L13,37 Z" fill="#8a6a3a" {...S} />
+      {ln('M16,24 L32,24 M15.6,27.4 L32.4,27.4 M15.4,30.8 L32.6,30.8', 0.7, '#5e4422')}
+      {ln('M13.4,33.6 L34.6,33.6', 2.4, '#3a2414')}
+      <rect x="22.4" y="32.2" width="3.2" height="2.8" fill={METAL} {...T} />
+      {arms('#8a6a3a', skin)}
+      <circle cx="9" cy="30" r="6.4" fill="#7a4a24" {...S} />
+      <circle cx="9" cy="30" r="1.8" fill={METAL} {...T} />
+      {ln('M9,23.8 L9,36.2 M2.8,30 L15.2,30', 0.6, '#4a2a14')}
+      {/* Iron cap, a short beard, a steady look. */}
+      <circle cx="24" cy="14" r="6.2" fill={skin} {...S} strokeWidth={1.1} />
+      <path d="M18,13.2 Q24,17.4 30,13.2 L29.6,18 Q24,23 18.4,18 Z" fill="#4a3018" {...T} />
+      {dot(21.6, 13, 0.9, INK)}
+      {dot(26.4, 13, 0.9, INK)}
+      {ln('M19.8,11 L23,11.6 M28.2,11 L25,11.6', 0.9)}
+      <path d="M16.8,11 Q17,3 24,3 Q31,3 31.2,11 Z" fill={METAL} {...S} />
+      {ln('M16.4,11 L31.6,11', 1.6, '#8a909c')}
+      {ln('M24,3.4 L24,10.6', 0.6, '#ffffff', 0.6)}
+    </>
+  );
+};
+
 const nomad = () => {
   const skin = '#b07a4a';
   return (
@@ -765,7 +828,7 @@ const manticore = () => {
 
 /** The drawing of each foe, by enemy id. */
 const PORTRAIT: Record<string, () => ReactNode> = {
-  witch, bandit, nomadWarrior: nomad, caravanDriver,
+  witch, bandit, nomadWarrior: nomad, caravanDriver, sunbornHeroine, caravanGuard,
   youngVoidDemon, voidDemon, riftWarden, voidling, imp, stoneWarden,
   banshee, mummy, mummyKing, drowned,
   minotaur, beastman,

@@ -82,3 +82,7 @@
 @media (prefers-reduced-motion: reduce) {
   .status-fig > *, .status-detail { animation: none; }
 }
+
+/* Poison, bleeding and fire (Jacob, 2026-12-04): their own pictures, a green drop, a red drop, a flame, on a dark tile so they read. */
+.status-badge.debuff.glyph, .status-chip.debuff i:has(.ill-icon), .status-detail.debuff .status-detail-head i:has(.ill-icon) { background: #1b1616; }
+.ill-icon { display: block; flex: none; }

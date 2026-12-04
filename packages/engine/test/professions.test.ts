@@ -144,7 +144,7 @@ describe('the six professions added after the MVP', () => {
     expect(armour.torso).toBe(2); // leather jerkin 1 + hide 1
   });
 
-  it('Guardian · Defensive Stance blocks every blow of the round, once a fight; Riposte answers each attack', () => {
+  it('Guardian · Defensive Stance blocks every blow of the round, 3 times a fight; Riposte answers each attack', () => {
     const g = make('sunborn', 'guardian');
     const p = g.players[0]!;
     const c = startCombat(worldView(g), ['wolf', 'wolf']);
@@ -152,7 +152,15 @@ describe('the six professions added after the MVP', () => {
     const { events } = combatTurn(worldView(g), p, c, { move: 'card', card: 'guardian-stance' }, new Rng(9));
     expect(p.character.vitality).toBe(vit);
     expect(events.filter((e) => e.type === 'strike' && e.card === 'guardian-riposte').length).toBeGreaterThan(0);
-    expect(combatMoves(p, c).some((m) => m.move === 'card' && m.card === 'guardian-stance')).toBe(false);
+    // Jacob, 2026-12-04: up to 3 stances in one fight.
+    const stance = () => combatMoves(p, c).some((m) => m.move === 'card' && m.card === 'guardian-stance');
+    expect(stance()).toBe(true);
+    for (const f of c.foes) f.vitality = 999;
+    combatTurn(worldView(g), p, c, { move: 'card', card: 'guardian-stance' }, new Rng(10));
+    expect(stance()).toBe(true);
+    combatTurn(worldView(g), p, c, { move: 'card', card: 'guardian-stance' }, new Rng(11));
+    expect(c.stances).toBe(3);
+    expect(stance()).toBe(false);
   });
 
   it('Druid · Herbalist: +20 to gathering herbs and fruit', () => {
