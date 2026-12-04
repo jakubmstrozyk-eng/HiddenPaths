@@ -2226,3 +2226,14 @@ body:has(.overlay:not(.card-zoom)) .hand-dock:not(.fight) { visibility: hidden; 
   .game-nav .nav-save { display: flex; }
 }
 .icon.vector { image-rendering: auto; }
+/* Exploration games: a fragment not seen yet carries a magnifier top-left; it goes once the fragment is seen (Jacob, 2026-12-04). */
+.frag-unseen {
+  position: absolute; top: 3px; left: 3px; z-index: 3; width: 16px; height: 16px; display: grid; place-items: center;
+  color: #f1e8d4; background: rgba(20, 16, 12, 0.55); border-radius: 50%; pointer-events: none;
+}
+/* The dice tray: each test modifier by name and how long it lasts (Jacob, 2026-12-04). */
+.mod-parts { display: flex; flex-wrap: wrap; gap: 4px 8px; justify-content: center; margin-top: 4px; }
+.mod-part { font-size: 12px; padding: 1px 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); }
+.mod-part.bad b { color: #ff8f7a; }
+.mod-part.good b { color: #9fe08a; }
+.mod-part em { opacity: 0.75; font-style: normal; }

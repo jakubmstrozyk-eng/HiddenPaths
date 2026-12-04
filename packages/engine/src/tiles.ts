@@ -103,6 +103,11 @@ export function coverForgotten(state: GameState, rng: Rng): number[] {
     if (!c || !insideMap(c) || !coverable(c.terrain) || state.dungeon?.cell === cell) continue;
     c.terrain = newTerrain(state, rng);
     for (const p of state.players) {
+      // Seen once, it still counts for exploring the map after the dark matter takes it (Jacob, 2026-12-04).
+      if (p.revealed.includes(cell)) {
+        const seen = (p.seen ??= [...p.revealed]);
+        if (!seen.includes(cell)) seen.push(cell);
+      }
       p.revealed = p.revealed.filter((x) => x !== cell);
       delete p.counters[`peeked:${cell}`];
     }

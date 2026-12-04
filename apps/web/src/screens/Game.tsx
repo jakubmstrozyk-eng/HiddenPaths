@@ -5,7 +5,7 @@ import { ATTRIBUTES, isFemale, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_Q
 import {
   ACTION_COST, activeVows, applyAction, canWriteJournal, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
-  landAt, neighbours, questProgress, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
+  explorationProgress, landAt, modifierParts, neighbours, questProgress, seenFragments, type ModifierPart, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
 } from '@hp/engine';
 import { Discovery } from '../Discovery';
 import { TerrainArt } from '../TerrainArt';
@@ -175,7 +175,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   const dungeonExit = actions.find((a) => a.type === 'dungeon' && a.to === 'exit');
 
   const [last, setLast] = useState<LogEntry[]>([]);
-  const [dice, setDice] = useState<{ rolls: DiceRoll[]; heading: string | null } | null>(null);
+  const [dice, setDice] = useState<{ rolls: DiceRoll[]; heading: string | null; parts?: ModifierPart[]; round?: number } | null>(null);
   const [lines, setLines] = useState<string[]>([]);
   /** `fight`: the outcome of a fight, which closes only by its own button, never by a tap beside it. */
   /** `lead`: the result of the action after which a new fragment's card was drawn; it shows before the card. */
@@ -334,7 +334,10 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
       // A new fragment's card drawn after this action is not what the dice were thrown for.
       const cut = entries.findIndex((e) => e.type === 'eventDrawn');
       if (rolls.length) {
-        setDice({ rolls, heading: rollHeading(a, me, cut >= 0 && !me.pendingEvent ? entries.slice(0, cut) : entries) });
+        // Where the target's modifiers come from, read before the action so fatigue or an effect that ends with it still shows.
+        const firstAttr = rolls.find((r): r is Extract<DiceRoll, { kind: 'd100' }> => r.kind === 'd100' && !!r.attr)?.attr;
+        const parts = firstAttr && firstAttr !== 'com' ? modifierParts(worldView(game), me, firstAttr) : undefined;
+        setDice({ rolls, heading: rollHeading(a, me, cut >= 0 && !me.pendingEvent ? entries.slice(0, cut) : entries), parts, round: game.round });
         if (entries.some((e) => ((e.type === 'moved' && e.pushed) || e.type === 'respawned') && e.player === me.id)) held.current = { next, discovery: null };
       }
     }
@@ -508,6 +511,8 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
 
   // Fragments revealed by the last action dissolve from the side the hero came in.
   const revealedNow = new Set(last.flatMap((e) => (e.type === 'revealed' ? [e.cell] : [])));
+  const exploring = game.config.winMode === 'exploration';
+  const everSeen = exploring ? seenFragments(game, me) : new Set<number>();
   const steppedIn = last.some((e) => e.type === 'moved' && e.player === me.id && e.from === OUTSIDE);
   const origin = (cell: number) => {
     if (cell !== me.position || (me.cameFrom === null && !steppedIn)) return { x: '50%', y: '50%' };
@@ -600,6 +605,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
       <div className="play-area">
         <div className="board-wrap" ref={wrapRef}>
           {showDungeon && <DungeonBoard game={game} me={me} actions={quiet ? actions : []} act={act} onClose={() => setPeekDungeon(false)} />}
+          {/* Exploration (Jacob, 2026-12-04): a fragment not seen yet carries a magnifier; once seen it counts for good, even if it goes dark again. */}
           <div className="board" hidden={showDungeon} style={{ gridTemplateColumns: `repeat(${width}, 1fr)`, aspectRatio: `${width} / ${height}`, width: boardWidth }}>
             {cells.map((cell) => {
               // A square outside the map's outline: an empty gap in the board.
@@ -630,6 +636,11 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
                   {seen && game.dungeon?.cell === cell.index && game.dungeon.foundBy.includes(me.id) && (
                     <span className={`frag-dungeon ${game.dungeon.plundered ? 'plundered' : ''}`} title={dungeonTheme ? tx(dungeonTheme.name) : ''}>
                       ⛬<small>{game.dungeon.plundered ? tx({ pl: 'Oczyszczony', en: 'Cleared' }) : tx({ pl: 'Loch', en: 'Dungeon' })}</small>
+                    </span>
+                  )}
+                  {exploring && !everSeen.has(cell.index) && !me.hints?.includes(cell.index) && (
+                    <span className="frag-unseen" title={tx({ pl: 'Jeszcze nie widziany: odkryj go albo podejrzyj', en: 'Not seen yet: reveal or peek at it' })}>
+                      <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M9.6 9.6 14 14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
                     </span>
                   )}
                   {me.hints?.includes(cell.index) && !game.dungeon?.foundBy.includes(me.id) && (
@@ -1021,7 +1032,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
           />
         )}
         {discovery && !onTheWay && <Discovery key={`disc-${game.version}`} terrain={discovery.terrain} xp={discovery.xp} speed={discovery.speed} onDone={endDiscovery} />}
-        {dice && !discovery && <DiceTray key={`dice-${game.version}`} rolls={dice.rolls} heading={dice.heading} base={c.attributes} dice={c.dice} onDone={diceDone} />}
+        {dice && !discovery && <DiceTray key={`dice-${game.version}`} rolls={dice.rolls} heading={dice.heading} base={c.attributes} parts={dice.parts} round={dice.round} dice={c.dice} onDone={diceDone} />}
       </AnimatePresence>
       <AnimatePresence>
         {badgeQueue[0] && !dice && !replay && !discovery && (
@@ -1286,6 +1297,30 @@ function GoalsPanel({ game, me }: { game: GameState; me: PlayerState }) {
   return (
     <section className="goals" aria-label={pl ? 'Cele gry' : 'Game goals'}>
       <small className="goals-head">{pl ? 'Cele gry' : 'Game goals'}</small>
+      {game.config.winMode === 'exploration' && (() => {
+        const p = explorationProgress(game, me);
+        const key = 'x:explore';
+        return (
+          <button type="button" className={`goal ${open === key ? 'open' : ''}`} aria-expanded={open === key} onClick={() => toggle(key)}>
+            <span className="goal-title"><b>{pl ? 'Odkryj cały świat' : 'Reveal the whole world'}</b></span>
+            <small className="goal-text">{t('explorationInfo')}</small>
+            <span className="goal-bar"><motion.span initial={false} animate={{ width: `${(p.count / p.target) * 100}%` }} /></span>
+            <small className="goal-count">{p.count}/{p.target}</small>
+          </button>
+        );
+      })()}
+      {open === 'x:explore' && (() => {
+        const p = explorationProgress(game, me);
+        return (
+          <div className="goal-detail" role="dialog" aria-label={pl ? 'Odkryj cały świat' : 'Reveal the whole world'}>
+            <span className="goal-detail-head"><b>{pl ? 'Odkryj cały świat' : 'Reveal the whole world'}</b>{close}</span>
+            <span className="goal-detail-how">{pl
+              ? 'Liczy się każdy fragment, który choć raz zobaczysz: wejdziesz na niego albo podejrzysz go z daleka. Nawet gdy potem zakryje go ciemna materia, nadal się liczy. Fragmenty jeszcze niewidziane mają lupę w lewym górnym rogu.'
+              : 'Every fragment you see at least once counts: stepped on or peeked at from afar. It still counts after the dark matter covers it again. Fragments you have not seen yet carry a magnifier in the top-left corner.'}</span>
+            <span className="goal-detail-count">{pl ? `Postęp: ${p.count} z ${p.target}. Brakuje ${p.target - p.count}.` : `Progress: ${p.count} of ${p.target}. ${p.target - p.count} to go.`}</span>
+          </div>
+        );
+      })()}
       {me.character.missions.map((id) => {
         const m = MISSIONS.find((x) => x.id === id);
         if (!m) return null;

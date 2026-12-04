@@ -29,6 +29,11 @@ export interface PlayerState {
   respawnAt: number;
   /** Fragments this player has revealed (each player has their own fog of war). */
   revealed: number[];
+  /**
+   * Every fragment this player has ever seen in this game, stepped on or only peeked, even if the dark
+   * matter covered it again later (Jacob, 2026-12-04: the "reveal every fragment" goal counts each once).
+   */
+  seen?: number[];
   speedLeft: number;
   staminaLeft: number;
   /** Fragment the hero came from, so events can say "left" or "back". */

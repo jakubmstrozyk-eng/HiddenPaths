@@ -139,7 +139,7 @@ const list: Item[] = [
   { id: 'chainmail', kind: 'armour', name: t('Kolczuga', 'Chainmail'), covers: ['torso', 'arms'], value: 3, sell: 15, buy: 7.5, rare: true },
   // Herbalist potions.
   { id: 'lifePotion', kind: 'potion', name: t('Mikstura życia', 'Potion of life'), heal: 5, sell: 2, buy: 1, rare: false },
-  { id: 'bigLifePotion', kind: 'potion', name: t('Duża mikstura życia', 'Great potion of life'), heal: 10, sell: 6, buy: 3, rare: false },
+  { id: 'bigLifePotion', kind: 'potion', name: t('Duża mikstura życia', 'Great potion of life'), heal: 10, sell: 4, buy: 2, rare: false },
   { id: 'staminaPotion', kind: 'potion', name: t('Mikstura wytrzymałości', 'Potion of stamina'), effect: { target: 'stamina', amount: 1, rounds: 2 }, sell: 7, buy: 3.5, rare: false },
   { id: 'speedPotion', kind: 'potion', name: t('Mikstura szybkości', 'Potion of speed'), effect: { target: 'speed', amount: 1, rounds: 2 }, sell: 7, buy: 3.5, rare: false },
   {

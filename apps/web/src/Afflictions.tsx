@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ITEMS, PROFESSIONS, type Locale, type Text } from '@hp/content';
-import { FOREVER, successChance, testModifier, worldView, type Condition, type GameState, type PlayerState } from '@hp/engine';
+import { FOREVER, fatiguePenalty, modifierParts, successChance, testModifier, worldView, type Condition, type GameState, type PlayerState } from '@hp/engine';
 import { attrName, outcomeText } from './outcomeText';
 import { useT } from './i18n';
 import { bonusText, heroBuffs, sourceName } from './heroBuffs';
@@ -32,6 +32,9 @@ function curesFor(id: string): { kind: 'item' | 'card'; id: string }[] {
   out.push({ kind: 'item', id: 'scrollRenewal' }, { kind: 'card', id: 'wraith-leaves' });
   return out;
 }
+
+/** "1 runda", "2 rundy", "5 rund": how long an effect still lasts, on its chip. */
+const roundsLeft = (n: number, pl: boolean) => (pl ? `${n} ${n === 1 ? 'runda' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'rundy' : 'rund'}` : `${n} ${n === 1 ? 'round' : 'rounds'}`);
 
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
@@ -89,6 +92,35 @@ export function afflictionsOf(game: GameState, me: PlayerState, locale: Locale):
     });
   }
 
+  // Penalties on every test that are no card's effect (Jacob, 2026-12-04): fatigue, the danger zone, the game's difficulty.
+  const fatigue = fatiguePenalty(me.actionsSinceCamp);
+  if (fatigue < 0) {
+    const worse = me.actionsSinceCamp < 12 ? 12 - me.actionsSinceCamp : 0;
+    out.push({
+      key: 'fatigue', icon: '☁', name: pl ? 'Zmęczenie' : 'Fatigue',
+      short: pl ? `${fatigue} do testów, do obozu` : `${fatigue} to tests until you camp`,
+      effect: pl
+        ? `${me.actionsSinceCamp} akcji od ostatniego obozu: ${fatigue} do wszystkich testów cech.${worse ? ` Po kolejnych ${worse} akcjach −20.` : ''}`
+        : `${me.actionsSinceCamp} actions since your last camp: ${fatigue} to every attribute test.${worse ? ` After ${worse} more actions −20.` : ''}`,
+      cure: [pl ? 'Rozbij obóz (minie od razu)' : 'Make camp (ends at once)'],
+      ready: [],
+    });
+  }
+  for (const part of modifierParts(world, me, 'dex')) {
+    if (part.amount >= 0 || (part.kind !== 'danger' && part.kind !== 'difficulty')) continue;
+    const danger = part.kind === 'danger';
+    out.push({
+      key: part.kind, icon: danger ? '⚠' : '⚖',
+      name: danger ? (pl ? 'Strefa zagrożenia' : 'Danger zone') : (pl ? 'Poziom trudności' : 'Difficulty'),
+      short: pl ? `${part.amount} do testów` : `${part.amount} to tests`,
+      effect: danger
+        ? (pl ? `Blisko środka świata jest groźniej: ${part.amount} do wszystkich testów cech, póki tu jesteś (za to więcej PD).` : `Near the centre of the world it is more dangerous: ${part.amount} to every attribute test while you are here (more XP too).`)
+        : (pl ? `Poziom trudności tej gry: ${part.amount} do wszystkich testów cech przez całą grę.` : `This game's difficulty: ${part.amount} to every attribute test for the whole game.`),
+      cure: [danger ? (pl ? 'Odejdź dalej od środka mapy' : 'Move away from the centre') : (pl ? 'Nie mija: tak ustawiono grę' : 'It stays: the game was set up so')],
+      ready: [],
+    });
+  }
+
   // Negative effects from cards and events: they wear off by themselves at the end of a round.
   const seen = new Set<string>();
   for (const e of me.effects) {
@@ -111,7 +143,7 @@ export function afflictionsOf(game: GameState, me: PlayerState, locale: Locale):
       continue;
     }
     out.push({
-      key, icon: '▼', name: sourceName(e.id, locale), short: bonusText([e], locale),
+      key, icon: '▼', name: sourceName(e.id, locale), short: `${bonusText([e], locale)} · ${forever ? (pl ? 'do końca gry' : 'rest of game') : roundsLeft(e.untilRound - game.round + 1, pl)}`,
       effect: pl ? `${cap(attrName(e.attribute, locale))} ${e.attribute === 'all' ? 'niższe' : 'niższa'} o ${Math.abs(e.amount)} ${until}.` : `${cap(attrName(e.attribute, locale))} lowered by ${Math.abs(e.amount)} ${until}.`,
       cure: [forever ? (pl ? `Nie minie samo; zdejmie go ${renew}` : `It will not wear off; ${renew} removes it`) : (pl ? `Minie samo · wcześniej zdejmie go ${renew}` : `Wears off by itself · ${renew} ends it sooner`)],
       ready: [],
