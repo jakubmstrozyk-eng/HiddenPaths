@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, createGame, legalActions, type GameState } from '../src';
 import { giveItem } from '../src/events';
+import { itemBonus } from '../src/terrain';
 
 const game = (): GameState => createGame('gear', { size: 'short', difficulty: 'normal', winMode: 'exploration', multiplayer: false },
   [{ id: 'p0', character: { name: 'A', race: 'humans', profession: 'warrior', bonus: { com: 10 }, missions: ['hunter'] } }]);
@@ -45,5 +46,45 @@ describe('profession weapons (Jacob, 2026-11-30)', () => {
     expect(start('trapper', 'nomads')).toBe('trapperLongBow');
     expect(start('runemaster', 'flintborn')).toBe('warHammer');
     expect(start('warrior', 'humans')).toBe('oneHanded');
+  });
+});
+
+describe('jewelry (Jacob, 2026-12-04)', () => {
+  it('gives its bonus only while worn', () => {
+    let g = game();
+    g.players[0]!.character.equipment.jewelry = [];
+    g.players[0]!.inventory.items.push('necklace');
+    expect(itemBonus(g.players[0]!, 'com')).toBe(0);
+    g = applyAction(g, 'p0', { type: 'equip', item: 'necklace' });
+    expect(itemBonus(g.players[0]!, 'com')).toBe(5);
+    g = applyAction(g, 'p0', { type: 'unequip', item: 'necklace' });
+    expect(itemBonus(g.players[0]!, 'com')).toBe(0);
+    expect(g.players[0]!.inventory.items).toContain('necklace');
+  });
+
+  it('wears two rings; a third swaps out the first, and a won ring goes on if there is room', () => {
+    let g = game();
+    const p = g.players[0]!;
+    giveItem(g, p, 'ring');
+    giveItem(g, p, 'ring');
+    expect(p.character.equipment.jewelry).toEqual(['ring', 'ring']);
+    giveItem(g, p, 'protectiveAmulet');
+    expect(p.character.equipment.jewelry).toContain('protectiveAmulet');
+    giveItem(g, p, 'pharaohAmulet');
+    expect(p.inventory.items).toContain('pharaohAmulet');
+    g = applyAction(g, 'p0', { type: 'equip', item: 'pharaohAmulet' });
+    expect(g.players[0]!.character.equipment.jewelry).toContain('pharaohAmulet');
+    expect(g.players[0]!.character.equipment.jewelry).not.toContain('protectiveAmulet');
+    expect(g.players[0]!.inventory.items).toContain('protectiveAmulet');
+    expect(itemBonus(g.players[0]!, 'wil')).toBe(12); // two rings (+1 each) and the amulet (+10 Will)
+  });
+
+  it('puts carried trinkets of an old hero on at the first action', () => {
+    let g = game();
+    delete g.players[0]!.character.equipment.jewelry;
+    g.players[0]!.inventory.items.push('earrings');
+    expect(itemBonus(g.players[0]!, 'cha')).toBe(5);
+    g = applyAction(g, 'p0', { type: 'enter', side: 'N' });
+    expect(g.players[0]!.character.equipment.jewelry).toEqual(['earrings']);
   });
 });

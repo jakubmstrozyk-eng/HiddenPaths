@@ -1,4 +1,5 @@
-import { ATTRIBUTES, ITEMS, QUIET_CARD, TERRAINS, bookReading } from '@hp/content';
+import { ATTRIBUTES, ITEMS, QUIET_CARD, TERRAINS, bookReading, jewelrySlot } from '@hp/content';
+import { ensureJewelry, removeJewelry, wearJewelry } from './gear';
 import { cardPool, createCharacter, keepCards, spendPoints } from './character';
 import { bondCompanions, CAMP_CARDS, campCard, canCampCard, canCook, canSeason, cook, eatMeal, levitating, playCard, playableCards, refreshCards, trimMeals } from './cards';
 import { combatMoves, combatTurn, drinkPotion, heroArmour, startCombat, type CombatMove } from './combat';
@@ -253,8 +254,9 @@ function gearActions(player: PlayerState): Action[] {
   const out: Action[] = [];
   for (const id of new Set(player.inventory.items)) {
     const kind = ITEMS[id]?.kind;
-    if (kind === 'weapon' || kind === 'armour' || (kind === 'shield' && !player.character.equipment.shield)) out.push({ type: 'equip', item: id });
+    if (kind === 'weapon' || kind === 'armour' || (kind === 'shield' && !player.character.equipment.shield) || jewelrySlot(id)) out.push({ type: 'equip', item: id });
   }
+  for (const id of new Set(player.character.equipment.jewelry ?? [])) out.push({ type: 'unequip', item: id });
   return out;
 }
 
@@ -423,13 +425,14 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
   if (action?.type === 'journal') return journalAction(prev, playerId, action);
   if (prev.winner) throw new EngineError('game.over', 'The game is over.');
   const state = structuredClone(prev);
+  for (const p of state.players) ensureJewelry(p);
   const fromSeq = state.logSeq;
   const rng = new Rng(state.rng);
   const player = currentPlayer(state);
   if (player.id !== playerId) throw new EngineError('turn.notYours', 'It is not your turn.');
   const anytime = action.type === 'spend' || action.type === 'keepCards';
   // Gear goes on whenever the hero is not fighting: before entering the map and with an event card waiting too.
-  const dressing = action.type === 'equip';
+  const dressing = action.type === 'equip' || action.type === 'unequip';
   if (dressing && player.combat) throw new EngineError('combat.inProgress', 'Finish the fight first.');
   // A card checks for itself whether it may be played now (quick ones also during an event, none in a fight).
   if (action.type !== 'combat' && action.type !== 'event' && action.type !== 'puzzle' && action.type !== 'card' && !anytime && !dressing) busy(player);
@@ -583,6 +586,10 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
     case 'equip':
       equip(state, player, action.item);
       break;
+    case 'unequip':
+      removeJewelry(player, action.item);
+      log(state, { type: 'change', player: player.id, change: { what: 'item', item: action.item, amount: 0 } });
+      break;
     case 'read':
       readBook(state, player, rng, action.item);
       break;
@@ -716,6 +723,8 @@ function equip(state: GameState, player: PlayerState, id: string) {
     if (eq.shield) throw new EngineError('item.worn', 'You already carry a shield.');
     take();
     eq.shield = true;
+  } else if (jewelrySlot(id)) {
+    wearJewelry(player, id);
   } else {
     throw new EngineError('item.notGear', 'That cannot be worn.');
   }

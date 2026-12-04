@@ -231,6 +231,8 @@ export type Action =
   | { type: 'combat'; move: CombatMove }
   | { type: 'use'; item: string }
   | { type: 'equip'; item: string }
+  /** Takes a worn ring, amulet, earrings or talisman off into the bag. */
+  | { type: 'unequip'; item: string }
   | { type: 'read'; item: string }
   | { type: 'service'; service: Service }
   /** `item` is 'food', a material, a herb or an item id. */

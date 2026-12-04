@@ -174,7 +174,7 @@ export function createCharacter(input: CharacterInput, startFood: number, offere
     food: startFood,
     cards: PROFESSIONS[input.profession].cards.filter((c) => c.level === 1).map((c) => c.id),
     missions: [...input.missions],
-    equipment: { weapon: professionWeapon(input.profession, undefined), armour: [...STARTING_KIT.armour], shield: false, rune: null },
+    equipment: { weapon: professionWeapon(input.profession, undefined), armour: [...STARTING_KIT.armour], shield: false, jewelry: [], rune: null },
     skills: {},
     unspentPoints: 0,
     ...(input.look ? { look: cleanLook(input.look) } : {}),
@@ -293,6 +293,7 @@ export function validateGrowth(input: CharacterInput): void {
   if (g.equipment) {
     const e = g.equipment;
     if (!known(e.weapon) || !Array.isArray(e.armour) || !e.armour.every(known)) throw bad('Unknown gear.');
+    if (e.jewelry !== undefined && (!Array.isArray(e.jewelry) || !e.jewelry.every(known))) throw bad('Unknown jewelry.');
   }
   if (g.inventory) {
     const inv = g.inventory;

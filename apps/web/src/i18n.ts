@@ -259,6 +259,8 @@ const UI = {
   herbs: { pl: 'Zioła', en: 'Herbs' },
   use: { pl: 'Użyj', en: 'Use' },
   equip: { pl: 'Załóż', en: 'Wear' },
+  unequip: { pl: 'Zdejmij', en: 'Take off' },
+  jewelry: { pl: 'Biżuteria i amulety', en: 'Jewelry and amulets' },
   read: { pl: 'Czytaj', en: 'Read' },
   empty: { pl: 'Pusto', en: 'Empty' },
   levelPoints: { pl: 'Punkty z poziomu', en: 'Level-up points' },

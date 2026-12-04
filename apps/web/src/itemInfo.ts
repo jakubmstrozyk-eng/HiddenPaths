@@ -1,4 +1,12 @@
-import { HERBS, ITEMS, MATERIALS, type ItemBonus, type Locale } from '@hp/content';
+import { HERBS, ITEMS, MATERIALS, type ItemBonus, type JewelrySlot, type Locale } from '@hp/content';
+
+/** Where each kind of jewelry is worn (Jacob, 2026-12-04). */
+export const JEWELRY_NAME: Record<JewelrySlot, { pl: string; en: string }> = {
+  ring: { pl: 'Pierścień', en: 'Ring' },
+  amulet: { pl: 'Amulet', en: 'Amulet' },
+  earring: { pl: 'Kolczyki', en: 'Earrings' },
+  talisman: { pl: 'Talizman', en: 'Talisman' },
+};
 import type { LogEntry } from '@hp/engine';
 import { bonusText } from './heroBuffs';
 
@@ -44,9 +52,12 @@ export function itemInfo(id: string, locale: Locale): string {
       return `${pl ? 'Mikstura' : 'Potion'}: ${bits.join(', ')}. ${pl ? 'Jednorazowa.' : 'Used once.'}`;
     }
     case 'trinket': {
-      if (id === 'luckyCoin') return pl ? 'Talizman: +1 złota po każdej wygranej walce, dopóki go nosisz.' : 'Charm: +1 gold after every fight won, while you carry it.';
-      if (!item.bonuses?.length) return pl ? `Trofeum: kupiec zapłaci ${fmt(item.buy)} zł.` : `A trophy: a merchant pays ${fmt(item.buy)} gold.`;
-      return pl ? `Talizman: ${bonuses(item.bonuses, locale)}, dopóki go nosisz.` : `Charm: ${bonuses(item.bonuses, locale)} while you carry it.`;
+      if (!item.slot) return pl ? `Trofeum: kupiec zapłaci ${fmt(item.buy)} zł.` : `A trophy: a merchant pays ${fmt(item.buy)} gold.`;
+      const place = JEWELRY_NAME[item.slot][pl ? 'pl' : 'en'];
+      const effect = id === 'luckyCoin'
+        ? (pl ? '+1 złota po każdej wygranej walce' : '+1 gold after every fight won')
+        : bonuses(item.bonuses ?? [], locale);
+      return pl ? `${place}: ${effect}, dopóki jest założony.` : `${place}: ${effect} while worn.`;
     }
     case 'book': {
       const lesson = item.teaches.map((x) => (x.target === 'mine'

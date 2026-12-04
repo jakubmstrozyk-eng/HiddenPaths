@@ -26,7 +26,7 @@ export const FOREVER = 1_000_000;
 export interface Inventory {
   materials: Partial<Record<MaterialId, number>>;
   herbs: Partial<Record<HerbId, number>>;
-  /** Carried items by id (gear not worn, potions, trinkets, books). Trinkets work while carried. */
+  /** Carried items by id (gear not worn, potions, trinkets, books). Trinkets work only while worn (see Equipment.jewelry). */
   items: string[];
 }
 
@@ -45,6 +45,8 @@ export interface Equipment {
   /** Worn armour pieces by item id. */
   armour: string[];
   shield: boolean;
+  /** Rings, amulets, earrings and talismans worn (missing in heroes saved before jewelry could be worn). */
+  jewelry?: string[];
   /** A rune set on the weapon by a runic smith. */
   rune: Rune | null;
   /** Binding: the Runemaster's second rune on the same weapon. */
@@ -144,10 +146,20 @@ export function fatiguePenalty(actionsSinceCamp: number): number {
   return 0;
 }
 
-/** Bonuses from carried trinkets for a target, optionally against a kind of foe or a race. */
-export function itemBonus(actor: Pick<ActorState, 'inventory'>, target: string, vs?: string): number {
+/**
+ * Jewelry that is giving its bonus: what the hero wears. Heroes saved before jewelry had slots (jewelry undefined)
+ * still get the bonus of trinkets they carry, until the game puts it on them (see ensureJewelry).
+ */
+export function activeTrinkets(actor: Pick<ActorState, 'inventory' | 'character'>): string[] {
+  const worn = actor.character.equipment.jewelry;
+  return worn ?? actor.inventory.items.filter((id) => ITEMS[id]?.kind === 'trinket');
+}
+
+/** Bonuses from worn jewelry (and any carried non-trinket gear with bonuses) for a target, optionally against a kind of foe or a race. */
+export function itemBonus(actor: Pick<ActorState, 'inventory' | 'character'>, target: string, vs?: string): number {
   let sum = 0;
-  for (const id of actor.inventory.items) {
+  const ids = [...actor.inventory.items.filter((id) => ITEMS[id]?.kind !== 'trinket'), ...activeTrinkets(actor)];
+  for (const id of ids) {
     const item = ITEMS[id];
     for (const b of item?.bonuses ?? []) {
       if ((b.target === target || (b.target === 'all' && target !== 'initiative' && target !== 'damage')) && (!b.vs || b.vs === vs)) sum += b.amount;
