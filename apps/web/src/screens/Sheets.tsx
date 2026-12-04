@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ATTRIBUTES, ITEMS, MAX_QUESTS, QUEST_BY_ID, TERRAINS, type Attribute, type Locale, type QuestGoods, type ScrollItem } from '@hp/content';
+import { ATTRIBUTES, ITEMS, JEWELRY_LIMIT, JEWELRY_SLOTS, MAX_QUESTS, QUEST_BY_ID, TERRAINS, type Attribute, type Locale, type QuestGoods, type ScrollItem } from '@hp/content';
 import {
   buyPrice, canTakeQuest, heroArmour, offeredQuests, questProgress, questReward, servicePrice, type Quest, storyBonus, legalActions, mysticStock, sellPrice, shopStock, successChance, testModifier, TOWN, worldView,
   type Action, type GameState, type PlayerState, type Service,
   landAt,
 } from '@hp/engine';
 import { useT } from '../i18n';
-import { itemInfo } from '../itemInfo';
+import { itemInfo, JEWELRY_NAME } from '../itemInfo';
 import { attrShort, itemName } from '../logText';
 import { Icon } from '../Icons';
 import { ItemIcon } from '../ItemIcon';
@@ -401,6 +401,30 @@ export function HeroSheet({ game, me, act, onClose, onAim, fresh }: {
       </ul>
 
       <HeroDoll me={me} />
+
+      <h3>{t('jewelry')}</h3>
+      <ul className="kit jewelry">
+        {JEWELRY_SLOTS.flatMap((slot) => {
+          const worn = (c.equipment.jewelry ?? me.inventory.items.filter((i) => ITEMS[i]?.kind === 'trinket' && ITEMS[i].slot === slot)).filter((i) => (ITEMS[i] as { slot?: string }).slot === slot);
+          const name = JEWELRY_NAME[slot][locale === 'pl' ? 'pl' : 'en'];
+          const rows = worn.map((id, n) => (
+            <li key={`${slot}${n}`} className="kit-item">
+              <ItemIcon id={id} size={32} />
+              <span>
+                <b className="kit-name">{itemName(id, locale)}</b>
+                <small className="muted kit-note">{itemInfo(id, locale)}</small>
+              </span>
+              <span className="kit-actions">
+                {can('unequip', id) && <button className="ghost small" onClick={() => act({ type: 'unequip', item: id })}>{t('unequip')}</button>}
+              </span>
+            </li>
+          ));
+          for (let n = worn.length; n < JEWELRY_LIMIT[slot]; n++) {
+            rows.push(<li key={`${slot}-free${n}`} className="kit-item jewel-free"><span className="muted">{name} · {locale === 'pl' ? 'wolne miejsce' : 'free slot'}</span></li>);
+          }
+          return rows;
+        })}
+      </ul>
 
       <h3>{t('attributes')}{c.unspentPoints > 0 ? ` · ${t('levelPoints')}: ${c.unspentPoints - spent}` : ''}</h3>
       <div className="attrs">

@@ -63,8 +63,16 @@ export interface PotionItem extends BaseItem {
   cureAll?: boolean;
 }
 
+/** Where a piece of jewelry is worn; each place holds only so many (Jacob, 2026-12-04). */
+export type JewelrySlot = 'ring' | 'amulet' | 'earring' | 'talisman';
+export const JEWELRY_SLOTS: JewelrySlot[] = ['ring', 'amulet', 'earring', 'talisman'];
+/** How many pieces fit at once: two rings, one amulet, one pair of earrings, two talismans. */
+export const JEWELRY_LIMIT: Record<JewelrySlot, number> = { ring: 2, amulet: 1, earring: 1, talisman: 2 };
+
+/** A trinket works only while worn. Without a slot it is just a trophy for a merchant. */
 export interface TrinketItem extends BaseItem {
   kind: 'trinket';
+  slot?: JewelrySlot;
 }
 
 /** A book is read with an Intelligence test once a round; 3 good readings teach its lesson. */
@@ -150,21 +158,22 @@ const list: Item[] = [
   { id: 'powerPotion', kind: 'potion', name: t('Mikstura mocy', 'Potion of power'), effect: { target: 'all', amount: 5, rounds: 1 }, sell: 5, buy: 2.5, rare: false },
   { id: 'healingElixir', kind: 'potion', name: t('Eliksir zdrowia', 'Elixir of health'), heal: 99, sell: 15, buy: 7.5, rare: true },
   // Trinkets found in events.
-  { id: 'sunMedallion', kind: 'trinket', name: t('Medalion Słonecznych', 'Sunborn medallion'), sell: 8, buy: 4, rare: true, bonuses: [{ target: 'cha', amount: 5 }, { target: 'cha', amount: 10, vs: 'sunborn' }] },
-  { id: 'protectiveAmulet', kind: 'trinket', name: t('Amulet ochronny', 'Protective amulet'), sell: 8, buy: 4, rare: true, bonuses: [{ target: 'initiative', amount: 5 }] },
-  { id: 'pharaohAmulet', kind: 'trinket', name: t('Amulet Faraona', "Pharaoh's amulet"), sell: 10, buy: 5, rare: true, bonuses: [{ target: 'wil', amount: 10 }, { target: 'com', amount: 10, vs: 'wraith' }] },
-  { id: 'luckyCoin', kind: 'trinket', name: t('Szczęśliwa moneta', 'Lucky coin'), sell: 5, buy: 2.5, rare: true },
-  { id: 'ring', kind: 'trinket', name: t('Pierścień', 'Ring'), sell: 10, buy: 5, rare: false, bonuses: [{ target: 'all', amount: 1 }] },
-  { id: 'necklace', kind: 'trinket', name: t('Naszyjnik', 'Necklace'), sell: 20, buy: 10, rare: false, bonuses: [{ target: 'com', amount: 5 }] },
+  { id: 'sunMedallion', kind: 'trinket', slot: 'amulet', name: t('Medalion Słonecznych', 'Sunborn medallion'), sell: 8, buy: 4, rare: true, bonuses: [{ target: 'cha', amount: 5 }, { target: 'cha', amount: 10, vs: 'sunborn' }] },
+  { id: 'protectiveAmulet', kind: 'trinket', slot: 'amulet', name: t('Amulet ochronny', 'Protective amulet'), sell: 8, buy: 4, rare: true, bonuses: [{ target: 'initiative', amount: 5 }] },
+  { id: 'pharaohAmulet', kind: 'trinket', slot: 'amulet', name: t('Amulet Faraona', "Pharaoh's amulet"), sell: 10, buy: 5, rare: true, bonuses: [{ target: 'wil', amount: 10 }, { target: 'com', amount: 10, vs: 'wraith' }] },
+  { id: 'luckyCoin', kind: 'trinket', slot: 'talisman', name: t('Szczęśliwa moneta', 'Lucky coin'), sell: 5, buy: 2.5, rare: true },
+  { id: 'ring', kind: 'trinket', slot: 'ring', name: t('Pierścień', 'Ring'), sell: 10, buy: 5, rare: false, bonuses: [{ target: 'all', amount: 1 }] },
+  { id: 'earrings', kind: 'trinket', slot: 'earring', name: t('Kolczyki', 'Earrings'), sell: 12, buy: 6, rare: false, bonuses: [{ target: 'cha', amount: 5 }] },
+  { id: 'necklace', kind: 'trinket', slot: 'amulet', name: t('Naszyjnik', 'Necklace'), sell: 20, buy: 10, rare: false, bonuses: [{ target: 'com', amount: 5 }] },
   { id: 'bookKnight', kind: 'book', name: t('Księga Wiedzy Rycerskiej', 'Book of Knightly Lore'), sell: 10, buy: 5, rare: true, teaches: [{ target: 'com', amount: 5 }] },
   { id: 'bookJuggler', kind: 'book', name: t('Księga Magii Kuglarskiej', "Book of Juggler's Magic"), sell: 10, buy: 5, rare: true, teaches: [{ target: 'wil', amount: 5 }, { target: 'cha', amount: 5 }] },
   { id: 'bookStonemason', kind: 'book', name: t('Księga Kamieniarza', "Stonemason's Book"), sell: 10, buy: 5, rare: true, teaches: [{ target: 'mine', amount: 10 }] },
   // Relics from the dungeon vaults: one for each theme, never sold in a shop.
-  { id: 'ancestorPick', kind: 'trinket', name: t('Kilof Przodków', "Ancestors' pick"), sell: 25, buy: 12, rare: true, bonuses: [{ target: 'str', amount: 10 }] },
-  { id: 'silkCloak', kind: 'trinket', name: t('Płaszcz z Jedwabiu', 'Silk cloak'), sell: 25, buy: 12, rare: true, bonuses: [{ target: 'dex', amount: 10 }] },
-  { id: 'deepPearl', kind: 'trinket', name: t('Perła Głębin', 'Pearl of the deep'), sell: 25, buy: 12, rare: true, bonuses: [{ target: 'wil', amount: 10 }, { target: 'str', amount: 5 }] },
-  { id: 'kingScepter', kind: 'trinket', name: t('Berło Króla', "King's sceptre"), sell: 25, buy: 12, rare: true, bonuses: [{ target: 'cha', amount: 10 }, { target: 'wil', amount: 5 }] },
-  { id: 'riftShard', kind: 'trinket', name: t('Odłamek Szczeliny', 'Rift shard'), sell: 25, buy: 12, rare: true, bonuses: [{ target: 'all', amount: 3 }] },
+  { id: 'ancestorPick', kind: 'trinket', slot: 'talisman', name: t('Kilof Przodków', "Ancestors' pick"), sell: 25, buy: 12, rare: true, bonuses: [{ target: 'str', amount: 10 }] },
+  { id: 'silkCloak', kind: 'trinket', slot: 'talisman', name: t('Płaszcz z Jedwabiu', 'Silk cloak'), sell: 25, buy: 12, rare: true, bonuses: [{ target: 'dex', amount: 10 }] },
+  { id: 'deepPearl', kind: 'trinket', slot: 'talisman', name: t('Perła Głębin', 'Pearl of the deep'), sell: 25, buy: 12, rare: true, bonuses: [{ target: 'wil', amount: 10 }, { target: 'str', amount: 5 }] },
+  { id: 'kingScepter', kind: 'trinket', slot: 'talisman', name: t('Berło Króla', "King's sceptre"), sell: 25, buy: 12, rare: true, bonuses: [{ target: 'cha', amount: 10 }, { target: 'wil', amount: 5 }] },
+  { id: 'riftShard', kind: 'trinket', slot: 'talisman', name: t('Odłamek Szczeliny', 'Rift shard'), sell: 25, buy: 12, rare: true, bonuses: [{ target: 'all', amount: 3 }] },
   { id: 'beastFur', kind: 'trinket', name: t('Futro bestii', 'Beast fur'), sell: 6, buy: 3, rare: false },
   // The Mystic's scrolls, sold only in a city.
   {
@@ -195,7 +204,7 @@ export const SCROLLS = list.filter((i): i is ScrollItem => i.kind === 'scroll').
 export const ITEMS: Record<string, Item> = Object.fromEntries(list.map((i) => [i.id, i]));
 
 /** What "a random item" from an event can be. */
-export const LOOT_COMMON = ['lifePotion', 'dagger', 'shortSword', 'leather-head', 'leather-arms', 'powerPotion', 'ring', 'bow'];
+export const LOOT_COMMON = ['lifePotion', 'dagger', 'shortSword', 'leather-head', 'leather-arms', 'powerPotion', 'ring', 'bow', 'earrings'];
 export const LOOT_RARE = ['bigLifePotion', 'staminaPotion', 'speedPotion', 'necklace', 'longBow', 'iron-head', 'shield', 'twoHanded', 'scrollFire'];
 
 /** What every hero starts with: a sword, a leather jerkin and greaves. */
@@ -213,3 +222,9 @@ export const STARTING_WEAPON: Record<string, string> = {
 /** A hero's weapon, with the old common starting sword swapped for the profession's own one. */
 export const professionWeapon = (profession: string, weapon: string | undefined): string =>
   !weapon || weapon === STARTING_KIT.weapon ? STARTING_WEAPON[profession] ?? STARTING_KIT.weapon : weapon;
+
+/** The slot a piece of jewelry is worn in, or null for anything else. */
+export const jewelrySlot = (id: string): JewelrySlot | null => {
+  const it = ITEMS[id];
+  return it?.kind === 'trinket' ? it.slot ?? null : null;
+};

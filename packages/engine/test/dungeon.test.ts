@@ -116,7 +116,7 @@ describe('dungeons', () => {
       if (!g.players[0]!.delve) throw new Error('the hero left the dungeon');
     }
     expect(g.dungeon!.plundered).toBe(true);
-    const items = g.players[0]!.inventory.items;
+    const items = [...g.players[0]!.inventory.items, ...(g.players[0]!.character.equipment.jewelry ?? [])];
     expect(items.some((i) => ['ancestorPick', 'silkCloak', 'deepPearl', 'kingScepter', 'riftShard'].includes(i))).toBe(true);
     g = applyAction(g, 'p0', { type: 'dungeon', to: 'exit' });
     expect(g.players[0]!.delve).toBeNull();

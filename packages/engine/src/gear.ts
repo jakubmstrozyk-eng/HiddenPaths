@@ -1,4 +1,5 @@
-import { ITEMS } from '@hp/content';
+import { ITEMS, JEWELRY_LIMIT, jewelrySlot } from '@hp/content';
+import { EngineError } from './errors';
 import { log } from './progress';
 import type { GameState, PlayerState } from './state';
 
@@ -9,6 +10,7 @@ import type { GameState, PlayerState } from './state';
  */
 export function wearIfFree(state: GameState, player: PlayerState, id: string): boolean {
   const item = ITEMS[id];
+  ensureJewelry(player);
   const eq = player.character.equipment;
   const inv = player.inventory.items;
   const at = inv.lastIndexOf(id);
@@ -26,7 +28,54 @@ export function wearIfFree(state: GameState, player: PlayerState, id: string): b
     if (eq.weapon && ITEMS[eq.weapon]) return false;
     inv.splice(at, 1);
     eq.weapon = id;
+  } else if (jewelrySlot(id)) {
+    const worn = eq.jewelry ?? [];
+    if (worn.filter((w) => jewelrySlot(w) === jewelrySlot(id)).length >= JEWELRY_LIMIT[jewelrySlot(id)!]) return false;
+    inv.splice(at, 1);
+    eq.jewelry = [...worn, id];
   } else return false;
   log(state, { type: 'change', player: player.id, change: { what: 'item', item: id, amount: 0 } });
   return true;
+}
+
+/** Puts on a piece of jewelry from the bag; when its place is full, the piece worn longest there goes back into the bag. */
+export function wearJewelry(player: PlayerState, id: string): void {
+  const slot = jewelrySlot(id);
+  const inv = player.inventory.items;
+  if (!slot || !inv.includes(id)) throw new EngineError('item.notGear', 'That cannot be worn.');
+  const eq = player.character.equipment;
+  inv.splice(inv.indexOf(id), 1);
+  const worn = [...(eq.jewelry ?? [])];
+  const same = worn.filter((w) => jewelrySlot(w) === slot);
+  if (same.length >= JEWELRY_LIMIT[slot]) {
+    const out = same[0]!;
+    worn.splice(worn.indexOf(out), 1);
+    inv.push(out);
+  }
+  eq.jewelry = [...worn, id];
+}
+
+/** Takes a piece of jewelry off and into the bag. */
+export function removeJewelry(player: PlayerState, id: string): void {
+  const eq = player.character.equipment;
+  const at = (eq.jewelry ?? []).indexOf(id);
+  if (at < 0) throw new EngineError('item.missing', 'You do not wear that.');
+  eq.jewelry = (eq.jewelry ?? []).filter((_, i) => i !== at);
+  player.inventory.items.push(id);
+}
+
+/** Heroes saved before jewelry had slots keep what they carried: it goes on, as far as the places allow. */
+export function ensureJewelry(player: PlayerState): void {
+  const eq = player.character.equipment;
+  if (eq.jewelry) return;
+  eq.jewelry = [];
+  for (const id of [...player.inventory.items]) if (jewelrySlot(id)) wearIfFreeQuiet(player, id);
+}
+
+function wearIfFreeQuiet(player: PlayerState, id: string): void {
+  const slot = jewelrySlot(id)!;
+  const eq = player.character.equipment;
+  if ((eq.jewelry ?? []).filter((w) => jewelrySlot(w) === slot).length >= JEWELRY_LIMIT[slot]) return;
+  player.inventory.items.splice(player.inventory.items.indexOf(id), 1);
+  eq.jewelry = [...(eq.jewelry ?? []), id];
 }
