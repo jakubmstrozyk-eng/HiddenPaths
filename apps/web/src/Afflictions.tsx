@@ -93,8 +93,9 @@ export function afflictionsOf(game: GameState, me: PlayerState, locale: Locale):
   }
 
   // Penalties on every test that are no card's effect (Jacob, 2026-12-04): fatigue, the danger zone, the game's difficulty.
-  const fatigue = fatiguePenalty(me.actionsSinceCamp);
-  if (fatigue < 0) {
+  const fatigueN = fatiguePenalty(me.actionsSinceCamp);
+  if (fatigueN < 0) {
+    const fatigue = `−${Math.abs(fatigueN)}`;
     const worse = me.actionsSinceCamp < 12 ? 12 - me.actionsSinceCamp : 0;
     out.push({
       key: 'fatigue', icon: '☁', name: pl ? 'Zmęczenie' : 'Fatigue',
@@ -109,13 +110,14 @@ export function afflictionsOf(game: GameState, me: PlayerState, locale: Locale):
   for (const part of modifierParts(world, me, 'dex')) {
     if (part.amount >= 0 || (part.kind !== 'danger' && part.kind !== 'difficulty')) continue;
     const danger = part.kind === 'danger';
+    const amount = `−${Math.abs(part.amount)}`;
     out.push({
       key: part.kind, icon: danger ? '⚠' : '⚖',
       name: danger ? (pl ? 'Strefa zagrożenia' : 'Danger zone') : (pl ? 'Poziom trudności' : 'Difficulty'),
-      short: pl ? `${part.amount} do testów` : `${part.amount} to tests`,
+      short: pl ? `${amount} do testów` : `${amount} to tests`,
       effect: danger
-        ? (pl ? `Blisko środka świata jest groźniej: ${part.amount} do wszystkich testów cech, póki tu jesteś (za to więcej PD).` : `Near the centre of the world it is more dangerous: ${part.amount} to every attribute test while you are here (more XP too).`)
-        : (pl ? `Poziom trudności tej gry: ${part.amount} do wszystkich testów cech przez całą grę.` : `This game's difficulty: ${part.amount} to every attribute test for the whole game.`),
+        ? (pl ? `Blisko środka świata jest groźniej: ${amount} do wszystkich testów cech, póki tu jesteś (za to więcej PD).` : `Near the centre of the world it is more dangerous: ${amount} to every attribute test while you are here (more XP too).`)
+        : (pl ? `Poziom trudności tej gry: ${amount} do wszystkich testów cech przez całą grę.` : `This game's difficulty: ${amount} to every attribute test for the whole game.`),
       cure: [danger ? (pl ? 'Odejdź dalej od środka mapy' : 'Move away from the centre') : (pl ? 'Nie mija: tak ustawiono grę' : 'It stays: the game was set up so')],
       ready: [],
     });
