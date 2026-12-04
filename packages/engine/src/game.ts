@@ -147,9 +147,9 @@ const canStep = (state: GameState, player: PlayerState) => moveCost(state, playe
 function canCamp(state: GameState, player: PlayerState): { ok: boolean; cost: number } {
   const terrain = landAt(state.map, player.position);
   if (terrain === 'core' || !TERRAINS[terrain].actions.includes('camp')) return { ok: false, cost: 0 };
-  // A camp in the open takes 1 Stamina if the hero has any left; a tired hero may still camp (Jacob, 2026-12-04).
-  const cost = terrain === 'cave' || TERRAINS[terrain].settlement ? 0 : Math.min(1, player.staminaLeft);
-  return { ok: true, cost };
+  // No camp without Stamina, anywhere (Jacob, 2026-12-04): at least 1 must be left; in the open the camp takes it.
+  const cost = terrain === 'cave' || TERRAINS[terrain].settlement ? 0 : 1;
+  return { ok: player.staminaLeft >= 1, cost };
 }
 
 /** Researcher: the Mystic may spend 1 more Stamina at camp to study, for a permanent +1 Intelligence. */
