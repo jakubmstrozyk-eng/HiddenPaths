@@ -242,6 +242,11 @@ export type Action =
   | { type: 'journal'; entry?: JournalWrite }
   /** Notice board: take a posted quest (`id` is the quest), hand one in or drop it (`id` is its uid). */
   | { type: 'quest'; op: 'take' | 'handIn' | 'drop'; id: string }
+  /**
+   * The player closed the result of a plain action (hunting, gathering...): the fragment's waiting card is drawn now.
+   * Does nothing when no card waits (Jacob, 2026-12-04).
+   */
+  | { type: 'settle' }
   | { type: 'endTurn' };
 
 export interface NewPlayer {

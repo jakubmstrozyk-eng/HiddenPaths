@@ -280,6 +280,23 @@ describe('levelling and winning', () => {
     expect(state.winner).toBe('p1');
     expect(legalActions(state, 'p1')).toEqual([]);
   });
+
+  it('handing the Stone over with the town card still waiting ends the game at once, no card (Jacob, 2026-12-04)', () => {
+    let state = game('stone', { ...solo, winMode: 'stone' });
+    const p = currentPlayer(state);
+    const core = state.map.cells.find((c) => c.terrain === 'core')!.index;
+    const next = neighbours(state.map, core)[0]!;
+    (state.map.cells[next] as { terrain: string }).terrain = 'city';
+    p.position = neighbours(state.map, core).find((n) => n !== next) ?? next;
+    p.revealed.push(core, next);
+    p.speedLeft = 10;
+    state = applyAction(state, 'p1', { type: 'move', to: core });
+    state = applyAction(state, 'p1', { type: 'move', to: next });
+    expect(currentPlayer(state).eventDue).toBe(next);
+    state = applyAction(state, 'p1', { type: 'service', service: 'deliver' });
+    expect(currentPlayer(state).pendingEvent).toBeNull();
+    expect(state.winner).toBe('p1');
+  });
 });
 
 describe('random play', () => {

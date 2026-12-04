@@ -47,7 +47,8 @@ export function EventPanel({ game, me, lines, xp = 0, act, hold = false }: { gam
   // Quick skill cards (a buff for the test, first aid) may be played before answering.
   const playable = new Set(legalActions(game, me.id).flatMap((a) => (a.type === 'card' ? [a.card] : [])));
   // The quiet card has nothing to prepare for.
-  const quickCards = pending.card === QUIET_CARD ? [] : PROFESSIONS[me.character.profession].cards.filter((c) => playable.has(c.id));
+  const quiet = pending.card === QUIET_CARD;
+  const quickCards = quiet ? [] : PROFESSIONS[me.character.profession].cards.filter((c) => playable.has(c.id));
   const here = isOutside(me) ? null : landAt(game.map, me.position);
   // A dungeon room plays as a card too, marked with the dungeon's name instead of the deck's number.
   const room = isDungeonCard(card.id) ? DUNGEON_THEMES[themeOfCard(card.id)!] : null;
@@ -94,7 +95,7 @@ export function EventPanel({ game, me, lines, xp = 0, act, hold = false }: { gam
       >
         <span className="ev-back ev-back-face" aria-hidden="true"><CardBackArt /></span>
         <motion.article
-          className={`ev-card ${card.hostile ? 'hostile' : ''} ${room ? 'dungeon-card' : ''}`}
+          className={`ev-card ${card.hostile ? 'hostile' : ''} ${room ? 'dungeon-card' : ''} ${quiet ? 'quiet' : ''}`}
           key={`${pending.card}-${pending.step}`}
           initial={pending.step === 'start' ? false : { rotateY: -90, opacity: 0.4 }}
           animate={{ rotateY: 0, opacity: 1 }}
@@ -110,8 +111,13 @@ export function EventPanel({ game, me, lines, xp = 0, act, hold = false }: { gam
             <h2>{tx(card.title)}</h2>
             {room ? <small>{tx(room.name)}</small> : here && here !== 'core' && <small>{tx(TERRAINS[here].name)}</small>}
           </header>
-          <Afflictions game={game} me={me} compact />
-          <p className="ev-text">{tx(step.text ?? card.text)}</p>
+          {!quiet && <Afflictions game={game} me={me} compact />}
+          {/* The quiet card is only its title and the wind over the fragment: one tap and it is gone (Jacob, 2026-12-04). */}
+          {quiet ? (
+            <div className="ev-options">
+              <button className="ev-choice quiet-go" onClick={() => act({ type: 'event', option: 0 })}>{pl ? 'Dalej' : 'Continue'}</button>
+            </div>
+          ) : <p className="ev-text">{tx(step.text ?? card.text)}</p>}
           {(() => {
             const known = pending.step === 'start' ? knownPerson(me, card.id) : null;
             const who = known && JOURNAL_PEOPLE.find((p) => p.id === known.id);
@@ -126,7 +132,7 @@ export function EventPanel({ game, me, lines, xp = 0, act, hold = false }: { gam
               {lines.map((l, i) => <li key={i}>{l}</li>)}
             </ul>
           )}
-          {pending.puzzle ? (
+          {quiet ? null : pending.puzzle ? (
             <>
               <div className="ev-rule"><span>{PUZZLE_NAME[pending.puzzle.puzzle.kind][locale]}</span></div>
               {hold
@@ -182,7 +188,7 @@ export function EventPanel({ game, me, lines, xp = 0, act, hold = false }: { gam
             </div>
           )}
           </>)}
-          <XpFoot gained={xp} xp={me.character.xp} level={me.character.level} />
+          {!quiet && <XpFoot gained={xp} xp={me.character.xp} level={me.character.level} />}
         </motion.article>
       </motion.div>
     </div>
