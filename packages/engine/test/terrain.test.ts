@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PROFESSIONS } from '@hp/content';
 import {
-  applyAction, huntFood, resourceLeft, createGame, currentPlayer, fatiguePenalty, legalActions, neighbours, testModifier, worldView,
+  applyAction, huntFood, resourceLeft, createGame, currentPlayer, fatiguePenalty, fatigueMeter, legalActions, neighbours, testModifier, worldView,
   type CharacterInput, type GameConfig, type GameState,
 } from '../src';
 import { onMap } from './helpers';
@@ -144,6 +144,15 @@ describe('terrain actions', () => {
     const p = currentPlayer(game);
     p.actionsSinceCamp = 6;
     expect(testModifier(worldView(game), p, 'dex')).toBe(-10);
+  });
+
+  it('fatigue capsules count down to the next penalty and match the penalty itself', () => {
+    expect(fatigueMeter(0)).toEqual({ left: 6, max: 6, next: -10, tired: false });
+    expect(fatigueMeter(5)).toMatchObject({ left: 1, next: -10, tired: false });
+    expect(fatigueMeter(6)).toMatchObject({ left: 6, next: -20, tired: true });
+    expect(fatigueMeter(11)).toMatchObject({ left: 1, next: -20 });
+    expect(fatigueMeter(12)).toMatchObject({ left: 0, next: null, tired: true });
+    for (let n = 0; n < 14; n++) expect(fatigueMeter(n).left === 0 || fatiguePenalty(n + fatigueMeter(n).left) === (fatigueMeter(n).next ?? 0)).toBe(true);
   });
 });
 

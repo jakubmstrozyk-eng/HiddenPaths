@@ -6,7 +6,7 @@ import { ATTRIBUTES, isFemale, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_Q
 import {
   ACTION_COST, activeVows, applyAction, canWriteJournal, eventDueHere, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
-  beastLair, explorationProgress, isDark, merchantStatus, modeProgress, landAt, modifierParts, neighbours, questProgress, seenFragments, type ModifierPart, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
+  beastLair, explorationProgress, isDark, merchantStatus, modeProgress, landAt, modifierParts, fatigueMeter, neighbours, questProgress, seenFragments, type ModifierPart, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
 } from '@hp/engine';
 import { Discovery } from '../Discovery';
 import { TerrainArt } from '../TerrainArt';
@@ -634,6 +634,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
           <MoveBar icon="stamina" label={t('stamina')} left={me.staminaLeft} max={c.stamina} kind="stamina" />
           <Stat key={hurt?.key ?? 'vit'} icon="vitality" label={t('vitality')} value={`${c.vitality}/${c.maxVitality}`} warn={c.vitality <= c.maxVitality / 3} hit={!!hurt} />
           <FoodBar food={c.food} meals={meal.needed} eaten={meal.eaten} label={t('food')} canEat={canEat && quiet} urgent={noMovesLeft} onEat={eat} />
+          <FatigueBar actions={me.actionsSinceCamp} />
           <Stat icon="gold" label={t('gold')} value={Number.isInteger(c.gold) ? c.gold : c.gold.toFixed(2)} />
           <XpBar xp={c.xp} level={c.level} />
         </div>
@@ -1203,6 +1204,32 @@ function FoodBar({ food, meals, eaten, label, canEat, urgent, onEat }: {
       ) : meals > 0 && food < left ? (
         <span className="eat-hungry">{pl ? 'brak jedzenia!' : 'no food!'}</span>
       ) : null}
+    </span>
+  );
+}
+
+/**
+ * Capsules until fatigue, beside the food (Jacob, 2026-12-04): each action that tires uses one up, so the player knows
+ * to make camp before the penalty comes. Matches the engine's count (6 actions = -10, 12 = -20); camp refills it.
+ * The last capsule left glows with a warning. Still, no animation beyond a slow pulse.
+ */
+function FatigueBar({ actions }: { actions: number }) {
+  const { tx } = useT();
+  const m = fatigueMeter(actions);
+  const last = m.left === 1 && m.next !== null;
+  const title = m.next === null
+    ? tx({ pl: 'Zmęczenie −20 do testów. Rozbij obóz!', en: 'Fatigue −20 to tests. Make camp!' })
+    : last
+      ? tx({ pl: `Uwaga: jeszcze jedna akcja i Zmęczenie ${m.next} do testów. Rozbij obóz!`, en: `Careful: one more action and Fatigue ${m.next} to tests. Make camp!` })
+      : tx({ pl: `${m.left} akcji do Zmęczenia ${m.next} (obóz zeruje licznik; wymaga 1 Wt)`, en: `${m.left} actions until Fatigue ${m.next} (camp resets it; needs 1 Stamina)` });
+  return (
+    <span className={`stat movebar fatigue ${last ? 'last' : ''} ${m.next === null ? 'spent' : ''} ${m.tired ? 'tired' : ''}`} role="meter" aria-label={tx({ pl: 'Do zmęczenia', en: 'Until fatigue' })} aria-valuemin={0} aria-valuemax={m.max} aria-valuenow={m.left} title={title}>
+      <small>{tx({ pl: 'Do zmęczenia', en: 'Until fatigue' })}{m.tired ? ' · −' + (m.next === null ? 20 : 10) : ''}</small>
+      <b><Icon name="camp" size={14} /> {m.next === null ? '0' : m.left}</b>
+      <span className="pips" aria-hidden="true">
+        {Array.from({ length: m.max }, (_, i) => <i key={i} className={i < m.left ? 'on' : ''} />)}
+      </span>
+      {(last || m.next === null) && <span className="fatigue-warn">{m.next === null ? tx({ pl: 'rozbij obóz!', en: 'make camp!' }) : tx({ pl: 'ostatnia akcja, potem zmęczenie', en: 'last action before fatigue' })}</span>}
     </span>
   );
 }

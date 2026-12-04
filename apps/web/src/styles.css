@@ -834,6 +834,14 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .movebar.food .pips i.empty { background: transparent; outline: 1px dashed #ff9a8a; }
 .movebar.food .pips .more { font-size: 10px; color: var(--muted); line-height: 8px; }
 .food-days { font-style: normal; font-weight: 400; font-size: 11px; color: var(--muted); }
+/* Capsules until fatigue, beside the food (Jacob, 2026-12-04). */
+.movebar.fatigue .pips i.on { background: linear-gradient(#d9c9ff, #8a6ad9); box-shadow: 0 0 6px rgba(160, 130, 240, 0.6); }
+.movebar.fatigue.tired .pips i.on { background: linear-gradient(#ffd9a8, #d96a2b); }
+.movebar.fatigue.last { outline: 1px solid #ff9a8a; }
+.movebar.fatigue.last .pips i.on { background: repeating-linear-gradient(45deg, #ff8a6a 0 3px, #8a3a2a 3px 6px); animation: eat-pulse 1.4s ease-in-out infinite; }
+.movebar.fatigue.spent { outline: 1px solid #ff9a8a; }
+.fatigue-warn { display: block; font-size: 10px; color: #ff9a8a; line-height: 1.2; margin-top: 2px; }
+@media (prefers-reduced-motion: reduce) { .movebar.fatigue.last .pips i.on { animation: none; } }
 @keyframes eat-pulse { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .movebar.food .pips i.eaten { animation: none; } }
 
