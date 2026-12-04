@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gearOfEquipment } from '../heroGear';
 import { AnimatePresence, motion } from 'motion/react';
-import { ATTRIBUTES, isFemale, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
+import { ATTRIBUTES, isFemale, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, QUIET_CARD, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
 import {
-  ACTION_COST, activeVows, applyAction, canWriteJournal, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
+  ACTION_COST, activeVows, applyAction, canWriteJournal, eventDueHere, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
   landAt, neighbours, questProgress, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
 } from '@hp/engine';
@@ -199,12 +199,17 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
    * A plain action that just failed and can be tried again at once, for its Stamina and with the same difficulty
    * (Jacob, 2026-11-29): the tries so far wait here, and 'Co się stało' shows them all once the hero stops or succeeds.
    */
-  const [retry, setRetry] = useState<{ action: TerrainAction; title: string; lines: string[]; xp: number; tries: number; gains: Reward[] } | null>(null);
-  const retryLegal = !!retry && actions.some((x) => x.type === 'terrain' && x.action === retry.action);
-  // A retry the hero can no longer make (no Stamina left after a card, the turn is over) is dropped.
+  const [retry, setRetry] = useState<{ action: TerrainAction; at: number; title: string; lines: string[]; xp: number; tries: number; gains: Reward[] } | null>(null);
+  const retryLegal = !!retry && retry.at === me.position && actions.some((x) => x.type === 'terrain' && x.action === retry.action);
+  // A retry the hero can no longer make (no Stamina left after a card, the turn is over, carried off the fragment) is dropped.
   useEffect(() => {
     if (retry && !retryLegal && !me.pendingEvent && !me.combat) setRetry(null);
   }, [retry, retryLegal, me.pendingEvent, me.combat]);
+  /**
+   * A plain action on a new fragment left its card waiting: the card is drawn only once the action's result
+   * (and any try again) is closed (Jacob, 2026-12-04).
+   */
+  const [settleDue, setSettleDue] = useState(false);
   /** A new fragment just found: the short reveal with its name, motif, actions, Speed and XP (Jacob, 2026-11-28). */
   const [discovery, setDiscovery] = useState<{ terrain: Exclude<ReturnType<typeof landAt>, 'core'>; xp: number; speed: number } | null>(null);
   const endDiscovery = useCallback(() => setDiscovery(null), []);
@@ -380,8 +385,6 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
         const leadTitle = rollHeading(a, me, before) ?? (land === 'core' ? tx({ pl: 'Kamień początku', en: 'Stone of Beginnings' }) : tx(TERRAINS[land].name));
         const leadLines = saidBefore.length ? saidBefore : [ok ? t('success') : t('failure')];
         setStory({ title: leadTitle, lines: leadLines, xp: xpBefore, lead: true, gains: won(before) });
-        // A failed first action on a new fragment can be tried again too, once the fragment's card is over.
-        if (a.type === 'terrain' && !ok) setRetry({ action: a.action, title: leadTitle, lines: leadLines, xp: 0, tries: 1, gains: [] });
         xpAcc = gained - xpBefore;
         gainsAcc = won(entries.slice(drawnAt + 1));
       } else {
@@ -396,7 +399,13 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     }
     acc = [...acc, ...fresh];
     const stillInScene = !!(nextMe.pendingEvent || nextMe.combat);
-    if ((inScene || drawn || started) && !stillInScene) {
+    // The quiet card says all it has to say itself: no summary after it (Jacob, 2026-12-04).
+    const quietOver = inScene && me.pendingEvent?.card === QUIET_CARD && !started && !acc.length && !gainsAcc.length && xpAcc <= 0;
+    if (quietOver && !stillInScene) {
+      setLines([]);
+      xpAcc = 0;
+      gainsAcc = [];
+    } else if ((inScene || drawn || started) && !stillInScene) {
       setStory({ title, lines: acc, xp: xpAcc, fight: !!(me.combat || started), gains: gainsAcc });
       setLines([]);
       xpAcc = 0;
@@ -419,11 +428,15 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
       // A failure that is not the end: the same action can be tried again right away, while Stamina lasts.
       const again = a.type === 'terrain' && !ok && !nextMe.pendingEvent && !game.winner && !next.winner && nextMe.character.vitality > 0
         && legalActions(next, me.id).some((x) => x.type === 'terrain' && x.action === a.action);
-      if (again) setRetry({ action: a.action, title: heading, lines: all, xp: xpAll, tries, gains: gainsAll });
+      if (again) setRetry({ action: a.action, at: nextMe.position, title: heading, lines: all, xp: xpAll, tries, gains: gainsAll });
       else {
         setRetry(null);
         setStory({ title: heading, lines: all, xp: xpAll, gains: gainsAll });
       }
+    } else if (next.winner && !game.winner && !me.pendingEvent && !me.combat) {
+      // The game is won (the Stone handed over at the castle): straight to the end with its summary (Jacob, 2026-12-04).
+      setStory(null);
+      setRetry(null);
     } else if (entries.some((e) => e.type === 'died' || e.type === 'levelUp' || e.type === 'stoneTaken' || e.type === 'mission')) {
       // Plain actions only open a card for big moments: death, a new level, the Stone.
       const onIt = cells[nextMe.position]?.terrain;
@@ -443,12 +456,20 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
       setSheet(null);
       setStory({ title: heading, lines: fresh.length ? fresh : [t('success')], xp: gained, gains: gainsAcc });
     }
+    setSettleDue(a.type === 'terrain' && eventDueHere(nextMe) && !stillInScene && !next.winner);
     setSceneXp(stillInScene ? xpAcc : 0);
     setSceneGains(stillInScene ? gainsAcc : []);
     setStoryTitle(title);
     if (!held.current) onChange(next);
     void submit?.(game, a);
   }, [game, me, lines, sceneXp, sceneGains, storyTitle, retry, T, t, tx, locale, cells, onChange, submit]);
+
+  // The result is closed (no try again, no dice, no reveal): now the fragment's waiting card comes.
+  useEffect(() => {
+    if (!settleDue || story || retry || dice || discovery || replay || held.current || me.pendingEvent || me.combat) return;
+    setSettleDue(false);
+    if (eventDueHere(me) && currentPlayer(game).id === me.id && !game.winner) act({ type: 'settle' });
+  }, [settleDue, story, retry, dice, discovery, replay, me, game, act]);
 
   /** A journal entry: written by this player, even when it is not their turn (camping ends the turn). */
   const writeJournal = useCallback((entry?: JournalWrite) => {

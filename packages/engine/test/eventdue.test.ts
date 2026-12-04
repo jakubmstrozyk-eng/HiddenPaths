@@ -41,15 +41,34 @@ describe('a new fragment shows itself first, then draws its card (Jacob, 2026-11
     expect(state.log.some((e) => e.type === 'eventDrawn')).toBe(false);
   });
 
-  it('the first action on the fragment runs, then the card is drawn', () => {
+  it('a plain action (hunting) waits for its result to be closed: the card comes on settle (Jacob, 2026-12-04)', () => {
     const { state } = first();
     const hunt = legalActions(state, 'p1').find((a) => a.type === 'terrain');
     if (!hunt) return;
     const after = applyAction(state, 'p1', hunt);
     const me = currentPlayer(after);
     expect(after.log.some((e) => e.type === 'test' || e.type === 'check')).toBe(true);
-    expect(me.pendingEvent || me.combat).toBeTruthy();
-    expect(eventDueHere(me)).toBe(false);
+    expect(me.pendingEvent).toBeNull();
+    expect(eventDueHere(me)).toBe(true);
+    // Trying again draws nothing either.
+    const again = legalActions(after, 'p1').find((a) => a.type === 'terrain' && hunt.type === 'terrain' && a.action === hunt.action);
+    const tried = again ? applyAction(after, 'p1', again) : after;
+    expect(currentPlayer(tried).pendingEvent).toBeNull();
+    expect(eventDueHere(currentPlayer(tried))).toBe(true);
+    const settled = applyAction(tried, 'p1', { type: 'settle' });
+    const s2 = currentPlayer(settled);
+    expect(s2.pendingEvent || s2.combat).toBeTruthy();
+    expect(eventDueHere(s2)).toBe(false);
+  });
+
+  it('settle with no card waiting does nothing', () => {
+    const { state } = first();
+    const drawn = applyAction(state, 'p1', { type: 'endTurn' });
+    const done = applyAction(drawn, 'p1', { type: 'event', option: 0 });
+    if (currentPlayer(done).pendingEvent || currentPlayer(done).combat) return;
+    const after = applyAction(done, 'p1', { type: 'settle' });
+    expect(currentPlayer(after).pendingEvent).toBeNull();
+    expect(after.log.some((e) => e.type === 'eventDrawn' && !done.log.includes(e))).toBe(false);
   });
 
   it('trying to leave draws the card instead and the hero stays', () => {
