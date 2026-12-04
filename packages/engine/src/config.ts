@@ -3,7 +3,9 @@ import type { TerrainId } from '@hp/content';
 
 export type SizePreset = 'short' | 'medium' | 'long' | 'epic';
 export type Difficulty = 'easy' | 'normal' | 'hard' | 'nightmare';
-export type WinMode = 'stone' | 'exploration';
+/** The ways a game can be won (Jacob, 2026-12-04: six new modes beside the Stone and Exploration). */
+export const WIN_MODES = ['stone', 'exploration', 'beast', 'caravan', 'shards', 'escape', 'contracts', 'dungeon'] as const;
+export type WinMode = (typeof WIN_MODES)[number];
 
 /** Square maps. On even sides the Stone of Beginnings sits on one of the 4 middle fragments. */
 export const SIZE_PRESETS: Record<SizePreset, { width: number; height: number }> = {

@@ -1,15 +1,17 @@
 import { ATTRIBUTES, ITEMS, QUIET_CARD, TERRAINS, bookReading } from '@hp/content';
 import { cardPool, createCharacter, keepCards, spendPoints } from './character';
 import { bondCompanions, CAMP_CARDS, campCard, canCampCard, canCook, canSeason, cook, eatMeal, levitating, playCard, playableCards, refreshCards, trimMeals } from './cards';
-import { combatMoves, combatTurn, drinkPotion, heroArmour, type CombatMove } from './combat';
-import { DIFFICULTIES, type GameConfig } from './config';
+import { combatMoves, combatTurn, drinkPotion, heroArmour, startCombat, type CombatMove } from './combat';
+import { DIFFICULTIES, type GameConfig, type WinMode } from './config';
 import { EngineError } from './errors';
 import { ALL_EVENT_IDS, answerPuzzle, chooseEventOption, drawEvent, drawTownEvent, drawsEvent, eventOptions, giveItem, resetEventXp, runOutcomes, startEvent, tickConditions, winCombat } from './events';
 import { EXIT_SPEED, canAfford, canDescend, enterRoom, rememberBoss, retreat, roomMoves, settleRoom, placeDungeon, woundBoss } from './dungeon';
 import { generateMap, insideMap, landAt, neighbours, validateMapSetup } from './mapgen';
 import { readableScrolls, scrollOf, selfSpell, spendScroll, teleportTargets } from './scrolls';
 import { gainXp, log, respawn, reveal, worldView } from './progress';
+import { payUnscathed } from './missions';
 import { startBadges } from './badges';
+import { BEAST_ENEMY, beastLair, darkWave, evictDark, fightsBeast, initMode, modeAfter, modeArrive, modeWon, openNeighbours, slayBeast, trackMode } from './modes';
 import { PURSE_MAX } from './world';
 import { beginJournal, canWriteJournal, combatJournal, journalOf, noteLog, payVows, startJournal, writeJournal } from './journal';
 import { Rng, seedFromString } from './rng';
@@ -30,7 +32,7 @@ export { worldView } from './progress';
 export const LOG_LIMIT = 150;
 
 /** XP for winning, from the "Tryby Gry" chapter. */
-export const WIN_XP = { stone: 40, exploration: 30 };
+export const WIN_XP: Record<WinMode, number> = { stone: 40, exploration: 30, beast: 45, caravan: 40, shards: 40, escape: 40, contracts: 35, dungeon: 40 };
 
 export function createGame(seed: string, config: GameConfig, newPlayers: NewPlayer[]): GameState {
   if (newPlayers.length < 1 || newPlayers.length > 4) throw new EngineError('game.players', 'A game has 1 to 4 players.');
@@ -79,6 +81,7 @@ export function createGame(seed: string, config: GameConfig, newPlayers: NewPlay
   // The dungeon has its own rng, so the rest of a seeded game plays out as it did before dungeons.
   const dungeon = placeDungeon(map, config, new Rng(seedFromString(`${seed}:dungeon`)));
   const state: GameState = { seed, rng: rng.state, config, map, players, turnOrder, turnIndex: 0, round: 1, eventDeck, winner: null, version: 0, log: [], logSeq: 0, ...(dungeon ? { dungeon } : {}) };
+  initMode(state);
   for (const p of state.players) beginJournal(state, p);
   // The fixed world's purse: XP and gold earned there since the last game come in now (Jacob, 2026-11-28).
   newPlayers.forEach((np, i) => {
@@ -196,7 +199,7 @@ export function legalActions(state: GameState, playerId: string): Action[] {
   }
   if (player.delve) return delveActions(state, player);
   if (canDescend(state, player) && canAfford(state, player)) for (const to of state.dungeon!.entry) actions.push({ type: 'dungeon', to });
-  for (const n of neighbours(state.map, player.position)) {
+  for (const n of openNeighbours(state, player.position)) {
     if (flying(state, player) || (canStep(state, player) && !blockedByRiver(state, player, n))) actions.push({ type: 'move', to: n });
   }
   const hidden = hiddenHere(player);
@@ -331,6 +334,13 @@ function step(state: GameState, player: PlayerState, to: number, rng: Rng) {
     startEvent(state, player, bounty);
   }
   searchForDungeon(state, player, rng);
+  // The Beast hunt: stepping onto its lair starts the fight (Jacob, 2026-12-04).
+  if (beastLair(state) === to && !player.pendingEvent && !player.combat) {
+    player.eventDue = null;
+    player.combat = startCombat(worldView(state), [BEAST_ENEMY], [], to);
+    log(state, { type: 'combatStarted', player: player.id, foes: [BEAST_ENEMY] });
+  }
+  modeArrive(state, player);
 }
 
 /** Places with a town deck of their own. */
@@ -441,7 +451,7 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
       walkDungeon(state, player, action.to);
       break;
     case 'move': {
-      if (isOutside(player) || !neighbours(state.map, player.position).includes(action.to)) {
+      if (isOutside(player) || !openNeighbours(state, player.position).includes(action.to)) {
         throw new EngineError('move.notAdjacent', 'You can only move to a neighbouring fragment.');
       }
       if (blockedByRiver(state, player, action.to) && !flying(state, player)) throw new EngineError('move.river', 'Swim across the river first.');
@@ -635,6 +645,7 @@ function fight(state: GameState, player: PlayerState, rng: Rng, move: CombatMove
   for (const event of events) log(state, { type: 'combat', player: player.id, event });
   switch (result) {
     case 'won':
+      if (fightsBeast(state, player)) slayBeast(state, player);
       winCombat(state, player, rng);
       break;
     case 'hidden':
@@ -745,7 +756,10 @@ function afterAction(state: GameState, player: PlayerState) {
   if (settleRoom(state, player)) {
     const room = state.dungeon!.rooms[player.delve!.room]!;
     log(state, { type: 'roomCleared', player: player.id, room: player.delve!.room, vault: room.kind === 'vault' });
+    if (room.kind === 'vault') player.counters.vaultOpened = 1;
   }
+  evictDark(state, player);
+  modeAfter(state, player);
   if (isOutside(player)) return;
   const cell = state.map.cells[player.position]!;
   if (cell.terrain === 'city') player.respawnAt = player.position;
@@ -756,12 +770,14 @@ function afterAction(state: GameState, player: PlayerState) {
   if (state.winner || player.combat || player.pendingEvent) return;
   const won =
     (state.config.winMode === 'stone' && player.hasStone && !!player.counters.stoneDelivered)
-    || (state.config.winMode === 'exploration' && player.revealed.length === state.map.cells.filter(insideMap).length);
+    || (state.config.winMode === 'exploration' && player.revealed.length === state.map.cells.filter(insideMap).length)
+    || modeWon(state, player);
   if (won) {
     const xp = WIN_XP[state.config.winMode];
     gainXp(state, player, xp);
     state.winner = player.id;
     log(state, { type: 'won', player: player.id, mode: state.config.winMode, xp });
+    payUnscathed(state);
   }
 }
 
@@ -832,6 +848,7 @@ function endTurn(state: GameState, player: PlayerState, rng: Rng) {
     }
     const covered = coverForgotten(state, rng);
     if (covered.length) log(state, { type: 'covered', player: player.id, cells: covered });
+    darkWave(state);
   }
   const next = currentPlayer(state);
   next.speedLeft = startSpeed(state, next);
@@ -909,6 +926,7 @@ function chronicle(state: GameState, fromSeq: number) {
     seq = state.logSeq;
     const entries = state.log.slice(-added);
     progressQuests(state, entries);
+    trackMode(state, entries);
     const kept = noteLog(state, entries);
     payVows(kept, (e) => log(state, e), (p, xp) => gainXp(state, p, xp));
   }

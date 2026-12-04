@@ -23,7 +23,8 @@ const doneKey = (id: string) => `mdone:${id}`;
 export function missionProgress(state: GameState, player: PlayerState, id: string): { count: number; target: number; done: boolean } {
   const mission = MISSIONS.find((m) => m.id === id);
   const target = mission ? missionTarget(mission, state.config.size) : 1;
-  const count = id === 'discoverer' ? player.revealed.length : id === 'hunter' ? player.counters.hunts ?? 0 : player.counters[key(id)] ?? 0;
+  // Unscathed: the bar is full while the hero has not died yet; it pays when the game is won.
+  const count = id === 'discoverer' ? player.revealed.length : id === 'hunter' ? player.counters.hunts ?? 0 : id === 'unscathed' ? (player.counters.deaths ? 0 : 1) : player.counters[key(id)] ?? 0;
   return { count: Math.min(count, target), target, done: !!player.counters[doneKey(id)] };
 }
 
@@ -61,6 +62,13 @@ function countsOf(state: GameState, entry: LogEntry): Record<string, number> {
       return entry.attribute === 'cha' && entry.result.success ? { orator: 1 } : {};
     case 'card':
       return { professional: 1 };
+    // Merchant: gold spent on wares and services (Jacob, 2026-12-04).
+    case 'traded':
+      return entry.bought && entry.gold > 0 ? { merchant: entry.gold } : {};
+    case 'service':
+      return entry.cost > 0 ? { merchant: entry.cost } : {};
+    case 'quest':
+      return entry.what === 'done' ? { friend: 1 } : {};
     default:
       return {};
   }
@@ -71,6 +79,7 @@ export function trackMissions(state: GameState, entry: LogEntry) {
   if (entry.type === 'mission' || !('player' in entry)) return;
   const player = state.players.find((p) => p.id === entry.player);
   if (!player) return;
+  if (entry.type === 'died') player.counters.deaths = (player.counters.deaths ?? 0) + 1;
   const counts = countsOf(state, entry);
   for (const [id, n] of Object.entries(counts)) {
     if (n) player.counters[key(id)] = (player.counters[key(id)] ?? 0) + n;
@@ -82,6 +91,17 @@ export function trackMissions(state: GameState, entry: LogEntry) {
     player.counters[doneKey(id)] = 1;
     const xp = (MISSIONS.find((m) => m.id === id)?.xp ?? 0) * DIFFICULTIES[state.config.difficulty].xp;
     log(state, { type: 'mission', player: player.id, mission: id, xp });
+    gainXp(state, player, xp);
+  }
+}
+
+/** The game is won: every hero who never died and chose Unscathed is paid for it. */
+export function payUnscathed(state: GameState) {
+  for (const player of state.players) {
+    if (!player.character.missions.includes('unscathed') || player.counters.deaths || player.counters[doneKey('unscathed')]) continue;
+    player.counters[doneKey('unscathed')] = 1;
+    const xp = (MISSIONS.find((m) => m.id === 'unscathed')?.xp ?? 0) * DIFFICULTIES[state.config.difficulty].xp;
+    log(state, { type: 'mission', player: player.id, mission: 'unscathed', xp });
     gainXp(state, player, xp);
   }
 }

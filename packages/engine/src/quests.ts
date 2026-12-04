@@ -163,6 +163,7 @@ export function handInQuest(state: GameState, player: PlayerState, uid: string) 
   const t = QUEST_BY_ID[quest.id]!;
   if (t.kind === 'bring') giveGoods(state, player, t.what!, quest.need);
   player.quests = player.quests!.filter((q) => q !== quest);
+  player.counters['quests:done'] = (player.counters['quests:done'] ?? 0) + 1;
   const reward = questReward(state, quest.id);
   gainXp(state, player, reward.xp);
   player.character.gold += reward.gold;

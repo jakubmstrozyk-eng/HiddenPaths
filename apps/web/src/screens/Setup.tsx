@@ -1,6 +1,6 @@
 import { BackArrow } from '../BackArrow';
 import { useState } from 'react';
-import { DIFFICULTIES, sizeForTiles, type Difficulty, type GameConfig, type WinMode } from '@hp/engine';
+import { DIFFICULTIES, WIN_MODES, sizeForTiles, type Difficulty, type GameConfig, type WinMode } from '@hp/engine';
 import { defaultMapChoice, MapSetupPanel, toMapSetup, type MapChoice } from './MapSetup';
 import { useT, type UiKey } from '../i18n';
 
@@ -43,7 +43,7 @@ export function SetupScreen({ onBack, onNext, multiplayer = false }: {
 
       <h3>{t('winMode')}</h3>
       <div className="choices">
-        {(['stone', 'exploration'] as WinMode[]).map((m) => (
+        {WIN_MODES.map((m) => (
           <Choice key={m} active={winMode === m} onClick={() => setWinMode(m)} title={t(m)}>
             {t(`${m}Info` as UiKey)}
           </Choice>

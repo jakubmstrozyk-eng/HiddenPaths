@@ -106,7 +106,7 @@ export function TownSheet({ game, me, act, onClose }: { game: GameState; me: Pla
       {chosen === 'castle' && !services.includes('deliver') && (
         <p className="muted">{game.config.winMode === 'stone'
           ? tx({ pl: 'Strażnicy czekają na Kamień początku. Przynieś go ze środka świata.', en: 'The guards await the Stone of Beginnings. Bring it from the centre of the world.' })
-          : tx({ pl: 'W tej grze zamek nie czeka na Kamień: wygrywa ten, kto odkryje cały świat.', en: 'In this game the castle awaits no Stone: whoever reveals the whole world wins.' })}</p>
+          : tx({ pl: 'W tej grze zamek nie czeka na Kamień: ma on inny cel (sprawdź cele gry).', en: 'In this game the castle awaits no Stone: the goal is a different one (see the game goals).' })}</p>
       )}
       {chosen === 'board' && <NoticeBoard game={game} me={me} act={act} />}
       {chosen === 'smith' && wares(atSmith)}

@@ -190,6 +190,22 @@ export function describe(e: LogEntry, { t, tx, locale }: T): string | null {
       if (e.what === 'dropped') return `${pl ? 'Porzucone zadanie' : 'Quest dropped'}: ${name}`;
       return `${pl ? 'Zadanie oddane' : 'Quest handed in'}: ${name} (+${Math.round(e.xp ?? 0)} ${t('xp')}, +${e.gold ?? 0} ${t('gold').toLowerCase()}${e.item ? `, ${itemName(e.item, locale)}` : ''})`;
     }
+    case 'mode': {
+      const n = e.n ?? 0;
+      switch (e.what) {
+        case 'shard': return pl ? `Odłamek znaleziony! (${n} z 3)` : `Shard found! (${n} of 3)`;
+        case 'trace': return pl ? `Trop Bestii (${n} z 3).` : `A trace of the Beast (${n} of 3).`;
+        case 'beastAppeared': return pl ? 'Bestia pokazała się na mapie. Znajdź jej legowisko (☠).' : 'The Beast has shown itself on the map. Find its lair (☠).';
+        case 'beastSlain': return pl ? 'Bestia padła!' : 'The Beast is down!';
+        case 'caravanJoined': return pl ? 'Woźnica dołącza do Ciebie i będzie walczył u Twego boku.' : 'The driver joins you and will fight at your side.';
+        case 'caravanHurt': return pl ? 'Woźnica ocknął się po walce, ledwo żywy. Odpocznij na obozie, żeby doszedł do siebie.' : 'The driver comes round after the fight, barely alive. Rest at camp to mend him.';
+        case 'caravanArrived': return pl ? 'Karawana dotarła do miasta!' : 'The caravan has reached the city!';
+        case 'darkness': return pl ? 'Ciemna materia pochłania kolejny pierścień mapy!' : 'The dark matter swallows another ring of the map!';
+        case 'darkTouched': return pl ? `Mrok wyrzuca Cię w głąb mapy (−${n} żywotności).` : `The Dark throws you inwards (−${n} Vitality).`;
+        case 'portal': return pl ? 'Wchodzisz w Portal!' : 'You step into the Portal!';
+      }
+      return null;
+    }
     case 'bounty':
       return pl ? 'List gończy wypełniony: wróć do tablicy po nagrodę.' : 'Bounty done: go back to the board for the reward.';
     case 'revealed':

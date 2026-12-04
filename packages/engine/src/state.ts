@@ -9,6 +9,7 @@ import type { GameMap } from './mapgen';
 import type { PuzzleAnswer, PuzzleState } from './puzzles';
 import type { Companion, Condition, Effect, Inventory, TerrainOutcome } from './terrain';
 import type { Board, Quest } from './quests';
+import type { ModeEvent, ModeState } from './modes';
 
 /**
  * A portion of food made better before it is eaten: prepared by a Myrmid (+2 to all attributes for a round),
@@ -114,6 +115,8 @@ export type LogEntry =
   | { type: 'traded'; player: string; item: string; gold: number; bought: boolean }
   | { type: 'stoneTaken'; player: string; cell: number }
   | { type: 'won'; player: string; mode: string; xp: number }
+  /** A game mode's own moment (Jacob, 2026-12-04): a Shard found, a Trace, the Beast shown, the merchant met, the Dark closing in. `n` and `cell` say which. */
+  | { type: 'mode'; player: string; what: ModeEvent; n?: number; cell?: number }
   | { type: 'timedOut'; player: string }
   /** A skill card was used or fired: `ok` says whether it worked, `roll` is its d6 or test roll. */
   | { type: 'card'; player: string; card: string; ok?: boolean; roll?: number; amount?: number }
@@ -180,6 +183,8 @@ export interface GameState {
   taken?: Record<string, number>;
   /** Fragment → the round it was discovered; it goes dark again 5 rounds later (missing in older saves). */
   lastVisit?: Record<number, number>;
+  /** The game mode's own state (missing in older saves and in the Stone and Exploration games). */
+  mode?: ModeState;
   /** Set when someone reaches the goal. */
   winner: string | null;
   /** The map's dungeon (missing in games begun before dungeons). */
