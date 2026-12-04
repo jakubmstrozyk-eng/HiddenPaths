@@ -2,7 +2,7 @@
  * Small icons used across the game, smooth 24×24 vector drawings (Jacob, 2026-11-30: no more pixel icons).
  * Each keeps the colours of the old 9×9 pixel set: main, light and dark.
  */
-export type IconName = 'speed' | 'stamina' | 'vitality' | 'food' | 'gold' | 'xp' | 'bag' | 'map' | 'cards' | 'sword' | 'shield' | 'camp' | 'town' | 'menu' | 'hunt' | 'gather' | 'herbalism' | 'mine' | 'swim' | 'meditate' | 'save';
+export type IconName = 'speed' | 'stamina' | 'vitality' | 'food' | 'gold' | 'xp' | 'bag' | 'map' | 'cards' | 'sword' | 'shield' | 'camp' | 'town' | 'back' | 'hunt' | 'gather' | 'herbalism' | 'mine' | 'swim' | 'meditate' | 'save';
 
 interface Colours { main: string; light: string; dark: string }
 
@@ -21,7 +21,7 @@ const COLOURS: Record<IconName, Colours> = {
   shield: { main: '#8f7bff', light: '#d6ccff', dark: '#4a3aa8' },
   camp: { main: '#ff9a3a', light: '#ffe08a', dark: '#7a4a1a' },
   town: { main: '#c0a070', light: '#f0d8a8', dark: '#6a5030' },
-  menu: { main: '#f4f1ff', light: '#ffffff', dark: '#9a94b8' },
+  back: { main: '#f4f1ff', light: '#ffffff', dark: '#9a94b8' },
   hunt: { main: '#c89a5a', light: '#f0d8a8', dark: '#6a4220' },
   gather: { main: '#d0405a', light: '#ffb0c0', dark: '#3a7a3a' },
   herbalism: { main: '#5ac05a', light: '#c0f0a0', dark: '#2a6a2a' },
@@ -126,8 +126,9 @@ const VECTOR: Record<IconName, (c: Colours) => React.ReactNode> = {
       <path d="M6.4 7V3.4l2.6 1-2.6 1" fill="#c84a3a" stroke="#0b0b10" strokeWidth="1" strokeLinejoin="round" />
     </>
   ),
-  menu: (c) => (
-    <path d="M4 6.5h16M4 12h16M4 17.5h16" stroke={c.main} strokeWidth="2.2" strokeLinecap="round" />
+  // Leaving the game is a step back, not a list of options: an arrow, never three bars (Jacob, 2026-12-04).
+  back: (c) => (
+    <path d="M14.5 5.5 8 12l6.5 6.5M8.6 12H20" fill="none" stroke={c.main} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
   ),
   hunt: (c) => (
     <>

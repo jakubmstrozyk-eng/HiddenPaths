@@ -213,6 +213,9 @@ function HandCard({ card, status, uses, tilt, lift, idle, onOpen }: { card: Acti
   );
 }
 
+/** The length of the longest word in a card's name. */
+const longWord = (name: string) => Math.max(...name.split(/\s+/).map((w) => w.length));
+
 function CardFace({ card, profession, uses, large = false }: { card: ActionCard; profession?: ProfessionId; uses?: string | null; large?: boolean }) {
   const { t, tx } = useT();
   return (
@@ -224,7 +227,8 @@ function CardFace({ card, profession, uses, large = false }: { card: ActionCard;
         {isPassive(card.id) && <span className="card-tag passive">{t('passiveCard')}</span>}
       </span>}
       <span className="card-art"><CardArt card={card.id} size={large ? 96 : 34} /></span>
-      <b className="card-name">{tx(card.name)}</b>
+      {/* A long word gets a smaller font (--len), so the name fits the card and is never cut. */}
+      <b className="card-name" style={{ '--len': longWord(tx(card.name)) } as React.CSSProperties}>{tx(card.name)}</b>
       {uses && <span className="card-uses">{uses}</span>}
       {large && profession && <small className="card-prof">{tx(PROFESSIONS[profession].name)} · {t('level')} {card.level}</small>}
       {large && <p className="card-text-face">{tx(card.summary)}</p>}

@@ -69,9 +69,18 @@ export function markVisit(state: GameState, cell: number) {
   (state.lastVisit ??= {})[cell] ??= state.round;
 }
 
-/** Fragments that never change under the dark matter: the centre, towns, inns and monuments. */
+/**
+ * Fragments the dark matter can take back: everything but the centre. Villages, inns and cities go dark like
+ * any other fragment and come back as wild land (Jacob, 2026-12-04, overruling the 2026-11-28 rule).
+ */
 export function coverable(terrain: string): terrain is TerrainId {
-  return terrain !== 'core' && terrain !== 'void' && TERRAINS[terrain as TerrainId].drawsEvent;
+  return terrain !== 'core' && terrain !== 'void' && terrain in TERRAINS;
+}
+
+/** In a Stone game the last city stays, or the Stone could never be handed over. */
+function lastCity(state: GameState, cell: number): boolean {
+  return state.config.winMode === 'stone' && state.map.cells[cell]?.terrain === 'city'
+    && state.map.cells.filter((c) => c.terrain === 'city').length <= 1;
 }
 
 /** Natural terrain for a fragment that is hidden again, weighted by how common it is on this map. */
@@ -99,10 +108,15 @@ export function coverForgotten(state: GameState, rng: Rng): number[] {
     if (occupied.has(cell) || state.round - round < COVER_AFTER_ROUNDS) continue;
     const c = state.map.cells[cell];
     delete seen[cell];
-    // Towns, inns, monuments, the centre and the dungeon's entrance stay where they are.
-    if (!c || !insideMap(c) || !coverable(c.terrain) || state.dungeon?.cell === cell) continue;
+    // The centre and the dungeon's entrance stay where they are; so does the last city of a Stone game.
+    if (!c || !insideMap(c) || !coverable(c.terrain) || state.dungeon?.cell === cell || lastCity(state, cell)) continue;
     c.terrain = newTerrain(state, rng);
     for (const p of state.players) {
+      // Seen once, it still counts for exploring the map after the dark matter takes it (Jacob, 2026-12-04).
+      if (p.revealed.includes(cell)) {
+        const seen = (p.seen ??= [...p.revealed]);
+        if (!seen.includes(cell)) seen.push(cell);
+      }
       p.revealed = p.revealed.filter((x) => x !== cell);
       delete p.counters[`peeked:${cell}`];
     }

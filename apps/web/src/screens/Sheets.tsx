@@ -15,12 +15,12 @@ import { heroGear } from '../heroGear';
 import { HeroFigure } from '../ArmouredFigure';
 import { SPOT_NAME, SPOTS, TownScene, type Spot } from '../TownScene';
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+export function Sheet({ title, onClose, children, className = '' }: { title: string; onClose: () => void; children: React.ReactNode; className?: string }) {
   const { t } = useT();
   return (
     <div className="overlay sheet-overlay" onClick={onClose}>
       <motion.aside
-        className="sheet"
+        className={`sheet ${className}`}
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         exit={{ y: '100%' }}
@@ -98,7 +98,7 @@ export function TownSheet({ game, me, act, onClose }: { game: GameState; me: Pla
   );
 
   return (
-    <Sheet title={terrain === 'core' ? t('town') : tx(TERRAINS[terrain].name)} onClose={onClose}>
+    <Sheet className="town-sheet" title={terrain === 'core' ? t('town') : tx(TERRAINS[terrain].name)} onClose={onClose}>
       <TownScene place={place} chosen={chosen} onPick={setChosen} name={name} />
       <p className="muted scene-hint">{tx({ pl: 'Dotknij budynku albo jego podpisu, żeby tam wejść.', en: 'Tap a building or its label to go there.' })}</p>
       <h3 className="spot-title">{name(chosen)}</h3>
@@ -162,7 +162,7 @@ export function questLine(game: GameState, me: PlayerState, q: Quest, locale: Lo
   const t = QUEST_BY_ID[q.id]!;
   const { have, need, ready } = questProgress(me, q);
   const n = `${have}/${need}`;
-  const tail = ready ? (q.town === me.position ? (pl ? ' · gotowe do oddania' : ' · ready to hand in') : (pl ? ` · wróć do tablicy (${cellName(game, q.town, locale)})` : ` · back to the board (${cellName(game, q.town, locale)})`)) : '';
+  const tail = ready ? (q.town === me.position || (boardGone(game, q) && !boardGone(game, { ...q, town: me.position })) ? (pl ? ' · gotowe do oddania' : ' · ready to hand in') : (pl ? ` · wróć do tablicy (${questTown(game, q, locale)})` : ` · back to the board (${questTown(game, q, locale)})`)) : '';
   switch (t.kind) {
     case 'scout': return `${pl ? 'Zbadane fragmenty wokół' : 'Fragments around checked'}: ${n}${ready ? tail : pl ? ' · oznaczone „!” na mapie' : ' · marked "!" on the map'}`;
     case 'discover': return `${pl ? 'Nowe fragmenty' : 'New fragments'}: ${n}${tail}`;
@@ -181,8 +181,12 @@ export function questRewardText(game: GameState, id: string, locale: Locale): st
   return `+${r.xp} ${pl ? 'PD' : 'XP'} · +${r.gold} ${pl ? 'zł' : 'gold'}${r.item ? ` · ${itemName(r.item, locale)}` : ''}`;
 }
 
-/** Where the quest is handed in: the settlement whose board posted it. */
-export const questTown = (game: GameState, q: Quest, locale: Locale) => cellName(game, q.town, locale).trim();
+/** The board's town went dark (Jacob, 2026-12-04): its quest is handed in at any notice board. */
+export const boardGone = (game: GameState, q: Quest) => !['village', 'city'].includes(landAt(game.map, q.town));
+
+/** Where the quest is handed in: the settlement whose board posted it, or any board once that one is gone. */
+export const questTown = (game: GameState, q: Quest, locale: Locale) =>
+  boardGone(game, q) ? (locale === 'pl' ? 'dowolna tablica w wiosce lub mieście' : 'any board in a village or city') : cellName(game, q.town, locale).trim();
 
 const cellName = (game: GameState, cell: number, locale: Locale) => {
   const land = landAt(game.map, cell);
@@ -213,7 +217,7 @@ function NoticeBoard({ game, me, act }: { game: GameState; me: PlayerState; act:
             {mine.map((q) => {
               const t = QUEST_BY_ID[q.id]!;
               const p = questProgress(me, q);
-              const here = q.town === me.position;
+              const here = q.town === me.position || boardGone(game, q);
               return (
                 <article key={q.uid} className={`qb-note ${t.hard ? 'hard' : ''}`}>
                   <h4>{tx(t.title)}{t.hard && <small>{pl ? 'trudne' : 'hard'}</small>}</h4>
