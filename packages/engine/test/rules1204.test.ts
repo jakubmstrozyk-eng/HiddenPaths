@@ -18,22 +18,23 @@ function standingOn(terrain: string, config = solo): GameState {
 }
 const pass = (game: GameState) => applyAction(applyAction(game, 'p1', { type: 'eat' }), 'p1', { type: 'endTurn' });
 
-describe('camp without Stamina (Jacob, 2026-12-04)', () => {
-  it('a hero with no Stamina left can still camp in the open, and heals', () => {
-    let game = standingOn('forest');
-    const p = currentPlayer(game);
-    p.staminaLeft = 0;
-    p.character.vitality = 5;
-    expect(legalActions(game, 'p1')).toContainEqual({ type: 'camp' });
-    game = applyAction(game, 'p1', { type: 'camp' });
-    expect(game.log.some((e) => e.type === 'camped' && e.healed === 2)).toBe(true);
-  });
+describe('no camp without Stamina (Jacob, 2026-12-04)', () => {
+  for (const terrain of ['forest', 'cave', 'village', 'city']) {
+    it(`with no Stamina left there is no camp (${terrain})`, () => {
+      const game = standingOn(terrain);
+      currentPlayer(game).staminaLeft = 0;
+      expect(legalActions(game, 'p1').some((a) => a.type === 'camp')).toBe(false);
+      expect(() => applyAction(game, 'p1', { type: 'camp' })).toThrow();
+    });
+  }
 
-  it('with Stamina left the camp still takes 1', () => {
+  it('with 1 Stamina left the hero can camp', () => {
     const game = standingOn('forest');
-    currentPlayer(game).staminaLeft = 2;
+    const p = currentPlayer(game);
+    p.staminaLeft = 1;
+    p.character.vitality = 5;
     const next = applyAction(game, 'p1', { type: 'camp' });
-    expect(next.log.some((e) => e.type === 'camped')).toBe(true);
+    expect(next.log.some((e) => e.type === 'camped' && e.healed === 2)).toBe(true);
   });
 });
 
