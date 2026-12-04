@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import {
   applyAction, badgeShare, withBadges, type HeroBadges, careerOf, createGame, growthOf, currentPlayer, grantXp, journalShare, newEntries, timeoutTurn, validateCharacter, withJournal, EngineError, type HeroJournal,
   type Action, type CharacterInput, type GameConfig, type GameState, type LogEntry,
-  sizeForTiles, validateMapSetup, landAfterGame, worldOf, type HeroWorld,
+  sizeForTiles, validateMapSetup, WIN_MODES, landAfterGame, worldOf, type HeroWorld,
 } from '@hp/engine';
 import type { User } from './auth';
 import type { Db } from './db';
@@ -86,7 +86,7 @@ export class Games {
   private checkConfig(config: GameConfig) {
     const sizes = ['short', 'medium', 'long', 'epic'];
     const levels = ['easy', 'normal', 'hard', 'nightmare'];
-    if (!sizes.includes(config?.size) || !levels.includes(config?.difficulty) || !['stone', 'exploration'].includes(config?.winMode)) {
+    if (!sizes.includes(config?.size) || !levels.includes(config?.difficulty) || !(WIN_MODES as readonly string[]).includes(config?.winMode)) {
       throw new ApiError(422, 'game.config', 'Unknown map size, difficulty or goal.');
     }
     if (config.map !== undefined) {

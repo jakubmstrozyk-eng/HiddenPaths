@@ -2054,6 +2054,16 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
   .disc-bar { display: none; }
 }
 
+/* Game modes: marks on the map, the Dark's fragments and the mode's goal box. */
+.frag-mode { position: absolute; left: 4px; bottom: 4px; z-index: 5; width: 22px; height: 22px; display: grid; place-items: center; font: 800 14px/1 var(--num); border-radius: 50%; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
+.frag-mode.beast { background: #b3261e; color: #fff3e8; }
+.frag-mode.shard { background: #7fd0ff; color: #0e2433; }
+.frag-mode.portal { background: #c9a7ff; color: #25103d; }
+.frag.consumed { pointer-events: none; }
+.frag.consumed .terrain-art, .frag.consumed .frag-name, .frag.consumed .frag-icons { opacity: 0; }
+.frag-dark { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; font: 800 20px/1 var(--num); color: #5a4a7a; background: radial-gradient(circle, #0a0612 40%, #1a1030); }
+.goal.mode-goal { cursor: default; border-color: #c9a7ff; }
+
 /* Notice-board quests on the map and on the board. */
 .frag-quest {
   position: absolute; top: 4px; right: 4px; z-index: 5; min-width: 22px; height: 22px; padding: 0 4px; display: grid; place-items: center;

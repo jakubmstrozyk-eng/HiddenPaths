@@ -6,13 +6,13 @@ import { ATTRIBUTES, isFemale, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_Q
 import {
   ACTION_COST, activeVows, applyAction, canWriteJournal, eventDueHere, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
-  explorationProgress, landAt, modifierParts, neighbours, questProgress, seenFragments, type ModifierPart, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
+  beastLair, explorationProgress, isDark, merchantStatus, modeProgress, landAt, modifierParts, neighbours, questProgress, seenFragments, type ModifierPart, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
 } from '@hp/engine';
 import { Discovery } from '../Discovery';
 import { TerrainArt } from '../TerrainArt';
 import { actionInfo, huntName } from '../actionInfo';
 import { DiceTray } from '../Dice';
-import { HeroineContext, useT } from '../i18n';
+import { HeroineContext, useT, type UiKey } from '../i18n';
 import { attrShort, cardName, checkLines, combatLine, describe, diceOf, foeName, itemName, type DiceRoll } from '../logText';
 import { HeroArt } from '../HeroArt';
 import { VictoryScene } from '../VictoryScene';
@@ -658,10 +658,12 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               const o = origin(cell.index);
               const isHere = seen && cell.index === me.position;
               const icons = seen && cell.terrain !== 'core' ? tileIcons(game, cell.index, cell.terrain) : [];
+              const dark = isDark(game, cell.index);
+              const shard = game.mode?.shards?.cells.includes(cell.index) && !game.mode.shards.taken[cell.index];
               return (
                 <button
                   key={cell.index}
-                  className={`frag ${move ? 'reachable' : ''} ${move && aim ? 'aim' : ''} ${isHere ? 'here-tile' : ''} ${seen ? 'seen' : ''}`}
+                  className={`frag ${move ? 'reachable' : ''} ${move && aim ? 'aim' : ''} ${isHere ? 'here-tile' : ''} ${seen ? 'seen' : ''} ${dark ? 'consumed' : ''}`}
                   disabled={!move}
                   onClick={() => { if (!move) return; setAim(null); act(move); }}
                   aria-label={seen ? name : move ? `${t('tapToMove')}` : undefined}
@@ -680,6 +682,10 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
                       ⛬<small>{game.dungeon.plundered ? tx({ pl: 'Oczyszczony', en: 'Cleared' }) : tx({ pl: 'Loch', en: 'Dungeon' })}</small>
                     </span>
                   )}
+                  {dark && <span className="frag-dark" title={tx({ pl: 'Ciemna materia pochłonęła ten fragment', en: 'The dark matter has swallowed this fragment' })}>✕</span>}
+                  {!dark && beastLair(game) === cell.index && <span className="frag-mode beast" title={tx({ pl: 'Legowisko Bestii', en: 'The Beast\'s lair' })}>☠</span>}
+                  {!dark && seen && shard && <span className="frag-mode shard" title={tx({ pl: 'Odłamek: stań tu, żeby go wziąć', en: 'A shard: stand here to take it' })}>◈</span>}
+                  {!dark && seen && game.mode?.escape?.portal === cell.index && <span className="frag-mode portal" title={tx({ pl: 'Portal: wejdź, żeby uciec', en: 'The Portal: step in to escape' })}>◎</span>}
                   {exploring && !everSeen.has(cell.index) && !me.hints?.includes(cell.index) && (
                     <span className="frag-unseen" title={tx({ pl: 'Jeszcze nie widziany: odkryj go albo podejrzyj', en: 'Not seen yet: reveal or peek at it' })}>
                       <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M9.6 9.6 14 14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
@@ -1041,7 +1047,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
                 return w ? <VictoryScene mode={game.config.winMode} race={w.race} profession={w.profession} look={w.look} /> : null;
               })()}
               <h2>{game.winner === me.id ? t('victory') : `${names[game.winner] ?? game.players.find((p) => p.id === game.winner)?.character.name} ${locale === 'pl' ? 'wygrywa' : 'wins'}`}</h2>
-              <p className="card-text">{game.config.winMode === 'stone' ? t('victoryStone') : t('victoryExploration')}</p>
+              <p className="card-text">{t(`victory${game.config.winMode[0]!.toUpperCase()}${game.config.winMode.slice(1)}` as UiKey)}</p>
               <GameSummary game={game} me={me} worldKey={worldKey} />
               <div className="card-options">
                 {onWorld && c.heroId && worldKey && <button className="primary" onClick={() => onWorld(c.heroId!)}>🗺 {tx({ pl: 'Zobacz mapę świata', en: 'See the world map' })}</button>}
@@ -1312,6 +1318,33 @@ function MoveBar({ icon, label, left, max, kind }: { icon: IconName; label: stri
   );
 }
 
+/** The line under the game mode's name in the goals: what is left to do, from the engine's progress. */
+function modeLine(
+  winMode: string,
+  m: NonNullable<ReturnType<typeof modeProgress>>,
+  merchant: ReturnType<typeof merchantStatus>,
+  pl: boolean,
+): string {
+  const say = (a: string, b: string) => (pl ? a : b);
+  switch (winMode) {
+    case 'beast':
+      return m.lair !== null && m.lair !== undefined
+        ? say('Bestia pokazała się na mapie (☠). Wejdź na jej fragment i walcz.', 'The Beast has shown itself on the map (☠). Step onto its fragment and fight.')
+        : m.count >= m.target ? say('Bestia padła.', 'The Beast is down.') : say(`Tropy: ${m.count} z ${m.target}. Odkrywaj fragmenty i kończ wydarzenia.`, `Traces: ${m.count} of ${m.target}. Reveal fragments and finish events.`);
+    case 'shards': return say(`Odłamki: ${m.count} z ${m.target}. Szukaj ich w jaskiniach i na monumentach (◈).`, `Shards: ${m.count} of ${m.target}. Look in caves and at monuments (◈).`);
+    case 'contracts': return say(`Oddane zadania: ${m.count} z ${m.target}. Bierz je z tablic w wioskach i miastach.`, `Quests handed in: ${m.count} of ${m.target}. Take them from boards in villages and cities.`);
+    case 'dungeon': return m.count ? say('Skarbiec otwarty.', 'The vault is open.') : say('Znajdź wejście do lochu, przejdź go i otwórz skarbiec.', 'Find the dungeon entrance, fight through it and open the vault.');
+    case 'caravan':
+      return !merchant?.met ? say('Znajdź woźnicę w wiosce lub karczmie.', 'Find the driver at a village or inn.')
+        : say(`Woźnica idzie z Tobą (Żyw. ${merchant.vitality}/${merchant.max}). Doprowadź go do innego miasta.`, `The driver travels with you (Vit. ${merchant.vitality}/${merchant.max}). Bring him to another city.`);
+    case 'escape': {
+      const dark = m.dark !== null && m.dark !== undefined;
+      return say(`Znajdź ukryty Portal w sercu mapy (◎).${dark ? ' Mrok już zjada mapę!' : m.next ? ` Mrok nadejdzie w rundzie ${m.next}.` : ''}`, `Find the hidden Portal in the heart of the map (◎).${dark ? ' The Dark is eating the map!' : m.next ? ` The Dark comes in round ${m.next}.` : ''}`);
+    }
+    default: return '';
+  }
+}
+
 /** What counts towards each game goal, in words, for the goal's detail card (the rules in engine missions.ts). */
 const GOAL_HOW: Record<string, { pl: string; en: string }> = {
   warrior: { pl: 'Liczy się każdy przeciwnik pokonany w walce: z kart wydarzeń, w lochu i na drodze.', en: 'Every foe beaten in a fight counts: on event cards, in a dungeon and on the road.' },
@@ -1321,6 +1354,9 @@ const GOAL_HOW: Record<string, { pl: string; en: string }> = {
   gatherer: { pl: 'Poluj, zbieraj, wydobywaj surowce i zioła. Liczy się każde jedzenie, surowiec i zioło zdobyte w tej grze, także z kart wydarzeń.', en: 'Hunt, gather, mine materials and herbs. Every food, material and herb gained this game counts, event cards too.' },
   collector: { pl: 'Otwieraj skrzynie i szukaj skarbów: w lochach, na kartach wydarzeń i w miejscach opuszczonych. Liczy się każdy zdobyty przedmiot.', en: 'Open chests and look for treasure: in dungeons, on event cards and in abandoned places. Every item gained counts.' },
   magician: { pl: 'Odczytaj zwój magii: w walce na przeciwnika albo na mapie na siebie. Liczy się każde użycie zwoju.', en: 'Read a magic scroll: at a foe in a fight or on yourself on the map. Every scroll used counts.' },
+  merchant: { pl: 'Kupuj towary i korzystaj z usług w wioskach, karczmach i miastach. Liczy się każda wydana moneta (sprzedaż się nie liczy).', en: 'Buy goods and use services in villages, inns and cities. Every coin spent counts (selling does not).' },
+  friend: { pl: 'Weź zadanie z tablicy ogłoszeń, wykonaj je i oddaj przy tej samej tablicy. Liczy się każde oddane zadanie.', en: 'Take a quest from a notice board, finish it and hand it in at the same board. Every quest handed in counts.' },
+  unscathed: { pl: 'Nagroda przychodzi na końcu: gdy wygrasz grę, nie umierając ani razu. Pełny pasek znaczy, że do tej pory się udaje.', en: 'The reward comes at the end: when you win the game without dying once. A full bar means you are still clean.' },
   orator: { pl: 'Zdawaj testy Charyzmy: plotkowanie w karczmie, przekonywanie i targowanie na kartach wydarzeń.', en: 'Pass Charisma tests: gossip at the inn, persuading and haggling on event cards.' },
 };
 
@@ -1336,6 +1372,8 @@ function GoalsPanel({ game, me }: { game: GameState; me: PlayerState }) {
   const quests = (me.quests ?? []).filter((q) => QUEST_BY_ID[q.id]);
   const openQuest = open?.startsWith('q:') ? quests.find((q) => q.uid === open.slice(2)) : undefined;
   const close = <button type="button" className="ghost small" onClick={() => setOpen(null)} aria-label={pl ? 'Zamknij' : 'Close'}>×</button>;
+  const mode = modeProgress(game, me);
+  const merchant = merchantStatus(game, me);
   return (
     <section className="goals" aria-label={pl ? 'Cele gry' : 'Game goals'}>
       <small className="goals-head">{pl ? 'Cele gry' : 'Game goals'}</small>
@@ -1363,6 +1401,13 @@ function GoalsPanel({ game, me }: { game: GameState; me: PlayerState }) {
           </div>
         );
       })()}
+      {mode && (
+        <div className="goal mode-goal">
+          <span className="goal-title"><b>{t(game.config.winMode as UiKey)}</b></span>
+          <small className="goal-text">{modeLine(game.config.winMode, mode, merchant, pl)}</small>
+          {mode.target > 1 && <span className="goal-bar"><motion.span initial={false} animate={{ width: `${(mode.count / mode.target) * 100}%` }} /></span>}
+        </div>
+      )}
       {me.character.missions.map((id) => {
         const m = MISSIONS.find((x) => x.id === id);
         if (!m) return null;

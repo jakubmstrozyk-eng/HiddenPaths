@@ -28,3 +28,4 @@ export * from './badges';
 export { servicePrice } from './towns';
 export * from './world';
 export { SAFE_TERRAINS, explorationProgress, respawnCell, seenFragments } from './progress';
+export * from './modes';

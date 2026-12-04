@@ -8,7 +8,7 @@ import { HeroArt } from './HeroArt';
  * castle's throne hall and hands the Stone to the king; in an exploration game the hero stands on a
  * hill as the whole world lights up. A few one-off transitions only, nothing that keeps running.
  */
-export function VictoryScene({ mode, race, profession, look }: { mode: 'stone' | 'exploration'; race: RaceId; profession: ProfessionId; look?: HeroLook }) {
+export function VictoryScene({ mode, race, profession, look }: { mode: string; race: RaceId; profession: ProfessionId; look?: HeroLook }) {
   const [walking, setWalking] = useState(true);
   useEffect(() => {
     const t = setTimeout(() => setWalking(false), 1500);
