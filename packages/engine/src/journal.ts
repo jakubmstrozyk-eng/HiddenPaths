@@ -159,6 +159,9 @@ export function summarize(entries: JournalEntry[]): JournalSummary {
   return s;
 }
 
+/** The timed effect a kept vow gives: every failed test is thrown once more while it lasts. */
+export const INSPIRED = 'inspired';
+
 /** The most Inspiration a hero holds: 1, and 2 from level 5. */
 export const inspirationCap = (level: number) => (level >= 5 ? 2 : 1);
 
@@ -561,16 +564,18 @@ export function writeJournal(state: GameState, player: PlayerState, write: Journ
 }
 
 /** Pays the vows the log just kept. */
-export function payVows(kept: { player: PlayerState; kind: VowKind }[], log: (e: LogEntry) => void, gainXp: (player: PlayerState, xp: number) => void) {
+export function payVows(kept: { player: PlayerState; kind: VowKind }[], log: (e: LogEntry) => void, gainXp: (player: PlayerState, xp: number) => void, round = 1) {
   for (const { player, kind } of kept) {
     const xp = vowXp(player);
     gainXp(player, xp);
-    gainInspiration(player);
+    // A kept vow inspires the hero for one full round: this one and the next (Jacob, 2026-12-04).
+    player.effects = player.effects.filter((e) => e.id !== INSPIRED);
+    player.effects.push({ id: INSPIRED, attribute: 'all', amount: 0, untilRound: round + 1 });
     const j = journalOf(player);
     addFact(j, { k: 'vow', kind });
     // A kept vow leaves its place free for a new one.
     j.vows = activeVows(j);
-    log({ type: 'journal', player: player.id, what: 'vowKept', vow: kind, xp });
+    log({ type: 'journal', player: player.id, what: 'vowKept', vow: kind, xp, until: round + 1 });
   }
 }
 

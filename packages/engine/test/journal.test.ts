@@ -62,9 +62,9 @@ describe('hero journal', () => {
     expect(journalOf(me(g)).inspiration).toBe(0);
     expect(g.log.some((e) => e.type === 'journal' && e.what === 'inspiration')).toBe(false);
     expect(journalOf(me(g)).vows).toHaveLength(1);
-    // Keeping it in play pays the Inspiration.
-    payVows([{ player: me(g), kind: journalOf(me(g)).vows[0]!.kind }], () => {}, () => {});
-    expect(journalOf(me(g)).inspiration).toBe(1);
+    // Keeping it in play inspires the hero for one full round.
+    payVows([{ player: me(g), kind: journalOf(me(g)).vows[0]!.kind }], () => {}, () => {}, g.round);
+    expect(me(g).effects.some((e) => e.id === 'inspired' && e.untilRound === g.round + 1)).toBe(true);
   });
 
   it('nothing to write without new things or a camp', () => {
@@ -156,6 +156,20 @@ describe('hero journal', () => {
     expect(journalOf(p).inspiration).toBe(0);
   });
 
+  it('a kept vow inspires for one full round: failed tests are thrown again, then it ends (Jacob, 2026-12-04)', () => {
+    const g = make();
+    const p = me(g);
+    payVows([{ player: p, kind: 'explore' }], () => {}, () => {}, g.round);
+    const inspired = p.effects.find((e) => e.id === 'inspired');
+    expect(inspired?.untilRound).toBe(g.round + 1);
+    const r = heroTest(worldView(g), p, 'dex', new Rng(1), -500);
+    expect(r.rerolled).toBe('inspired');
+    // The effect does not run out on use, only with the round.
+    expect(heroTest(worldView(g), p, 'dex', new Rng(2), -500).rerolled).toBe('inspired');
+    const later = { ...g, round: g.round + 2 };
+    expect(heroTest(worldView(later), p, 'dex', new Rng(1), -500).rerolled).toBeUndefined();
+  });
+
   it('answers move the character and three the same way give a trait with its plus and minus', () => {
     const entries = [0, 1, 2].map((i) => entry({ prompt: { id: 'nightmare', answer: 0, axis: 'courage', delta: -1 } }, i));
     const s = summarize(entries);
@@ -203,7 +217,7 @@ describe('hero journal', () => {
     expect(kept).toHaveLength(1);
     payVows(kept, (e) => g.log.push(e), (p, n) => { p.character.xp += n; });
     expect(me(g).character.xp - xp).toBe(2);
-    expect(journalOf(me(g)).inspiration).toBe(1);
+    expect(me(g).effects.some((e) => e.id === 'inspired')).toBe(true);
   });
 
   it('no bestiary any more: no foe to note at the fire, and old notes in a save do nothing', () => {

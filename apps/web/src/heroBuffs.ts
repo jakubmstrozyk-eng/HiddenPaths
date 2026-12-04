@@ -94,6 +94,15 @@ export function heroBuffs(game: GameState, me: PlayerState, locale: Locale, inFi
         : pl ? `do końca rundy ${g.untilRound}` : `until the end of round ${g.untilRound}`,
     });
   }
+  const insp = me.effects.find((e) => e.id === 'inspired' && e.untilRound >= game.round);
+  if (insp) {
+    out.push({
+      key: 'inspired', icon: '✦', name: pl ? 'Natchnienie' : 'Inspiration',
+      short: pl ? 'nieudany test: drugi rzut' : 'failed test: second throw',
+      effect: pl ? 'Za spełnione postanowienie: każdy nieudany test rzucasz ponownie za darmo.' : 'For a kept vow: every failed test is thrown again for free.',
+      duration: insp.untilRound === game.round ? (pl ? 'do końca tej rundy' : 'until the end of this round') : (pl ? `do końca rundy ${insp.untilRound}` : `until the end of round ${insp.untilRound}`),
+    });
+  }
   if (me.counters.nature) {
     out.push({
       key: 'nature', icon: '❦', name: cardName('elder-nature', locale),
