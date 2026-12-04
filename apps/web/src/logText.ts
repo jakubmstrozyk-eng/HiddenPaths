@@ -40,7 +40,7 @@ export function gainedWords(gained: string[], locale: Locale): string[] {
 }
 
 export function cardName(id: string, locale: Locale): string {
-  if (id === 'inspiration') return locale === 'pl' ? 'Natchnienie' : 'Inspiration';
+  if (id === 'inspiration' || id === 'inspired') return locale === 'pl' ? 'Natchnienie' : 'Inspiration';
   for (const prof of Object.values(PROFESSIONS)) {
     const card = prof.cards.find((c) => c.id === id);
     if (card) return card.name[locale];
@@ -264,7 +264,7 @@ export function describe(e: LogEntry, { t, tx, locale }: T): string | null {
         case 'entry': return (e.rewarded ? (pl ? 'Wpis w dzienniku' : 'Journal entry') : (pl ? 'Krótki wpis w dzienniku' : 'A short journal entry'))
 ;
         case 'inspiration': return pl ? '+1 Natchnienie (jedno przerzucenie testu)' : '+1 Inspiration (one test thrown again)';
-        case 'vowKept': return pl ? `Postanowienie spełnione! +${e.xp} Punkty Doświadczenia i Natchnienie` : `Vow kept! +${e.xp} Experience Points and Inspiration`;
+        case 'vowKept': return pl ? `Postanowienie spełnione! +${e.xp} Punkty Doświadczenia i Natchnienie na 1 rundę` : `Vow kept! +${e.xp} Experience Points and Inspiration for 1 round`;
         case 'vowBroken': return pl ? 'Porzucone postanowienie: Słowny traci Natchnienie' : 'A vow abandoned: the hero true to his word loses Inspiration';
         case 'traits': return pl ? 'Twój charakter się zmienia' : 'Your character changes';
         case 'chapter': return pl ? 'Rozdział zamknięty' : 'Chapter closed';

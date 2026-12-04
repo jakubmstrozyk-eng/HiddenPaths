@@ -242,7 +242,10 @@ export function heroTest(world: WorldView, actor: ActorState, attribute: Attribu
     result = { ...test(rng, value, modifier), rerolled: 'elder-wisdom', first: result.roll };
   }
   // Inspiration from the journal: one failed test is thrown again (Jacob, 2026-11-27: "jedno przerzucenie").
-  if (!result.success && (actor.journal?.inspiration ?? 0) > 0) {
+  // A kept vow inspires for one round: every failed test is thrown again, for free (Jacob, 2026-12-04).
+  if (!result.success && actor.effects.some((e) => e.id === 'inspired' && e.untilRound >= world.round)) {
+    result = { ...test(rng, value, modifier), rerolled: 'inspired', first: result.roll };
+  } else if (!result.success && (actor.journal?.inspiration ?? 0) > 0) {
     actor.journal!.inspiration--;
     result = { ...test(rng, value, modifier), rerolled: 'inspiration', first: result.roll };
   }

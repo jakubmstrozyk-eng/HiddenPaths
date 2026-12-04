@@ -948,7 +948,7 @@ function chronicle(state: GameState, fromSeq: number) {
     progressQuests(state, entries);
     trackMode(state, entries);
     const kept = noteLog(state, entries);
-    payVows(kept, (e) => log(state, e), (p, xp) => gainXp(state, p, xp));
+    payVows(kept, (e) => log(state, e), (p, xp) => gainXp(state, p, xp), state.round);
   }
 }
 
