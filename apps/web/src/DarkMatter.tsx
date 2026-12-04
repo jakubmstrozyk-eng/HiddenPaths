@@ -49,11 +49,12 @@ export function DarkMatter({ still: paused = false }: { still?: boolean }) {
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, w, h);
       // Ripples: a few large, very faint rings breathing from the centre.
-      for (let i = 0; i < 3; i++) {
-        const phase = (frame / 900 + i / 3) % 1;
+      for (let i = 0; i < 4; i++) {
+        const phase = (frame / 900 + i / 4) % 1;
         const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * (0.3 + phase * 0.7));
         g.addColorStop(0, 'rgba(70, 60, 120, 0)');
-        g.addColorStop(0.92, `rgba(90, 80, 160, ${0.05 * (1 - phase)})`);
+        g.addColorStop(0.9, 'rgba(90, 80, 160, 0)');
+        g.addColorStop(0.96, `rgba(110, 100, 190, ${0.1 * (1 - phase)})`);
         g.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, w, h);
@@ -61,7 +62,7 @@ export function DarkMatter({ still: paused = false }: { still?: boolean }) {
       for (const s of specks) {
         const y = (s.y - frame * s.v + 1) % 1;
         const x = s.x + Math.sin(frame / 400 + s.y * 10) * 0.01;
-        ctx.fillStyle = `rgba(190, 180, 255, ${s.a * (0.6 + 0.4 * Math.sin(frame / 60 + s.x * 20))})`;
+        ctx.fillStyle = `rgba(190, 180, 255, ${Math.min(1, s.a * 1.3) * (0.6 + 0.4 * Math.sin(frame / 60 + s.x * 20))})`;
         ctx.fillRect(x * w, y * h, s.r, s.r);
       }
       frame += 2;
