@@ -98,3 +98,15 @@ describe('every test modifier has a named source (Jacob, 2026-12-04)', () => {
     expect(testModifier(world, p, 'dex')).toBe(before);
   });
 });
+
+it('a quest whose board went dark is handed in at any other board (Jacob, 2026-12-04)', () => {
+  const game = standingOn('village');
+  const p = currentPlayer(game);
+  const gone = neighbours(game.map, p.position).find((n) => insideMap(game.map.cells[n]!) && game.map.cells[n]!.terrain !== 'core')!;
+  (game.map.cells[gone] as { terrain: string }).terrain = 'forest';
+  p.quests = [{ uid: 'q1', id: 'map', town: gone, need: 5, have: 5 }];
+  expect(legalActions(game, 'p1')).toContainEqual({ type: 'quest', op: 'handIn', id: 'q1' });
+  // While its own town stands, another board does not take it.
+  (game.map.cells[gone] as { terrain: string }).terrain = 'city';
+  expect(legalActions(game, 'p1')).not.toContainEqual({ type: 'quest', op: 'handIn', id: 'q1' });
+});

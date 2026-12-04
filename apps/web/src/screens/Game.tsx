@@ -19,7 +19,7 @@ import { EventPanel, RetryPanel, StoryPanel } from './Panels';
 import { GAIN_MARK, isRewardEntry, mergeRewards, rewardsOf, type Reward } from '../itemInfo';
 import { useNewInBag } from '../bagNews';
 import { Duel } from './Duel';
-import { HeroSheet, TownSheet, questLine, questRewardText, questTown } from './Sheets';
+import { HeroSheet, TownSheet, boardGone, questLine, questRewardText, questTown } from './Sheets';
 import { SaveDialog } from './Saves';
 import { Tip, type TipId } from '../Tips';
 import { Icon, type IconName } from '../Icons';
@@ -804,7 +804,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               <button className="ghost act-btn town-btn" onClick={() => setSheet('town')}>
                 <span className="act-title"><ActionIcon name="town" size={18} />{tx({ pl: 'Wejdź', en: 'Go in' })}: {hereTerrain ? tx(hereTerrain.name) : t('town')}</span>
                 <small className="act-reward">{here?.terrain === 'inn' ? tx({ pl: 'szynk, stół podróżnych, pokoje', en: 'bar, travellers\' table, rooms' }) : here?.terrain === 'city' ? tx({ pl: 'tablica ogłoszeń, karczma, kuźnia, plac, targ, kupiec, wieża mistyka', en: 'notice board, tavern, smithy, yard, market, merchant, mystic' }) : tx({ pl: 'tablica ogłoszeń, karczma, kuźnia, plac, targ, kupiec', en: 'notice board, tavern, smithy, yard, market, merchant' })}
-                  {(me.quests ?? []).some((q) => q.town === me.position && questProgress(me, q).ready) && <b>{tx({ pl: ' · 📜 zadanie do oddania!', en: ' · 📜 a quest to hand in!' })}</b>}</small>
+                  {(me.quests ?? []).some((q) => (q.town === me.position || (boardGone(game, q) && ['village', 'city'].includes(landAt(game.map, me.position)))) && questProgress(me, q).ready) && <b>{tx({ pl: ' · 📜 zadanie do oddania!', en: ' · 📜 a quest to hand in!' })}</b>}</small>
               </button>
             )}
             {myTurn && actions.some((a) => a.type === 'camp') && (

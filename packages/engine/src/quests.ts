@@ -128,7 +128,8 @@ export function questProgress(player: PlayerState, quest: Quest): { have: number
 /** Quests ready to hand in at the board the hero stands by. */
 export function questsToHandIn(state: GameState, player: PlayerState): Quest[] {
   if (!townAt(state, player.position) || player.delve) return [];
-  return (player.quests ?? []).filter((q) => q.town === player.position && questProgress(player, q).ready);
+  // A board whose town the dark matter took (Jacob, 2026-12-04): its quests are handed in at any other board.
+  return (player.quests ?? []).filter((q) => (q.town === player.position || !townAt(state, q.town)) && questProgress(player, q).ready);
 }
 
 export const canTakeQuest = (player: PlayerState) => (player.quests?.length ?? 0) < MAX_QUESTS;
