@@ -558,7 +558,7 @@ const ART = {
 export function TownScene({ place, chosen, onPick, name }: { place: 'inn' | 'village' | 'city'; chosen: Spot | null; onPick: (s: Spot) => void; name: (s: Spot) => string }) {
   const { w, h, pins, Draw } = ART[place];
   return (
-    <div className={`town-scene town-${place}`} style={{ aspectRatio: `${w} / ${h}` }} role="group" aria-label={name(place === 'inn' ? 'bar' : 'tavern')}>
+    <div className={`town-scene town-${place}`} style={{ aspectRatio: `${w} / ${h}`, '--ar': w / h } as React.CSSProperties} role="group" aria-label={name(place === 'inn' ? 'bar' : 'tavern')}>
       <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><Draw chosen={chosen} onPick={onPick} /></svg>
       {SPOTS[place].map((s) => {
         const [x, y] = pins[s] ?? [w / 2, h / 2];

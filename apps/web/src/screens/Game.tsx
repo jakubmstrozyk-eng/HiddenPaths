@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gearOfEquipment } from '../heroGear';
 import { AnimatePresence, motion } from 'motion/react';
+import { createPortal } from 'react-dom';
 import { ATTRIBUTES, isFemale, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
 import {
   ACTION_COST, activeVows, applyAction, canWriteJournal, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
@@ -116,6 +117,20 @@ export function GameScreen(props: Parameters<typeof GameView>[0]) {
   return <HeroineContext.Provider value={isFemale(me.character.look)}><GameView {...props} /></HeroineContext.Provider>;
 }
 
+/** True on a phone-sized screen (the bottom bar layout), following the window as it turns or resizes. */
+function usePhone(): boolean {
+  const q = '(max-width: 900px)';
+  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia?.(q);
+    if (!m) return;
+    const on = () => setPhone(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return phone;
+}
+
 function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, deadline, canSave = false, worldKey, onWorld }: {
   game: GameState;
   /** The game's id as the hero's world knows it, for where the ending drops the hero; and the way to its world map. */
@@ -133,6 +148,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   /** A game kept on this device shows the floppy button for named saves. */
   canSave?: boolean;
 }) {
+  const phone = usePhone();
   const T = useT();
   const { t, tx, locale } = T;
   const turnOf = currentPlayer(game);
@@ -559,11 +575,20 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     return out;
   };
   const lastNote = last.map((e) => describe(e, T)).filter(Boolean).slice(-3).join(' · ');
+  // On a phone the bar lives on <body>, outside the screen's own animated box, so it stays pinned to the bottom
+  // of the screen whatever the page does (Jacob, 2026-12-04).
+  const nav = (
+    <nav className="game-nav" aria-label={tx({ pl: 'Bohater', en: 'Hero' })}>
+      <button className={`ghost with-icon ${c.unspentPoints > 0 ? 'badge' : ''}`} disabled={!quiet} onClick={openHero} aria-label={bagNews.fresh.size ? tx({ pl: 'Bohater: coś nowego w plecaku', en: 'Hero: something new in the bag' }) : undefined}><span className={`icon-dot ${bagNews.fresh.size ? 'new-dot' : ''}`}><Icon name="xp" /></span><span>{t('heroSheet')}</span></button>
+      {me.journal && <JournalNav me={me} onOpen={() => (canWriteJournal(me) ? setCampfire({ leaving: false }) : setSheet('journal'))} />}
+      {canSave && <button className="ghost with-icon nav-save" onClick={() => setSheet('save')}><Icon name="save" /><span>{tx({ pl: 'Zapisz grę', en: 'Save game' })}</span></button>}
+    </nav>
+  );
 
   return (
     <div className={`game ${shaking ? 'shaking' : ''}`}>
       <header className="hud">
-        <button className="ghost small with-icon" onClick={leave}><Icon name="menu" />{t('menu')}</button>
+        <button className="ghost small with-icon hud-back" onClick={leave} aria-label={t('back')} title={t('menu')}><Icon name="back" /><span>{t('menu')}</span></button>
         {canSave && (
           <button className="ghost small with-icon hud-save" onClick={() => setSheet('save')} title={tx({ pl: 'Zapisz grę', en: 'Save game' })}>
             <Icon name="save" />{tx({ pl: 'Zapisz grę', en: 'Save game' })}
@@ -577,11 +602,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
         </div>
         {/* Hero (with the bag) and journal, side by side at the top on a computer; on a phone pinned to the bottom
             of the screen with saving as the third place, the menu staying top-left (Jacob, 2026-11-30). */}
-        <nav className="game-nav" aria-label={tx({ pl: 'Bohater', en: 'Hero' })}>
-          <button className={`ghost with-icon ${c.unspentPoints > 0 ? 'badge' : ''}`} disabled={!quiet} onClick={openHero} aria-label={bagNews.fresh.size ? tx({ pl: 'Bohater: coś nowego w plecaku', en: 'Hero: something new in the bag' }) : undefined}><span className={`icon-dot ${bagNews.fresh.size ? 'new-dot' : ''}`}><Icon name="xp" /></span><span>{t('heroSheet')}</span></button>
-          {me.journal && <JournalNav me={me} onOpen={() => (canWriteJournal(me) ? setCampfire({ leaving: false }) : setSheet('journal'))} />}
-          {canSave && <button className="ghost with-icon nav-save" onClick={() => setSheet('save')}><Icon name="save" /><span>{tx({ pl: 'Zapisz grę', en: 'Save game' })}</span></button>}
-        </nav>
+        {phone ? createPortal(nav, document.body) : nav}
         <div className="stats">
           <MoveBar icon="speed" label={t('speed')} left={me.speedLeft} max={c.speed} kind="speed" />
           <MoveBar icon="stamina" label={t('stamina')} left={me.staminaLeft} max={c.stamina} kind="stamina" />
