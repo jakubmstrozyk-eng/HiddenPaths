@@ -387,7 +387,9 @@ function TrayHead({ rolls, heading, base, parts, round, locale, landed }: { roll
           {own !== undefined && diff !== 0 && parts && (() => {
             // Each modifier by name, with how long it lasts; whatever is left over belongs to this test itself.
             const known = parts.reduce((sum, p) => sum + p.amount, 0);
-            const list: ModifierPart[] = known === diff ? parts : [...parts, { kind: 'extra', amount: diff - known }];
+            // Worn jewelry and carried items just raise the shown chance, with no line of their own (Jacob, 2026-12-04).
+            const list: ModifierPart[] = (known === diff ? parts : [...parts, { kind: 'extra' as const, amount: diff - known }]).filter((p) => p.kind !== 'items');
+            if (!list.some((p) => p.amount !== 0)) return null;
             return (
               <span className="mod-parts">
                 {list.filter((p) => p.amount !== 0).map((p, i) => {

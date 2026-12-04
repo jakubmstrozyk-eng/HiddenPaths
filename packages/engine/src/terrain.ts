@@ -147,6 +147,16 @@ export function fatiguePenalty(actionsSinceCamp: number): number {
 }
 
 /**
+ * How near the next fatigue step is, for the capsule bar: `left` actions (those that cost Stamina, as the engine counts
+ * them) until the next penalty, `next` that penalty (null once at -20), `max` the capsules a step is made of.
+ */
+export function fatigueMeter(actionsSinceCamp: number): { left: number; max: number; next: number | null; tired: boolean } {
+  if (actionsSinceCamp >= 12) return { left: 0, max: 6, next: null, tired: true };
+  if (actionsSinceCamp >= 6) return { left: 12 - actionsSinceCamp, max: 6, next: -20, tired: true };
+  return { left: 6 - actionsSinceCamp, max: 6, next: -10, tired: false };
+}
+
+/**
  * Jewelry that is giving its bonus: what the hero wears. Heroes saved before jewelry had slots (jewelry undefined)
  * still get the bonus of trinkets they carry, until the game puts it on them (see ensureJewelry).
  */
