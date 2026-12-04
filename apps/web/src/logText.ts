@@ -1,6 +1,7 @@
 import { ATTRIBUTES, ENEMIES, HERBS, ITEMS, MATERIALS, MISSIONS, PROFESSIONS, QUEST_BY_ID, TERRAINS, type Attribute, type Locale, type Text } from '@hp/content';
 import { SAFE_TERRAINS, type LogEntry } from '@hp/engine';
 import type { useT } from './i18n';
+import { illLoss, illWords } from './ills';
 
 type T = ReturnType<typeof useT>;
 
@@ -52,6 +53,11 @@ export function foeName(uid: string, locale: Locale): string {
   if (uid.startsWith('pet-')) {
     const enemy = ENEMIES[uid.slice(4).replace(/-c?\d+$/, '')];
     return `${enemy ? enemy.name[locale] : uid} (${locale === 'pl' ? 'towarzysz' : 'companion'})`;
+  }
+  // Someone of the event fighting on the hero's side: "ally-caravanGuard-1".
+  if (uid.startsWith('ally-')) {
+    const enemy = ENEMIES[uid.slice(5).replace(/-\d+$/, '')];
+    return `${enemy ? enemy.name[locale] : uid} (${locale === 'pl' ? 'sojusznik' : 'ally'})`;
   }
   const id = uid.replace(/-\d+$/, '');
   const n = uid.match(/-(\d+)$/)?.[1];
@@ -308,7 +314,9 @@ export function combatLine(e: LogEntry, T: T): string | null {
     case 'reload': return locale === 'pl' ? 'Ładujesz kuszę' : 'You reload the crossbow';
     case 'foeDown': return `${foeName(ev.uid, locale)} ✕`;
     case 'poisoned': return locale === 'pl' ? 'Trucizna!' : 'Poisoned!';
-    case 'bleed': return `${foeName(ev.uid, locale)} −${ev.damage}${ev.dead ? (pl ? ' · wykrwawia się' : ' · bleeds out') : ''}`;
+    case 'bleed': return `${illLoss(ev.ill, locale)}: ${foeName(ev.uid, locale)} −${ev.damage}${ev.dead ? (pl ? ' · wykrwawia się' : ' · bleeds out') : ev.cured ? ` · ${illWords(ev.ill ?? 'poisoned', false, locale)}` : ''}`;
+    case 'afflict': return `${foeName(ev.uid, locale)}: ${illWords(ev.ill, ev.on, locale)}`;
+    case 'ail': return `${ev.condition === 'rot' ? (pl ? 'Zgnilizna' : 'Rot') : (pl ? 'Trucizna' : 'Poison')}: −${ev.damage} ${pl ? 'Żyw.' : 'Vit'}${ev.cured ? (pl ? ' · mija' : ' · wears off') : ''}`;
     case 'trap': return `${cardName('trapper-trap', locale)}: ${foeName(ev.uid, locale)} ${ev.result.success ? (pl ? 'unika' : 'dodges') : `−${ev.damage}, ${pl ? 'unieruchomiony na rundę' : 'held for a round'}`}`;
     case 'barrier': return `${cardName('mystic-barrier', locale)}: ${ev.result.success ? (pl ? 'stoi' : 'raised') : t('failure')}`;
     case 'card': return cardLine(ev.card, ev, locale);

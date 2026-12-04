@@ -76,6 +76,7 @@ describe('town events (Jacob, 2026-11-28)', () => {
     let s = applyAction(state, 'p1', { type: 'move', to });
     expect(eventDueHere(currentPlayer(s))).toBe(true);
     s = applyAction(s, 'p1', { type: 'terrain', action: 'meditate' });
+    s = applyAction(s, 'p1', { type: 'settle' });
     const card = currentPlayer(s).pendingEvent?.card ?? null;
     expect(card === QUIET_CARD || (card !== null && card < 600) || !!currentPlayer(s).combat).toBe(true);
   });

@@ -84,8 +84,10 @@ export interface CombatState {
   barrier?: boolean;
   /** Set a Trap played in the fight: it springs at the start of the next round. */
   trap?: boolean;
-  /** Guardian's Defensive Stance was taken in this fight (once a fight). */
+  /** Guardian's Defensive Stance taken in a fight saved before the count existed (counts as one). */
   stanceUsed?: boolean;
+  /** Guardian's Defensive Stance: times taken in this fight (3 a fight, Jacob 2026-12-04). */
+  stances?: number;
   /** The game round the fight broke out in (a fight ends the round), for once-a-round limits such as scrolls. */
   round?: number;
   /** Strategist: the round of study is spent (once a fight); +10 Combat after it. */
@@ -124,6 +126,11 @@ export interface CombatState {
   wet?: boolean;
   /** Hits the hero took on each spot of the body this fight: the 2nd on a spot deals +2, the 3rd and later x2. */
   scars?: Scars;
+  /**
+   * People of the event fighting on the hero's side (Jacob, 2026-12-04: the caravan's guard, the young Sunborn):
+   * they stand under the hero, strike the hero's target on their own and may be struck. They leave with the fight.
+   */
+  allies?: Companion[];
 }
 
 export type CombatMove =
@@ -196,7 +203,15 @@ export type CombatEvent =
   | { type: 'reload' }
   | { type: 'foeDown'; uid: string; enemy: string }
   | { type: 'poisoned'; who: string; condition?: string }
-  | { type: 'bleed'; uid: string; damage: number; dead?: boolean }
+  /**
+   * Vitality a foe loses at the end of a round to an ill on it. `ill` names it (poison, bleeding, fire...; missing in
+   * old logs: poison), `result` is the Strength test to be rid of it after the loss and `cured` when that test passed.
+   */
+  | { type: 'bleed'; uid: string; damage: number; dead?: boolean; ill?: FoeIll; result?: TestResult; cured?: boolean }
+  /** An ill (poison, bleeding, fire) takes hold of a foe (`on`) or leaves it. Fixes when the fight shows it. */
+  | { type: 'afflict'; uid: string; ill: FoeIll; on: boolean }
+  /** An ill on the hero at the end of a fight round: the loss of Vitality, then the test to be rid of it. */
+  | { type: 'ail'; condition: string; damage: number; result?: TestResult; cured: boolean }
   /** A deep wound: the foe's Dexterity test to staunch it (its move), or the round's blood loss; `dead` at the 3rd. */
   | { type: 'wound'; uid: string; result?: TestResult; staunched?: boolean; damage?: number; dead?: boolean }
   /** Black Vines: the hero's Intelligence test to bind, or the bound foe's Strength test to tear free. */
@@ -222,6 +237,17 @@ export type CombatEvent =
   /** A foe's blow at the Mystic's double; a hit makes it vanish. */
   | { type: 'decoy'; uid: string; result: TestResult; gone: boolean };
 
+/**
+ * The ills on a foe that cost Vitality every round, by the Foe field that holds each (Jacob, 2026-12-04: a blow that
+ * poisons, makes bleed or sets on fire must leave the state on the foe hit, and the fight must show it).
+ */
+export type FoeIll = 'poisoned' | 'venom' | 'rising' | 'bleed' | 'wound' | 'gash' | 'burning' | 'inferno';
+export const FOE_ILLS: FoeIll[] = ['poisoned', 'venom', 'rising', 'bleed', 'wound', 'gash', 'burning', 'inferno'];
+/** Whether the foe bears the ill now. */
+export const hasIll = (foe: Foe, ill: FoeIll) => (ill === 'poisoned' ? foe.poisoned : ill === 'gash' ? !!foe.gash : ill === 'venom' ? !!foe.venom : foe[ill] !== undefined);
+/** The ills a fight puts on the hero (enemy traits); they bite every fight round, not only on the map. */
+export const FIGHT_ILLS = ['poison', 'rot'];
+
 /** What a `status` event says happened. */
 export type CardStatus =
   | 'asleep' | 'sleeping' | 'woke' | 'dazed' | 'spiced' | 'gash' | 'shattered' | 'burning' | 'burnedOut' | 'burnedDown'
@@ -235,7 +261,7 @@ export const HERO = 'hero';
 /** Strength step "S" from the weapon table: Strength divided by 10, rounded down. */
 export const strengthStep = (str: number) => Math.floor(str / 10);
 
-export function startCombat(world: WorldView, enemies: string[], onWin: Outcome[] = [], at?: number): CombatState {
+export function startCombat(world: WorldView, enemies: string[], onWin: Outcome[] = [], at?: number, allies: string[] = []): CombatState {
   const factor = DIFFICULTIES[world.difficulty].enemyVitality;
   const foes = enemies.map((id, i): Foe => {
     const enemy = ENEMIES[id];
@@ -244,7 +270,12 @@ export function startCombat(world: WorldView, enemies: string[], onWin: Outcome[
     return { uid: `${id}-${i + 1}`, enemy: id, vitality, maxVitality: vitality, attacks: 0, stunned: false, poisoned: false, hits: 0 };
   });
   const wet = at !== undefined && at >= 0 && isWater(world.terrainAt(at));
-  return { foes, turn: 1, focus: false, heroStunned: false, reloading: false, onWin, round: world.round, ...(wet ? { wet } : {}) };
+  const friends = allies.map((id, i): Companion => {
+    const enemy = ENEMIES[id];
+    if (!enemy) throw new EngineError('combat.enemy', `Unknown ally ${id}.`);
+    return { uid: `ally-${id}-${i + 1}`, enemy: id, vitality: enemy.vitality, maxVitality: enemy.vitality, bond: 0, tame: true };
+  });
+  return { foes, turn: 1, focus: false, heroStunned: false, reloading: false, onWin, round: world.round, ...(wet ? { wet } : {}), ...(friends.length ? { allies: friends } : {}) };
 }
 
 export function heroWeapon(actor: ActorState): WeaponItem {
@@ -320,7 +351,7 @@ export function combatMoves(actor: ActorState, combat: CombatState): CombatMove[
   if (cards.includes('druid-companion') && beast) moves.push({ move: 'card', card: 'druid-companion', target: beast.uid });
   if (cards.includes('trapper-trap') && !combat.trap) moves.push({ move: 'card', card: 'trapper-trap' });
   if (cards.includes('mystic-barrier') && !combat.barrier) moves.push({ move: 'card', card: 'mystic-barrier' });
-  if (cards.includes('guardian-stance') && !combat.stanceUsed) moves.push({ move: 'card', card: 'guardian-stance' });
+  if (cards.includes('guardian-stance') && stancesTaken(combat) < STANCES) moves.push({ move: 'card', card: 'guardian-stance' });
   for (const card of ['warrior-rations', 'wraith-leaves']) {
     if (cards.includes(card) && (usesLeft(actor, card) ?? 0) > 0) moves.push({ move: 'card', card });
   }
@@ -349,9 +380,9 @@ export const freshInFight = (combat: Pick<CombatState, 'once'>, card: string) =>
  * Whether a card is used up for the rest of this fight and comes back once it is over (Jacob, 2026-11-30: such a card
  * lies sideways in the hand, like a per-camp card, until it can be played again).
  */
-export function spentInFight(combat: Pick<CombatState, 'once' | 'stanceUsed' | 'studied' | 'blindUsed' | 'arrows'>, card: string): boolean {
+export function spentInFight(combat: Pick<CombatState, 'once' | 'stanceUsed' | 'stances' | 'studied' | 'blindUsed' | 'arrows'>, card: string): boolean {
   if (!freshInFight(combat, card)) return true;
-  if (card === 'guardian-stance') return !!combat.stanceUsed;
+  if (card === 'guardian-stance') return stancesTaken(combat) >= STANCES;
   if (card === 'warrior-strategist') return !!combat.studied;
   if (card === 'cavedelver-blind') return !!combat.blindUsed;
   if (card === 'trapper-poison-arrow') return (combat.arrows ?? 0) >= POISON_ARROWS;
@@ -447,6 +478,11 @@ export const BOND_NEEDED = 3;
 export const MASTER_MAX_VITALITY = 20;
 export const canMaster = (actor: Pick<ActorState, 'companions'>, foe: Foe) =>
   ENEMIES[foe.enemy]!.kind === 'beast' && foe.vitality <= MASTER_MAX_VITALITY && (actor.companions ?? []).length < MAX_COMPANIONS;
+/** Defensive Stance: times a Guardian may take it in one fight (Jacob, 2026-12-04). */
+export const STANCES = 3;
+/** Defensive Stances taken so far in this fight. */
+export const stancesTaken = (combat: Pick<CombatState, 'stanceUsed' | 'stances'>) => combat.stances ?? (combat.stanceUsed ? 1 : 0);
+
 /** Poisoned Arrow: poisoned shots a Trapper may take in one fight. */
 export const POISON_ARROWS = 2;
 export const MASTER_STEPS = [-10, 0, 10];
@@ -735,18 +771,22 @@ export function combatTurn(
     damage = scar.damage;
     target.vitality -= damage;
     target.hits++;
-    if ((hasRune('venom') && !magic) || opts.poison) target.poisoned = true;
+    const ills: FoeIll[] = [];
+    if (((hasRune('venom') && !magic) || opts.poison) && !target.poisoned) { target.poisoned = true; ills.push('poisoned'); }
     if (hasRune('stunning') && !magic && target.hits % 3 === 0) target.stunned = true;
-    if (opts.scroll && scrollOf(opts.scroll)?.spell === 'fire' && target.burning === undefined) target.burning = 0;
+    if (opts.scroll && scrollOf(opts.scroll)?.spell === 'fire' && target.burning === undefined) { target.burning = 0; ills.push('burning'); }
     // Fangs: the bite makes the foe bleed (Jacob, 2026-11-26: like the venom rune, but the 3rd round kills).
-    if ((opts.tear || opts.bleed || (tear?.type === 'tear' && tear.torn)) && target.bleed === undefined) target.bleed = 0;
+    if ((opts.tear || opts.bleed || (tear?.type === 'tear' && tear.torn)) && target.bleed === undefined) { target.bleed = 0; ills.push('bleed'); }
     // Filleting, and every second hit with the Shark Blade, open a deep wound.
-    if (target.wound === undefined && (opts.wound || (!magic && !opts.card && cards.includes('gourmet-shark-blade') && target.hits % 2 === 0))) target.wound = 0;
+    if (target.wound === undefined && (opts.wound || (!magic && !opts.card && cards.includes('gourmet-shark-blade') && target.hits % 2 === 0))) { target.wound = 0; ills.push('wound'); }
     events.push({ ...base, ...spot, ...scar, damage, damageRoll, armour, strength, ...(halved ? { halved } : {}), ...(dodge ? { dodge } : {}) });
     if (tear) events.push(tear);
+    // The ills the blow left, right after it lands, so the fight shows them from this moment on.
+    if (target.vitality > 0) for (const ill of ills) events.push({ type: 'afflict', uid: target.uid, ill, on: true });
     // Toxin: while it lasts every hit adds to the foe's poison.
     if (toxinOn() && target.vitality > 0) {
       target.venom = (target.venom ?? 0) + 1;
+      if (target.venom === 1) events.push({ type: 'afflict', uid: target.uid, ill: 'venom', on: true });
       events.push({ type: 'status', uid: target.uid, card: 'diver-toxin', what: 'venom', amount: target.venom });
     }
     if (opts.shatter && target.vitality > 0 && !(target.shattered ?? []).includes(location)) {
@@ -831,6 +871,7 @@ export function combatTurn(
       case 'gourmet-venom-bone':
         if (target && swing(target, { power: -1, card }) && target.vitality > 0 && target.rising === undefined) {
           target.rising = 0;
+          events.push({ type: 'afflict', uid: target.uid, ill: 'rising', on: true });
           events.push({ type: 'status', uid: target.uid, card, what: 'rising' });
         }
         break;
@@ -858,6 +899,7 @@ export function combatTurn(
         used(card);
         if (target && swing(target, { power: 1, card }) && target.vitality > 0) {
           target.gash = true;
+          events.push({ type: 'afflict', uid: target.uid, ill: 'gash', on: true });
           events.push({ type: 'status', uid: target.uid, card, what: 'gash' });
         }
         break;
@@ -923,6 +965,7 @@ export function combatTurn(
           if (!swing(foe, { mod: -10, power: 2, card }) || foe.vitality <= 0 || foe.inferno !== undefined) continue;
           if (foeSave(foe, card, 'int').success) continue;
           foe.inferno = combat.turn;
+          events.push({ type: 'afflict', uid: foe.uid, ill: 'inferno', on: true });
           events.push({ type: 'status', uid: foe.uid, card, what: 'burning' });
         }
         break;
@@ -1140,7 +1183,8 @@ export function combatTurn(
             break;
           }
           case 'guardian-stance':
-            combat.stanceUsed = true;
+            combat.stances = stancesTaken(combat) + 1;
+            delete combat.stanceUsed;
             events.push({ type: 'stance' });
             break;
           case 'elder-herb':
@@ -1264,7 +1308,8 @@ export function combatTurn(
     }
   };
 
-  const pets = () => (actor.companions ?? []).filter((p) => p.vitality > 0);
+  /** The hero's beasts and the event's allies still standing: they strike beside the hero and may be struck. */
+  const pets = () => [...(actor.companions ?? []), ...(combat.allies ?? [])].filter((p) => p.vitality > 0);
 
   const foeTurn = (foe: Foe) => {
     if (foe.vitality <= 0 || actor.character.vitality <= 0 || enthralled || hidden) return;
@@ -1293,6 +1338,7 @@ export function combatTurn(
       const result = test(rng, enemy.dex, foeMod(foe, 'dex'));
       if (result.success) delete foe.wound;
       events.push({ type: 'wound', uid: foe.uid, result, staunched: result.success });
+      if (result.success) events.push({ type: 'afflict', uid: foe.uid, ill: 'wound', on: false });
       return;
     }
     // Black Vines: a Strength test to tear free; while bound the foe cannot fight hand to hand.
@@ -1391,6 +1437,7 @@ export function combatTurn(
     // Toxin: a foe that strikes the Diver's skin hand to hand takes the poison too.
     if (toxinOn() && !enemy.weapon.ranged) {
       foe.venom = (foe.venom ?? 0) + 1;
+      if (foe.venom === 1) events.push({ type: 'afflict', uid: foe.uid, ill: 'venom', on: true });
       events.push({ type: 'status', uid: foe.uid, card: 'diver-toxin', what: 'venom', amount: foe.venom });
     }
     startTrance();
@@ -1435,9 +1482,10 @@ export function combatTurn(
   /** A beast on the hero's side bites a foe with its own stats (a companion's `bonus` from Teacher adds to them). */
   const beastStrike = (by: string, beast: Enemy, target: Foe, bonus = 0) => {
     // Banner, Totem and Force of Nature reach the hero's companions too; so does the Rune of Honour's second throw.
-    const ally = by.startsWith('pet-') ? (attribute: string) => allyBonus(actor, attribute) : () => 0;
+    const friend = by.startsWith('pet-') || by.startsWith('ally-');
+    const ally = friend ? (attribute: string) => allyBonus(actor, attribute) : () => 0;
     let result = test(rng, beast.com + bonus + ally('com'));
-    if (!result.success && honour && by.startsWith('pet-')) result = test(rng, beast.com + bonus + ally('com'));
+    if (!result.success && honour && friend) result = test(rng, beast.com + bonus + ally('com'));
     if (!result.success) {
       events.push({ type: 'strike', by, target: target.uid, result });
       return;
@@ -1506,6 +1554,7 @@ export function combatTurn(
     if (dead) foe.vitality = 0;
     events.push({ type: 'burn', uid: foe.uid, result, damage: 1, out: result.success, dead });
     if (foe.vitality <= 0) events.push({ type: 'foeDown', uid: foe.uid, enemy: foe.enemy });
+    else if (result.success) events.push({ type: 'afflict', uid: foe.uid, ill: 'burning', on: false });
   }
 
   // A deep wound bleeds 1 a round; the third round of bleeding kills.
@@ -1526,29 +1575,29 @@ export function combatTurn(
     }
   }
 
-  // Fangs: a bleeding foe loses 1 a round until it passes a Strength test; the 3rd round of bleeding kills.
+  // Fangs: a bleeding foe loses 1 a round, then tests Strength to stop it; the 3rd round of bleeding kills.
+  // The loss comes first, so a bleeding always bites at least once (Jacob, 2026-12-04: the effect must work).
   for (const foe of alive()) {
     if (foe.bleed === undefined) continue;
-    if (test(rng, ENEMIES[foe.enemy]!.str).success) {
-      delete foe.bleed;
-      continue;
-    }
     foe.vitality -= 1;
     foe.bleed++;
     const dead = foe.bleed >= WOUND_DEATH;
     if (dead) foe.vitality = 0;
-    events.push({ type: 'bleed', uid: foe.uid, damage: 1, ...(dead ? { dead } : {}) });
+    const result = foe.vitality > 0 ? test(rng, ENEMIES[foe.enemy]!.str) : undefined;
+    if (result?.success) delete foe.bleed;
+    events.push({ type: 'bleed', uid: foe.uid, damage: 1, ill: 'bleed', ...(dead ? { dead } : {}), ...(result ? { result, cured: result.success } : {}) });
     if (foe.vitality <= 0) events.push({ type: 'foeDown', uid: foe.uid, enemy: foe.enemy });
+    else if (result?.success) events.push({ type: 'afflict', uid: foe.uid, ill: 'bleed', on: false });
   }
-  // Venom rune: poisoned foes bleed until they pass a Strength test.
+  // Venom rune, Poisoned Arrow, Blowpipe: a poisoned foe loses 1 a round, then tests Strength to be rid of the poison.
   for (const foe of alive()) {
     if (!foe.poisoned) continue;
-    if (test(rng, ENEMIES[foe.enemy]!.str).success) foe.poisoned = false;
-    else {
-      foe.vitality -= 1;
-      events.push({ type: 'bleed', uid: foe.uid, damage: 1 });
-      if (foe.vitality <= 0) events.push({ type: 'foeDown', uid: foe.uid, enemy: foe.enemy });
-    }
+    foe.vitality -= 1;
+    const result = foe.vitality > 0 ? test(rng, ENEMIES[foe.enemy]!.str) : undefined;
+    if (result?.success) foe.poisoned = false;
+    events.push({ type: 'bleed', uid: foe.uid, damage: 1, ill: 'poisoned', ...(result ? { result, cured: result.success } : {}) });
+    if (foe.vitality <= 0) events.push({ type: 'foeDown', uid: foe.uid, enemy: foe.enemy });
+    else if (result?.success) events.push({ type: 'afflict', uid: foe.uid, ill: 'poisoned', on: false });
   }
   // Toxin, Venom Bone and the Wraith's arrow wound: Vitality lost every round with no test to stop it.
   for (const foe of alive()) {
@@ -1558,7 +1607,7 @@ export function combatTurn(
     if (foe.gash) loss += 1;
     if (!loss) continue;
     foe.vitality -= loss;
-    events.push({ type: 'bleed', uid: foe.uid, damage: loss });
+    events.push({ type: 'bleed', uid: foe.uid, damage: loss, ill: foe.venom || foe.rising !== undefined ? 'venom' : 'gash' });
     if (foe.vitality <= 0) events.push({ type: 'foeDown', uid: foe.uid, enemy: foe.enemy });
   }
   // Flamethrower: the round after it caught fire the foe loses half its Vitality and tests Int again; a second failure kills.
@@ -1566,13 +1615,24 @@ export function combatTurn(
     if (foe.inferno === undefined || foe.inferno >= combat.turn) continue;
     const loss = Math.ceil(foe.vitality / 2);
     foe.vitality -= loss;
-    events.push({ type: 'bleed', uid: foe.uid, damage: loss });
+    events.push({ type: 'bleed', uid: foe.uid, damage: loss, ill: 'inferno' });
     const save = test(rng, ENEMIES[foe.enemy]!.int, dazeMod(foe));
     events.push({ type: 'save', uid: foe.uid, card: 'cavedelver-flamethrower', attribute: 'int', result: save });
     delete foe.inferno;
     if (!save.success) foe.vitality = 0;
     events.push({ type: 'status', uid: foe.uid, card: 'cavedelver-flamethrower', what: save.success ? 'burnedOut' : 'burnedDown' });
     if (foe.vitality <= 0) events.push({ type: 'foeDown', uid: foe.uid, enemy: foe.enemy });
+    else events.push({ type: 'afflict', uid: foe.uid, ill: 'inferno', on: false });
+  }
+  // Poison and rot from a foe's blow bite the hero every fight round too: the loss, then the test to be rid of it.
+  for (const cond of actor.conditions.filter((x) => FIGHT_ILLS.includes(x.id))) {
+    if (actor.character.vitality <= 0) break;
+    const each = cond.each.find((o) => o.do === 'vitality');
+    const damage = Math.max(1, each?.do === 'vitality' ? -each.amount : 1);
+    actor.character.vitality = Math.max(0, actor.character.vitality - damage);
+    const result = actor.character.vitality > 0 ? ht(cond.test, cond.modifier) : undefined;
+    if (result?.success) actor.conditions = actor.conditions.filter((x) => x !== cond);
+    events.push({ type: 'ail', condition: cond.id, damage, ...(result ? { result } : {}), cured: !!result?.success });
   }
   combat.turn++;
 

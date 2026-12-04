@@ -59,6 +59,9 @@ const list: Enemy[] = [
   // Beasts a skill card calls to the hero's side; they never come as foes.
   { id: 'steppeDog', name: t('Pies stepowy', 'Steppe dog'), kind: 'beast', dex: 30, str: 20, wil: 20, int: 10, com: 30, vitality: 8, weapon: { name: t('Pazury', 'Claws'), power: -1 }, armour: {}, xp: 0, traits: [] },
   { id: 'voidling', name: t('Pustkowiec', 'Voidling'), kind: 'demon', dex: 40, str: 50, wil: 30, int: 20, com: 40, vitality: 18, weapon: { name: t('Pazury', 'Claws'), power: -1 }, armour: {}, xp: 0, traits: [] },
+  // People of an event who fight on the hero's side (Jacob, 2026-12-04); never drawn as foes, except the guard.
+  { id: 'sunbornHeroine', name: t('Młoda Słoneczna', 'Young Sunborn'), kind: 'human', dex: 40, str: 30, wil: 40, int: 30, com: 40, vitality: 12, weapon: { name: t('Promienna włócznia', 'Radiant spear'), power: 0, blade: true }, armour: { torso: 1 }, xp: 3, traits: [], sentient: true },
+  { id: 'caravanGuard', name: t('Strażnik karawany', 'Caravan guard'), kind: 'human', dex: 30, str: 40, wil: 30, int: 20, com: 40, vitality: 14, weapon: { name: t('Topór', 'Axe'), power: 0, blade: true }, armour: { torso: 2, head: 1 }, xp: 3, traits: [], sentient: true },
   // Lords of the dungeons, one for each theme.
   { id: 'stoneWarden', name: t('Kamienny Strażnik', 'Stone Warden'), kind: 'demon', dex: 20, str: 50, wil: 40, int: 10, com: 40, vitality: 20, weapon: { name: t('Kamienne pięści', 'Stone fists'), power: 1 }, armour: all(3), xp: 10, traits: ['stun'] },
   { id: 'spiderQueen', name: t('Królowa Pająków', 'Spider Queen'), kind: 'beast', dex: 40, str: 40, wil: 30, int: 20, com: 40, vitality: 20, weapon: { name: t('Żądło', 'Sting'), power: 0 }, armour: all(1), xp: 10, traits: ['poison', 'stinger'] },

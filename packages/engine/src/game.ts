@@ -8,7 +8,7 @@ import { ALL_EVENT_IDS, answerPuzzle, chooseEventOption, drawEvent, drawTownEven
 import { EXIT_SPEED, canAfford, canDescend, enterRoom, rememberBoss, retreat, roomMoves, settleRoom, placeDungeon, woundBoss } from './dungeon';
 import { generateMap, insideMap, landAt, neighbours, validateMapSetup } from './mapgen';
 import { readableScrolls, scrollOf, selfSpell, spendScroll, teleportTargets } from './scrolls';
-import { gainXp, log, respawn, reveal, worldView } from './progress';
+import { explorationProgress, gainXp, log, respawn, reveal, worldView } from './progress';
 import { payUnscathed } from './missions';
 import { startBadges } from './badges';
 import { BEAST_ENEMY, beastLair, darkWave, evictDark, fightsBeast, initMode, modeAfter, modeArrive, modeWon, openNeighbours, slayBeast, trackMode } from './modes';
@@ -150,8 +150,9 @@ const canStep = (state: GameState, player: PlayerState) => moveCost(state, playe
 function canCamp(state: GameState, player: PlayerState): { ok: boolean; cost: number } {
   const terrain = landAt(state.map, player.position);
   if (terrain === 'core' || !TERRAINS[terrain].actions.includes('camp')) return { ok: false, cost: 0 };
+  // No camp without Stamina, anywhere (Jacob, 2026-12-04): at least 1 must be left; in the open the camp takes it.
   const cost = terrain === 'cave' || TERRAINS[terrain].settlement ? 0 : 1;
-  return { ok: player.staminaLeft >= cost, cost };
+  return { ok: player.staminaLeft >= 1, cost };
 }
 
 /** Researcher: the Mystic may spend 1 more Stamina at camp to study, for a permanent +1 Intelligence. */
@@ -361,6 +362,8 @@ function drawDueEvent(state: GameState, player: PlayerState, rng: Rng) {
   const cell = player.eventDue;
   player.eventDue = null;
   if (cell === null || cell === undefined || cell !== player.position) return;
+  // The Stone handed over at the castle ends the game at once: no card after it (Jacob, 2026-12-04).
+  if (state.winner || (state.config.winMode === 'stone' && player.counters.stoneDelivered)) return;
   const terrain = landAt(state.map, cell);
   if (isTownPlace(terrain)) {
     // The town deck: the same 7 in 10, with the quiet card otherwise (Jacob, 2026-11-28).
@@ -386,6 +389,11 @@ function leavesFragment(action: Action): boolean {
 
 /** The first action on the fragment itself (not packing the bag): the waiting card is drawn after it. */
 const FRAGMENT_ACTIONS = new Set<Action['type']>(['terrain', 'service', 'buy', 'sell', 'cook', 'smelt', 'read', 'card', 'combat', 'quest']);
+/**
+ * A plain action (hunting, gathering, mining...) ends on its own result, which a failure may try again from:
+ * the card waits until that result is closed ('settle'), or until anything else is done on the fragment (Jacob, 2026-12-04).
+ */
+const SETTLED_LATER = new Set<Action['type']>(['terrain']);
 
 /**
  * The dungeon's entrance is hidden: each time a hero steps onto its fragment they test the better of
@@ -589,11 +597,14 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
     case 'endTurn':
       endTurn(state, player, rng);
       break;
+    case 'settle':
+      if (eventDueHere(player)) drawDueEvent(state, player, rng);
+      break;
     default:
       throw new EngineError('action.unknown', 'Unknown action.');
   }
 
-  if (eventDueHere(player) && FRAGMENT_ACTIONS.has(action.type) && !player.pendingEvent && !player.combat && currentPlayer(state) === player) {
+  if (eventDueHere(player) && FRAGMENT_ACTIONS.has(action.type) && !SETTLED_LATER.has(action.type) && !player.pendingEvent && !player.combat && currentPlayer(state) === player) {
     drawDueEvent(state, player, rng);
   }
   return finish(state, player, fromSeq, rng);
@@ -770,7 +781,7 @@ function afterAction(state: GameState, player: PlayerState) {
   if (state.winner || player.combat || player.pendingEvent) return;
   const won =
     (state.config.winMode === 'stone' && player.hasStone && !!player.counters.stoneDelivered)
-    || (state.config.winMode === 'exploration' && player.revealed.length === state.map.cells.filter(insideMap).length)
+    || (state.config.winMode === 'exploration' && explorationDone(state, player))
     || modeWon(state, player);
   if (won) {
     const xp = WIN_XP[state.config.winMode];
@@ -965,4 +976,10 @@ export { giveItem };
 export function newEntries(prev: GameState, next: GameState): GameState['log'] {
   const added = next.logSeq - prev.logSeq;
   return added > 0 ? next.log.slice(-Math.min(added, next.log.length)) : [];
+}
+
+/** Exploration: every fragment of the map seen at least once, even those the dark matter took back (Jacob, 2026-12-04). */
+function explorationDone(state: GameState, player: PlayerState): boolean {
+  const { count, target } = explorationProgress(state, player);
+  return count >= target;
 }

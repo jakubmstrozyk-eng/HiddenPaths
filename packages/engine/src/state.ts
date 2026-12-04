@@ -30,6 +30,11 @@ export interface PlayerState {
   respawnAt: number;
   /** Fragments this player has revealed (each player has their own fog of war). */
   revealed: number[];
+  /**
+   * Every fragment this player has ever seen in this game, stepped on or only peeked, even if the dark
+   * matter covered it again later (Jacob, 2026-12-04: the "reveal every fragment" goal counts each once).
+   */
+  seen?: number[];
   speedLeft: number;
   staminaLeft: number;
   /** Fragment the hero came from, so events can say "left" or "back". */
@@ -100,7 +105,7 @@ export type LogEntry =
   | { type: 'roll'; player: string; die: number; value: number }
   | { type: 'change'; player: string; change: Change }
   | { type: 'condition'; player: string; id: string; added: boolean }
-  | { type: 'combatStarted'; player: string; foes: string[] }
+  | { type: 'combatStarted'; player: string; foes: string[]; allies?: string[] }
   | ({ type: 'combat'; player: string; event: CombatEvent })
   | { type: 'combatEnded'; player: string; result: CombatResult; xp: number }
   | { type: 'camped'; player: string; cell: number; healed: number }
@@ -247,6 +252,11 @@ export type Action =
   | { type: 'journal'; entry?: JournalWrite }
   /** Notice board: take a posted quest (`id` is the quest), hand one in or drop it (`id` is its uid). */
   | { type: 'quest'; op: 'take' | 'handIn' | 'drop'; id: string }
+  /**
+   * The player closed the result of a plain action (hunting, gathering...): the fragment's waiting card is drawn now.
+   * Does nothing when no card waits (Jacob, 2026-12-04).
+   */
+  | { type: 'settle' }
   | { type: 'endTurn' };
 
 export interface NewPlayer {

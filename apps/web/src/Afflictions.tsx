@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { ITEMS, PROFESSIONS, type Locale, type Text } from '@hp/content';
-import { FOREVER, successChance, testModifier, worldView, type Condition, type GameState, type PlayerState } from '@hp/engine';
+import { FOREVER, fatiguePenalty, modifierParts, successChance, testModifier, worldView, type Condition, type GameState, type PlayerState } from '@hp/engine';
 import { attrName, outcomeText } from './outcomeText';
 import { useT } from './i18n';
 import { bonusText, heroBuffs, sourceName } from './heroBuffs';
+import { heroIllGlyph, IllIcon } from './ills';
 
 /**
  * Lasting harm on the hero, always in sight: each condition (poison, a nightmare, the witch's spell...)
@@ -33,6 +34,9 @@ function curesFor(id: string): { kind: 'item' | 'card'; id: string }[] {
   return out;
 }
 
+/** "1 runda", "2 rundy", "5 rund": how long an effect still lasts, on its chip. */
+const roundsLeft = (n: number, pl: boolean) => (pl ? `${n} ${n === 1 ? 'runda' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'rundy' : 'rund'}` : `${n} ${n === 1 ? 'round' : 'rounds'}`);
+
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 const cardTitle = (id: string, locale: Locale) => {
@@ -43,8 +47,16 @@ const cardTitle = (id: string, locale: Locale) => {
   return id;
 };
 
+/** Poison and bleeding as their pictures (a green or a red drop), the rest as their letter. */
+function affIcon(a: Affliction) {
+  const glyph = a.cond ? heroIllGlyph(a.cond) : undefined;
+  return glyph ? <IllIcon glyph={glyph} size={13} /> : a.icon;
+}
+
 export interface Affliction {
   key: string;
+  /** The hero's condition behind it (poison, rot...), for a condition. */
+  cond?: string;
   icon: string;
   name: string;
   /** What it does, in a few words, always on the chip. */
@@ -76,6 +88,7 @@ export function afflictionsOf(game: GameState, me: PlayerState, locale: Locale):
     const mod = cond.modifier ? ` ${cond.modifier > 0 ? '+' : '−'}${Math.abs(cond.modifier)}` : '';
     out.push({
       key: `c-${cond.id}`,
+      cond: cond.id,
       icon: known?.icon ?? '⚠',
       name: cond.name[locale],
       short: `${pl ? 'co turę' : 'each turn'}: ${each.replace(/\.$/, '')}`,
@@ -86,6 +99,37 @@ export function afflictionsOf(game: GameState, me: PlayerState, locale: Locale):
       ],
       ready: [...new Set(cures.filter(has).map(name))],
       chance,
+    });
+  }
+
+  // Penalties on every test that are no card's effect (Jacob, 2026-12-04): fatigue, the danger zone, the game's difficulty.
+  const fatigueN = fatiguePenalty(me.actionsSinceCamp);
+  if (fatigueN < 0) {
+    const fatigue = `−${Math.abs(fatigueN)}`;
+    const worse = me.actionsSinceCamp < 12 ? 12 - me.actionsSinceCamp : 0;
+    out.push({
+      key: 'fatigue', icon: '☁', name: pl ? 'Zmęczenie' : 'Fatigue',
+      short: pl ? `${fatigue} do testów, do obozu` : `${fatigue} to tests until you camp`,
+      effect: pl
+        ? `${me.actionsSinceCamp} akcji od ostatniego obozu: ${fatigue} do wszystkich testów cech.${worse ? ` Po kolejnych ${worse} akcjach −20.` : ''}`
+        : `${me.actionsSinceCamp} actions since your last camp: ${fatigue} to every attribute test.${worse ? ` After ${worse} more actions −20.` : ''}`,
+      cure: [pl ? 'Rozbij obóz (minie od razu)' : 'Make camp (ends at once)'],
+      ready: [],
+    });
+  }
+  for (const part of modifierParts(world, me, 'dex')) {
+    if (part.amount >= 0 || (part.kind !== 'danger' && part.kind !== 'difficulty')) continue;
+    const danger = part.kind === 'danger';
+    const amount = `−${Math.abs(part.amount)}`;
+    out.push({
+      key: part.kind, icon: danger ? '⚠' : '⚖',
+      name: danger ? (pl ? 'Strefa zagrożenia' : 'Danger zone') : (pl ? 'Poziom trudności' : 'Difficulty'),
+      short: pl ? `${amount} do testów` : `${amount} to tests`,
+      effect: danger
+        ? (pl ? `Blisko środka świata jest groźniej: ${amount} do wszystkich testów cech, póki tu jesteś (za to więcej PD).` : `Near the centre of the world it is more dangerous: ${amount} to every attribute test while you are here (more XP too).`)
+        : (pl ? `Poziom trudności tej gry: ${amount} do wszystkich testów cech przez całą grę.` : `This game's difficulty: ${amount} to every attribute test for the whole game.`),
+      cure: [danger ? (pl ? 'Odejdź dalej od środka mapy' : 'Move away from the centre') : (pl ? 'Nie mija: tak ustawiono grę' : 'It stays: the game was set up so')],
+      ready: [],
     });
   }
 
@@ -111,7 +155,7 @@ export function afflictionsOf(game: GameState, me: PlayerState, locale: Locale):
       continue;
     }
     out.push({
-      key, icon: '▼', name: sourceName(e.id, locale), short: bonusText([e], locale),
+      key, icon: '▼', name: sourceName(e.id, locale), short: `${bonusText([e], locale)} · ${forever ? (pl ? 'do końca gry' : 'rest of game') : roundsLeft(e.untilRound - game.round + 1, pl)}`,
       effect: pl ? `${cap(attrName(e.attribute, locale))} ${e.attribute === 'all' ? 'niższe' : 'niższa'} o ${Math.abs(e.amount)} ${until}.` : `${cap(attrName(e.attribute, locale))} lowered by ${Math.abs(e.amount)} ${until}.`,
       cure: [forever ? (pl ? `Nie minie samo; zdejmie go ${renew}` : `It will not wear off; ${renew} removes it`) : (pl ? `Minie samo · wcześniej zdejmie go ${renew}` : `Wears off by itself · ${renew} ends it sooner`)],
       ready: [],
@@ -147,7 +191,7 @@ export function Afflictions({ game, me, compact = false, className = '' }: { gam
           ))}
           {list.map((a) => (
             <button type="button" key={a.key} className={`aff-chip ${open === a.key ? 'open' : ''}`} onClick={() => setOpen(open === a.key ? null : a.key)} aria-expanded={open === a.key} title={a.effect}>
-              <i aria-hidden="true">{a.icon}</i>{line(a.name, a.short)}
+              <i aria-hidden="true">{affIcon(a)}</i>{line(a.name, a.short)}
             </button>
           ))}
         </div>
@@ -178,7 +222,7 @@ export function Afflictions({ game, me, compact = false, className = '' }: { gam
           onClick={() => setOpen(open === a.key ? null : a.key)}
           aria-expanded={open === a.key}
         >
-          <span className="aff-title"><i aria-hidden="true">{a.icon}</i><b>{a.name}</b>{a.chance !== undefined && <small className="aff-odds" title={tx({ pl: 'Szansa, że minie na początku następnej tury', en: 'Chance it ends at the start of your next turn' })}>{a.chance}%</small>}</span>
+          <span className="aff-title"><i aria-hidden="true">{affIcon(a)}</i><b>{a.name}</b>{a.chance !== undefined && <small className="aff-odds" title={tx({ pl: 'Szansa, że minie na początku następnej tury', en: 'Chance it ends at the start of your next turn' })}>{a.chance}%</small>}</span>
           <span className="aff-effect">{a.effect}</span>
           <span className="aff-cure">
             <em>{tx({ pl: 'Jak się pozbyć', en: 'How to be rid of it' })}:</em> {a.cure.join(' · ')}

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gearOfEquipment } from '../heroGear';
 import { AnimatePresence, motion } from 'motion/react';
-import { ATTRIBUTES, isFemale, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
+import { createPortal } from 'react-dom';
+import { ATTRIBUTES, isFemale, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, QUIET_CARD, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
 import {
-  ACTION_COST, activeVows, applyAction, canWriteJournal, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
+  ACTION_COST, activeVows, applyAction, canWriteJournal, eventDueHere, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
-  beastLair, isDark, merchantStatus, modeProgress, landAt, neighbours, questProgress, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
+  beastLair, explorationProgress, isDark, merchantStatus, modeProgress, landAt, modifierParts, neighbours, questProgress, seenFragments, type ModifierPart, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
 } from '@hp/engine';
 import { Discovery } from '../Discovery';
 import { TerrainArt } from '../TerrainArt';
@@ -19,7 +20,7 @@ import { EventPanel, RetryPanel, StoryPanel } from './Panels';
 import { GAIN_MARK, isRewardEntry, mergeRewards, rewardsOf, type Reward } from '../itemInfo';
 import { useNewInBag } from '../bagNews';
 import { Duel } from './Duel';
-import { HeroSheet, TownSheet, questLine, questRewardText, questTown } from './Sheets';
+import { HeroSheet, TownSheet, boardGone, questLine, questRewardText, questTown } from './Sheets';
 import { SaveDialog } from './Saves';
 import { Tip, type TipId } from '../Tips';
 import { Icon, type IconName } from '../Icons';
@@ -116,6 +117,20 @@ export function GameScreen(props: Parameters<typeof GameView>[0]) {
   return <HeroineContext.Provider value={isFemale(me.character.look)}><GameView {...props} /></HeroineContext.Provider>;
 }
 
+/** True on a phone-sized screen (the bottom bar layout), following the window as it turns or resizes. */
+function usePhone(): boolean {
+  const q = '(max-width: 900px)';
+  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia?.(q);
+    if (!m) return;
+    const on = () => setPhone(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return phone;
+}
+
 function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, deadline, canSave = false, worldKey, onWorld }: {
   game: GameState;
   /** The game's id as the hero's world knows it, for where the ending drops the hero; and the way to its world map. */
@@ -133,6 +148,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   /** A game kept on this device shows the floppy button for named saves. */
   canSave?: boolean;
 }) {
+  const phone = usePhone();
   const T = useT();
   const { t, tx, locale } = T;
   const turnOf = currentPlayer(game);
@@ -175,7 +191,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   const dungeonExit = actions.find((a) => a.type === 'dungeon' && a.to === 'exit');
 
   const [last, setLast] = useState<LogEntry[]>([]);
-  const [dice, setDice] = useState<{ rolls: DiceRoll[]; heading: string | null } | null>(null);
+  const [dice, setDice] = useState<{ rolls: DiceRoll[]; heading: string | null; parts?: ModifierPart[]; round?: number } | null>(null);
   const [lines, setLines] = useState<string[]>([]);
   /** `fight`: the outcome of a fight, which closes only by its own button, never by a tap beside it. */
   /** `lead`: the result of the action after which a new fragment's card was drawn; it shows before the card. */
@@ -199,12 +215,17 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
    * A plain action that just failed and can be tried again at once, for its Stamina and with the same difficulty
    * (Jacob, 2026-11-29): the tries so far wait here, and 'Co się stało' shows them all once the hero stops or succeeds.
    */
-  const [retry, setRetry] = useState<{ action: TerrainAction; title: string; lines: string[]; xp: number; tries: number; gains: Reward[] } | null>(null);
-  const retryLegal = !!retry && actions.some((x) => x.type === 'terrain' && x.action === retry.action);
-  // A retry the hero can no longer make (no Stamina left after a card, the turn is over) is dropped.
+  const [retry, setRetry] = useState<{ action: TerrainAction; at: number; title: string; lines: string[]; xp: number; tries: number; gains: Reward[] } | null>(null);
+  const retryLegal = !!retry && retry.at === me.position && actions.some((x) => x.type === 'terrain' && x.action === retry.action);
+  // A retry the hero can no longer make (no Stamina left after a card, the turn is over, carried off the fragment) is dropped.
   useEffect(() => {
     if (retry && !retryLegal && !me.pendingEvent && !me.combat) setRetry(null);
   }, [retry, retryLegal, me.pendingEvent, me.combat]);
+  /**
+   * A plain action on a new fragment left its card waiting: the card is drawn only once the action's result
+   * (and any try again) is closed (Jacob, 2026-12-04).
+   */
+  const [settleDue, setSettleDue] = useState(false);
   /** A new fragment just found: the short reveal with its name, motif, actions, Speed and XP (Jacob, 2026-11-28). */
   const [discovery, setDiscovery] = useState<{ terrain: Exclude<ReturnType<typeof landAt>, 'core'>; xp: number; speed: number } | null>(null);
   const endDiscovery = useCallback(() => setDiscovery(null), []);
@@ -334,7 +355,10 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
       // A new fragment's card drawn after this action is not what the dice were thrown for.
       const cut = entries.findIndex((e) => e.type === 'eventDrawn');
       if (rolls.length) {
-        setDice({ rolls, heading: rollHeading(a, me, cut >= 0 && !me.pendingEvent ? entries.slice(0, cut) : entries) });
+        // Where the target's modifiers come from, read before the action so fatigue or an effect that ends with it still shows.
+        const firstAttr = rolls.find((r): r is Extract<DiceRoll, { kind: 'd100' }> => r.kind === 'd100' && !!r.attr)?.attr;
+        const parts = firstAttr && firstAttr !== 'com' ? modifierParts(worldView(game), me, firstAttr) : undefined;
+        setDice({ rolls, heading: rollHeading(a, me, cut >= 0 && !me.pendingEvent ? entries.slice(0, cut) : entries), parts, round: game.round });
         if (entries.some((e) => ((e.type === 'moved' && e.pushed) || e.type === 'respawned') && e.player === me.id)) held.current = { next, discovery: null };
       }
     }
@@ -380,8 +404,6 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
         const leadTitle = rollHeading(a, me, before) ?? (land === 'core' ? tx({ pl: 'Kamień początku', en: 'Stone of Beginnings' }) : tx(TERRAINS[land].name));
         const leadLines = saidBefore.length ? saidBefore : [ok ? t('success') : t('failure')];
         setStory({ title: leadTitle, lines: leadLines, xp: xpBefore, lead: true, gains: won(before) });
-        // A failed first action on a new fragment can be tried again too, once the fragment's card is over.
-        if (a.type === 'terrain' && !ok) setRetry({ action: a.action, title: leadTitle, lines: leadLines, xp: 0, tries: 1, gains: [] });
         xpAcc = gained - xpBefore;
         gainsAcc = won(entries.slice(drawnAt + 1));
       } else {
@@ -396,7 +418,13 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     }
     acc = [...acc, ...fresh];
     const stillInScene = !!(nextMe.pendingEvent || nextMe.combat);
-    if ((inScene || drawn || started) && !stillInScene) {
+    // The quiet card says all it has to say itself: no summary after it (Jacob, 2026-12-04).
+    const quietOver = inScene && me.pendingEvent?.card === QUIET_CARD && !started && !acc.length && !gainsAcc.length && xpAcc <= 0;
+    if (quietOver && !stillInScene) {
+      setLines([]);
+      xpAcc = 0;
+      gainsAcc = [];
+    } else if ((inScene || drawn || started) && !stillInScene) {
       setStory({ title, lines: acc, xp: xpAcc, fight: !!(me.combat || started), gains: gainsAcc });
       setLines([]);
       xpAcc = 0;
@@ -419,11 +447,15 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
       // A failure that is not the end: the same action can be tried again right away, while Stamina lasts.
       const again = a.type === 'terrain' && !ok && !nextMe.pendingEvent && !game.winner && !next.winner && nextMe.character.vitality > 0
         && legalActions(next, me.id).some((x) => x.type === 'terrain' && x.action === a.action);
-      if (again) setRetry({ action: a.action, title: heading, lines: all, xp: xpAll, tries, gains: gainsAll });
+      if (again) setRetry({ action: a.action, at: nextMe.position, title: heading, lines: all, xp: xpAll, tries, gains: gainsAll });
       else {
         setRetry(null);
         setStory({ title: heading, lines: all, xp: xpAll, gains: gainsAll });
       }
+    } else if (next.winner && !game.winner && !me.pendingEvent && !me.combat) {
+      // The game is won (the Stone handed over at the castle): straight to the end with its summary (Jacob, 2026-12-04).
+      setStory(null);
+      setRetry(null);
     } else if (entries.some((e) => e.type === 'died' || e.type === 'levelUp' || e.type === 'stoneTaken' || e.type === 'mission')) {
       // Plain actions only open a card for big moments: death, a new level, the Stone.
       const onIt = cells[nextMe.position]?.terrain;
@@ -443,12 +475,20 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
       setSheet(null);
       setStory({ title: heading, lines: fresh.length ? fresh : [t('success')], xp: gained, gains: gainsAcc });
     }
+    setSettleDue(a.type === 'terrain' && eventDueHere(nextMe) && !stillInScene && !next.winner);
     setSceneXp(stillInScene ? xpAcc : 0);
     setSceneGains(stillInScene ? gainsAcc : []);
     setStoryTitle(title);
     if (!held.current) onChange(next);
     void submit?.(game, a);
   }, [game, me, lines, sceneXp, sceneGains, storyTitle, retry, T, t, tx, locale, cells, onChange, submit]);
+
+  // The result is closed (no try again, no dice, no reveal): now the fragment's waiting card comes.
+  useEffect(() => {
+    if (!settleDue || story || retry || dice || discovery || replay || held.current || me.pendingEvent || me.combat) return;
+    setSettleDue(false);
+    if (eventDueHere(me) && currentPlayer(game).id === me.id && !game.winner) act({ type: 'settle' });
+  }, [settleDue, story, retry, dice, discovery, replay, me, game, act]);
 
   /** A journal entry: written by this player, even when it is not their turn (camping ends the turn). */
   const writeJournal = useCallback((entry?: JournalWrite) => {
@@ -508,6 +548,8 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
 
   // Fragments revealed by the last action dissolve from the side the hero came in.
   const revealedNow = new Set(last.flatMap((e) => (e.type === 'revealed' ? [e.cell] : [])));
+  const exploring = game.config.winMode === 'exploration';
+  const everSeen = exploring ? seenFragments(game, me) : new Set<number>();
   const steppedIn = last.some((e) => e.type === 'moved' && e.player === me.id && e.from === OUTSIDE);
   const origin = (cell: number) => {
     if (cell !== me.position || (me.cameFrom === null && !steppedIn)) return { x: '50%', y: '50%' };
@@ -559,11 +601,20 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     return out;
   };
   const lastNote = last.map((e) => describe(e, T)).filter(Boolean).slice(-3).join(' · ');
+  // On a phone the bar lives on <body>, outside the screen's own animated box, so it stays pinned to the bottom
+  // of the screen whatever the page does (Jacob, 2026-12-04).
+  const nav = (
+    <nav className="game-nav" aria-label={tx({ pl: 'Bohater', en: 'Hero' })}>
+      <button className={`ghost with-icon ${c.unspentPoints > 0 ? 'badge' : ''}`} disabled={!quiet} onClick={openHero} aria-label={bagNews.fresh.size ? tx({ pl: 'Bohater: coś nowego w plecaku', en: 'Hero: something new in the bag' }) : undefined}><span className={`icon-dot ${bagNews.fresh.size ? 'new-dot' : ''}`}><Icon name="xp" /></span><span>{t('heroSheet')}</span></button>
+      {me.journal && <JournalNav me={me} onOpen={() => (canWriteJournal(me) ? setCampfire({ leaving: false }) : setSheet('journal'))} />}
+      {canSave && <button className="ghost with-icon nav-save" onClick={() => setSheet('save')}><Icon name="save" /><span>{tx({ pl: 'Zapisz grę', en: 'Save game' })}</span></button>}
+    </nav>
+  );
 
   return (
     <div className={`game ${shaking ? 'shaking' : ''}`}>
       <header className="hud">
-        <button className="ghost small with-icon" onClick={leave}><Icon name="menu" />{t('menu')}</button>
+        <button className="ghost small with-icon hud-back" onClick={leave} aria-label={t('back')} title={t('menu')}><Icon name="back" /><span>{t('menu')}</span></button>
         {canSave && (
           <button className="ghost small with-icon hud-save" onClick={() => setSheet('save')} title={tx({ pl: 'Zapisz grę', en: 'Save game' })}>
             <Icon name="save" />{tx({ pl: 'Zapisz grę', en: 'Save game' })}
@@ -577,11 +628,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
         </div>
         {/* Hero (with the bag) and journal, side by side at the top on a computer; on a phone pinned to the bottom
             of the screen with saving as the third place, the menu staying top-left (Jacob, 2026-11-30). */}
-        <nav className="game-nav" aria-label={tx({ pl: 'Bohater', en: 'Hero' })}>
-          <button className={`ghost with-icon ${c.unspentPoints > 0 ? 'badge' : ''}`} disabled={!quiet} onClick={openHero} aria-label={bagNews.fresh.size ? tx({ pl: 'Bohater: coś nowego w plecaku', en: 'Hero: something new in the bag' }) : undefined}><span className={`icon-dot ${bagNews.fresh.size ? 'new-dot' : ''}`}><Icon name="xp" /></span><span>{t('heroSheet')}</span></button>
-          {me.journal && <JournalNav me={me} onOpen={() => (canWriteJournal(me) ? setCampfire({ leaving: false }) : setSheet('journal'))} />}
-          {canSave && <button className="ghost with-icon nav-save" onClick={() => setSheet('save')}><Icon name="save" /><span>{tx({ pl: 'Zapisz grę', en: 'Save game' })}</span></button>}
-        </nav>
+        {phone ? createPortal(nav, document.body) : nav}
         <div className="stats">
           <MoveBar icon="speed" label={t('speed')} left={me.speedLeft} max={c.speed} kind="speed" />
           <MoveBar icon="stamina" label={t('stamina')} left={me.staminaLeft} max={c.stamina} kind="stamina" />
@@ -600,6 +647,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
       <div className="play-area">
         <div className="board-wrap" ref={wrapRef}>
           {showDungeon && <DungeonBoard game={game} me={me} actions={quiet ? actions : []} act={act} onClose={() => setPeekDungeon(false)} />}
+          {/* Exploration (Jacob, 2026-12-04): a fragment not seen yet carries a magnifier; once seen it counts for good, even if it goes dark again. */}
           <div className="board" hidden={showDungeon} style={{ gridTemplateColumns: `repeat(${width}, 1fr)`, aspectRatio: `${width} / ${height}`, width: boardWidth }}>
             {cells.map((cell) => {
               // A square outside the map's outline: an empty gap in the board.
@@ -638,6 +686,11 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
                   {!dark && beastLair(game) === cell.index && <span className="frag-mode beast" title={tx({ pl: 'Legowisko Bestii', en: 'The Beast\'s lair' })}>☠</span>}
                   {!dark && seen && shard && <span className="frag-mode shard" title={tx({ pl: 'Odłamek: stań tu, żeby go wziąć', en: 'A shard: stand here to take it' })}>◈</span>}
                   {!dark && seen && game.mode?.escape?.portal === cell.index && <span className="frag-mode portal" title={tx({ pl: 'Portal: wejdź, żeby uciec', en: 'The Portal: step in to escape' })}>◎</span>}
+                  {exploring && !everSeen.has(cell.index) && !me.hints?.includes(cell.index) && (
+                    <span className="frag-unseen" title={tx({ pl: 'Jeszcze nie widziany: odkryj go albo podejrzyj', en: 'Not seen yet: reveal or peek at it' })}>
+                      <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.2" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M9.6 9.6 14 14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
+                    </span>
+                  )}
                   {me.hints?.includes(cell.index) && !game.dungeon?.foundBy.includes(me.id) && (
                     <span className="frag-hint" title={tx({ pl: 'Przeczucie ze snu: coś tu jest ukryte', en: 'A hunch from a dream: something is hidden here' })}>?</span>
                   )}
@@ -799,7 +852,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               <button className="ghost act-btn town-btn" onClick={() => setSheet('town')}>
                 <span className="act-title"><ActionIcon name="town" size={18} />{tx({ pl: 'Wejdź', en: 'Go in' })}: {hereTerrain ? tx(hereTerrain.name) : t('town')}</span>
                 <small className="act-reward">{here?.terrain === 'inn' ? tx({ pl: 'szynk, stół podróżnych, pokoje', en: 'bar, travellers\' table, rooms' }) : here?.terrain === 'city' ? tx({ pl: 'tablica ogłoszeń, karczma, kuźnia, plac, targ, kupiec, wieża mistyka', en: 'notice board, tavern, smithy, yard, market, merchant, mystic' }) : tx({ pl: 'tablica ogłoszeń, karczma, kuźnia, plac, targ, kupiec', en: 'notice board, tavern, smithy, yard, market, merchant' })}
-                  {(me.quests ?? []).some((q) => q.town === me.position && questProgress(me, q).ready) && <b>{tx({ pl: ' · 📜 zadanie do oddania!', en: ' · 📜 a quest to hand in!' })}</b>}</small>
+                  {(me.quests ?? []).some((q) => (q.town === me.position || (boardGone(game, q) && ['village', 'city'].includes(landAt(game.map, me.position)))) && questProgress(me, q).ready) && <b>{tx({ pl: ' · 📜 zadanie do oddania!', en: ' · 📜 a quest to hand in!' })}</b>}</small>
               </button>
             )}
             {myTurn && actions.some((a) => a.type === 'camp') && (
@@ -1027,7 +1080,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
           />
         )}
         {discovery && !onTheWay && <Discovery key={`disc-${game.version}`} terrain={discovery.terrain} xp={discovery.xp} speed={discovery.speed} onDone={endDiscovery} />}
-        {dice && !discovery && <DiceTray key={`dice-${game.version}`} rolls={dice.rolls} heading={dice.heading} base={c.attributes} dice={c.dice} onDone={diceDone} />}
+        {dice && !discovery && <DiceTray key={`dice-${game.version}`} rolls={dice.rolls} heading={dice.heading} base={c.attributes} parts={dice.parts} round={dice.round} dice={c.dice} onDone={diceDone} />}
       </AnimatePresence>
       <AnimatePresence>
         {badgeQueue[0] && !dice && !replay && !discovery && (
@@ -1324,6 +1377,30 @@ function GoalsPanel({ game, me }: { game: GameState; me: PlayerState }) {
   return (
     <section className="goals" aria-label={pl ? 'Cele gry' : 'Game goals'}>
       <small className="goals-head">{pl ? 'Cele gry' : 'Game goals'}</small>
+      {game.config.winMode === 'exploration' && (() => {
+        const p = explorationProgress(game, me);
+        const key = 'x:explore';
+        return (
+          <button type="button" className={`goal ${open === key ? 'open' : ''}`} aria-expanded={open === key} onClick={() => toggle(key)}>
+            <span className="goal-title"><b>{pl ? 'Odkryj cały świat' : 'Reveal the whole world'}</b></span>
+            <small className="goal-text">{t('explorationInfo')}</small>
+            <span className="goal-bar"><motion.span initial={false} animate={{ width: `${(p.count / p.target) * 100}%` }} /></span>
+            <small className="goal-count">{p.count}/{p.target}</small>
+          </button>
+        );
+      })()}
+      {open === 'x:explore' && (() => {
+        const p = explorationProgress(game, me);
+        return (
+          <div className="goal-detail" role="dialog" aria-label={pl ? 'Odkryj cały świat' : 'Reveal the whole world'}>
+            <span className="goal-detail-head"><b>{pl ? 'Odkryj cały świat' : 'Reveal the whole world'}</b>{close}</span>
+            <span className="goal-detail-how">{pl
+              ? 'Liczy się każdy fragment, który choć raz zobaczysz: wejdziesz na niego albo podejrzysz go z daleka. Nawet gdy potem zakryje go ciemna materia, nadal się liczy. Fragmenty jeszcze niewidziane mają lupę w lewym górnym rogu.'
+              : 'Every fragment you see at least once counts: stepped on or peeked at from afar. It still counts after the dark matter covers it again. Fragments you have not seen yet carry a magnifier in the top-left corner.'}</span>
+            <span className="goal-detail-count">{pl ? `Postęp: ${p.count} z ${p.target}. Brakuje ${p.target - p.count}.` : `Progress: ${p.count} of ${p.target}. ${p.target - p.count} to go.`}</span>
+          </div>
+        );
+      })()}
       {mode && (
         <div className="goal mode-goal">
           <span className="goal-title"><b>{t(game.config.winMode as UiKey)}</b></span>

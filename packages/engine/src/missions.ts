@@ -1,6 +1,6 @@
 import { CAREER_MISSIONS, MISSIONS, type Mission } from '@hp/content';
 import { DIFFICULTIES, type SizePreset } from './config';
-import { gainXp, log } from './progress';
+import { gainXp, log, seenFragments } from './progress';
 import type { GameState, LogEntry, PlayerState } from './state';
 
 const SIZES: SizePreset[] = ['short', 'medium', 'long', 'epic'];
@@ -24,7 +24,7 @@ export function missionProgress(state: GameState, player: PlayerState, id: strin
   const mission = MISSIONS.find((m) => m.id === id);
   const target = mission ? missionTarget(mission, state.config.size) : 1;
   // Unscathed: the bar is full while the hero has not died yet; it pays when the game is won.
-  const count = id === 'discoverer' ? player.revealed.length : id === 'hunter' ? player.counters.hunts ?? 0 : id === 'unscathed' ? (player.counters.deaths ? 0 : 1) : player.counters[key(id)] ?? 0;
+  const count = id === 'discoverer' ? seenFragments(state, player).size : id === 'hunter' ? player.counters.hunts ?? 0 : id === 'unscathed' ? (player.counters.deaths ? 0 : 1) : player.counters[key(id)] ?? 0;
   return { count: Math.min(count, target), target, done: !!player.counters[doneKey(id)] };
 }
 

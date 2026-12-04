@@ -4,6 +4,8 @@ import { useT } from './i18n';
 import type { Attribute, DiceLook } from '@hp/content';
 import { attrName } from './outcomeText';
 import type { DiceRoll } from './logText';
+import type { ModifierPart } from '@hp/engine';
+import { modifierLine } from './modifierText';
 import { RealDie, paintFace } from './RealDie';
 import { buzz, clack, ShakeToThrow, Verdict } from './Throw';
 
@@ -55,7 +57,7 @@ const randomFace = (sides: number, tens: boolean) => {
  * the hand: hold, shake and let go (or just click) and they fly into a felt-lined box, bounce off its
  * walls and each other, clatter and roll to a stop on the engine's result. Then the verdict.
  */
-export function DiceTray({ rolls, onDone, dice, heading, base }: {
+export function DiceTray({ rolls, onDone, dice, heading, base, parts: modParts, round }: {
   rolls: DiceRoll[];
   onDone: () => void;
   dice?: DiceLook;
@@ -63,6 +65,9 @@ export function DiceTray({ rolls, onDone, dice, heading, base }: {
   heading?: string | null;
   /** The hero's attributes, to show how the target number is made up. */
   base?: Record<Attribute, number>;
+  /** Where the target's modifiers come from, so a -10 is never a mystery (Jacob, 2026-12-04). */
+  parts?: ModifierPart[];
+  round?: number;
 }) {
   const { t, tx, locale } = useT();
   const shown = rolls.slice(0, 6);
@@ -273,7 +278,7 @@ export function DiceTray({ rolls, onDone, dice, heading, base }: {
       role="status"
       aria-live="polite"
     >
-      <TrayHead rolls={rolls} heading={heading ?? null} base={base} locale={locale} landed={landed} />
+      <TrayHead rolls={rolls} heading={heading ?? null} base={base} parts={modParts} round={round ?? 0} locale={locale} landed={landed} />
       <div className={`dice-box box-${dice?.box ?? 'oak'} ${thrown ? 'thrown' : ''}`} onClick={(e) => { e.stopPropagation(); if (!thrown) { fling.current = { x: 0, y: 0 }; setThrown(true); } else if (landed) onDone(); }}>
         <div className="dice-box-felt" ref={felt}>
           {thrown && parts.map((p, i) => (
@@ -342,7 +347,7 @@ function HeldDie({ sides, tens, shaking, dice, kind, size }: { sides: number; te
  * Above the box: what the test is for, which attribute it checks and, instead of a bare number,
  * a strip from 1 to 100 with the winning part lit. Once the dice land, a marker drops on the throw.
  */
-function TrayHead({ rolls, heading, base, locale, landed }: { rolls: DiceRoll[]; heading: string | null; base?: Record<Attribute, number>; locale: string; landed: boolean }) {
+function TrayHead({ rolls, heading, base, parts, round, locale, landed }: { rolls: DiceRoll[]; heading: string | null; base?: Record<Attribute, number>; parts?: ModifierPart[]; round: number; locale: string; landed: boolean }) {
   const all = rolls.filter((r): r is Extract<DiceRoll, { kind: 'd100' }> => r.kind === 'd100');
   // A skill card's second throw is the same test again, so it does not count as another test.
   const tests = all.filter((r) => !r.reroll);
@@ -379,6 +384,19 @@ function TrayHead({ rolls, heading, base, locale, landed }: { rolls: DiceRoll[];
             {pl ? `Wyrzuć ${first.target} lub mniej · szansa ${first.target}%` : `Roll ${first.target} or lower · ${first.target}% chance`}
             {own !== undefined && diff !== 0 && ` · ${attr} ${own}, ${pl ? 'modyfikatory' : 'modifiers'} ${diff > 0 ? `+${diff}` : `−${-diff}`}`}
           </small>
+          {own !== undefined && diff !== 0 && parts && (() => {
+            // Each modifier by name, with how long it lasts; whatever is left over belongs to this test itself.
+            const known = parts.reduce((sum, p) => sum + p.amount, 0);
+            const list: ModifierPart[] = known === diff ? parts : [...parts, { kind: 'extra', amount: diff - known }];
+            return (
+              <span className="mod-parts">
+                {list.filter((p) => p.amount !== 0).map((p, i) => {
+                  const l = modifierLine(p, round, locale as 'pl' | 'en');
+                  return <small key={i} className={`mod-part ${p.amount < 0 ? 'bad' : 'good'}`}><b>{l.amount}</b> {l.name} <em>({l.lasts})</em></small>;
+                })}
+              </span>
+            );
+          })()}
         </>
       )}
     </div>

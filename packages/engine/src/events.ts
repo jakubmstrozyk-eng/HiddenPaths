@@ -314,9 +314,10 @@ export function runOutcomes(state: GameState, player: PlayerState, rng: Rng, out
       case 'fightRandom': {
         const pool = randomFoesFor(c.level);
         const enemies = o.do === 'fight' ? o.enemies : [pool[rng.int(pool.length)]!];
-        player.combat = startCombat(world, enemies, o.do === 'fight' ? o.onWin ?? [] : [], player.position);
+        const allies = o.do === 'fight' ? o.allies ?? [] : [];
+        player.combat = startCombat(world, enemies, o.do === 'fight' ? o.onWin ?? [] : [], player.position, allies);
         if (card !== undefined) player.combat.card = card;
-        log(state, { type: 'combatStarted', player: player.id, foes: enemies });
+        log(state, { type: 'combatStarted', player: player.id, foes: enemies, ...(allies.length ? { allies } : {}) });
         springTrap(state, player, rng);
         if (player.combat.foes.every((f) => f.vitality <= 0)) winCombat(state, player, rng);
         return;

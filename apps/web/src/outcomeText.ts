@@ -59,7 +59,7 @@ export function outcomeText(outcomes: Outcome[] | undefined, locale: Locale): st
       case 'randomItem': out.push(o.rare ? (pl ? 'rzadki przedmiot' : 'a rare item') : (pl ? 'losowy przedmiot' : 'a random item')); break;
       case 'ores': out.push(`${o.amount} ${o.rare ? (pl ? 'rzadkie surowce' : 'rare ores') : (pl ? 'surowce' : 'ores')}`); break;
       case 'rune': out.push(o.rune ? `${pl ? 'runa' : 'rune'}: ${RUNE_NAME[o.rune][locale]}` : (pl ? 'runa na broń' : 'a weapon rune')); break;
-      case 'fight': out.push(`${pl ? 'walka' : 'fight'}: ${o.enemies.map((e) => ENEMIES[e]?.name[locale] ?? e).join(', ')}`); break;
+      case 'fight': out.push(`${pl ? 'walka' : 'fight'}: ${o.enemies.map((e) => ENEMIES[e]?.name[locale] ?? e).join(', ')}${o.allies?.length ? ` · ${pl ? 'po twojej stronie' : 'on your side'}: ${o.allies.map((e) => ENEMIES[e]?.name[locale] ?? e).join(', ')}` : ''}`); break;
       case 'fightRandom': out.push(pl ? 'walka z losowym wrogiem' : 'a fight with a random foe'); break;
       case 'test': {
         const pass = outcomeText(o.pass, locale);

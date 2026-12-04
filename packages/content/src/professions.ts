@@ -79,7 +79,7 @@ export const PROFESSIONS: Record<ProfessionId, Profession> = {
   guardian: {
     id: 'guardian', race: 'sunborn', mvp: true, name: { pl: 'Strażnik', en: 'Guardian' },
     cards: [
-      { id: 'guardian-stance', level: 1, combat: true, name: { pl: 'Postawa Obronna', en: 'Defensive Stance' }, summary: { pl: 'Raz na walkę: przez rundę blokujesz każdy cios, ale nie atakujesz.', en: 'Once a fight: for a round you block every blow, but do not attack.' } },
+      { id: 'guardian-stance', level: 1, combat: true, name: { pl: 'Postawa Obronna', en: 'Defensive Stance' }, summary: { pl: 'Do 3 razy na walkę: przez rundę blokujesz każdy cios, ale nie atakujesz.', en: 'Up to 3 times a fight: for a round you block every blow, but do not attack.' } },
       { id: 'guardian-riposte', level: 1, combat: true, name: { pl: 'Odpowiedź', en: 'Riposte' }, summary: { pl: 'W postawie obronnej odpowiadasz włócznią na każdy atak: Walka -10, siła S+1.', en: 'In the defensive stance you answer every attack with your spear: Combat -10, power S+1.' } },
       { id: 'guardian-hide', level: 1, combat: true, name: { pl: 'Twarda Skóra', en: 'Hard Hide' }, summary: { pl: 'Stały +1 pancerza na każdej lokacji ciała, ponad zbroję.', en: 'A permanent +1 armour on every part of the body, on top of armour.' } },
       { id: 'guardian-scalp', level: 3, combat: true, name: { pl: 'Skalp', en: 'Scalp' }, summary: { pl: 'Każda wygrana walka z danym rodzajem wroga daje na stałe kolejne +1 Walki przeciw niemu.', en: 'Every fight won against a kind of foe gives another +1 Combat against it for good.' } },

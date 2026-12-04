@@ -540,8 +540,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--glow); outl
 @media (max-width: 600px) { .duel-centre.empty { display: none; } }
 .hand { margin-top: 10px; }
 .card-name { font-size: 10px; overflow-wrap: normal; word-break: normal; hyphens: manual; max-width: 100%; letter-spacing: -0.01em; }
-.hand.compact .card-face:not(.large) .card-name { font-size: 9px; }
+.hand.compact .card-face:not(.large) .card-name { font-size: min(9px, calc(86px / var(--len, 8))); }
 .card-face:not(.large) .card-art { max-height: 46px; }
+/* In the hand the name is the card's title at its top (Jacob, 2026-12-04), so the part that peeks up from the
+   bottom of the screen already says which card it is, without a tap. */
+.card-face:not(.large) .card-name { order: -1; margin-top: 6px; min-height: 2.3em; margin-inline: -3px; max-width: none; display: flex; align-items: center; justify-content: center; font-size: min(10px, calc(100px / var(--len, 8))); line-height: 1.1; text-shadow: 0 1px 0 #0b0b10; }
+
+/* Cards in the docked hand overlap less, so a neighbour never covers a name. */
+.hand-dock .hand-card { margin: 0 -2px; }
 
 /* Heroes */
 .panel.wide { max-width: 1100px; }
@@ -680,9 +686,9 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 @media (max-width: 560px) {
   .board-wrap { min-height: min(96vw, 58vh); }
   .hand { min-height: 90px; }
-  .hand .card-face:not(.large) { width: 58px; height: 82px; padding: 6px 4px 5px; }
-  .hand .card-face:not(.large) .card-art { max-height: 30px; }
-  .hand .card-face:not(.large) .card-name { font-size: 8px; }
+  .hand .card-face:not(.large) { width: 68px; height: 96px; padding: 6px 4px 5px; }
+  .hand .card-face:not(.large) .card-art { max-height: 34px; }
+  .hand .card-face:not(.large) .card-name { margin-top: 7px; font-size: min(9px, calc(90px / var(--len, 8))); }
   .frag-name { display: none; }
   .gate small { display: none; }
 }
@@ -845,6 +851,28 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .town-pin:hover, .town-pin.chosen { background: #ffd34d; color: #1a120c; border-color: #1a120c; }
 @media (min-width: 640px) { .town-pin { font-size: 12.5px; padding: 4px 9px; } }
 .scene-hint { margin: 6px 0 0; font-size: 12px; }
+/* Inn, village and city (Jacob, 2026-12-04): the sheet opens near the top and the picture is capped in height,
+   so the services of the chosen place show below it without scrolling, on a phone too. */
+.sheet.town-sheet { max-height: calc(100dvh - 24px); padding-top: 10px; }
+.sheet-overlay:has(.town-sheet) { place-items: center; }
+@media (max-width: 900px) {
+  .sheet-overlay:has(.town-sheet) { place-items: end center; }
+  .sheet.town-sheet { height: calc(100dvh - 8px); max-height: none; }
+  /* Room for the language switch in the top right corner. */
+  .town-sheet .sheet-head { padding-right: 58px; }
+}
+.town-sheet .town-scene { width: min(100%, 640px, calc(var(--ar, 1.3) * 46dvh)); margin-top: 8px; }
+.town-sheet .scene-hint { text-align: center; margin-top: 4px; }
+.town-sheet h3.spot-title { margin-top: 10px; }
+@media (max-width: 560px) {
+  .sheet.town-sheet { padding: 8px 12px 20px; }
+  .town-sheet .sheet-head h2 { font-size: 24px; }
+  .town-sheet .town-scene { width: min(100%, calc(var(--ar, 1.3) * 36dvh)); }
+  .town-sheet .scene-hint { font-size: 11px; }
+  .town-sheet .choices { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .town-sheet .choice { min-height: 0; padding: 9px 11px; font-size: 15px; }
+  .town-sheet .choice small { font-size: 11.5px; }
+}
 .sheet h3.spot-title { color: var(--ink); font-size: 14px; }
 
 /* The hero drawn in their gear, pieces listed on both sides. */
@@ -1034,7 +1062,7 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 }
 
 /* Event cards: drawn from the deck, turned face up, with the choices set apart below the story */
-.ev-overlay { --evw: min(calc(100vw - 32px), 460px); perspective: 1400px; overflow: hidden; }
+.ev-overlay { --evw: min(calc(100vw - 32px), 420px); perspective: 1400px; overflow: hidden; }
 .ev-deck {
   position: absolute; left: 50%; top: 50%; width: var(--evw); height: calc(var(--evw) * 1.38);
   margin-left: calc(var(--evw) / -2); margin-top: calc(var(--evw) * -0.69); pointer-events: none;
@@ -1052,7 +1080,13 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
   border: 2px solid var(--edge);
   box-shadow: 0 0 0 3px #0b0b10, 0 0 0 5px var(--edge), 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 50px var(--edge-glow);
 }
-.ev-card::before { content: ''; position: absolute; inset: 6px; border: 1px dashed rgba(224, 178, 92, 0.25); pointer-events: none; }
+.ev-card::before { content: ''; position: absolute; inset: 6px; border: 1px dashed rgba(224, 178, 92, 0.25); border-radius: 8px; pointer-events: none; }
+/* Shaped like a real playing card (Jacob, 2026-12-04): taller than wide (about 5:7) with rounded corners;
+   a short card keeps that shape and its choices settle at the foot. */
+.ev-overlay .ev-card, .ev-overlay .ev-back { border-radius: 12px; }
+.ev-overlay .ev-card { min-height: min(calc(var(--evw) * 1.4), calc(100dvh - 40px)); }
+.ev-overlay .ev-card > .ev-rule:first-of-type { margin-top: auto; }
+.ev-back svg { border-radius: 12px; }
 .ev-card.hostile { --edge: #ff8a4a; --edge-glow: rgba(255, 80, 60, 0.45); background: linear-gradient(165deg, #3c1620 0%, #1a0c14 55%, #2e121a 100%); }
 .ev-number {
   position: absolute; top: 10px; left: 10px; z-index: 2; min-width: 34px; height: 34px; padding: 0 6px; display: grid; place-items: center;
@@ -1931,7 +1965,7 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
    the hand up and makes it bigger; the card under the pointer comes up further still. Only the
    transform changes, once per move, so phones are not kept busy. */
 .hand-dock {
-  --peek: 56px; --rise: 1.3;
+  --peek: 64px; --rise: 1.3;
   /* As tall as the screen but clipped at its foot, so on a phone the cards slip behind the bottom bar. */
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 24; height: 100vh; overflow: hidden; pointer-events: none;
 }
@@ -1958,16 +1992,18 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 }
 @media (prefers-reduced-motion: reduce) { .hand-dock .hand { transition: none; } }
 /* Room under the board and the actions for the cards that peek up. */
-@media (min-width: 901px) { .game { padding-bottom: 64px; } }
+@media (min-width: 901px) { .game { padding-bottom: 72px; } }
 @media (max-width: 900px) {
-  .hand-dock { --peek: 50px; --rise: 1.45; bottom: calc(67px + env(safe-area-inset-bottom, 0px)); }
+  .hand-dock { --peek: 58px; --rise: 1.45; bottom: calc(67px + env(safe-area-inset-bottom, 0px)); }
   .hand-dock.fight { bottom: env(safe-area-inset-bottom, 0px); }
-    .game.game { padding-bottom: calc(67px + 54px + env(safe-area-inset-bottom, 0px)); }
+    .game.game { padding-bottom: calc(67px + 62px + env(safe-area-inset-bottom, 0px)); }
 }
 /* In a fight the arena leaves room at its foot for the hand. */
 .hand-dock-spacer { height: 60px; flex: none; }
 /* While an event, a fight or a sheet is open over the map, the map's own hand steps aside. */
 body:has(.overlay:not(.card-zoom)) .hand-dock:not(.fight) { visibility: hidden; }
+/* The phone's bottom bar sits on <body> too (Jacob, 2026-12-04): it stays under whatever opens over the map. */
+body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibility: hidden; }
 
 /* A new fragment found (Jacob, 2026-11-28): a short reveal over the map, a tap skips it. Transform and opacity only. */
 .discovery {
@@ -2236,3 +2272,18 @@ body:has(.overlay:not(.card-zoom)) .hand-dock:not(.fight) { visibility: hidden; 
   .game-nav .nav-save { display: flex; }
 }
 .icon.vector { image-rendering: auto; }
+
+/* People of an event fighting beside the hero: a gold edge and their name. */
+.pet.ally { border-color: rgba(226, 178, 58, 0.55); min-width: 72px; }
+.pet.ally .ally-name { font-weight: 700; opacity: 1; color: #e8cf86; max-width: 84px; text-align: center; line-height: 1.1; }
+/* Exploration games: a fragment not seen yet carries a magnifier top-left; it goes once the fragment is seen (Jacob, 2026-12-04). */
+.frag-unseen {
+  position: absolute; top: 3px; left: 3px; z-index: 4; width: 16px; height: 16px; display: grid; place-items: center;
+  color: #f1e8d4; background: rgba(20, 16, 12, 0.55); border-radius: 50%; pointer-events: none;
+}
+/* The dice tray: each test modifier by name and how long it lasts (Jacob, 2026-12-04). */
+.mod-parts { display: flex; flex-wrap: wrap; gap: 4px 8px; justify-content: center; margin-top: 4px; }
+.mod-part { font-size: 12px; padding: 1px 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); }
+.mod-part.bad b { color: #ff8f7a; }
+.mod-part.good b { color: #9fe08a; }
+.mod-part em { opacity: 0.75; font-style: normal; }
