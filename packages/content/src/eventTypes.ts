@@ -29,7 +29,8 @@ export type Outcome =
   | { do: 'ores'; amount: number; rare?: boolean }
   /** A rune on the weapon: the given one, or one rolled on the d10 table. */
   | { do: 'rune'; rune?: 'venom' | 'sharp' | 'precise' | 'stunning' | 'piercing' }
-  | { do: 'fight'; enemies: string[]; onWin?: Outcome[] }
+  /** `allies`: people of the event who fight on the hero's side (bestiary ids), standing under the hero's figure. */
+  | { do: 'fight'; enemies: string[]; onWin?: Outcome[]; allies?: string[] }
   | { do: 'fightRandom' }
   | {
       do: 'test'; attribute: Attribute; modifier?: number;

@@ -3,7 +3,7 @@ import { heroGear } from '../heroGear';
 import { AnimatePresence, motion } from 'motion/react';
 import { ENEMIES, ITEMS, type ArmourSlot, type DiceLook } from '@hp/content';
 import {
-  applyAction, attacksPerTurn, canBoost, canDisarm, canMaster, canRule, canTame, combatMoves, MASTER_STEPS, SCAR_BONUS, strikeSpot, type BodySpot, type Scars, fightOdds, magicBonus, foeDamage, heroArmour, heroWeapon, strengthStep, successChance, testModifier, worldView,
+  applyAction, attacksPerTurn, canBoost, canDisarm, canMaster, canRule, canTame, combatMoves, hasIll, MASTER_STEPS, SCAR_BONUS, strikeSpot, type BodySpot, type Scars, fightOdds, magicBonus, foeDamage, heroArmour, heroWeapon, strengthStep, successChance, testModifier, worldView,
   newEntries, type Action, type CombatMove, type GameState, type LogEntry, type PlayerState, type TestResult,
 } from '@hp/engine';
 import { useT, type UiKey } from '../i18n';
@@ -18,6 +18,7 @@ import { FoeArt, fourLegged } from '../FoeArt';
 import { cardName, combatLine, foeName, itemName, statusWords } from '../logText';
 import { SkillHand } from '../SkillCards';
 import { foeStatuses, heroStatuses, StatusChips, StatusDetail, StatusFigure, type LiveFlags } from '../CombatStatus';
+import { FOE_ILL_GLYPH, illLoss, illWords } from '../ills';
 
 /**
  * A fight shown one throw at a time. The player picks a move; an attack or a flight first shows
@@ -95,7 +96,7 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
         // The Guardian's riposte answers a foe's blow: it belongs to that foe's move and plays by itself.
         by = ev.card === 'guardian-riposte' ? ev.target : ev.by;
         on = ev.card === 'guardian-riposte' ? HERO : ev.target;
-        const test: UiKey = ev.by.startsWith('pet-') ? 'companionAttack' : ev.by !== HERO ? 'foeAttack' : ev.card === 'guardian-riposte' ? 'testRiposte' : ev.scroll ? 'testScroll' : 'testCombat';
+        const test: UiKey = ev.by.startsWith('ally-') ? 'allyAttack' : ev.by.startsWith('pet-') ? 'companionAttack' : ev.by !== HERO ? 'foeAttack' : ev.card === 'guardian-riposte' ? 'testRiposte' : ev.scroll ? 'testScroll' : 'testCombat';
         out.push({ kind: 'roll', who: ev.by, test, result: ev.result, vs: ev.target, card: ev.by === HERO ? ev.card ?? ev.scroll : undefined });
         if (ev.parry) out.push({ kind: 'roll', who: HERO, test: 'parry', result: ev.parry, vs: ev.by });
         if (ev.dodge) out.push({ kind: 'roll', who: ev.target, test: 'foeDodge', result: ev.dodge });
@@ -131,8 +132,41 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
         by = out[from - 1]?.by;
         on = out[from - 1]?.on;
         out.push({ kind: 'note', who: ev.uid, text: pl ? 'Pokonany!' : 'Down!' }); break;
-      case 'poisoned': out.push({ kind: 'note', who: ev.who, text: pl ? 'Trucizna!' : 'Poisoned!' }); break;
-      case 'bleed': out.push({ kind: 'hit', who: 'venom', target: ev.uid, damage: ev.damage }); break;
+      case 'poisoned':
+        // Inside the foe's blow that poisoned the hero: the green drop shows from here on.
+        by = out[from - 1]?.by;
+        on = out[from - 1]?.on;
+        out.push({ kind: 'note', who: ev.who, text: ev.condition === 'rot' ? (pl ? 'Rana gnije!' : 'The wound festers!') : (pl ? 'Zatruty!' : 'Poisoned!'), fx: { on: `ail:${ev.condition ?? 'poison'}@${ev.who}` } });
+        break;
+      case 'bleed': {
+        // An ill's loss at the end of the round, then the foe's Strength test to be rid of it.
+        const src = ev.ill && FOE_ILL_GLYPH[ev.ill] === 'flame' ? 'fire' : 'venom';
+        by = src;
+        out.push({ kind: 'note', who: ev.uid, text: `${illLoss(ev.ill, locale)}: ${foeName(ev.uid, locale)}` });
+        out.push({ kind: 'hit', who: src, target: ev.uid, damage: ev.damage });
+        if (ev.dead) out.push({ kind: 'note', who: ev.uid, text: pl ? 'Wykrwawia się!' : 'Bleeds out!' });
+        if (ev.result) {
+          out.push({ kind: 'roll', who: ev.uid, test: 'foeShakeIll', result: ev.result });
+          if (!ev.cured) out.push({ kind: 'note', who: ev.uid, text: pl ? 'Nie udaje się, trwa dalej' : 'It fails; the ill goes on' });
+        }
+        break;
+      }
+      case 'afflict':
+        // A blow left poison, bleeding or fire on the foe (or the ill left it): shown from this step on.
+        by = ev.on ? out[from - 1]?.by : out[from - 1]?.by ?? 'venom';
+        on = ev.on ? out[from - 1]?.on : undefined;
+        out.push({ kind: 'note', who: ev.uid, text: cap(illWords(ev.ill, ev.on, locale)), fx: ev.on ? { on: `${ev.ill}@${ev.uid}` } : { off: `${ev.ill}@${ev.uid}` } });
+        break;
+      case 'ail':
+        // Poison or rot on the hero at the end of a fight round: the loss, then the test to be rid of it.
+        by = 'venom';
+        out.push({ kind: 'note', who: HERO, text: `${ev.condition === 'rot' ? (pl ? 'Zgnilizna' : 'Rot') : (pl ? 'Trucizna' : 'Poison')}: ${pl ? 'tracisz' : 'you lose'} ${ev.damage} ${pl ? 'Żyw.' : 'Vit'}` });
+        out.push({ kind: 'hit', who: 'venom', target: HERO, damage: ev.damage });
+        if (ev.result) {
+          out.push({ kind: 'roll', who: HERO, test: ev.condition === 'rot' ? 'heroShakeRot' : 'heroShakePoison', result: ev.result });
+          out.push({ kind: 'note', who: HERO, text: ev.condition === 'rot' ? (ev.cured ? (pl ? 'Zgnilizna mija!' : 'The rot is gone!') : (pl ? 'Rana wciąż gnije' : 'The wound still festers')) : ev.cured ? (pl ? 'Trucizna mija!' : 'The poison wears off!') : (pl ? 'Trucizna wciąż działa' : 'The poison still works'), ...(ev.cured ? { fx: { off: `ail:${ev.condition}@${HERO}` } } : {}) });
+        }
+        break;
       case 'trap':
         by = 'trap';
         out.push({ kind: 'roll', who: ev.uid, test: 'foeTrap', result: ev.result });
@@ -224,7 +258,7 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
       case 'companionDown':
         by = out[from - 1]?.by;
         on = out[from - 1]?.on;
-        out.push({ kind: 'note', who: ev.uid, text: pl ? 'Towarzysz pada!' : 'Your companion falls!' }); break;
+        out.push({ kind: 'note', who: ev.uid, text: ev.uid.startsWith('ally-') ? (pl ? 'Sojusznik pada!' : 'Your ally falls!') : (pl ? 'Towarzysz pada!' : 'Your companion falls!') }); break;
       // Level 5 to 9 cards.
       case 'cardTest':
         // Untouchable: the Wraith's dodge is thrown inside the foe's attack that follows.
@@ -419,7 +453,8 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
     : cardTest ? cardTest[1]
     : promptCard ? Math.max(1, hitOn(cardFoe) + (CARD_HIT[promptCard] ?? 0))
     : hitTarget);
-  const pets = me.companions ?? [];
+  // The hero's beasts, and the people of the event fighting beside the hero (Jacob, 2026-12-04): all under the hero.
+  const pets = [...(me.companions ?? []), ...(combat.allies ?? [])];
   const weapon = heroWeapon(me);
   const potions = [...new Set(me.inventory.items.filter((i) => ITEMS[i]?.kind === 'potion'))];
   const busy = !!shown;
@@ -432,7 +467,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   const hitFx = step?.kind === 'hit'
     ? hitKind(step.who, combat.foes.find((f) => f.uid === step.who)?.enemy, { weaponId: weapon.id, weaponName: weapon.name.en, ranged: !!weapon.ranged }, step.card)
     : null;
-  const petFx = step?.kind === 'hit' && step.who.startsWith('pet-')
+  const petFx = step?.kind === 'hit' && (step.who.startsWith('pet-') || step.who.startsWith('ally-'))
     ? hitKind('pet', pets.find((p) => p.uid === step.who)?.enemy, { weaponId: weapon.id, weaponName: weapon.name.en, ranged: !!weapon.ranged })
     : null;
 
@@ -507,6 +542,12 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
     mist: fxAt('mist', mistNow),
     turn: turnNow,
     scars: scarsOf,
+    // Poison, bleeding and fire show from the blow that gave them until the test that ended them (Jacob, 2026-12-04).
+    ill: (uid, ill) => {
+      const f = combat.foes.find((x) => x.uid === uid);
+      return fxAt(`${ill}@${uid}`, !!f && hasIll(f, ill));
+    },
+    heroIll: (cond) => fxAt(`ail:${cond}@${HERO}`, me.conditions.some((x) => x.id === cond)),
   };
   const heroFx = heroStatuses(game, me, combat, live, locale);
   const foeFx = Object.fromEntries(combat.foes.map((f) => [f.uid, foeStatuses(combat, f, live, locale)]));
@@ -573,13 +614,14 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                   return (
                     <motion.div
                       key={pet.uid}
-                      className={`pet ${active === pet.uid ? 'active' : ''} ${vit <= 0 ? 'down' : ''}`}
+                      className={`pet ${pet.uid.startsWith('ally-') ? 'ally' : ''} ${active === pet.uid ? 'active' : ''} ${vit <= 0 ? 'down' : ''}`}
                       animate={step?.kind === 'hit' && step.target === pet.uid ? { x: [0, -8, 6, 0] } : step?.kind === 'hit' && step.who === pet.uid ? { x: [0, 30, 0] } : { x: 0 }}
                       title={foeName(pet.uid, locale)}
                     >
-                      <FoeArt enemy={pet.enemy} size={34} />
+                      <FoeArt enemy={pet.enemy} size={pet.uid.startsWith('ally-') ? 42 : 34} />
+                      {pet.uid.startsWith('ally-') && <small className="ally-name">{ENEMIES[pet.enemy]?.name[locale] ?? pet.enemy}</small>}
                       <span className="bar hero-bar"><motion.span animate={{ width: `${(vit / pet.maxVitality) * 100}%` }} /></span>
-                      <small>{vit}/{pet.maxVitality}{pet.tame ? '' : ` · ${locale === 'pl' ? 'więź' : 'bond'} ${pet.bond}/3`}</small>
+                      <small>{vit}/{pet.maxVitality}{pet.uid.startsWith('ally-') ? ` · ${locale === 'pl' ? 'sojusznik' : 'ally'}` : pet.tame ? '' : ` · ${locale === 'pl' ? 'więź' : 'bond'} ${pet.bond}/3`}</small>
                       {hitFx && step?.kind === 'hit' && step.target === pet.uid && <HitFx key={`pfx-${at}`} kind={hitFx} />}
                       <AnimatePresence>{step?.kind === 'hit' && step.target === pet.uid && <DamagePop key={`p${at}`} step={step} />}</AnimatePresence>
                     </motion.div>
@@ -629,7 +671,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
               )}
               {step?.kind === 'dmg' && (
                 <motion.div key={`dmg-${at}`} className="spot-step" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
-                  <small>{step.who === HERO ? c.name : step.who.startsWith('pet-') ? (locale === 'pl' ? 'Towarzysz' : 'Companion') : foeName(step.who, locale)} · {locale === 'pl' ? 'jak mocny jest cios?' : 'how hard is the blow?'}</small>
+                  <small>{step.who === HERO ? c.name : step.who.startsWith('ally-') ? (locale === 'pl' ? 'Sojusznik' : 'Ally') : step.who.startsWith('pet-') ? (locale === 'pl' ? 'Towarzysz' : 'Companion') : foeName(step.who, locale)} · {locale === 'pl' ? 'jak mocny jest cios?' : 'how hard is the blow?'}</small>
                   <D6Throw value={step.roll} rolled={rolled} onTap={waitingForTap ? () => setRolled(true) : undefined} dice={c.dice} />
                   <span className="spot-line">{rolled
                     ? (locale === 'pl' ? `${step.damage} ${step.damage === 1 ? 'punkt' : step.damage >= 2 && step.damage <= 4 ? 'punkty' : 'punktów'} obrażeń` : `${step.damage} damage`)
@@ -773,7 +815,7 @@ function TurnBanner({ active, on, heroName, choosing }: { active?: string; on?: 
       </p>
     );
   }
-  if (active.startsWith('pet-')) {
+  if (active.startsWith('pet-') || active.startsWith('ally-')) {
     return <p className="turn-banner mine"><b>{name(active)}</b>{on && <span>⚔ {name(on)}</span>}</p>;
   }
   if (active === 'trap') return <p className="turn-banner theirs"><b>{pl ? 'Pułapka' : 'The trap'}</b></p>;

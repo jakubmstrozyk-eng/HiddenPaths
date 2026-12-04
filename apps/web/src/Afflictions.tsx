@@ -4,6 +4,7 @@ import { FOREVER, fatiguePenalty, modifierParts, successChance, testModifier, wo
 import { attrName, outcomeText } from './outcomeText';
 import { useT } from './i18n';
 import { bonusText, heroBuffs, sourceName } from './heroBuffs';
+import { heroIllGlyph, IllIcon } from './ills';
 
 /**
  * Lasting harm on the hero, always in sight: each condition (poison, a nightmare, the witch's spell...)
@@ -46,8 +47,16 @@ const cardTitle = (id: string, locale: Locale) => {
   return id;
 };
 
+/** Poison and bleeding as their pictures (a green or a red drop), the rest as their letter. */
+function affIcon(a: Affliction) {
+  const glyph = a.cond ? heroIllGlyph(a.cond) : undefined;
+  return glyph ? <IllIcon glyph={glyph} size={13} /> : a.icon;
+}
+
 export interface Affliction {
   key: string;
+  /** The hero's condition behind it (poison, rot...), for a condition. */
+  cond?: string;
   icon: string;
   name: string;
   /** What it does, in a few words, always on the chip. */
@@ -79,6 +88,7 @@ export function afflictionsOf(game: GameState, me: PlayerState, locale: Locale):
     const mod = cond.modifier ? ` ${cond.modifier > 0 ? '+' : '−'}${Math.abs(cond.modifier)}` : '';
     out.push({
       key: `c-${cond.id}`,
+      cond: cond.id,
       icon: known?.icon ?? '⚠',
       name: cond.name[locale],
       short: `${pl ? 'co turę' : 'each turn'}: ${each.replace(/\.$/, '')}`,
@@ -181,7 +191,7 @@ export function Afflictions({ game, me, compact = false, className = '' }: { gam
           ))}
           {list.map((a) => (
             <button type="button" key={a.key} className={`aff-chip ${open === a.key ? 'open' : ''}`} onClick={() => setOpen(open === a.key ? null : a.key)} aria-expanded={open === a.key} title={a.effect}>
-              <i aria-hidden="true">{a.icon}</i>{line(a.name, a.short)}
+              <i aria-hidden="true">{affIcon(a)}</i>{line(a.name, a.short)}
             </button>
           ))}
         </div>
@@ -212,7 +222,7 @@ export function Afflictions({ game, me, compact = false, className = '' }: { gam
           onClick={() => setOpen(open === a.key ? null : a.key)}
           aria-expanded={open === a.key}
         >
-          <span className="aff-title"><i aria-hidden="true">{a.icon}</i><b>{a.name}</b>{a.chance !== undefined && <small className="aff-odds" title={tx({ pl: 'Szansa, że minie na początku następnej tury', en: 'Chance it ends at the start of your next turn' })}>{a.chance}%</small>}</span>
+          <span className="aff-title"><i aria-hidden="true">{affIcon(a)}</i><b>{a.name}</b>{a.chance !== undefined && <small className="aff-odds" title={tx({ pl: 'Szansa, że minie na początku następnej tury', en: 'Chance it ends at the start of your next turn' })}>{a.chance}%</small>}</span>
           <span className="aff-effect">{a.effect}</span>
           <span className="aff-cure">
             <em>{tx({ pl: 'Jak się pozbyć', en: 'How to be rid of it' })}:</em> {a.cure.join(' · ')}
