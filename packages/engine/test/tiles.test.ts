@@ -116,14 +116,31 @@ describe('dark matter returns', () => {
     expect(currentPlayer(game).revealed).not.toContain(away);
   });
 
-  it('keeps the centre, towns, inns and monuments, and the fragment a hero stands on', () => {
+  it('covers villages, inns and cities like any fragment (Jacob, 2026-12-04), but keeps the one the hero stands on', () => {
     let game = standingOn('forest');
-    const city = seenAway(game, 'city');
+    const village = seenAway(game, 'village');
+    const inn = seenAway(game, 'inn');
     const here = currentPlayer(game).position;
-    game.lastVisit = { [city]: 1, [here]: 1 };
+    game.lastVisit = { [village]: 1, [inn]: 1, [here]: 1 };
     for (let r = 0; r <= COVER_AFTER_ROUNDS + 1; r++) game = pass(game);
-    expect(currentPlayer(game).revealed).toEqual(expect.arrayContaining([city, here]));
+    expect(currentPlayer(game).revealed).not.toContain(village);
+    expect(currentPlayer(game).revealed).not.toContain(inn);
+    expect(['village', 'inn']).not.toContain(game.map.cells[village]!.terrain);
+    expect(['village', 'inn']).not.toContain(game.map.cells[inn]!.terrain);
+    expect(currentPlayer(game).revealed).toContain(here);
+  });
+
+  it('in a Stone game the last city on the map stays', () => {
+    let game = onMap(createGame('tiles', { ...solo, winMode: 'stone' }, [{ id: 'p1', character: hero }]));
+    const p = currentPlayer(game);
+    p.character.food = 50;
+    (game.map.cells[p.position] as { terrain: string }).terrain = 'forest';
+    for (const c of game.map.cells) if (c.terrain === 'city') (c as { terrain: string }).terrain = 'fields';
+    const city = seenAway(game, 'city');
+    game.lastVisit = { [city]: 1 };
+    for (let r = 0; r <= COVER_AFTER_ROUNDS + 1; r++) game = pass(game);
     expect(game.map.cells[city]!.terrain).toBe('city');
+    expect(currentPlayer(game).revealed).toContain(city);
   });
 
   it('walking back over a fragment does not restart its count; standing on it keeps it until the hero leaves', () => {

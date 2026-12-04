@@ -8,7 +8,7 @@ import { ALL_EVENT_IDS, answerPuzzle, chooseEventOption, drawEvent, drawTownEven
 import { EXIT_SPEED, canAfford, canDescend, enterRoom, rememberBoss, retreat, roomMoves, settleRoom, placeDungeon, woundBoss } from './dungeon';
 import { generateMap, insideMap, landAt, neighbours, validateMapSetup } from './mapgen';
 import { readableScrolls, scrollOf, selfSpell, spendScroll, teleportTargets } from './scrolls';
-import { gainXp, log, respawn, reveal, worldView } from './progress';
+import { explorationProgress, gainXp, log, respawn, reveal, worldView } from './progress';
 import { startBadges } from './badges';
 import { PURSE_MAX } from './world';
 import { beginJournal, canWriteJournal, combatJournal, journalOf, noteLog, payVows, startJournal, writeJournal } from './journal';
@@ -147,8 +147,9 @@ const canStep = (state: GameState, player: PlayerState) => moveCost(state, playe
 function canCamp(state: GameState, player: PlayerState): { ok: boolean; cost: number } {
   const terrain = landAt(state.map, player.position);
   if (terrain === 'core' || !TERRAINS[terrain].actions.includes('camp')) return { ok: false, cost: 0 };
-  const cost = terrain === 'cave' || TERRAINS[terrain].settlement ? 0 : 1;
-  return { ok: player.staminaLeft >= cost, cost };
+  // A camp in the open takes 1 Stamina if the hero has any left; a tired hero may still camp (Jacob, 2026-12-04).
+  const cost = terrain === 'cave' || TERRAINS[terrain].settlement ? 0 : Math.min(1, player.staminaLeft);
+  return { ok: true, cost };
 }
 
 /** Researcher: the Mystic may spend 1 more Stamina at camp to study, for a permanent +1 Intelligence. */
@@ -766,7 +767,7 @@ function afterAction(state: GameState, player: PlayerState) {
   if (state.winner || player.combat || player.pendingEvent) return;
   const won =
     (state.config.winMode === 'stone' && player.hasStone && !!player.counters.stoneDelivered)
-    || (state.config.winMode === 'exploration' && player.revealed.length === state.map.cells.filter(insideMap).length);
+    || (state.config.winMode === 'exploration' && explorationDone(state, player));
   if (won) {
     const xp = WIN_XP[state.config.winMode];
     gainXp(state, player, xp);
@@ -957,4 +958,10 @@ export { giveItem };
 export function newEntries(prev: GameState, next: GameState): GameState['log'] {
   const added = next.logSeq - prev.logSeq;
   return added > 0 ? next.log.slice(-Math.min(added, next.log.length)) : [];
+}
+
+/** Exploration: every fragment of the map seen at least once, even those the dark matter took back (Jacob, 2026-12-04). */
+function explorationDone(state: GameState, player: PlayerState): boolean {
+  const { count, target } = explorationProgress(state, player);
+  return count >= target;
 }

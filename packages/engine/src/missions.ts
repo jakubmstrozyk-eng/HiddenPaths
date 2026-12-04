@@ -1,6 +1,6 @@
 import { CAREER_MISSIONS, MISSIONS, type Mission } from '@hp/content';
 import { DIFFICULTIES, type SizePreset } from './config';
-import { gainXp, log } from './progress';
+import { gainXp, log, seenFragments } from './progress';
 import type { GameState, LogEntry, PlayerState } from './state';
 
 const SIZES: SizePreset[] = ['short', 'medium', 'long', 'epic'];
@@ -23,7 +23,7 @@ const doneKey = (id: string) => `mdone:${id}`;
 export function missionProgress(state: GameState, player: PlayerState, id: string): { count: number; target: number; done: boolean } {
   const mission = MISSIONS.find((m) => m.id === id);
   const target = mission ? missionTarget(mission, state.config.size) : 1;
-  const count = id === 'discoverer' ? player.revealed.length : id === 'hunter' ? player.counters.hunts ?? 0 : player.counters[key(id)] ?? 0;
+  const count = id === 'discoverer' ? seenFragments(state, player).size : id === 'hunter' ? player.counters.hunts ?? 0 : player.counters[key(id)] ?? 0;
   return { count: Math.min(count, target), target, done: !!player.counters[doneKey(id)] };
 }
 

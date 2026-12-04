@@ -1,7 +1,7 @@
 import { ENEMIES } from '@hp/content';
 import { levelForXp, levelUp } from './character';
 import { DIFFICULTIES, dangerLevel } from './config';
-import { landAt, neighbours } from './mapgen';
+import { insideMap, landAt, neighbours } from './mapgen';
 import { trackMissions } from './missions';
 import { trackBadges } from './badges';
 import type { Rng } from './rng';
@@ -39,6 +39,25 @@ export function gainXp(state: GameState, player: PlayerState, xp: number) {
   }
 }
 
+/** Notes a fragment as seen for good: it counts for exploring the map even after the dark matter takes it back. */
+export function markSeen(player: PlayerState, cell: number) {
+  const seen = (player.seen ??= [...player.revealed]);
+  if (!seen.includes(cell)) seen.push(cell);
+}
+
+/** Fragments of this map the player has ever seen (stepped on or peeked) this game. */
+export function seenFragments(state: GameState, player: PlayerState): Set<number> {
+  const out = new Set<number>(player.seen ?? []);
+  for (const cell of player.revealed) out.add(cell);
+  for (const cell of out) if (!state.map.cells[cell] || !insideMap(state.map.cells[cell]!)) out.delete(cell);
+  return out;
+}
+
+/** The "reveal every fragment" goal: how many fragments of the map have been seen, out of all of them. */
+export function explorationProgress(state: GameState, player: PlayerState): { count: number; target: number } {
+  return { count: seenFragments(state, player).size, target: state.map.cells.filter(insideMap).length };
+}
+
 /**
  * Reveals a fragment for one player: +1 XP, more in the danger rings. Returns true if it was new.
  * Drawing the event is up to the caller, since being pushed by an event does not draw another.
@@ -57,6 +76,7 @@ export function reveal(state: GameState, player: PlayerState, cell: number, rng?
     return false;
   }
   player.revealed.push(cell);
+  markSeen(player, cell);
   markVisit(state, cell);
   if (opts.peek) {
     player.counters[peeked] = 1;

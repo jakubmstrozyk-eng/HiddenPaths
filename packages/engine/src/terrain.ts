@@ -172,6 +172,39 @@ export function testModifier(world: WorldView, actor: ActorState, attribute: Att
     + (actor.counters.nature ? NATURE_BONUS : 0) + traitBonus(actor.position >= 0 ? world.terrainAt(actor.position) : '', actor, attribute) + extra;
 }
 
+/** One part of a test's modifier, so the player always sees where a number like -10 comes from (Jacob, 2026-12-04). */
+export interface ModifierPart {
+  kind: 'difficulty' | 'danger' | 'fatigue' | 'effect' | 'items' | 'cards' | 'nature' | 'trait' | 'extra';
+  amount: number;
+  /** For an effect: where it came from and the last round it lasts. */
+  id?: string;
+  untilRound?: number;
+}
+
+/** The modifier of a test split into its sources: the same sum as testModifier, part by part. */
+export function modifierParts(world: WorldView, actor: ActorState, attribute: Attribute, extra = 0, vs?: string): ModifierPart[] {
+  const settings = DIFFICULTIES[world.difficulty];
+  const danger = dangerLevel(world.ringAt(actor.position), world.maxRing, settings);
+  const parts: ModifierPart[] = [
+    { kind: 'difficulty', amount: settings.testModifier },
+    { kind: 'danger', amount: -10 * danger },
+    { kind: 'fatigue', amount: fatiguePenalty(actor.actionsSinceCamp) },
+  ];
+  for (const e of actor.effects) {
+    if (e.untilRound < world.round) continue;
+    const amount = effectBonus({ effects: [e] }, world.round, attribute, vs);
+    if (amount) parts.push({ kind: 'effect', amount, id: e.id, untilRound: e.untilRound });
+  }
+  parts.push(
+    { kind: 'items', amount: itemBonus(actor, attribute, vs) },
+    { kind: 'cards', amount: cardBonus(world, actor, attribute) },
+    { kind: 'nature', amount: actor.counters.nature ? NATURE_BONUS : 0 },
+    { kind: 'trait', amount: traitBonus(actor.position >= 0 ? world.terrainAt(actor.position) : '', actor, attribute) },
+    { kind: 'extra', amount: extra },
+  );
+  return parts.filter((p) => p.amount !== 0);
+}
+
 /** Close to Nature: the Elder's meditation at camp gives +10 to the next attribute test. */
 export const NATURE_BONUS = 10;
 
