@@ -811,11 +811,33 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
   background: var(--panel); border: 1px solid var(--line); max-height: 100%; overflow: auto;
 }
 .frag-panel .here { font-size: 14px; }
-.frag-panel-head { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.frag-panel-head { margin: 2px 0 0; font: 400 20px/1.15 var(--display); color: #fff; letter-spacing: 0.01em; }
+/* The place the hero stands on and the move to make: a framed, lit panel, so it reads as the interactive part. */
+.frag-panel {
+  position: relative; padding: 14px; gap: 10px;
+  border: 2px solid #e8d59a; border-radius: 6px;
+  background: linear-gradient(180deg, rgba(40, 32, 14, 0.82), rgba(10, 9, 6, 0.86));
+  box-shadow: inset 0 0 0 3px rgba(8, 8, 8, 0.9), inset 0 0 0 4px rgba(232, 213, 154, 0.45), 0 0 18px rgba(232, 213, 154, 0.18);
+}
+.frag-panel::before, .frag-panel::after { content: '◆'; position: absolute; top: -9px; font-size: 14px; line-height: 1; color: #e8d59a; background: #0a0a0a; padding: 0 4px; }
+.frag-panel::before { left: 14px; }
+.frag-panel::after { right: 14px; }
+.here-card { display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(232, 213, 154, 0.35); }
+.here-medal { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #e8d59a; background: rgba(0, 0, 0, 0.55); box-shadow: inset 0 0 8px rgba(232, 213, 154, 0.25); overflow: hidden; }
+.here-medal .terrain-motif { width: 40px; height: 40px; }
+.here-text { display: grid; gap: 2px; min-width: 0; }
+.here-name { font: 400 24px/1.1 var(--display); color: #fff; overflow-wrap: anywhere; }
+.here-note { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.frag-actions .act-btn { border-color: rgba(232, 213, 154, 0.55); }
+.frag-actions .act-btn:not(.depleted):hover { border-color: #e8d59a; }
+/* Buffs and ills only inform: small chips, always lighter than the buttons that can be pressed. */
+.afflictions.aff-side .aff-chip { font-size: 11px; padding: 2px 7px 2px 2px; }
+.afflictions.aff-side .aff-chip i { width: 15px; height: 15px; font-size: 10px; }
+.afflictions.aff-side .aff-chips-hint { display: none; }
 .frag-actions { display: flex; flex-direction: column; gap: 8px; }
 .frag-actions button { width: 100%; }
 .frag-actions .act-btn { min-width: 0; padding: 8px 12px; }
-.frag-actions .act-title { font-size: 15px; }
+.frag-actions .act-title { font-size: 16px; }
 .town-btn { border-color: #ffd34d; box-shadow: 0 0 12px rgba(255, 211, 77, 0.25); }
 .end-turn { display: grid; gap: 2px; justify-items: center; }
 .end-turn small { font-size: 11px; font-weight: 500; opacity: 0.85; }

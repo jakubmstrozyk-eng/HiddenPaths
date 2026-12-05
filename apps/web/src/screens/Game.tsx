@@ -9,7 +9,7 @@ import {
   beastLair, explorationProgress, isDark, merchantStatus, modeProgress, landAt, modifierParts, fatigueMeter, neighbours, questProgress, seenFragments, type ModifierPart, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
 } from '@hp/engine';
 import { Discovery } from '../Discovery';
-import { TerrainArt } from '../TerrainArt';
+import { TerrainArt, TerrainMotif } from '../TerrainArt';
 import { actionInfo, huntName } from '../actionInfo';
 import { DiceTray } from '../Dice';
 import { HeroineContext, useT, type UiKey } from '../i18n';
@@ -601,6 +601,8 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     return out;
   };
   const lastNote = last.map((e) => describe(e, T)).filter(Boolean).slice(-3).join(' · ');
+  // Experience is shown elsewhere; the panel header only tells what just happened.
+  const hereNote = lastNote.split(' · ').filter((x) => !/[+−-]\s?\d+\s*(PD|XP)\b/i.test(x)).join(' · ');
   // On a phone the bar lives on <body>, outside the screen's own animated box, so it stays pinned to the bottom
   // of the screen whatever the page does (Jacob, 2026-12-04).
   const nav = (
@@ -780,11 +782,18 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
           </p>
         )}
         <aside className="frag-panel" aria-label={tx({ pl: 'Na tym fragmencie', en: 'On this fragment' })}>
-          <p className="here">
-            <Icon name="map" size={14} /> <b>{delving && dungeonTheme ? tx(dungeonTheme.name) : outside ? t('beforeMap') : hereTerrain ? tx(hereTerrain.name) : tx({ pl: 'Kamień początku', en: 'Stone of Beginnings' })}</b>
-            {outside ? ` · ${t('pickSide')}` : delving ? ` · ${tx({ pl: 'Wybierz korytarz albo wyjdź z lochu', en: 'Pick a corridor or climb out' })}` : me.hasStone ? ` · ${t('stoneCarried')}` : lastNote ? ` · ${lastNote}` : ` · ${t('tapToMove')}`}
-          </p>
-          <Afflictions game={game} me={me} className="aff-side" />
+          <header className="here-card">
+            <span className="here-medal" aria-hidden="true">
+              {!outside && !delving && hereTerrain ? <TerrainMotif terrain={hereTerrain.id} /> : <Icon name="map" size={26} />}
+            </span>
+            <span className="here-text">
+              <b className="here-name">{delving && dungeonTheme ? tx(dungeonTheme.name) : outside ? t('beforeMap') : hereTerrain ? tx(hereTerrain.name) : tx({ pl: 'Kamień początku', en: 'Stone of Beginnings' })}</b>
+              <small className="here-note">
+                {outside ? t('pickSide') : delving ? tx({ pl: 'Wybierz korytarz albo wyjdź z lochu', en: 'Pick a corridor or climb out' }) : me.hasStone ? t('stoneCarried') : hereNote || t('tapToMove')}
+              </small>
+            </span>
+          </header>
+          <Afflictions game={game} me={me} compact className="aff-side" />
           {aim && (
             <p className="conditions-note aim-note">
               {tx({ pl: 'Teleportacja: wybierz fragment do 2 pól stąd.', en: 'Teleport: pick a fragment up to 2 steps away.' })}{' '}
@@ -801,7 +810,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               {tx({ pl: 'Przyrządzone porcje', en: 'Prepared portions' })}: {me.meals!.map((m) => (m.kind === 'stew' ? tx({ pl: 'potrawka (+2 Żyw.)', en: 'stew (+2 Vit)' }) : m.spice ? `${tx({ pl: 'przyprawiona', en: 'seasoned' })} ${attrShort(m.spice, locale)}` : tx({ pl: 'przyrządzona', en: 'prepared' }))).join(', ')}
             </p>
           )}
-          <small className="frag-panel-head">{tx({ pl: 'Co możesz tu zrobić', en: 'What you can do here' })}</small>
+          <h3 className="frag-panel-head">{tx({ pl: 'Twój ruch:', en: 'Your move:' })}</h3>
           <div className="frag-actions">
             {dungeonNote && (
               <section className={`dungeon-frame ${dungeonNote.kind}`} aria-label={tx({ pl: 'Lochy', en: 'Dungeons' })}>
