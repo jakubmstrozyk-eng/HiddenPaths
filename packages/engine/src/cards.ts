@@ -26,8 +26,13 @@ export const CARDS_PER_CAMP = [
   'druid-totem', 'druid-raven', 'druid-nature-force', 'druid-shapeshift', 'druid-pack', 'runemaster-honour', 'runemaster-rend',
   'cavedelver-flamethrower', 'cavedelver-stone-skin',
 ];
-/** Cards used only while camping (Jacob, 2026-11-26), with their Stamina on top of the camp's. */
-export const CAMP_CARDS: Record<string, number> = { 'warrior-way': 1, 'druid-teacher': 2, 'elder-fill': 0, 'cavedelver-stew': 1 };
+/**
+ * Cards used only while camping (Jacob, 2026-11-26), with their Stamina on top of the camp's. Jacob 2026-12-05: a camp card
+ * costs nothing extra, the camp's own Stamina (1 in the open, at least 1 left) pays for both.
+ */
+export const CAMP_CARDS: Record<string, number> = { 'warrior-way': 0, 'druid-teacher': 0, 'elder-fill': 0, 'cavedelver-stew': 0 };
+/** Extra Stamina of the Researcher's study at camp: none, the camp pays for it (Jacob 2026-12-05). */
+export const RESEARCH_STAMINA = 0;
 /** Cards that cost Stamina when played on the map (Jacob, 2026-11-25); in a fight they take the hero's round instead. */
 export const MAP_STAMINA: Record<string, number> = {
   'elder-nature': 1, 'elder-herb': 1, 'runemaster-empower': 1, 'explorer-bandages': 1,

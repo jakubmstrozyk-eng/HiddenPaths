@@ -935,10 +935,10 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             )}
             {myTurn && actions.some((a) => a.type === 'camp' && a.card) && actions.flatMap((a) => (a.type === 'camp' && a.card ? [a.card] : [])).map((card) => (
               <button key={card} className="ghost with-icon" onClick={() => camp({ type: 'camp', card, ...(card === 'druid-teacher' && me.companions?.[0] ? { target: me.companions[0].uid } : {}) })}>
-                <Icon name="camp" />{tx({ pl: 'Obóz', en: 'Camp' })} + {cardName(card, locale)} <small className="odds">{card === 'warrior-way' ? tx({ pl: '+1 Walki · −1 Wt', en: '+1 Combat · −1 Stamina' })
+                <Icon name="camp" />{tx({ pl: 'Obóz', en: 'Camp' })} + {cardName(card, locale)} <small className="odds">{card === 'warrior-way' ? tx({ pl: '+1 Walki', en: '+1 Combat' })
                   : card === 'elder-fill' ? tx({ pl: 'ładunek: Sz. i Wt. na później', en: 'a charge: Speed and Stamina for later' })
-                  : card === 'cavedelver-stew' ? tx({ pl: '−2 jedzenia · +6 Żyw. · +10 S. i Zr. · −1 Wt', en: '−2 food · +6 Vit · +10 Str and Dex · −1 Stamina' })
-                  : tx({ pl: 'test SW · towarzysz +1 · −2 Wt', en: 'Wil test · companion +1 · −2 Stamina' })}</small>
+                  : card === 'cavedelver-stew' ? tx({ pl: '−2 jedzenia · +6 Żyw. · +10 S. i Zr.', en: '−2 food · +6 Vit · +10 Str and Dex' })
+                  : tx({ pl: 'test SW · towarzysz +1', en: 'Wil test · companion +1' })}</small>
               </button>
             ))}
             {myTurn && quiet && actions.some((a) => a.type === 'reinforce') && (
