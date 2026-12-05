@@ -274,7 +274,9 @@ export function bondCompanions(state: GameState, player: PlayerState, rng: Rng) 
 /** Effects shared by the card played on the map and in a fight. */
 export function eatRations(round: number, actor: ActorState) {
   actor.counters['spent:warrior-rations'] = (actor.counters['spent:warrior-rations'] ?? 0) + 1;
-  actor.character.food += 1; // a ration counts as food
+  // A ration is a meal in itself: it counts as this round's portion (no extra food to eat afterwards).
+  const key = `ate@${round}`;
+  actor.counters[key] = (actor.counters[key] ?? 0) + 1;
   actor.effects.push({ id: 'rations', attribute: 'com', amount: 5, untilRound: round });
   actor.effects.push({ id: 'rations', attribute: 'str', amount: 5, untilRound: round });
 }
@@ -299,6 +301,7 @@ export function playCard(state: GameState, player: PlayerState, card: string, rn
       break;
     case 'warrior-rations':
       eatRations(state.round, player);
+      player.roundsWithoutFood = 0;
       log(state, { type: 'card', player: player.id, card, ok: true });
       break;
     case 'wraith-leaves': {
