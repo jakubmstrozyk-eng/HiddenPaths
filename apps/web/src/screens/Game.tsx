@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gearOfEquipment } from '../heroGear';
 import { AnimatePresence, motion } from 'motion/react';
 import { createPortal } from 'react-dom';
@@ -636,15 +636,12 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
           <MoveBar icon="stamina" label={t('stamina')} left={me.staminaLeft} max={c.stamina} kind="stamina" />
           <Stat key={hurt?.key ?? 'vit'} icon="vitality" label={t('vitality')} value={`${c.vitality}/${c.maxVitality}`} warn={c.vitality <= c.maxVitality / 3} hit={!!hurt} />
           <FoodBar food={c.food} meals={meal.needed} eaten={meal.eaten} label={t('food')} canEat={canEat && quiet} urgent={noMovesLeft} onEat={eat} />
-          <FatigueBar actions={me.actionsSinceCamp} />
+          <FatigueBar actions={me.actionsSinceCamp} onCamp={myTurn && quiet && !outside && actions.some((a) => a.type === 'camp' && !a.card && !a.research) ? () => camp({ type: 'camp' }) : null} />
           <Stat icon="gold" label={t('gold')} value={Number.isInteger(c.gold) ? c.gold : c.gold.toFixed(2)} />
           <XpBar xp={c.xp} level={c.level} />
         </div>
       </header>
 
-      {myTurn && !game.winner && meal.left > 0 && (
-        <MealDue left={meal.left} food={c.food} hungerRounds={me.roundsWithoutFood + 1} canEat={canEat && quiet} onEat={eat} />
-      )}
       <Afflictions game={game} me={me} compact className="top" />
 
       <div className="play-area">
@@ -810,7 +807,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               {tx({ pl: 'Przyrządzone porcje', en: 'Prepared portions' })}: {me.meals!.map((m) => (m.kind === 'stew' ? tx({ pl: 'potrawka (+2 Żyw.)', en: 'stew (+2 Vit)' }) : m.spice ? `${tx({ pl: 'przyprawiona', en: 'seasoned' })} ${attrShort(m.spice, locale)}` : tx({ pl: 'przyrządzona', en: 'prepared' }))).join(', ')}
             </p>
           )}
-          <h3 className="frag-panel-head">{tx({ pl: 'Twój ruch:', en: 'Your move:' })}</h3>
+          {!outside && <h3 className="frag-panel-head">{tx({ pl: 'Twój ruch:', en: 'Your move:' })}</h3>}
           <div className="frag-actions">
             {dungeonNote && (
               <section className={`dungeon-frame ${dungeonNote.kind}`} aria-label={tx({ pl: 'Lochy', en: 'Dungeons' })}>
@@ -963,15 +960,12 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
                 </span>
               </div>
             )}
-            {myTurn && quiet && canEat && (
-              <button className={`eat-btn act-meal due ${noMovesLeft ? 'urgent' : ''}`} onClick={eat}>
-                <Icon name="food" size={16} />{tx({ pl: 'Zjedz posiłek', en: 'Eat a meal' })} · −{Math.min(meal.left, c.food)}
+            {!outside && (
+              <button className="primary end-turn" disabled={!quiet} onClick={() => endWith({ type: 'endTurn' })}>
+                {t('endTurn')}
+                <small>{mealNote(meal, c.food, locale)}</small>
               </button>
             )}
-            <button className="primary end-turn" disabled={!quiet} onClick={() => endWith({ type: 'endTurn' })}>
-              {t('endTurn')}
-              <small>{mealNote(meal, c.food, locale)}</small>
-            </button>
           </div>
         </aside>
         <SkillHand
@@ -1222,7 +1216,7 @@ function FoodBar({ food, meals, eaten, label, canEat, urgent, onEat }: {
  * to make camp before the penalty comes. Matches the engine's count (6 actions = -10, 12 = -20); camp refills it.
  * The last capsule left glows with a warning. Still, no animation beyond a slow pulse.
  */
-function FatigueBar({ actions }: { actions: number }) {
+function FatigueBar({ actions, onCamp }: { actions: number; onCamp: (() => void) | null }) {
   const { tx } = useT();
   const m = fatigueMeter(actions);
   const last = m.left === 1 && m.next !== null;
@@ -1231,43 +1225,24 @@ function FatigueBar({ actions }: { actions: number }) {
     : last
       ? tx({ pl: `Uwaga: jeszcze jedna akcja i Zmęczenie ${m.next} do testów. Rozbij obóz!`, en: `Careful: one more action and Fatigue ${m.next} to tests. Make camp!` })
       : tx({ pl: `${m.left} akcji do Zmęczenia ${m.next} (obóz zeruje licznik; wymaga 1 Wt)`, en: `${m.left} actions until Fatigue ${m.next} (camp resets it; needs 1 Stamina)` });
+  const used = Math.min(12, actions);
+  // Green when rested, through yellow and orange, to red when worn out (Jacob, 2026-12-05).
+  const hue = used >= 6 ? 40 - 40 * ((used - 6) / 6) : 120 - 90 * (used / 5);
   return (
-    <span className={`stat movebar fatigue ${last ? 'last' : ''} ${m.next === null ? 'spent' : ''} ${m.tired ? 'tired' : ''}`} role="meter" aria-label={tx({ pl: 'Do zmęczenia', en: 'Until fatigue' })} aria-valuemin={0} aria-valuemax={m.max} aria-valuenow={m.left} title={title}>
-      <small>{tx({ pl: 'Do zmęczenia', en: 'Until fatigue' })}{m.tired ? ' · −' + (m.next === null ? 20 : 10) : ''}</small>
+    <span style={{ '--fat-hue': hue } as CSSProperties} className={`stat movebar fatigue ${last ? 'last' : ''} ${m.next === null ? 'spent' : ''} ${m.tired ? 'tired' : ''}`} role="meter" aria-label={tx({ pl: 'Do zmęczenia', en: 'Until fatigue' })} aria-valuemin={0} aria-valuemax={m.max} aria-valuenow={m.left} title={title}>
+      <small>{tx({ pl: 'Do zmęczenia', en: 'Until fatigue' })}{m.tired ? ' · −' + (m.next === null ? 20 : 10) : ''}
+      </small>
       <b><Icon name="camp" size={14} /> {m.next === null ? '0' : m.left}</b>
       <span className="pips" aria-hidden="true">
         {Array.from({ length: m.max }, (_, i) => <i key={i} className={i < m.left ? 'on' : ''} />)}
       </span>
+      {onCamp && (last || m.next === null) && (
+          <button className="camp-pill" onClick={onCamp} title={tx({ pl: 'Rozbij obóz', en: 'Make camp' })} aria-label={tx({ pl: 'Rozbij obóz', en: 'Make camp' })}>
+            <ActionIcon name="camp" size={14} />{tx({ pl: 'Obóz', en: 'Camp' })}
+          </button>
+        )}
       {(last || m.next === null) && <span className="fatigue-warn">{m.next === null ? tx({ pl: 'rozbij obóz!', en: 'make camp!' }) : tx({ pl: 'ostatnia akcja, potem zmęczenie', en: 'last action before fatigue' })}</span>}
     </span>
-  );
-}
-
-/**
- * From the first moment of each round the meal is due (Jacob, 2026-11-27): a strip under the bar says so,
- * with the bread to eat it, until the hero has eaten. Without food it warns of hunger instead.
- */
-function MealDue({ left, food, hungerRounds, canEat, onEat }: { left: number; food: number; hungerRounds: number; canEat: boolean; onEat: () => void }) {
-  const { tx } = useT();
-  const none = food === 0;
-  const portions = Math.min(left, food);
-  return (
-    <div className={`meal-due ${none ? 'none' : ''}`} role="status">
-      <Icon name="food" size={18} />
-      <p>
-        <b>{none ? tx({ pl: 'Brak jedzenia!', en: 'No food!' }) : tx({ pl: 'Musisz zjeść posiłek', en: 'You must eat' })}</b>
-        <small>
-          {none
-            ? tx({ pl: `Ta runda będzie ${hungerRounds}. rundą głodu. Kup lub zdobądź pożywienie.`, en: `This will be hungry round ${hungerRounds}. Buy or find food.` })
-            : tx({ pl: `Ta runda wymaga ${left} porcji (masz ${food}).`, en: `This round needs ${left} food (you have ${food}).` })}
-        </small>
-      </p>
-      {!none && (
-        <button className="eat-btn due" onClick={onEat} disabled={!canEat}>
-          <Icon name="food" size={14} />{tx({ pl: 'Zjedz', en: 'Eat' })} −{portions}
-        </button>
-      )}
-    </div>
   );
 }
 
