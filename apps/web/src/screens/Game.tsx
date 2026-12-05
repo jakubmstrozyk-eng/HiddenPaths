@@ -1158,6 +1158,7 @@ function XpBar({ xp, level }: { xp: number; level: number }) {
     <span className="xpbar" role="meter" aria-label={label} title={label} aria-valuemin={from} aria-valuemax={to ?? from} aria-valuenow={Math.floor(xp)}>
       <span className="lvl-chip">{level} lvl</span>
       <span className="xp-track" aria-hidden="true"><span style={{ width: `${share * 100}%` }} /></span>
+      {to !== undefined && <span className="xp-missing">{tx({ pl: `Brakuje ${Math.max(1, Math.ceil(to - xp))} PD`, en: `${Math.max(1, Math.ceil(to - xp))} XP to go` })}</span>}
     </span>
   );
 }

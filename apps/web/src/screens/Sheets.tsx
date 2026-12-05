@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ATTRIBUTES, ITEMS, JEWELRY_LIMIT, JEWELRY_SLOTS, MAX_QUESTS, QUEST_BY_ID, TERRAINS, type Attribute, type Locale, type QuestGoods, type ScrollItem } from '@hp/content';
+import { ATTRIBUTES, ITEMS, JEWELRY_SLOTS, MAX_QUESTS, QUEST_BY_ID, TERRAINS, type Attribute, type Locale, type QuestGoods, type ScrollItem } from '@hp/content';
 import {
   buyPrice, canTakeQuest, heroArmour, offeredQuests, questProgress, questReward, servicePrice, type Quest, storyBonus, legalActions, mysticStock, sellPrice, shopStock, successChance, testModifier, TOWN, worldView,
   type Action, type GameState, type PlayerState, type Service,
   landAt,
 } from '@hp/engine';
 import { useT } from '../i18n';
-import { itemInfo, JEWELRY_NAME } from '../itemInfo';
+import { itemInfo } from '../itemInfo';
 import { attrShort, itemName } from '../logText';
 import { Icon } from '../Icons';
 import { ItemIcon } from '../ItemIcon';
@@ -391,6 +391,7 @@ export function HeroSheet({ game, me, act, onClose, onAim, fresh }: {
   const [bonus, setBonus] = useState<Partial<Record<Attribute, number>>>({});
   const spent = Object.values(bonus).reduce((a, b) => a + (b ?? 0), 0);
   const effects = me.effects.filter((e) => e.untilRound >= game.round && e.id !== 'stuck');
+  const wornJewelry = c.equipment.jewelry ?? me.inventory.items.filter((i) => ITEMS[i]?.kind === 'trinket' && (ITEMS[i] as { slot?: string }).slot && (ITEMS[i] as { slot?: string }).slot !== 'none');
 
   return (
     <Sheet title={t('heroSheet')} onClose={onClose}>
@@ -402,11 +403,10 @@ export function HeroSheet({ game, me, act, onClose, onAim, fresh }: {
 
       <HeroDoll me={me} />
 
-      <h3>{t('jewelry')}</h3>
-      <ul className="kit jewelry">
+      {wornJewelry.length > 0 && <h3>{t('jewelry')}</h3>}
+      {wornJewelry.length > 0 && <ul className="kit jewelry">
         {JEWELRY_SLOTS.flatMap((slot) => {
           const worn = (c.equipment.jewelry ?? me.inventory.items.filter((i) => ITEMS[i]?.kind === 'trinket' && ITEMS[i].slot === slot)).filter((i) => (ITEMS[i] as { slot?: string }).slot === slot);
-          const name = JEWELRY_NAME[slot][locale === 'pl' ? 'pl' : 'en'];
           const rows = worn.map((id, n) => (
             <li key={`${slot}${n}`} className="kit-item">
               <ItemIcon id={id} size={32} />
@@ -419,12 +419,9 @@ export function HeroSheet({ game, me, act, onClose, onAim, fresh }: {
               </span>
             </li>
           ));
-          for (let n = worn.length; n < JEWELRY_LIMIT[slot]; n++) {
-            rows.push(<li key={`${slot}-free${n}`} className="kit-item jewel-free"><span className="muted">{name} · {locale === 'pl' ? 'wolne miejsce' : 'free slot'}</span></li>);
-          }
           return rows;
         })}
-      </ul>
+      </ul>}
 
       <h3>{t('attributes')}{c.unspentPoints > 0 ? ` · ${t('levelPoints')}: ${c.unspentPoints - spent}` : ''}</h3>
       <div className="attrs">
