@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, heroCharacter, heroFits, validateHero, type NewHero } from '../src/index';
+import { createGame, heroCharacter, heroFits, heroGamesInPlay, HERO_GAMES, validateHero, type NewHero } from '../src/index';
 
 const hero: NewHero = {
   mode: 'solo', name: ' Ara ', race: 'keepers', profession: 'wraith', bonus: { dex: 10 },
@@ -50,5 +50,17 @@ describe('heroes', () => {
     expect(c.look).toEqual({ head: 2, torso: 1, legs: 0 });
     expect(c.dice?.d100).toBe('void');
     expect(c.missions).toEqual(['hunter']);
+  });
+});
+
+describe('a hero stays pickable whatever saves exist', () => {
+  const game = (seed: string, heroId: string, winner: string | null = null) => ({ seed, winner, players: [{ character: { heroId } }] });
+  it('counts distinct unfinished games, once however many saves hold them', () => {
+    expect(heroGamesInPlay('h1', [game('a', 'h1'), game('a', 'h1'), game('b', 'h1'), game('c', 'h1', 'you'), game('d', 'h2')])).toBe(2);
+  });
+  it('never makes the hero unfit for a game, even at the limit', () => {
+    const full = [game('a', 'h1'), game('b', 'h1'), game('c', 'h1')];
+    expect(heroGamesInPlay('h1', full)).toBe(HERO_GAMES);
+    expect(heroFits({ mode: 'solo' }, false)).toBe(true);
   });
 });

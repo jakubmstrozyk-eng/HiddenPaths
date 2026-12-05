@@ -202,6 +202,8 @@ export function HeroPickScreen({ store, multiplayer, size, heroId, onBack, onCre
   const [missions, setMissions] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Only a hero's 3-games limit holds it back, and only from starting: it stays on the list (Jacob, 2026-12-05).
+  const full = !!hero && !multiplayer && heroGamesInPlay(hero.id) >= HERO_GAMES;
 
   const toggleMission = (id: string) => {
     if (missions.includes(id)) setMissions(missions.filter((m) => m !== id));
@@ -254,10 +256,11 @@ export function HeroPickScreen({ store, multiplayer, size, heroId, onBack, onCre
         </>
       )}
 
+      {full && hero && <p className="error">{locale === 'pl' ? `${hero.name} gra już w ${HERO_GAMES} grach. Dokończ lub usuń jedną z nich.` : `${hero.name} is already in ${HERO_GAMES} games. Finish or delete one first.`}</p>}
       {error && <p className="error">{error}</p>}
       <div className="actions">
         <BackArrow onClick={onBack} />
-        <button className="primary embark" disabled={!hero || missions.length !== MISSIONS_KEPT || busy} onClick={start}>{t('embark')}</button>
+        <button className="primary embark" disabled={!hero || full || missions.length !== MISSIONS_KEPT || busy} onClick={start}>{t('embark')}</button>
       </div>
     </div>
   );
