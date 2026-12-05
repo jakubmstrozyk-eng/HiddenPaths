@@ -1,7 +1,7 @@
 import { ATTRIBUTES, ITEMS, QUIET_CARD, TERRAINS, bookReading, jewelrySlot } from '@hp/content';
 import { ensureJewelry, removeJewelry, wearJewelry } from './gear';
 import { cardPool, createCharacter, keepCards, spendPoints } from './character';
-import { bondCompanions, CAMP_CARDS, campCard, canCampCard, canCook, canSeason, cook, eatMeal, levitating, playCard, playableCards, refreshCards, trimMeals } from './cards';
+import { bondCompanions, CAMP_CARDS, RESEARCH_STAMINA, campCard, canCampCard, canCook, canSeason, cook, eatMeal, levitating, playCard, playableCards, refreshCards, trimMeals } from './cards';
 import { combatMoves, combatTurn, drinkPotion, heroArmour, startCombat, type CombatMove } from './combat';
 import { DIFFICULTIES, type GameConfig, type WinMode } from './config';
 import { EngineError } from './errors';
@@ -159,7 +159,7 @@ function canCamp(state: GameState, player: PlayerState): { ok: boolean; cost: nu
 /** Researcher: the Mystic may spend 1 more Stamina at camp to study, for a permanent +1 Intelligence. */
 function canResearch(state: GameState, player: PlayerState): boolean {
   const { ok, cost } = canCamp(state, player);
-  return ok && player.character.cards.includes('mystic-researcher') && player.staminaLeft >= cost + 1;
+  return ok && player.character.cards.includes('mystic-researcher') && player.staminaLeft >= cost + RESEARCH_STAMINA;
 }
 
 const readKey = (state: GameState, item: string) => `read:${item}@${state.round}`;
@@ -490,7 +490,7 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
         campCard(state, player, action.card, rng, action.target);
       }
       if (action.research) {
-        player.staminaLeft -= 1;
+        player.staminaLeft -= RESEARCH_STAMINA;
         player.character.attributes.int += 1;
         log(state, { type: 'card', player: player.id, card: 'mystic-researcher', ok: true, amount: 1 });
       }
