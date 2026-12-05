@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ProfessionId, RaceId } from '@hp/content';
 import {
-  applyAction, cardBonus, runTerrainAction, combatMoves, combatTurn, createGame, legalActions, Rng, startCombat, testModifier, worldView,
+  applyAction, cardBonus, runTerrainAction, combatMoves, combatTurn, createGame, legalActions, mealDue, Rng, startCombat, testModifier, worldView,
   type GameState,
 } from '../src/index';
 import { onMap } from './helpers';
@@ -49,14 +49,22 @@ describe('skill cards (level 1)', () => {
     expect(strike && strike.type === 'strike' && strike.result.target).toBe(p.character.attributes.com + testModifier(worldView(g), p, 'com', -10));
   });
 
-  it('Battle Rations: 3 per game, food plus +5 Combat and Strength for the round', () => {
+  it('Battle Rations: 3 per game, count as the round\'s meal, plus +5 Combat and Strength for the round', () => {
     let g = make('humans', 'warrior');
     const food = g.players[0]!.character.food;
     for (let i = 0; i < 3; i++) g = applyAction(g, 'p', { type: 'card', card: 'warrior-rations' });
     const p = g.players[0]!;
-    expect(p.character.food).toBe(food + 3);
+    expect(p.character.food).toBe(food);
     expect(testModifier(worldView(g), p, 'com')).toBeGreaterThanOrEqual(15);
     expect(legalActions(g, 'p').some((a) => a.type === 'card' && a.card === 'warrior-rations')).toBe(false);
+  });
+
+  it('Battle Rations are this round\'s meal: no reminder, no extra eating', () => {
+    let g = make('humans', 'warrior');
+    expect(mealDue(g, g.players[0]!).left).toBeGreaterThan(0);
+    g = applyAction(g, 'p', { type: 'card', card: 'warrior-rations' });
+    expect(mealDue(g, g.players[0]!).left).toBe(0);
+    expect(legalActions(g, 'p').some((a) => a.type === 'eat')).toBe(false);
   });
 
   it('Haste: +1 Speed, then the card waits for the next camp', () => {
