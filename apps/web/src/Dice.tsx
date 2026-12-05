@@ -5,7 +5,6 @@ import type { Attribute, DiceLook } from '@hp/content';
 import { attrName } from './outcomeText';
 import type { DiceRoll } from './logText';
 import type { ModifierPart } from '@hp/engine';
-import { modifierLine } from './modifierText';
 import { RealDie, paintFace } from './RealDie';
 import { buzz, clack, ShakeToThrow, Verdict } from './Throw';
 
@@ -278,7 +277,7 @@ export function DiceTray({ rolls, onDone, dice, heading, base, parts: modParts, 
       role="status"
       aria-live="polite"
     >
-      <TrayHead rolls={rolls} heading={heading ?? null} base={base} parts={modParts} round={round ?? 0} locale={locale} landed={landed} />
+      <TrayHead rolls={rolls} heading={heading ?? null} locale={locale} landed={landed} />
       <div className={`dice-box box-${dice?.box ?? 'oak'} ${thrown ? 'thrown' : ''}`} onClick={(e) => { e.stopPropagation(); if (!thrown) { fling.current = { x: 0, y: 0 }; setThrown(true); } else if (landed) onDone(); }}>
         <div className="dice-box-felt" ref={felt}>
           {thrown && parts.map((p, i) => (
@@ -347,7 +346,7 @@ function HeldDie({ sides, tens, shaking, dice, kind, size }: { sides: number; te
  * Above the box: what the test is for, which attribute it checks and, instead of a bare number,
  * a strip from 1 to 100 with the winning part lit. Once the dice land, a marker drops on the throw.
  */
-function TrayHead({ rolls, heading, base, parts, round, locale, landed }: { rolls: DiceRoll[]; heading: string | null; base?: Record<Attribute, number>; parts?: ModifierPart[]; round: number; locale: string; landed: boolean }) {
+function TrayHead({ rolls, heading, locale, landed }: { rolls: DiceRoll[]; heading: string | null; locale: string; landed: boolean }) {
   const all = rolls.filter((r): r is Extract<DiceRoll, { kind: 'd100' }> => r.kind === 'd100');
   // A skill card's second throw is the same test again, so it does not count as another test.
   const tests = all.filter((r) => !r.reroll);
@@ -357,8 +356,6 @@ function TrayHead({ rolls, heading, base, parts, round, locale, landed }: { roll
   const first = tests[0];
   const last = all[all.length - 1];
   const attr = first?.attr ? attrName(first.attr, locale as 'pl' | 'en') : first?.label;
-  const own = first?.attr && base ? base[first.attr] : undefined;
-  const diff = own !== undefined && first ? first.target - own : 0;
   return (
     <div className="test-title tray-head" onClick={(e) => e.stopPropagation()}>
       {heading && <small className="tray-heading">{heading}</small>}
@@ -382,23 +379,8 @@ function TrayHead({ rolls, heading, base, parts, round, locale, landed }: { roll
           </span>
           <small className="odds-note">
             {pl ? `Wyrzuć ${first.target} lub mniej · szansa ${first.target}%` : `Roll ${first.target} or lower · ${first.target}% chance`}
-            {own !== undefined && diff !== 0 && ` · ${attr} ${own}, ${pl ? 'modyfikatory' : 'modifiers'} ${diff > 0 ? `+${diff}` : `−${-diff}`}`}
+            {first.attr && ` · ${attr} ${first.target}`}
           </small>
-          {own !== undefined && diff !== 0 && parts && (() => {
-            // Each modifier by name, with how long it lasts; whatever is left over belongs to this test itself.
-            const known = parts.reduce((sum, p) => sum + p.amount, 0);
-            // Worn jewelry and carried items just raise the shown chance, with no line of their own (Jacob, 2026-12-04).
-            const list: ModifierPart[] = (known === diff ? parts : [...parts, { kind: 'extra' as const, amount: diff - known }]).filter((p) => p.kind !== 'items');
-            if (!list.some((p) => p.amount !== 0)) return null;
-            return (
-              <span className="mod-parts">
-                {list.filter((p) => p.amount !== 0).map((p, i) => {
-                  const l = modifierLine(p, round, locale as 'pl' | 'en');
-                  return <small key={i} className={`mod-part ${p.amount < 0 ? 'bad' : 'good'}`}><b>{l.amount}</b> {l.name} <em>({l.lasts})</em></small>;
-                })}
-              </span>
-            );
-          })()}
         </>
       )}
     </div>

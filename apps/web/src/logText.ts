@@ -112,8 +112,7 @@ export function checkLines(e: Extract<LogEntry, { type: 'check' }>, T: T): strin
   const pl = locale === 'pl';
   const r = e.result;
   const name = tx(ATTR_FULL[e.attribute]);
-  const mods = e.base === undefined ? 0 : r.target - e.base;
-  const from = e.base === undefined ? '' : ` (${name} ${e.base}${mods ? ` ${mods > 0 ? '+' : '−'} ${Math.abs(mods)} ${pl ? 'z modyfikatorów' : 'from modifiers'}` : ''})`;
+  const from = ` (${name} ${r.target})`;
   // A 100 always fails and a 1 always passes, so the number to beat lies between them.
   const need = Math.min(99, Math.max(1, r.target));
   let why: string;
