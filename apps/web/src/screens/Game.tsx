@@ -329,13 +329,15 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     const h = held.current;
     held.current = null;
     if (!h) return;
-    if (h.next.version > game.version) onChange(h.next);
+    if (h.next.version >= game.version) onChange(h.next);
     if (h.discovery) setDiscovery(h.discovery);
   }, [game.version, onChange]);
 
   const act = useCallback((a: Action) => {
     if (currentPlayer(game).id !== me.id) return;
-    if (held.current) return;
+    // A carried-away state waits for the dice; with no dice on screen nothing is waiting, so a stale hold never blocks a choice.
+    if (held.current && dice) return;
+    held.current = null;
     // The engine is deterministic, so playing the action here gives the same result the server will save.
     const next = applyAction(game, me.id, a);
     const entries = newEntries(game, next);
@@ -481,7 +483,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     setStoryTitle(title);
     if (!held.current) onChange(next);
     void submit?.(game, a);
-  }, [game, me, lines, sceneXp, sceneGains, storyTitle, retry, T, t, tx, locale, cells, onChange, submit]);
+  }, [game, me, lines, sceneXp, sceneGains, storyTitle, retry, T, t, tx, locale, cells, onChange, submit, dice]);
 
   // The result is closed (no try again, no dice, no reveal): now the fragment's waiting card comes.
   useEffect(() => {
@@ -1219,16 +1221,17 @@ function FatigueBar({ actions, onCamp }: { actions: number; onCamp: (() => void)
     : last
       ? tx({ pl: `Uwaga: jeszcze jedna akcja i Zmęczenie ${m.next} do testów. Rozbij obóz!`, en: `Careful: one more action and Fatigue ${m.next} to tests. Make camp!` })
       : tx({ pl: `${m.left} akcji do Zmęczenia ${m.next} (obóz zeruje licznik; wymaga 1 Wt)`, en: `${m.left} actions until Fatigue ${m.next} (camp resets it; needs 1 Stamina)` });
-  const used = Math.min(12, actions);
-  // Green when rested, through yellow and orange, to red when worn out (Jacob, 2026-12-05).
-  const hue = used >= 6 ? 40 - 40 * ((used - 6) / 6) : 120 - 90 * (used / 5);
+  // Every capsule has its own shade, one step further along green, yellow, orange, red than the one before
+  // (Jacob, 2026-12-05): the first stage runs green to yellow, the second yellow to red.
+  const stage = actions >= 6 ? 1 : 0;
+  const hueOf = (i: number) => Math.round(120 - (120 * (stage * m.max + i)) / (2 * m.max - 1));
   return (
-    <span style={{ '--fat-hue': hue } as CSSProperties} className={`stat movebar fatigue ${last ? 'last' : ''} ${m.next === null ? 'spent' : ''} ${m.tired ? 'tired' : ''}`} role="meter" aria-label={tx({ pl: 'Do zmęczenia', en: 'Until fatigue' })} aria-valuemin={0} aria-valuemax={m.max} aria-valuenow={m.left} title={title}>
+    <span className={`stat movebar fatigue ${last ? 'last' : ''} ${m.next === null ? 'spent' : ''} ${m.tired ? 'tired' : ''}`} role="meter" aria-label={tx({ pl: 'Do zmęczenia', en: 'Until fatigue' })} aria-valuemin={0} aria-valuemax={m.max} aria-valuenow={m.left} title={title}>
       <small>{tx({ pl: 'Do zmęczenia', en: 'Until fatigue' })}{m.tired ? ' · −' + (m.next === null ? 20 : 10) : ''}
       </small>
       <b><Icon name="camp" size={14} /> {m.next === null ? '0' : m.left}</b>
       <span className="pips" aria-hidden="true">
-        {Array.from({ length: m.max }, (_, i) => <i key={i} className={i < m.left ? 'on' : ''} />)}
+        {Array.from({ length: m.max }, (_, i) => <i key={i} style={{ '--fat-hue': hueOf(i) } as CSSProperties} className={i < m.left ? 'on' : ''} />)}
       </span>
       {onCamp && (last || m.next === null) && (
           <button className="camp-pill" onClick={onCamp} title={tx({ pl: 'Rozbij obóz', en: 'Make camp' })} aria-label={tx({ pl: 'Rozbij obóz', en: 'Make camp' })}>

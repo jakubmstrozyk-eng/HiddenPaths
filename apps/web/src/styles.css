@@ -857,7 +857,7 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .movebar.food .pips .more { font-size: 10px; color: var(--muted); line-height: 8px; }
 .food-days { font-style: normal; font-weight: 400; font-size: 11px; color: var(--muted); }
 /* Capsules until fatigue, beside the food (Jacob, 2026-12-04). */
-.movebar.fatigue .pips i.on { background: linear-gradient(hsl(var(--fat-hue) 80% 68%), hsl(var(--fat-hue) 70% 40%)); box-shadow: 0 0 5px hsl(var(--fat-hue) 80% 50% / 0.55); }
+.movebar.fatigue .pips i.on { background: linear-gradient(hsl(var(--fat-hue) 85% 66%), hsl(var(--fat-hue) 75% 40%)); box-shadow: 0 0 5px hsl(var(--fat-hue) 80% 50% / 0.55); }
 .movebar.fatigue.last { outline: 1px solid #ff9a8a; }
 .movebar.fatigue.last .pips i.on { animation: eat-pulse 1.4s ease-in-out infinite; }
 .movebar.fatigue.spent { outline: 1px solid #ff9a8a; }
