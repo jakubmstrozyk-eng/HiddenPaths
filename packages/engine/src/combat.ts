@@ -1521,12 +1521,12 @@ export function combatTurn(
     events.push(...trapFoes(alive(), rng));
   }
 
-  // The player's move always comes first in a round: the dice thrown for the chosen blow are the hero's own,
-  // and only then do the foes answer, fastest first (Jacob, 2026-12-05; before, a faster foe struck ahead of the tap).
+  // Rune of Safety: +20 initiative; Vigilance: +10 in a sudden moment such as this.
+  const heroInitiative = attrs.dex + itemBonus(actor, 'initiative') + (hasRune('safety') ? SAFETY_INITIATIVE : 0) + vigilance + (cards.includes('trapper-vigilance') ? TRAPPER_VIGILANCE : 0);
   const order = [
-    { id: HERO, dex: 0 },
-    ...alive().map((f) => ({ id: f.uid, dex: ENEMIES[f.enemy]!.dex })).sort((a, b) => b.dex - a.dex),
-  ];
+    { id: HERO, dex: heroInitiative + 0.5 },
+    ...alive().map((f) => ({ id: f.uid, dex: ENEMIES[f.enemy]!.dex })),
+  ].sort((a, b) => b.dex - a.dex);
   for (const slot of order) {
     if (heroDown()) break;
     if (slot.id === HERO) {

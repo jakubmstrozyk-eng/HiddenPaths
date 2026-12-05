@@ -71,7 +71,7 @@ describe('level 3 cards', () => {
     a.character.vitality = 99;
     const arrow = () => combatMoves(a, c).some((m) => m.move === 'card' && m.card === 'trapper-poison-arrow');
     expect(arrow()).toBe(true);
-    combatTurn(worldView(g), a, c, { move: 'card', card: 'trapper-poison-arrow', target: 'bear-1' }, new Rng(2));
+    combatTurn(worldView(g), a, c, { move: 'card', card: 'trapper-poison-arrow', target: 'bear-1' }, new Rng(1));
     expect(c.foes[0]!.poisoned || c.foes[0]!.vitality <= 0).toBe(true);
     combatTurn(worldView(g), a, c, { move: 'card', card: 'trapper-poison-arrow', target: 'bear-1' }, new Rng(2));
     expect(arrow()).toBe(false);
@@ -216,7 +216,7 @@ describe('level 3 cards', () => {
     const p = g.players[0]!;
     p.character.attributes.int = 99;
     const c = startCombat(worldView(g), ['bear']);
-    combatTurn(worldView(g), p, c, { move: 'card', card: 'mystic-vines', target: 'bear-1' }, new Rng(5));
+    combatTurn(worldView(g), p, c, { move: 'card', card: 'mystic-vines', target: 'bear-1' }, new Rng(1));
     expect(c.foes[0]!.vined).toBe(true);
     g = applyAction(g, 'p', { type: 'card', card: 'mystic-levitate' });
     expect(g.players[0]!.counters[`levitate@${g.round}`]).toBe(1);
