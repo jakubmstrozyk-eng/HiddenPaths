@@ -1634,6 +1634,8 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .who-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .xpbar { display: flex; align-items: center; gap: 6px; }
 .xpbar .lvl-chip { font-size: 10.5px; line-height: 1; padding: 2px 6px; border-radius: 999px; background: #3a3060; color: #e0d4ff; white-space: nowrap; }
+.xpbar { flex-wrap: wrap; row-gap: 2px; }
+.xpbar .xp-missing { font-size: 10.5px; line-height: 1; color: #c9b8ff; white-space: nowrap; }
 .xpbar .xp-track { display: block; flex: 1; min-width: 64px; max-width: 120px; height: 6px; border-radius: 3px; background: #2a2440; overflow: hidden; }
 .xpbar .xp-track span { display: block; height: 100%; background: linear-gradient(90deg, #8f7bff, #e0c8ff); transition: width .4s ease; }
 
