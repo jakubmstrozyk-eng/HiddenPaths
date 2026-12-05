@@ -89,3 +89,16 @@ export function heroCharacter(hero: Pick<Hero, 'name' | 'race' | 'profession' | 
 export function heroFits(hero: Pick<Hero, 'mode'>, multiplayer: boolean): boolean {
   return hero.mode === (multiplayer ? 'multi' : 'solo');
 }
+
+/** A hero plays at most this many games at once (Jacob, 2026-11-26). */
+export const HERO_GAMES = 3;
+
+/**
+ * Distinct unfinished games a hero is in, counted once each however many saves hold them. This is the only thing
+ * that limits a hero: it never hides the hero from the pick list (Jacob, 2026-12-05).
+ */
+export function heroGamesInPlay(heroId: string, games: { seed: string; winner: string | null; players: { character: { heroId?: string } }[] }[]): number {
+  const seeds = new Set<string>();
+  for (const g of games) if (!g.winner && g.players.some((p) => p.character.heroId === heroId)) seeds.add(g.seed);
+  return seeds.size;
+}

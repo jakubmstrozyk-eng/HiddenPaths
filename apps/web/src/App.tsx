@@ -151,11 +151,6 @@ export function App() {
 
   const startGame = async (config: GameConfig, maxPlayers: number, joinCode: string | undefined, hero: Hero, missions: string[], seed: string) => {
     if (!online) {
-      // A hero plays at most 3 games at once (Jacob, 2026-11-26).
-      if (heroGamesInPlay(hero.id) >= HERO_GAMES) {
-        setNotice(locale === 'pl' ? `${hero.name} gra już w ${HERO_GAMES} grach. Dokończ lub usuń jedną z nich.` : `${hero.name} is already in ${HERO_GAMES} games. Finish or delete one first.`);
-        return;
-      }
       const game = createGame(seed, config, [{ id: 'you', character: heroCharacter(hero, missions) }]);
       spendDevicePurse(hero.id);
       return play(game);
