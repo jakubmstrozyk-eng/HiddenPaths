@@ -624,8 +624,9 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
         )}
         <div className="who">
           <HeroArt race={c.race} profession={c.profession} look={c.look} size={28} />
-          <span>
-            <b>{c.name}</b> · {t('level')} {c.level} · {t('round')} {game.round}
+          <span className="who-text">
+            <span><b>{c.name}</b> · {t('round')} {game.round}</span>
+            <XpBar xp={c.xp} level={c.level} />
           </span>
         </div>
         {/* Hero (with the bag) and journal, side by side at the top on a computer; on a phone pinned to the bottom
@@ -638,7 +639,6 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
           <FoodBar food={c.food} meals={meal.needed} eaten={meal.eaten} label={t('food')} canEat={canEat && quiet} urgent={noMovesLeft} onEat={eat} />
           <FatigueBar actions={me.actionsSinceCamp} onCamp={myTurn && quiet && !outside && actions.some((a) => a.type === 'camp' && !a.card && !a.research) ? () => camp({ type: 'camp' }) : null} />
           <Stat icon="gold" label={t('gold')} value={Number.isInteger(c.gold) ? c.gold : c.gold.toFixed(2)} />
-          <XpBar xp={c.xp} level={c.level} />
         </div>
       </header>
 
@@ -1150,18 +1150,12 @@ function XpBar({ xp, level }: { xp: number; level: number }) {
   const { tx } = useT();
   const from = LEVEL_XP[level] ?? 0;
   const to = LEVEL_XP[level + 1];
-  const have = Math.floor(xp);
   const share = to === undefined ? 1 : Math.min(1, Math.max(0, (xp - from) / (to - from)));
+  const label = tx({ pl: `Doświadczenie, poziom ${level}`, en: `Experience, level ${level}` });
   return (
-    <span className="stat xpbar" role="meter" aria-label={tx({ pl: 'Punkty Doświadczenia', en: 'Experience' })} aria-valuemin={from} aria-valuemax={to ?? from} aria-valuenow={have}>
-      <small>{tx({ pl: `Doświadczenie · poziom ${level}`, en: `Experience · level ${level}` })}</small>
-      <b><Icon name="xp" size={14} /> {have}{to !== undefined ? ` / ${to}` : ''}</b>
-      <span className="xp-track" aria-hidden="true"><motion.span initial={false} animate={{ width: `${share * 100}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} /></span>
-      <small className="xp-left">
-        {to === undefined
-          ? tx({ pl: 'najwyższy poziom', en: 'top level' })
-          : tx({ pl: `brakuje ${Math.ceil(to - xp)} do poziomu ${level + 1}`, en: `${Math.ceil(to - xp)} to level ${level + 1}` })}
-      </small>
+    <span className="xpbar" role="meter" aria-label={label} title={label} aria-valuemin={from} aria-valuemax={to ?? from} aria-valuenow={Math.floor(xp)}>
+      <span className="lvl-chip">{level} lvl</span>
+      <span className="xp-track" aria-hidden="true"><span style={{ width: `${share * 100}%` }} /></span>
     </span>
   );
 }
