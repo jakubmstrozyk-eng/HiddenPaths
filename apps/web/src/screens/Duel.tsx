@@ -320,7 +320,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
    * deterministic, so the move is first played here without an aim: when the hero's blow passed by 20 or more, that
    * preview plays up to the blow and waits for the player to tap a spot; only then is the move made, with that aim.
    */
-  const [preview, setPreview] = useState<{ entries: LogEntry[]; move: CombatMove; pickAt: number } | null>(null);
+  const [preview, setPreview] = useState<{ entries: LogEntry[]; move: CombatMove; pickAt: number; turnAt?: number } | null>(null);
   /** The step the real round picks up from after the player chose the spot. */
   const [resumeAt, setResumeAt] = useState<number | null>(null);
   // With several foes the player picks whom to strike; a lone foe is the target by itself.
@@ -354,7 +354,9 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
     setAt(0);
     setRolled(false);
   }, [entries]); // eslint-disable-line react-hooks/exhaustive-deps
-  const step = shown ? steps[at] : undefined;
+  /** Foes faster than the hero have struck; the round waits here for the hero's own turn: now the foe is picked and the die thrown (Jacob, 2026-12-05). */
+  const holding = !entries && !!preview && preview.turnAt !== undefined && at === preview.turnAt;
+  const step = shown && !holding ? steps[at] : undefined;
   /** The preview stands at the hero's aimed blow: the player picks where it lands. */
   const picking = !entries && !!preview && at === preview.pickAt;
   // A blow on the hero is felt too: a thump, a shudder and a red flash at the edges.
@@ -370,7 +372,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   const waitingForTap = !picking && throwsDie && step!.who === HERO && !step!.auto && (at > 0 || step!.kind !== 'roll') && !rolled;
 
   useEffect(() => {
-    if (!shown || picking) return;
+    if (!shown || picking || holding) return;
     if (at >= steps.length) {
       const done = setTimeout(onReplayDone, 500);
       return () => clearTimeout(done);
@@ -386,7 +388,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
     const wait = pace === 'fast' ? Math.round(base * 0.45) : base;
     const next = setTimeout(() => { setAt((i) => i + 1); setRolled(false); }, wait);
     return () => clearTimeout(next);
-  }, [shown, picking, at, steps.length, step, rolled, waitingForTap, onReplayDone, pace]);
+  }, [shown, picking, holding, at, steps.length, step, rolled, waitingForTap, onReplayDone, pace]);
 
   // Vitality as it stands at this point of the playback.
   const lost = (who: string) => steps.slice(0, shown ? at + (step?.kind === 'hit' ? 1 : 0) : 0)
@@ -413,7 +415,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   const cardMoves = moves.flatMap((m) => (m.move === 'card' ? [m.card] : []));
   const playCard = (card: string) => {
     if (INSTANT.includes(card)) act({ type: 'combat', move: { move: 'card', card, ...(card === 'warrior-strategist' ? { target: (chosen ?? alive[0])?.uid } : {}) } });
-    else setPrompt({ card });
+    else openPrompt({ card });
   };
   const promptCard = typeof prompt === 'object' && prompt && 'card' in prompt ? prompt.card : undefined;
   const promptScroll = typeof prompt === 'object' && prompt && 'scroll' in prompt ? prompt.scroll : undefined;
@@ -477,6 +479,12 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   /** A move whose blow may land where the hero chooses. */
   const aimable = (m: CombatMove) => m.move === 'attack' || (m.move === 'scroll' && !!m.target) || (m.move === 'card' && AIMED_CARDS.includes(m.card));
   const makeMove = (move: CombatMove) => {
+    const turnAt = preview?.turnAt;
+    if (turnAt !== undefined) {
+      // The hero's turn has come: the steps before it were seen already, the blow starts from here.
+      setRolled(true);
+      setResumeAt(turnAt);
+    }
     if (aimable(move)) {
       try {
         const next = applyAction(game, me.id, { type: 'combat', move });
@@ -488,7 +496,25 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
         }
       } catch { /* the engine refuses the move: let act report it */ }
     }
+    setPreview(null);
     act({ type: 'combat', move });
+  };
+  /**
+   * Opens the throw for a move that needs the hero's own die. When faster foes strike before the hero in this round,
+   * their moves play first and the round waits at the hero's turn: the foe is picked and the die thrown only then.
+   */
+  const openPrompt = (p: NonNullable<typeof prompt>) => {
+    const foe = chosen ?? alive[0];
+    const move: CombatMove | null = p === 'attack' ? (foe ? { move: 'attack', target: foe.uid } : null) : p === 'flee' ? { move: 'flee' }
+      : 'card' in p ? { move: 'card', card: p.card, ...(foe ? { target: foe.uid } : {}) } : foe ? { move: 'scroll', item: p.scroll, target: foe.uid } : null;
+    if (move) {
+      try {
+        const next = applyAction(game, me.id, { type: 'combat', move } as Action);
+        const turnAt = stepsOf(newEntries(game, next), T).findIndex((s) => (s.by ?? s.who) === HERO);
+        if (turnAt > 0) setPreview({ entries: newEntries(game, next), move, pickAt: -1, turnAt });
+      } catch { /* the engine refuses it: the plain prompt reports */ }
+    }
+    setPrompt(p);
   };
   /** The spot tapped after a hit by 20 or more: now the round is played for real, with that aim. */
   const pickSpot = (slot: ArmourSlot, roll?: number) => {
@@ -501,8 +527,9 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
     act({ type: 'combat', move });
   };
   const throwDie = () => {
+    if (prompt === 'attack' && !chosen) return;
     if (prompt === 'attack' && chosen) makeMove({ move: 'attack', target: chosen.uid, ...boosted });
-    if (prompt === 'flee') act({ type: 'combat', move: { move: 'flee' } });
+    if (prompt === 'flee') makeMove({ move: 'flee' });
     if (promptCard) makeMove({ move: 'card', card: promptCard, ...(cardFoe ? { target: cardFoe.uid } : {}), ...boosted });
     if (promptScroll) makeMove({ move: 'scroll', item: promptScroll, target: (chosen ?? alive[0])!.uid, ...boosted });
     setPrompt(null);
@@ -573,7 +600,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
           <button className="ghost small duel-close" onClick={onClose} aria-label={locale === 'pl' ? 'Zamknij okno walki' : 'Close the fight window'} title={locale === 'pl' ? 'Zamknij okno walki' : 'Close the fight window'}>✕</button>
         </header>
 
-        <TurnBanner active={busy ? active : HERO} on={busy ? activeOn : undefined} heroName={c.name} choosing={!busy} />
+        <TurnBanner active={busy && !holding ? active : HERO} on={busy && !holding ? activeOn : undefined} heroName={c.name} choosing={!busy || holding} />
 
         <div className="duel-field">
           <AnimatePresence>
@@ -687,10 +714,11 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
               {step?.kind === 'note' && (
                 <motion.p key={`note-${at}`} className="duel-note" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{step.text}</motion.p>
               )}
-              {!busy && prompt && (
+              {(!busy || holding) && prompt && (
                 <motion.div key="prompt" className="throw mine" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
                   <TestTitle test={promptTest} target={promptTarget} who={`${c.name} · ${promptCard ? cardName(promptCard, locale) : promptScroll ? itemName(promptScroll, locale) : prompt === 'attack' ? strike : t('flee')}`} />
-                  <BigDie dice={c.dice} onTap={throwDie} />
+                  <BigDie dice={c.dice} onTap={prompt === 'attack' && !chosen ? undefined : throwDie} />
+                  {prompt === 'attack' && !chosen && <small className="aim-after">{locale === 'pl' ? 'Wybierz przeciwnika, którego chcesz zaatakować.' : 'Pick the foe you want to strike.'}</small>}
                   {boostable && (
                     <button className={`ghost small ${boostOn ? 'on' : ''}`} aria-pressed={boostOn} onClick={() => setBoostOn(!boostOn)}>
                       {boostOn ? '✓ ' : ''}{t('aimBoost')}
@@ -701,7 +729,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                       ? 'Jeśli trafisz, kość wskaże miejsce trafienia. Gdy wyrzucisz o 20 lub więcej mniej, niż trzeba, sam wybierzesz miejsce.'
                       : 'If you hit, a die shows where. Roll 20 or more under what you need and you pick the spot yourself.'}</small>
                   )}
-                  <button className="ghost small" onClick={() => setPrompt(null)}>{t('back')}</button>
+                  {!holding && <button className="ghost small" onClick={() => setPrompt(null)}>{t('back')}</button>}
                 </motion.div>
               )}
             </AnimatePresence>
@@ -716,7 +744,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                 <motion.button
                   key={f.uid}
                   className={`foe-card ${chosen?.uid === f.uid ? 'chosen' : ''} ${active === f.uid ? 'active attacking' : ''} ${down ? 'down' : ''} ${!busy && !chosen && !down ? 'pickable' : ''}`}
-                  disabled={down || busy}
+                  disabled={down || (busy && !holding)}
                   onClick={() => setTarget(f.uid)}
                   animate={down ? { opacity: 0.3, scale: 0.9 } : step?.kind === 'hit' && step.target === f.uid ? { x: [0, 10, -8, 4, 0] } : { opacity: 1, scale: 1, x: 0 }}
                 >
@@ -749,10 +777,10 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
               {t('winOdds')} ~{oddsPct}%{oddsPct < 50 ? ` · ${t('fleeHint')}` : ''} · {attacksPerTurn(me)} {t('attacksPerTurn')}
             </p>
             <div className="combat-moves">
-              <button className="primary with-icon" disabled={!chosen} onClick={() => setPrompt('attack')}><Icon name={weapon.ranged ? 'hunt' : 'sword'} />{strike}</button>
+              <button className="primary with-icon" onClick={() => openPrompt('attack')}><Icon name={weapon.ranged ? 'hunt' : 'sword'} />{strike}</button>
               <button className="ghost with-icon" onClick={() => act({ type: 'combat', move: { move: 'parry' } })}><Icon name="shield" />{t('parry')}</button>
               <button className="ghost" onClick={() => act({ type: 'combat', move: { move: 'focus' } })}>{t('focus')}</button>
-              <button className="ghost" onClick={() => setPrompt('flee')}>{t('flee')}</button>
+              <button className="ghost" onClick={() => openPrompt('flee')}>{t('flee')}</button>
               {potions.map((p) => (
                 <button key={p} className="ghost small" onClick={() => act({ type: 'combat', move: { move: 'potion', item: p } })}>{itemName(p, locale)}</button>
               ))}
@@ -760,8 +788,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                 <button
                   key={m.item}
                   className="ghost small scroll-btn"
-                  disabled={!!m.target && !chosen && alive.length > 1}
-                  onClick={() => (m.target ? setPrompt({ scroll: m.item }) : act({ type: 'combat', move: { move: 'scroll', item: m.item } }))}
+                  onClick={() => (m.target ? openPrompt({ scroll: m.item }) : act({ type: 'combat', move: { move: 'scroll', item: m.item } }))}
                 >
                   📜 {itemName(m.item, locale)}
                 </button>
@@ -770,7 +797,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
             <SkillHand profession={c.profession} owned={c.cards} actor={me} playable={cardMoves} onPlay={playCard} inFight combat={combat} compact dock />
           </>
         )}
-        {busy && <p className="duel-hint">{picking ? (locale === 'pl' ? 'Dotknij miejsca na sylwetce przeciwnika.' : 'Tap a spot on the foe.') : waitingForTap ? t('tapDie') : ' '}</p>}
+        {busy && !holding && <p className="duel-hint">{picking ? (locale === 'pl' ? 'Dotknij miejsca na sylwetce przeciwnika.' : 'Tap a spot on the foe.') : waitingForTap ? t('tapDie') : ' '}</p>}
       </motion.section>
     </div>
   );

@@ -84,9 +84,11 @@ describe('magic scrolls', () => {
       const { events } = combatTurn(worldView(g), a, c, { move: 'scroll', item: 'scrollLightning', target: 'bear-1' }, new Rng(seed));
       const shock = events.find((e) => e.type === 'shock');
       if (shock && shock.type === 'shock' && shock.stunned) {
-        // The hero strikes first, so the stunned bear loses its attack in that very round.
-        expect(events.some((e) => e.type === 'stunned' && e.who === 'bear-1')).toBe(true);
-        expect(events.some((e) => e.type === 'strike' && e.by === 'bear-1')).toBe(false);
+        // The stunned bear loses its next attack.
+        if (c.foes[0]!.vitality <= 0) continue;
+        const next = combatTurn(worldView(g), a, c, { move: 'focus' }, new Rng(seed + 1));
+        expect(next.events.some((e) => e.type === 'stunned' && e.who === 'bear-1')).toBe(true);
+        expect(next.events.some((e) => e.type === 'strike' && e.by === 'bear-1')).toBe(false);
         stunned = true;
       }
     }
