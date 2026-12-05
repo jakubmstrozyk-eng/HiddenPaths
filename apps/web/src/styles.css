@@ -1630,11 +1630,11 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .ev-xp small { grid-column: 1 / -1; color: var(--muted); font-size: 11px; text-align: right; }
 
 /* ── Experience in the hero's bar, always in sight ── */
-.xpbar { min-width: 168px; }
-.xpbar .xp-track { display: block; height: 7px; margin-top: 4px; background: #2a2440; overflow: hidden; }
-.xpbar .xp-track span { display: block; height: 100%; background: linear-gradient(90deg, #8f7bff, #e0c8ff); box-shadow: 0 0 8px rgba(160, 140, 255, 0.8); }
-.xpbar .xp-left { margin-top: 3px; text-transform: none; letter-spacing: 0; font-size: 10.5px; color: #c9b8ff; }
-@media (max-width: 560px) { .xpbar { flex-basis: 100%; } }
+.who-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.xpbar { display: flex; align-items: center; gap: 6px; }
+.xpbar .lvl-chip { font-size: 10.5px; line-height: 1; padding: 2px 6px; border-radius: 999px; background: #3a3060; color: #e0d4ff; white-space: nowrap; }
+.xpbar .xp-track { display: block; flex: 1; min-width: 64px; max-width: 120px; height: 6px; border-radius: 3px; background: #2a2440; overflow: hidden; }
+.xpbar .xp-track span { display: block; height: 100%; background: linear-gradient(90deg, #8f7bff, #e0c8ff); transition: width .4s ease; }
 
 /* ── Afflictions: what is wrong with the hero and how to end it ── */
 .afflictions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
@@ -1833,8 +1833,6 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
   .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; width: 100%; }
   .stat { padding: 3px 6px; }
   .stat small { font-size: 9px; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .xpbar { flex-basis: auto; min-width: 0; }
-  .xpbar .xp-left { display: none; }
   .movebar .pips { height: 6px; margin-top: 3px; }
   .eat-btn { padding: 3px 6px; font-size: 12px; }
   .board-wrap { min-height: min(calc(100vw - 20px), 62vh); }
