@@ -18,7 +18,7 @@ import { beginJournal, canWriteJournal, combatJournal, journalOf, noteLog, payVo
 import { Rng, seedFromString } from './rng';
 import { OUTSIDE, SIDES, type Action, type GameState, type NewPlayer, type PlayerState, type Side } from './state';
 import type { GameMap } from './mapgen';
-import { coverForgotten, deplete, DEPLETING_ACTIONS } from './tiles';
+import { coverForgotten, deplete, renewForRebirth, DEPLETING_ACTIONS } from './tiles';
 import { availableTerrainActions, clearRetry, effectBonus, heroTest, isWater, runTerrainAction } from './terrain';
 import { ENDS_ROUND, startSpeed } from './cardsHigh';
 import { bountyAt, canTakeQuest, dropQuest, handInQuest, offeredQuests, pinBoard, progressQuests, questsToHandIn, takeQuest } from './quests';
@@ -473,6 +473,10 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
       if (!isOutside(player)) throw new EngineError('enter.onMap', 'You are already on the map.');
       if (!SIDES.includes(action.side)) throw new EngineError('enter.side', 'Choose a side of the map.');
       const to = entryCell(state.map, action.side);
+      if (player.counters.rebirth) {
+        delete player.counters.rebirth;
+        renewForRebirth(state, to, rng);
+      }
       // Until the hero finds a city, death brings them back to where they stepped in.
       if (player.start === OUTSIDE) player.start = to;
       if (player.respawnAt === OUTSIDE) player.respawnAt = to;

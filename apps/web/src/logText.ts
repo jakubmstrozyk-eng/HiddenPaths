@@ -221,7 +221,7 @@ export function describe(e: LogEntry, { t, tx, locale }: T): string | null {
       return t('died');
     case 'respawned': {
       const land = e.place && e.place in TERRAINS ? TERRAINS[e.place as keyof typeof TERRAINS] : null;
-      if (!land || !(SAFE_TERRAINS as readonly string[]).includes(e.place!)) return pl ? 'Budzisz się na skraju mapy, tam gdzie zaczęła się wędrówka.' : 'You wake at the edge of the map, where the journey began.';
+      if (!land || !(SAFE_TERRAINS as readonly string[]).includes(e.place!)) return pl ? 'Budzisz się poza mapą: wybierz jedną ze stron i odkryj nowy fragment.' : 'You wake outside the map: choose a side and discover a new fragment.';
       return pl ? `Budzisz się w najbliższym bezpiecznym miejscu: ${land.name.pl}.` : `You wake at the nearest safe place: ${land.name.en}.`;
     }
     case 'robbed':

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMIES } from '@hp/content';
-import { applyAction, combatTurn, createGame, Rng, startCombat, worldView, type GameState } from '../src/index';
+import { applyAction, combatTurn, createGame, entryCell, legalActions, OUTSIDE, Rng, startCombat, worldView, type GameState } from '../src/index';
 import { onMap } from './helpers';
 
 const make = (): GameState =>
@@ -86,7 +86,7 @@ describe('death and waking again (Jacob, 2026-11-27)', () => {
     const g = dieTo('wolf');
     const p = g.players[0]!;
     expect(p.combat).toBeNull();
-    expect(p.position).toBe(p.respawnAt);
+    expect(p.position).toBe(OUTSIDE);
     expect(p.speedLeft).toBe(0);
     expect(p.staminaLeft).toBe(0);
   });
@@ -115,14 +115,29 @@ describe('waking at the nearest safe place (Jacob, 2026-11-30)', () => {
     expect(g.log.find((e) => e.type === 'respawned')).toMatchObject({ cell: near.index, place: 'village' });
   });
 
-  it('a safe place not yet found does not count; with none found the hero wakes where they stepped in', () => {
+  it('with no safe place found the hero wakes outside and steps in on a NEW, fully shown fragment (Jacob, 2026-12-05)', () => {
     let g = make();
     const p = g.players[0]!;
-    p.revealed = [p.position];
-    expect(place(g, 'forest')).toBeDefined();
+    const old = p.position;
+    p.revealed = [old];
     p.character.food = 0;
     p.roundsWithoutFood = 8;
     g = applyAction(g, 'p', { type: 'endTurn' });
-    expect(g.players[0]!.position).toBe(p.respawnAt);
+    expect(g.players[0]!.position).toBe(OUTSIDE);
+    expect(legalActions(g, 'p').some((a) => a.type === 'enter')).toBe(true);
+    // Whatever side they pick, even one whose entry fragment is still lit, it is discovered afresh.
+    for (const side of ['N', 'S', 'W', 'E'] as const) {
+      const h = structuredClone(g);
+      h.players[0]!.speedLeft = 5;
+      h.players[0]!.staminaLeft = 5;
+      const to = entryCell(h.map, side);
+      h.players[0]!.revealed = [to];
+      const out = applyAction(h, 'p', { type: 'enter', side });
+      const q = out.players[0]!;
+      expect(q.position).toBe(to);
+      expect(q.revealed).toContain(to);
+      expect(out.log.some((e) => e.type === 'revealed' && e.cell === to)).toBe(true);
+      expect(out.map.cells[to]!.terrain).not.toBe('void');
+    }
   });
 });
