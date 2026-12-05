@@ -404,7 +404,9 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   const odds = useMemo(() => fightOdds(world, me, combat), [combat.turn, c.vitality, alive.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const oddsPct = Math.round(odds.win * 100);
   const focus = combat.focus ? 10 : 0;
-  const hitTarget = chosen ? Math.max(1, Math.min(99, c.attributes.com + testModifier(world, me, 'com', focus + (c.equipment.rune === 'precise' ? 5 : 0), ENEMIES[chosen.enemy]!.kind))) : 0;
+  /** Strategist: +10 Combat against every foe of the kind studied, from the very next blow. */
+  const studied = (enemy: string) => (combat.studiedKind === enemy ? 10 : 0);
+  const hitTarget = chosen ? Math.max(1, Math.min(99, c.attributes.com + testModifier(world, me, 'com', focus + studied(chosen.enemy) + (c.equipment.rune === 'precise' ? 5 : 0), ENEMIES[chosen.enemy]!.kind))) : 0;
   const fleeTarget = Math.round(successChance(c.attributes.dex, testModifier(world, me, 'dex', focus)) * 100);
   const barrierTarget = Math.round(successChance(c.attributes.int, testModifier(world, me, 'int', focus)) * 100);
   const moves = combatMoves(me, combat);
@@ -423,7 +425,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   const cardFoe = promptCard && chosen && fits(promptCard, chosen) ? chosen
     : promptCard ? alive.find((f) => f.uid === (moves.find((m) => m.move === 'card' && m.card === promptCard) as { target?: string } | undefined)?.target) ?? chosen
     : chosen;
-  const hitOn = (f: typeof chosen) => (f ? Math.max(1, Math.min(99, c.attributes.com + testModifier(world, me, 'com', focus + (c.equipment.rune === 'precise' ? 5 : 0), ENEMIES[f.enemy]!.kind))) : 0);
+  const hitOn = (f: typeof chosen) => (f ? Math.max(1, Math.min(99, c.attributes.com + testModifier(world, me, 'com', focus + studied(f.enemy) + (c.equipment.rune === 'precise' ? 5 : 0), ENEMIES[f.enemy]!.kind))) : 0);
   const tameTarget = Math.round(successChance(c.attributes.cha, testModifier(world, me, 'cha', focus)) * 100);
   const chance = (attr: 'dex' | 'int' | 'cha' | 'wil' | 'str', extra = 0) => Math.round(successChance(c.attributes[attr], testModifier(world, me, attr, focus + extra)) * 100);
   const guardian = c.cards.includes('guardian-vigilance') ? 10 : 0;
