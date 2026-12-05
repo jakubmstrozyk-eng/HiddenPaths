@@ -84,7 +84,7 @@ function lastCity(state: GameState, cell: number): boolean {
 }
 
 /** Natural terrain for a fragment that is hidden again, weighted by how common it is on this map. */
-function newTerrain(state: GameState, rng: Rng): TerrainId {
+export function newTerrain(state: GameState, rng: Rng): TerrainId {
   const natural = TERRAIN_IDS.filter((id) => TERRAINS[id].drawsEvent);
   const counts = natural.map((id) => 1 + state.map.cells.filter((c) => c.terrain === id).length);
   return natural[rng.weighted(counts)]!;
@@ -126,4 +126,23 @@ export function coverForgotten(state: GameState, rng: Rng): number[] {
     covered.push(cell);
   }
   return covered;
+}
+
+/**
+ * A hero who woke with no safe place found steps in again from one of the 4 sides and must find a NEW fragment
+ * there (Jacob, 2026-12-05): a lit entry fragment goes dark under them and takes a fresh random terrain, so the
+ * discovery reveal and its resources are shown in full. Unaffected: the centre, the dungeon entrance, towns.
+ */
+export function renewForRebirth(state: GameState, cell: number, rng: Rng) {
+  const c = state.map.cells[cell];
+  if (!c || !coverable(c.terrain) || state.dungeon?.cell === cell || !state.map.cells[cell]) return;
+  if (!state.players.some((p) => p.revealed.includes(cell))) return;
+  if (state.players.some((p) => p.position === cell)) return;
+  c.terrain = newTerrain(state, rng);
+  for (const p of state.players) {
+    p.revealed = p.revealed.filter((x) => x !== cell);
+    delete p.counters[`peeked:${cell}`];
+  }
+  if (state.lastVisit) delete state.lastVisit[cell];
+  for (const k of Object.keys(state.taken ?? {})) if (k.startsWith(`${cell}:`)) delete state.taken![k];
 }
