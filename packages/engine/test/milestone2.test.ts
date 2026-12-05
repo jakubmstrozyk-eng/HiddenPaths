@@ -162,7 +162,7 @@ describe('combat', () => {
     expect([...kinds].sort()).toEqual(['attack', 'card', 'flee', 'focus', 'parry']);
   });
 
-  it('losing a fight sends the hero back to the start with half Vitality', () => {
+  it('losing a fight sends the hero outside the map (no safe place found) with half Vitality', () => {
     let state = game();
     const p = currentPlayer(state);
     p.position = neighbours(state.map, p.start)[0]!;
@@ -174,7 +174,7 @@ describe('combat', () => {
     }
     const after = currentPlayer(state);
     expect(after.combat).toBeNull();
-    expect(after.position).toBe(after.start);
+    expect(after.position).toBe(-1);
     expect(after.character.vitality).toBe(Math.ceil(after.character.maxVitality / 2));
   });
 });

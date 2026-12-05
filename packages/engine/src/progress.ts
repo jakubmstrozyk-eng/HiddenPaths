@@ -5,7 +5,7 @@ import { insideMap, landAt, neighbours } from './mapgen';
 import { trackMissions } from './missions';
 import { trackBadges } from './badges';
 import type { Rng } from './rng';
-import type { GameState, LogEntry, PlayerState } from './state';
+import { OUTSIDE, type GameState, type LogEntry, type PlayerState } from './state';
 import type { WorldView } from './terrain';
 import { depletedUntil, markVisit } from './tiles';
 
@@ -103,11 +103,11 @@ export const SAFE_TERRAINS = ['inn', 'village', 'city'] as const;
 
 /**
  * Where a hero who dies at `from` wakes: the nearest safe place they have found on the map (fewest steps,
- * a city before a village before an inn on a tie), or the place they stepped in when none is found yet.
+ * a city before a village before an inn on a tie), or OUTSIDE when none is found yet (the hero chooses a side to step in from again).
  */
 export function respawnCell(state: GameState, player: PlayerState, from: number): number {
   const { width } = state.map;
-  let best = player.respawnAt;
+  let best = OUTSIDE;
   let bestScore = Infinity;
   if (from >= 0) {
     for (const cell of player.revealed) {
@@ -137,6 +137,8 @@ export function respawn(state: GameState, player: PlayerState) {
     c.gold = 0;
   }
   const wake = respawnCell(state, player, player.position);
+  // No safe place found: back outside the map to choose one of the 4 sides and discover a new fragment (Jacob, 2026-12-05).
+  if (wake === OUTSIDE) player.counters.rebirth = 1;
   player.position = wake;
   player.cameFrom = null;
   player.combat = null;
@@ -149,5 +151,5 @@ export function respawn(state: GameState, player: PlayerState) {
   // Starving to death does not start the hunger over; otherwise the hero is as hungry as before.
   if (player.roundsWithoutFood >= 9) player.roundsWithoutFood = STARVED_WAKE;
   player.speedLeft = 0;
-  log(state, { type: 'respawned', player: player.id, cell: wake, place: state.map.cells[wake]?.terrain });
+  log(state, { type: 'respawned', player: player.id, cell: wake, place: wake === OUTSIDE ? undefined : state.map.cells[wake]?.terrain });
 }
