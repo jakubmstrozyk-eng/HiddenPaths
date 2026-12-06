@@ -2343,13 +2343,6 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
 .mode-frame .act-btn { margin: 4px 6px 0; width: auto !important; background-color: rgba(10, 6, 3, 0.6); }
 
 /* Round banner: the new round's number, with a quiet reminder of goals underneath (Jacob, 2026-12-06). */
-.round-banner { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.55); }
-.round-banner-card { display: grid; gap: 6px; justify-items: center; max-width: min(92vw, 420px); padding: 18px 22px 16px; text-align: center; color: #f4ecd8;
-  border: 2px solid #f4ecd8; border-radius: 14px; background: #120c10; box-shadow: 0 0 24px rgba(0, 0, 0, 0.7); }
-.round-banner-kicker { font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.85; }
-.round-banner-num { font-family: var(--display); font-weight: 400; font-size: 76px; line-height: 1; color: #fff1d6; }
-.round-banner-goal { font-size: 13px; line-height: 1.35; opacity: 0.9; }
-.round-banner-list { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: 12px; opacity: 0.75; }
 /* Gold always in sight where it is spent: a chip in the town sheet's head (Jacob, 2026-12-06). */
 .sheet-gold { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; margin-right: 10px; padding: 3px 9px; border: 1px solid #b89a3c; border-radius: 999px; background: #2a2208; color: #f3d77a; font-size: 15px; white-space: nowrap; }
 .sheet-gold .icon { width: 18px; height: 18px; }
