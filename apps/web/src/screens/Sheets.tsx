@@ -15,7 +15,7 @@ import { heroGear } from '../heroGear';
 import { HeroFigure } from '../ArmouredFigure';
 import { SPOT_NAME, SPOTS, TownScene, type Spot } from '../TownScene';
 
-export function Sheet({ title, onClose, children, className = '' }: { title: string; onClose: () => void; children: React.ReactNode; className?: string }) {
+export function Sheet({ title, onClose, children, className = '', headExtra }: { title: string; onClose: () => void; children: React.ReactNode; className?: string; headExtra?: React.ReactNode }) {
   const { t } = useT();
   return (
     <div className="overlay sheet-overlay" onClick={onClose}>
@@ -29,6 +29,7 @@ export function Sheet({ title, onClose, children, className = '' }: { title: str
       >
         <header className="sheet-head">
           <h2>{title}</h2>
+          {headExtra}
           <button className="ghost small" onClick={onClose}>{t('close')}</button>
         </header>
         {children}
@@ -98,8 +99,7 @@ export function TownSheet({ game, me, act, onClose }: { game: GameState; me: Pla
   );
 
   return (
-    <Sheet className="town-sheet" title={terrain === 'core' ? t('town') : tx(TERRAINS[terrain].name)} onClose={onClose}>
-      <div className="town-purse" role="status" aria-live="polite"><span>{tx({ pl: 'Twoje złoto', en: 'Your gold' })}</span><b><Icon name="gold" size={14} /> {fmt(me.character.gold)}</b></div>
+    <Sheet className="town-sheet" title={terrain === 'core' ? t('town') : tx(TERRAINS[terrain].name)} onClose={onClose} headExtra={<span className="sheet-gold" role="status" aria-label={gold} title={gold}><Icon name="gold" /><b>{fmt(me.character.gold)}</b></span>}>
       <TownScene place={place} chosen={chosen} onPick={setChosen} name={name} />
       <p className="muted scene-hint">{tx({ pl: 'Dotknij budynku albo jego podpisu, żeby tam wejść.', en: 'Tap a building or its label to go there.' })}</p>
       <h3 className="spot-title">{name(chosen)}</h3>
