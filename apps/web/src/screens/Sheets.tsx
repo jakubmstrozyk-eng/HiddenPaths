@@ -41,18 +41,20 @@ const fmt = (n: number) => (Number.isInteger(n) ? `${n}` : n.toFixed(2).replace(
 
 /** What each spot in the picture offers. */
 const SPOT_SERVICES: Partial<Record<Spot, Service[]>> = {
-  bar: ['meal'], table: ['gossip', 'story'], rooms: ['stay'], tavern: ['meal', 'stay', 'gossip', 'story'], smith: ['sharpen'], yard: ['train'], castle: ['deliver'],
+  bar: ['meal'], table: ['gossip', 'story'], rooms: ['stay'], tavern: ['meal', 'stay', 'gossip', 'story'], smith: ['sharpen'], yard: ['train'], castle: ['deliver'], gate: ['farewell'],
 };
 
 /** Inn, village and city as a picture: click a building or a corner and its services, wares or portals open below. */
-export function TownSheet({ game, me, act, onClose }: { game: GameState; me: PlayerState; act: (a: Action) => void; onClose: () => void }) {
+export function TownSheet({ game, me, act, onClose, start }: { game: GameState; me: PlayerState; act: (a: Action) => void; onClose: () => void; start?: Spot }) {
   const { t, tx, locale } = useT();
   const legal = legalActions(game, me.id);
   const services = legal.flatMap((a) => (a.type === 'service' ? [a.service] : []));
   const portals = legal.flatMap((a) => (a.type === 'portal' ? [a.to] : []));
   const terrain = landAt(game.map, me.position);
   const place = terrain === 'inn' || terrain === 'city' ? terrain : 'village';
-  const [chosen, setChosen] = useState<Spot>(SPOTS[place][0]!);
+  // The driver's farewell: in a city, once the caravan has come in, the gate joins the places to visit (Jacob, 2026-12-06).
+  const extra: Spot[] = services.includes('farewell') ? ['gate'] : [];
+  const [chosen, setChosen] = useState<Spot>(start && (SPOTS[place].includes(start) || extra.includes(start)) ? start : SPOTS[place][0]!);
   const name = (s: Spot) => tx(SPOT_NAME[s]);
   const stock = shopStock(game, me);
   const atSmith = stock.filter((id) => ['weapon', 'armour', 'shield'].includes(ITEMS[id]?.kind ?? ''));
@@ -69,7 +71,7 @@ export function TownSheet({ game, me, act, onClose }: { game: GameState; me: Pla
 
   const serviceButtons = (list: Service[]) => (
     <div className="choices">
-      {list.filter((s) => s !== 'deliver' || services.includes(s)).map((s) => (
+      {list.filter((s) => (s !== 'deliver' && s !== 'farewell') || services.includes(s)).map((s) => (
         <button key={s} className="choice" disabled={!services.includes(s)} onClick={() => act({ type: 'service', service: s })}>
           <span>{t(s)}</span>
           <small className="act-test">{serviceTest(s, game, me, locale)}</small>
@@ -99,7 +101,7 @@ export function TownSheet({ game, me, act, onClose }: { game: GameState; me: Pla
 
   return (
     <Sheet className="town-sheet" title={terrain === 'core' ? t('town') : tx(TERRAINS[terrain].name)} onClose={onClose}>
-      <TownScene place={place} chosen={chosen} onPick={setChosen} name={name} />
+      <TownScene place={place} chosen={chosen} onPick={setChosen} name={name} extra={extra} />
       <p className="muted scene-hint">{tx({ pl: 'Dotknij budynku albo jego podpisu, żeby tam wejść.', en: 'Tap a building or its label to go there.' })}</p>
       <h3 className="spot-title">{name(chosen)}</h3>
       {SPOT_SERVICES[chosen] && serviceButtons(SPOT_SERVICES[chosen]!)}
@@ -280,6 +282,8 @@ function serviceReward(s: Service, inn: boolean, locale: string, me: PlayerState
     case 'train': return pl ? `−${TOWN.train.stamina} Wt → +1 Walki na stałe` : `−${TOWN.train.stamina} Sta → +1 Combat for good`;
     case 'sharpen': return pl ? `${TOWN.sharpen} zł → +1 obrażeń na 2 rundy` : `${TOWN.sharpen} gold → +1 damage for 2 rounds`;
     case 'deliver': return pl ? 'oddajesz Kamień i kończysz grę zwycięstwem · najpierw skorzystaj z miasta, jeśli chcesz' : 'hand the Stone over and win the game · use the town first if you like';
+    case 'farewell': return pl ? 'żegnasz woźnicę i kończysz grę zwycięstwem · najpierw skorzystaj z miasta, jeśli chcesz' : 'say goodbye to the driver and win the game · use the town first if you like';
+    case 'portalStep': return pl ? 'wchodzisz w portal i uciekasz przed mrokiem' : 'step into the portal and escape the Dark';
     default: return '';
   }
 }

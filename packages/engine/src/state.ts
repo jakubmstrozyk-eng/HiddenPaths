@@ -203,8 +203,9 @@ export interface GameState {
 }
 
 /** Town services that cost gold or Stamina. */
-/** 'deliver': handing the Stone of Beginnings to the city's castle, which wins a Stone game. */
-export type Service = 'meal' | 'stay' | 'gossip' | 'train' | 'sharpen' | 'story' | 'deliver';
+/** 'portalStep' ends the escape from the Dark on the Portal's fragment, 'farewell' ends the caravan escort in a city (Jacob, 2026-12-06).
+ * 'deliver': handing the Stone of Beginnings to the city's castle, which wins a Stone game. */
+export type Service = 'meal' | 'stay' | 'gossip' | 'train' | 'sharpen' | 'story' | 'deliver' | 'portalStep' | 'farewell';
 
 /** A side of the map, where a hero stands before stepping onto it. */
 export type Side = 'N' | 'E' | 'S' | 'W';

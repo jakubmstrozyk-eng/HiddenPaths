@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /** The places in a settlement a hero can walk into. */
-export type Spot = 'bar' | 'rooms' | 'table' | 'tavern' | 'smith' | 'yard' | 'market' | 'shop' | 'portal' | 'mystic' | 'castle' | 'board';
+export type Spot = 'bar' | 'rooms' | 'table' | 'tavern' | 'smith' | 'yard' | 'market' | 'shop' | 'portal' | 'mystic' | 'castle' | 'board' | 'gate';
 
 export const SPOTS: Record<'inn' | 'village' | 'city', Spot[]> = {
   inn: ['bar', 'table', 'rooms'],
@@ -21,6 +21,7 @@ export const SPOT_NAME: Record<Spot, { pl: string; en: string }> = {
   portal: { pl: 'Portal', en: 'Portal' },
   mystic: { pl: 'Wieża Mistyka', en: "The Mystic's tower" },
   castle: { pl: 'Zamek', en: 'Castle' },
+  gate: { pl: 'Brama · woźnica', en: 'Gate · the driver' },
   board: { pl: 'Tablica ogłoszeń', en: 'Notice board' },
 };
 
@@ -145,11 +146,11 @@ const Grass = ({ pts }: { pts: number[][] }) => (
 const CITY_W = 420, CITY_H = 360;
 const CITY_WALL = '34,78 110,34 300,34 362,78 372,250 318,330 100,330 40,250';
 const CITY_PINS: Pins = {
-  castle: [209, 128], portal: [88, 78], mystic: [332, 84], yard: [93, 140], board: [296, 152],
+  gate: [209, 316], castle: [209, 128], portal: [88, 78], mystic: [332, 84], yard: [93, 140], board: [296, 152],
   shop: [335, 186], market: [209, 248], tavern: [138, 250], smith: [276, 252],
 };
 
-function City({ chosen, onPick }: Pick) {
+function City({ chosen, onPick, extra }: Pick & { extra?: Spot[] }) {
   const p = { chosen, onPick };
   const houses: [number, number, number, number, string, boolean?][] = [
     [120, 58, 22, 16, '#8a4a32'], [118, 80, 18, 24, '#7a5a3a', true], [280, 58, 22, 16, '#7a4030'], [288, 82, 16, 22, '#8a5a3a', true],
@@ -167,6 +168,14 @@ function City({ chosen, onPick }: Pick) {
         </pattern>
       </defs>
       <rect width={CITY_W} height={CITY_H} fill="#6e8c4c" />
+      {extra?.includes('gate') && (
+        <Hot spot="gate" {...p}>
+          {/* The driver's cart waiting at the south gate: the end of the escort. */}
+          <rect x={186} y={326} width={46} height={22} rx={3} fill="#8a6a3a" stroke={OUT} strokeWidth={1.2} />
+          <path d="M186 337 h46 M209 326 v22" stroke="#5a4020" />
+          <circle cx={192} cy={349} r={6} fill="#4a3320" stroke={OUT} /><circle cx={226} cy={349} r={6} fill="#4a3320" stroke={OUT} />
+        </Hot>
+      )}
       <Field x={0} y={292} w={70} h={30} c="#b5a556" rot={-6} />
       <Field x={8} y={326} w={72} h={34} c="#8fa04c" rot={-6} />
       <Field x={0} y={0} w={60} h={40} c="#9eaa52" rot={8} />
@@ -555,15 +564,15 @@ const ART = {
  * The settlement as a picture: a bird's-eye town map for a village or a city, the common room for an inn.
  * Every building can be tapped, and each has a labelled pin drawn over the map that does the same.
  */
-export function TownScene({ place, chosen, onPick, name }: { place: 'inn' | 'village' | 'city'; chosen: Spot | null; onPick: (s: Spot) => void; name: (s: Spot) => string }) {
+export function TownScene({ place, chosen, onPick, name, extra }: { place: 'inn' | 'village' | 'city'; chosen: Spot | null; onPick: (s: Spot) => void; name: (s: Spot) => string; extra?: Spot[] }) {
   const { w, h, pins, Draw } = ART[place];
   return (
     <div className={`town-scene town-${place}`} style={{ aspectRatio: `${w} / ${h}`, '--ar': w / h } as React.CSSProperties} role="group" aria-label={name(place === 'inn' ? 'bar' : 'tavern')}>
-      <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><Draw chosen={chosen} onPick={onPick} /></svg>
-      {SPOTS[place].map((s) => {
+      <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><Draw chosen={chosen} onPick={onPick} extra={extra} /></svg>
+      {[...SPOTS[place], ...(extra ?? [])].map((s) => {
         const [x, y] = pins[s] ?? [w / 2, h / 2];
         return (
-          <button key={s} type="button" className={`town-pin ${chosen === s ? 'chosen' : ''}`} aria-pressed={chosen === s} style={{ left: `${(x / w) * 100}%`, top: `${(y / h) * 100}%` }} onClick={() => onPick(s)}>
+          <button key={s} type="button" className={`town-pin ${chosen === s ? 'chosen' : ''} ${extra?.includes(s) ? 'special' : ''}`} aria-pressed={chosen === s} style={{ left: `${(x / w) * 100}%`, top: `${(y / h) * 100}%` }} onClick={() => onPick(s)}>
             {name(s)}
           </button>
         );
