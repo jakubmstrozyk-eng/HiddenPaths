@@ -34,81 +34,125 @@ function Hot({ spot, chosen, onPick, children }: Pick & { spot: Spot; children: 
   return <g className={`hot ${chosen === spot ? 'chosen' : ''}`} onClick={() => onPick(spot)}>{children}</g>;
 }
 
-/* ---------- Pieces of a town seen from above ---------- */
+/* ---------- Pieces of a town, seen from above and slightly from the south (pseudo-3D) ---------- */
 
-/** A gabled roof from above: light and shaded halves either side of the ridge, with tile courses. */
-function Roof({ x, y, w, h, c, v = false }: { x: number; y: number; w: number; h: number; c: string; v?: boolean }) {
+/**
+ * The walls under a roof. The roof is lifted by `z` and shifted a little left, so the front and the right
+ * side of the house show below it (an oblique view): the shapes read as solid buildings, not flat roofs.
+ */
+function Walls({ x, y, w, h, z, wc, door = true }: { x: number; y: number; w: number; h: number; z: number; wc: string; door?: boolean }) {
+  const dx = z * 0.3;
+  const dw = Math.min(5, w * 0.24);
+  return (
+    <g>
+      <polygon points={`${x + 3},${y + h} ${x + w + z * 0.9},${y + h} ${x + w + z * 0.9 + 4},${y + h + 4} ${x - 2},${y + h + 4}`} fill="#000" opacity={0.22} />
+      <polygon points={`${x + w},${y + h} ${x + w},${y} ${x + w - dx},${y - z} ${x + w - dx},${y + h - z}`} fill={wc} />
+      <polygon points={`${x + w},${y + h} ${x + w},${y} ${x + w - dx},${y - z} ${x + w - dx},${y + h - z}`} fill="#000" opacity={0.34} stroke={OUT} strokeWidth={0.9} strokeLinejoin="round" />
+      <polygon points={`${x - dx},${y + h - z} ${x + w - dx},${y + h - z} ${x + w},${y + h} ${x},${y + h}`} fill={wc} stroke={OUT} strokeWidth={0.9} strokeLinejoin="round" />
+      <polygon points={`${x - dx},${y + h - z} ${x + w - dx},${y + h - z} ${x + w},${y + h} ${x},${y + h}`} fill="#fff" opacity={0.1} />
+      {door && z > 7 && <rect x={x + w / 2 - dw / 2 - dx * 0.2} y={y + h - Math.min(6.5, z - 2)} width={dw} height={Math.min(6.5, z - 2)} fill="#3a2414" stroke={OUT} strokeWidth={0.5} />}
+      {door && w > 18 && z > 7 && <rect x={x + w * 0.14 - dx * 0.5} y={y + h - z * 0.78} width={3.4} height={3.4} fill="#f2c968" stroke={OUT} strokeWidth={0.5} />}
+      {door && w > 30 && z > 7 && <rect x={x + w * 0.78 - dx * 0.5} y={y + h - z * 0.78} width={3.4} height={3.4} fill="#f2c968" stroke={OUT} strokeWidth={0.5} />}
+    </g>
+  );
+}
+
+/** A gabled house: walls, then the roof lifted above them with light and shaded halves either side of the ridge. */
+function Roof({ x, y, w, h, c, v = false, z = 11, wc = '#d6c6a0' }: { x: number; y: number; w: number; h: number; c: string; v?: boolean; z?: number; wc?: string }) {
   const courses = [0.18, 0.34, 0.66, 0.82];
   return (
     <g>
-      <rect x={x + 3} y={y + 4} width={w} height={h} fill="#000" opacity={0.28} />
-      <rect x={x} y={y} width={w} height={h} fill={c} />
-      {v ? <rect x={x + w / 2} y={y} width={w / 2} height={h} fill="#000" opacity={0.24} /> : <rect x={x} y={y + h / 2} width={w} height={h / 2} fill="#000" opacity={0.24} />}
-      {courses.map((f) => (v
-        ? <line key={f} x1={x + w * f} y1={y} x2={x + w * f} y2={y + h} stroke="#000" strokeOpacity={0.18} strokeWidth={0.8} />
-        : <line key={f} x1={x} y1={y + h * f} x2={x + w} y2={y + h * f} stroke="#000" strokeOpacity={0.18} strokeWidth={0.8} />))}
-      {v ? <line x1={x + w / 2} y1={y} x2={x + w / 2} y2={y + h} stroke="#fff" strokeOpacity={0.3} strokeWidth={1.2} /> : <line x1={x} y1={y + h / 2} x2={x + w} y2={y + h / 2} stroke="#fff" strokeOpacity={0.3} strokeWidth={1.2} />}
-      <rect x={x} y={y} width={w} height={h} fill="none" stroke={OUT} strokeWidth={1.2} />
+      <Walls x={x} y={y} w={w} h={h} z={z} wc={wc} />
+      <g transform={`translate(${-z * 0.3} ${-z})`}>
+        <rect x={x} y={y} width={w} height={h} fill={c} />
+        {v ? <rect x={x + w / 2} y={y} width={w / 2} height={h} fill="#000" opacity={0.24} /> : <rect x={x} y={y + h / 2} width={w} height={h / 2} fill="#000" opacity={0.24} />}
+        {courses.map((f) => (v
+          ? <line key={f} x1={x + w * f} y1={y} x2={x + w * f} y2={y + h} stroke="#000" strokeOpacity={0.18} strokeWidth={0.8} />
+          : <line key={f} x1={x} y1={y + h * f} x2={x + w} y2={y + h * f} stroke="#000" strokeOpacity={0.18} strokeWidth={0.8} />))}
+        {v ? <line x1={x + w / 2} y1={y} x2={x + w / 2} y2={y + h} stroke="#fff" strokeOpacity={0.3} strokeWidth={1.2} /> : <line x1={x} y1={y + h / 2} x2={x + w} y2={y + h / 2} stroke="#fff" strokeOpacity={0.3} strokeWidth={1.2} />}
+        <rect x={x} y={y} width={w} height={h} fill="none" stroke={OUT} strokeWidth={1.2} />
+      </g>
     </g>
   );
 }
 
-/** A hipped roof from above (wider than tall): four slopes meeting at a short ridge. */
-function HipRoof({ x, y, w, h, c }: { x: number; y: number; w: number; h: number; c: string }) {
+/** A hipped roof (wider than tall): four slopes meeting at a short ridge, over its walls. */
+function HipRoof({ x, y, w, h, c, z = 12, wc = '#d6c6a0' }: { x: number; y: number; w: number; h: number; c: string; z?: number; wc?: string }) {
   const r1 = x + h / 2, r2 = x + w - h / 2, my = y + h / 2;
   return (
     <g>
-      <rect x={x + 3} y={y + 4} width={w} height={h} fill="#000" opacity={0.3} />
-      <polygon points={`${x},${y} ${x + w},${y} ${r2},${my} ${r1},${my}`} fill={c} />
-      <polygon points={`${x},${y + h} ${x + w},${y + h} ${r2},${my} ${r1},${my}`} fill={c} />
-      <polygon points={`${x},${y + h} ${x + w},${y + h} ${r2},${my} ${r1},${my}`} fill="#000" opacity={0.26} />
-      <polygon points={`${x},${y} ${r1},${my} ${x},${y + h}`} fill={c} />
-      <polygon points={`${x},${y} ${r1},${my} ${x},${y + h}`} fill="#fff" opacity={0.12} />
-      <polygon points={`${x + w},${y} ${r2},${my} ${x + w},${y + h}`} fill={c} />
-      <polygon points={`${x + w},${y} ${r2},${my} ${x + w},${y + h}`} fill="#000" opacity={0.38} />
-      <path d={`M${x} ${y} L${r1} ${my} L${x} ${y + h} M${x + w} ${y} L${r2} ${my} L${x + w} ${y + h} M${r1} ${my} L${r2} ${my}`} stroke="#fff" strokeOpacity={0.28} strokeWidth={1} fill="none" />
-      <rect x={x} y={y} width={w} height={h} fill="none" stroke={OUT} strokeWidth={1.2} />
+      <Walls x={x} y={y} w={w} h={h} z={z} wc={wc} />
+      <g transform={`translate(${-z * 0.3} ${-z})`}>
+        <polygon points={`${x},${y} ${x + w},${y} ${r2},${my} ${r1},${my}`} fill={c} />
+        <polygon points={`${x},${y + h} ${x + w},${y + h} ${r2},${my} ${r1},${my}`} fill={c} />
+        <polygon points={`${x},${y + h} ${x + w},${y + h} ${r2},${my} ${r1},${my}`} fill="#000" opacity={0.26} />
+        <polygon points={`${x},${y} ${r1},${my} ${x},${y + h}`} fill={c} />
+        <polygon points={`${x},${y} ${r1},${my} ${x},${y + h}`} fill="#fff" opacity={0.12} />
+        <polygon points={`${x + w},${y} ${r2},${my} ${x + w},${y + h}`} fill={c} />
+        <polygon points={`${x + w},${y} ${r2},${my} ${x + w},${y + h}`} fill="#000" opacity={0.38} />
+        <path d={`M${x} ${y} L${r1} ${my} L${x} ${y + h} M${x + w} ${y} L${r2} ${my} L${x + w} ${y + h} M${r1} ${my} L${r2} ${my}`} stroke="#fff" strokeOpacity={0.28} strokeWidth={1} fill="none" />
+        <rect x={x} y={y} width={w} height={h} fill="none" stroke={OUT} strokeWidth={1.2} />
+      </g>
     </g>
   );
 }
 
-/** A round tower from above: a cone with a shaded side. */
-function Tower({ cx, cy, r, c }: { cx: number; cy: number; r: number; c: string }) {
+/** A round tower: a stone cylinder under a cone roof lifted by `z`, with a shaded side. */
+function Tower({ cx, cy, r, c, z = 14 }: { cx: number; cy: number; r: number; c: string; z?: number }) {
   const k = r * 0.707;
+  const ty = cy - z;
   return (
     <g>
-      <circle cx={cx + 3} cy={cy + 4} r={r} fill="#000" opacity={0.3} />
-      <circle cx={cx} cy={cy} r={r} fill={c} />
-      <path d={`M${cx - k} ${cy + k} A${r} ${r} 0 0 0 ${cx + k} ${cy - k} Z`} fill="#000" opacity={0.28} />
+      <ellipse cx={cx + z * 0.5} cy={cy + 3} rx={r + z * 0.5} ry={r * 0.6} fill="#000" opacity={0.25} />
+      <rect x={cx - r} y={ty} width={r * 2} height={z} fill="#a49d8c" />
+      <rect x={cx} y={ty} width={r} height={z} fill="#000" opacity={0.3} />
+      <circle cx={cx} cy={cy} r={r} fill="#a49d8c" />
+      <circle cx={cx} cy={cy} r={r} fill="#000" opacity={0.3} />
+      <path d={`M${cx - r} ${ty} V${cy} A${r} ${r} 0 0 0 ${cx + r} ${cy} V${ty}`} fill="none" stroke={OUT} strokeWidth={1} />
+      <rect x={cx - 1.4} y={cy - 5} width={2.8} height={5} fill="#2a1c12" />
+      <circle cx={cx} cy={ty} r={r} fill={c} />
+      <path d={`M${cx - k} ${ty + k} A${r} ${r} 0 0 0 ${cx + k} ${ty - k} Z`} fill="#000" opacity={0.28} />
       {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-        <line key={a} x1={cx} y1={cy} x2={cx + r * Math.cos((a * Math.PI) / 180)} y2={cy + r * Math.sin((a * Math.PI) / 180)} stroke="#000" strokeOpacity={0.2} strokeWidth={0.8} />
+        <line key={a} x1={cx} y1={ty} x2={cx + r * Math.cos((a * Math.PI) / 180)} y2={ty + r * Math.sin((a * Math.PI) / 180)} stroke="#000" strokeOpacity={0.2} strokeWidth={0.8} />
       ))}
-      <circle cx={cx} cy={cy} r={r} fill="none" stroke={OUT} strokeWidth={1.2} />
-      <circle cx={cx} cy={cy} r={1.6} fill={OUT} />
+      <circle cx={cx} cy={ty} r={r} fill="none" stroke={OUT} strokeWidth={1.2} />
+      <circle cx={cx} cy={ty} r={1.6} fill={OUT} />
     </g>
   );
 }
 
+/** A tree seen from the side-above: trunk, a ground shadow and a lifted crown. */
 const Tree = ({ x, y, r = 7, c = '#3f6a32' }: { x: number; y: number; r?: number; c?: string }) => (
   <g>
-    <circle cx={x + 2.5} cy={y + 3} r={r} fill="#000" opacity={0.25} />
-    <circle cx={x} cy={y} r={r} fill={c} stroke="#24401c" strokeWidth={0.8} />
-    <circle cx={x - r * 0.3} cy={y - r * 0.3} r={r * 0.55} fill="#fff" opacity={0.12} />
+    <ellipse cx={x + r * 0.7} cy={y + r * 0.5} rx={r * 1.1} ry={r * 0.5} fill="#000" opacity={0.25} />
+    <rect x={x - r * 0.18} y={y - r * 0.2} width={r * 0.36} height={r * 0.9} fill="#5a3a22" />
+    <circle cx={x} cy={y - r * 0.8} r={r} fill={c} stroke="#24401c" strokeWidth={0.8} />
+    <circle cx={x + r * 0.35} cy={y - r * 0.5} r={r * 0.6} fill="#000" opacity={0.16} />
+    <circle cx={x - r * 0.3} cy={y - r * 1.1} r={r * 0.5} fill="#fff" opacity={0.14} />
   </g>
 );
 
-const Chimney = ({ x, y }: { x: number; y: number }) => (
-  <g><rect x={x} y={y} width={6} height={6} fill="#6a5a50" stroke={OUT} strokeWidth={0.8} /><rect x={x + 1.5} y={y + 1.5} width={3} height={3} fill="#1a120c" /></g>
+/** A chimney standing on a roof that is lifted by `z`. */
+const Chimney = ({ x, y, z = 12 }: { x: number; y: number; z?: number }) => (
+  <g transform={`translate(${-z * 0.3} ${-z})`}>
+    <rect x={x} y={y - 3} width={6} height={9} fill="#6a5a50" stroke={OUT} strokeWidth={0.8} /><rect x={x + 3} y={y - 3} width={3} height={9} fill="#000" opacity={0.3} />
+    <rect x={x - 0.6} y={y - 4} width={7.2} height={2.6} fill="#8a7a70" stroke={OUT} strokeWidth={0.6} /><rect x={x + 1.5} y={y - 3.6} width={3} height={1.6} fill="#1a120c" />
+  </g>
 );
 
 /** A market stall from above: a striped awning. */
 function Stall({ x, y, a, b }: { x: number; y: number; a: string; b: string }) {
   return (
     <g>
-      <rect x={x + 2} y={y + 3} width={18} height={11} fill="#000" opacity={0.25} />
-      <rect x={x} y={y} width={18} height={11} fill={a} stroke={OUT} strokeWidth={0.8} />
-      {[3, 9, 15].map((d) => <rect key={d} x={x + d} y={y} width={3} height={11} fill={b} />)}
-      <rect x={x} y={y} width={18} height={11} fill="none" stroke={OUT} strokeWidth={0.8} />
+      <polygon points={`${x + 2},${y + 11} ${x + 24},${y + 11} ${x + 26},${y + 15} ${x},${y + 15}`} fill="#000" opacity={0.22} />
+      <rect x={x + 1} y={y + 5} width={16} height={7} fill="#7a4a22" stroke={OUT} strokeWidth={0.7} />
+      <rect x={x + 3} y={y + 6} width={4} height={3} fill={b} /><rect x={x + 9} y={y + 6} width={5} height={3} fill={a} opacity={0.8} />
+      <g transform="translate(-1.5 -6)">
+        <rect x={x} y={y} width={18} height={11} fill={a} stroke={OUT} strokeWidth={0.8} />
+        {[3, 9, 15].map((d) => <rect key={d} x={x + d} y={y} width={3} height={11} fill={b} />)}
+        <rect x={x} y={y + 8} width={18} height={3} fill="#000" opacity={0.2} />
+        <rect x={x} y={y} width={18} height={11} fill="none" stroke={OUT} strokeWidth={0.8} />
+      </g>
     </g>
   );
 }
@@ -119,7 +163,7 @@ function Board({ x, y }: { x: number; y: number }) {
     <g>
       <rect x={x - 1} y={y + 8} width={5} height={4} fill="#f4ecd8" transform={`rotate(-8 ${x} ${y + 8})`} />
       <rect x={x + 9} y={y + 8} width={5} height={5} fill="#efe3c4" />
-      <Roof x={x - 3} y={y} w={22} h={9} c="#6b4a2a" />
+      <Roof x={x - 3} y={y} w={22} h={9} c="#6b4a2a" z={7} wc="#8a6a42" />
     </g>
   );
 }
@@ -158,6 +202,7 @@ function City({ chosen, onPick }: Pick) {
     [96, 296, 18, 24, '#7a4030', true], [310, 278, 22, 16, '#8a4a32'], [316, 154, 24, 16, '#7a4030'], [270, 210, 22, 30, '#7a5a3a', true],
     [178, 286, 18, 26, '#8a5a3a', true], [236, 286, 18, 22, '#7a4030', true],
   ];
+  houses.sort((a, b) => a[1] + a[3] - (b[1] + b[3]));
   return (
     <>
       <defs>
@@ -189,16 +234,18 @@ function City({ chosen, onPick }: Pick) {
         <path d="M209 200 L118 128 M209 200 L306 128 M209 270 L120 300 M209 270 L300 300" strokeWidth={7} />
       </g>
       {houses.map(([x, y, w, h, c, v]) => <Roof key={`${x}-${y}`} x={x} y={y} w={w} h={h} c={c} v={v} />)}
-      <Chimney x={126} y={60} /><Chimney x={226} y={134} /><Chimney x={58} y={216} />
+      <Chimney x={126} y={60} z={11} /><Chimney x={226} y={134} z={11} /><Chimney x={58} y={216} z={11} />
       {[[156, 260], [70, 196], [356, 214], [340, 300], [250, 120], [168, 116]].map(([x, y]) => <Tree key={`${x}-${y}`} x={x!} y={y!} r={6} />)}
 
       {/* City wall with towers and the south gate */}
+      <polygon points={CITY_WALL} fill="none" stroke="#000" strokeOpacity={0.25} strokeWidth={10} strokeLinejoin="round" transform="translate(4 9)" />
+      <polygon points={CITY_WALL} fill="none" stroke="#6f6a5e" strokeWidth={10} strokeLinejoin="round" transform="translate(0 7)" />
       <polygon points={CITY_WALL} fill="none" stroke="#5a554c" strokeWidth={10} strokeLinejoin="round" />
-      <polygon points={CITY_WALL} fill="none" stroke="#a49d8c" strokeWidth={6} strokeLinejoin="round" />
+      <polygon points={CITY_WALL} fill="none" stroke="#b4ad9c" strokeWidth={6} strokeLinejoin="round" />
       <polygon points={CITY_WALL} fill="none" stroke="#7a7466" strokeWidth={1} strokeDasharray="3 3" strokeLinejoin="round" />
-      {CITY_WALL.split(' ').map((pt) => { const [x, y] = pt.split(',').map(Number); return <Tower key={pt} cx={x!} cy={y!} r={10} c="#5f6474" />; })}
+      {CITY_WALL.split(' ').map((pt) => { const [x, y] = pt.split(',').map(Number); return <Tower key={pt} cx={x!} cy={y!} r={10} c="#5f6474" z={13} />; })}
       <rect x={196} y={322} width={26} height={16} fill="#7a7466" stroke={OUT} strokeWidth={1.2} />
-      <Tower cx={192} cy={330} r={8} c="#5f6474" /><Tower cx={226} cy={330} r={8} c="#5f6474" />
+      <Tower cx={192} cy={330} r={8} c="#5f6474" z={15} /><Tower cx={226} cy={330} r={8} c="#5f6474" z={15} />
       <rect x={203} y={322} width={12} height={16} fill="#3a2a1a" />
       <rect x={30} y={192} width={14} height={16} fill="#3a2a1a" stroke={OUT} />
 
@@ -207,13 +254,13 @@ function City({ chosen, onPick }: Pick) {
         <rect x={146} y={40} width={126} height={76} fill="#7d7a70" stroke={OUT} strokeWidth={1.5} />
         <rect x={152} y={46} width={114} height={64} fill="#b0a68e" />
         <rect x={152} y={46} width={114} height={64} fill="url(#tm-cobble)" opacity={0.6} />
-        <HipRoof x={176} y={52} w={66} h={40} c="#59607a" />
-        <rect x={204} y={46} width={10} height={4} fill="#59607a" />
-        <Tower cx={146} cy={40} r={11} c="#4b5068" /><Tower cx={272} cy={40} r={11} c="#4b5068" />
-        <Tower cx={146} cy={116} r={11} c="#4b5068" /><Tower cx={272} cy={116} r={11} c="#4b5068" />
+        <HipRoof x={176} y={60} w={66} h={40} c="#59607a" z={20} wc="#bdb49a" />
+        
+        <Tower cx={146} cy={40} r={11} c="#4b5068" z={20} /><Tower cx={272} cy={40} r={11} c="#4b5068" z={20} />
+        <Tower cx={146} cy={116} r={11} c="#4b5068" z={20} /><Tower cx={272} cy={116} r={11} c="#4b5068" z={20} />
         <rect x={198} y={108} width={22} height={12} fill="#6a675e" stroke={OUT} />
-        <line x1={209} y1={72} x2={209} y2={58} stroke={OUT} strokeWidth={1.2} />
-        <path d="M209 58 L222 61 L209 64 Z" fill="#d8b040" stroke={OUT} strokeWidth={0.6} />
+        <line x1={209} y1={56} x2={209} y2={34} stroke={OUT} strokeWidth={1.2} />
+        <path d="M209 34 L222 37 L209 40 Z" fill="#d8b040" stroke={OUT} strokeWidth={0.6} />
         <Tree x={162} y={100} r={5} /><Tree x={256} y={100} r={5} />
       </Hot>
 
@@ -232,7 +279,7 @@ function City({ chosen, onPick }: Pick) {
       <Hot spot="mystic" {...p}>
         <circle cx={332} cy={118} r={24} fill="#7d9a5a" stroke="#5a554c" strokeWidth={2.5} />
         {[[314, 104], [350, 104], [316, 134], [348, 134]].map(([x, y]) => <Tree key={`${x}`} x={x!} y={y!} r={4} c="#4a6a3a" />)}
-        <Tower cx={332} cy={118} r={14} c="#5b3c8c" />
+        <Tower cx={332} cy={124} r={13} c="#5b3c8c" z={30} />
         <circle cx={332} cy={118} r={3} fill="#ffe08a" stroke={OUT} strokeWidth={0.6} />
       </Hot>
 
@@ -281,7 +328,7 @@ function City({ chosen, onPick }: Pick) {
         <circle cx={262} cy={305} r={6} fill="#ff8a3a" opacity={0.35} /><circle cx={262} cy={305} r={3} fill="#ffb050" />
         <path d="M280 302 h12 l-3 4 h-6 Z" fill="#3a3a44" stroke={OUT} strokeWidth={0.6} />
         <rect x={286} y={308} width={10} height={6} fill="#2a2a30" />
-        <Roof x={250} y={266} w={50} h={28} c="#4a4d57" />
+        <Roof x={250} y={266} w={50} h={28} c="#4a4d57" wc="#9a9486" />
         <Chimney x={288} y={270} />
         <circle cx={296} cy={262} r={4} fill="#d8d8d8" opacity={0.5} /><circle cx={302} cy={256} r={3} fill="#d8d8d8" opacity={0.35} />
       </Hot>
@@ -302,6 +349,7 @@ function Village({ chosen, onPick }: Pick) {
     [88, 150, 22, 16], [52, 176, 18, 24, true], [252, 228, 20, 16], [150, 246, 16, 22, true], [126, 296, 24, 16],
     [236, 286, 18, 24, true], [340, 140, 24, 16], [262, 136, 16, 22, true], [196, 120, 22, 16], [350, 262, 18, 22, true],
   ];
+  huts.sort((a, b) => a[1] + a[3] - (b[1] + b[3]));
   return (
     <>
       <rect width={VIL_W} height={VIL_H} fill="#7a9a52" />
@@ -323,7 +371,7 @@ function Village({ chosen, onPick }: Pick) {
       </g>
       {/* Village green */}
       <ellipse cx={208} cy={206} rx={50} ry={32} fill="#93b466" stroke="#6a8a42" strokeWidth={1} />
-      {huts.map(([x, y, w, h, v]) => <Roof key={`${x}-${y}`} x={x} y={y} w={w} h={h} c="#c9a55a" v={v} />)}
+      {huts.map(([x, y, w, h, v]) => <Roof key={`${x}-${y}`} x={x} y={y} w={w} h={h} c="#c9a55a" v={v} wc="#cdb98a" />)}
       {[[30, 120], [44, 106], [60, 124], [390, 112], [404, 130], [380, 216], [120, 340], [290, 300], [176, 160], [244, 160], [100, 272], [322, 196]].map(([x, y]) => <Tree key={`${x}-${y}`} x={x!} y={y!} r={8} />)}
       {/* Fence lines */}
       <path d="M40 160 L40 210 M150 280 L220 340" stroke="#6b4a2a" strokeWidth={1.5} strokeDasharray="4 2" fill="none" />
@@ -344,7 +392,7 @@ function Village({ chosen, onPick }: Pick) {
       <Hot spot="smith" {...p}>
         <rect x={292} y={226} width={42} height={8} fill="#7a6a56" />
         <circle cx={300} cy={230} r={3} fill="#ffb050" />
-        <Roof x={292} y={198} w={44} h={28} c="#4a4d57" />
+        <Roof x={292} y={198} w={44} h={28} c="#4a4d57" wc="#9a9486" />
         <Chimney x={322} y={202} />
         <circle cx={330} cy={194} r={4} fill="#d8d8d8" opacity={0.5} /><circle cx={336} cy={188} r={3} fill="#d8d8d8" opacity={0.35} />
       </Hot>
@@ -559,7 +607,10 @@ export function TownScene({ place, chosen, onPick, name }: { place: 'inn' | 'vil
   const { w, h, pins, Draw } = ART[place];
   return (
     <div className={`town-scene town-${place}`} style={{ aspectRatio: `${w} / ${h}`, '--ar': w / h } as React.CSSProperties} role="group" aria-label={name(place === 'inn' ? 'bar' : 'tavern')}>
-      <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><Draw chosen={chosen} onPick={onPick} /></svg>
+      <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+        <Draw chosen={chosen} onPick={onPick} />
+        {place !== 'inn' && <><defs><linearGradient id="tm-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#dfe8f2" stopOpacity={0.34} /><stop offset="0.28" stopColor="#dfe8f2" stopOpacity={0} /><stop offset="0.8" stopColor="#1a2a10" stopOpacity={0} /><stop offset="1" stopColor="#1a2a10" stopOpacity={0.22} /></linearGradient></defs><rect className="haze" width={w} height={h} fill="url(#tm-haze)" /></>}
+      </svg>
       {SPOTS[place].map((s) => {
         const [x, y] = pins[s] ?? [w / 2, h / 2];
         return (

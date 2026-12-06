@@ -1634,9 +1634,10 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .who-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .xpbar { display: flex; align-items: center; gap: 6px; }
 .xpbar .lvl-chip { font-size: 10.5px; line-height: 1; padding: 2px 6px; border-radius: 999px; background: #3a3060; color: #e0d4ff; white-space: nowrap; }
-.xpbar { flex-wrap: wrap; row-gap: 2px; }
+.xpbar { flex-wrap: nowrap; row-gap: 2px; }
 .xpbar .xp-missing { font-size: 10.5px; line-height: 1; color: #c9b8ff; white-space: nowrap; }
-.xpbar .xp-track { display: block; flex: 1; min-width: 64px; max-width: 120px; height: 6px; border-radius: 3px; background: #2a2440; overflow: hidden; }
+.xpbar .xp-missing b { color: #e0d4ff; font-variant-numeric: tabular-nums; }
+.xpbar .xp-track { display: block; flex: 1; min-width: 40px; max-width: 120px; height: 6px; border-radius: 3px; background: #2a2440; overflow: hidden; }
 .xpbar .xp-track span { display: block; height: 100%; background: linear-gradient(90deg, #8f7bff, #e0c8ff); transition: width .4s ease; }
 
 /* ── Afflictions: what is wrong with the hero and how to end it ── */
@@ -2319,3 +2320,8 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
 .mod-part.good b { color: #9fe08a; }
 .mod-part em { opacity: 0.75; font-style: normal; }
 .jewel-free { opacity: 0.6; border-style: dashed !important; }
+
+/* Town sheets (Jacob, 2026-12-06): the purse stays in sight wherever gold can be spent. */
+.town-purse { position: sticky; top: -1px; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0 0; padding: 5px 10px; background: #1b1408; border: 1px solid #8a6a2a; color: #ffd34d; font: 700 14px var(--num, Inter), system-ui, sans-serif; }
+.town-purse small { font-weight: 500; color: #d8c88a; font-size: 11px; }
+.town-scene .haze { pointer-events: none; }
