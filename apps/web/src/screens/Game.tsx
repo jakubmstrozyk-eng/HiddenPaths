@@ -1,6 +1,6 @@
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gearOfEquipment } from '../heroGear';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { ATTRIBUTES, isFemale, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, QUIET_CARD, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
 import {
@@ -568,6 +568,24 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   const terrainActs = actions.flatMap((a) => (a.type === 'terrain' ? [a.action] : []));
   const inTown = !!here && (here.terrain === 'inn' || here.terrain === 'village' || here.terrain === 'city');
   const quiet = myTurn && !me.pendingEvent && !me.combat && !game.winner;
+  // Round banner (Jacob, 2026-12-06): a new round is easy to miss on a phone, so its number flashes briefly on the map.
+  // It waits until nothing is open over the map, then shows for ~2.4s and never takes taps.
+  const seenRound = useRef(game.round);
+  const [roundDue, setRoundDue] = useState<number | null>(null);
+  const [roundShown, setRoundShown] = useState<number | null>(null);
+  useEffect(() => {
+    if (game.round > seenRound.current) setRoundDue(game.round);
+    seenRound.current = game.round;
+  }, [game.round]);
+  const mapFree = !me.pendingEvent && !me.combat && !game.winner && !story && !dice && !discovery && !sheet && !settleDue && !showDungeon;
+  useEffect(() => {
+    if (roundDue !== null && mapFree) { setRoundShown(roundDue); setRoundDue(null); }
+  }, [roundDue, mapFree]);
+  useEffect(() => {
+    if (roundShown === null) return;
+    const id = window.setTimeout(() => setRoundShown(null), 2400);
+    return () => window.clearTimeout(id);
+  }, [roundShown]);
   /**
    * Anything about the dungeon goes first in the list, in its own stone frame, so it is not missed
    * (Jacob, 2026-11-28): the way down here, a way down not found yet, or a known entrance or a dream's hunch next door.
@@ -980,6 +998,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
           dock
         />
         <GoalsPanel game={game} me={me} />
+        {createPortal(<AnimatePresence>{roundShown !== null && <RoundBanner key={roundShown} game={game} me={me} round={roundShown} />}</AnimatePresence>, document.body)}
         </div>
       </div>
 
@@ -1324,6 +1343,46 @@ function MoveBar({ icon, label, left, max, kind }: { icon: IconName; label: stri
         ))}
       </span>
     </span>
+  );
+}
+
+/** A short banner at a new round's start: the number big, under it a reminder of the goal, its progress, quests and vows. */
+function RoundBanner({ game, me, round }: { game: GameState; me: PlayerState; round: number }) {
+  const { t, tx, locale } = useT();
+  const pl = locale === 'pl';
+  const calm = useReducedMotion();
+  const mode = modeProgress(game, me);
+  const merchant = merchantStatus(game, me);
+  const lines: { text: string; frac?: number }[] = [];
+  if (mode) lines.push({ text: `${t(game.config.winMode as UiKey)}: ${modeLine(game.config.winMode, mode, merchant, pl)}`, frac: mode.target > 1 ? mode.count / mode.target : undefined });
+  if (game.config.winMode === 'exploration') {
+    const p = explorationProgress(game, me);
+    lines.push({ text: `${pl ? 'Odkryj cały świat' : 'Reveal the whole world'} ${p.count}/${p.target}`, frac: p.count / p.target });
+  }
+  for (const id of me.character.missions) {
+    const m = MISSIONS.find((x) => x.id === id);
+    const p = missionProgress(game, me, id);
+    if (m && p && !p.done) lines.push({ text: `${tx(m.name)} ${p.count}/${p.target}`, frac: p.count / p.target });
+  }
+  const quests = (me.quests ?? []).filter((q) => QUEST_BY_ID[q.id]);
+  if (quests.length) lines.push({ text: `📜 ${pl ? 'Zadania' : 'Quests'}: ${quests.map((q) => tx(QUEST_BY_ID[q.id]!.title)).join(', ')}` });
+  const vows = me.journal ? activeVows(me.journal) : [];
+  for (const v of vows) {
+    const def = VOWS.find((d) => d.kind === v.kind);
+    if (def) lines.push({ text: `✒ ${tx(def.text)} ${v.have}/${v.need}`, frac: v.have / v.need });
+  }
+  return (
+    <motion.div
+      className="round-banner" role="status" aria-live="polite"
+      initial={{ opacity: 0, scale: calm ? 1 : 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: calm ? 1 : 1.04 }}
+      transition={{ duration: calm ? 0.15 : 0.28, ease: 'easeOut' }}
+    >
+      <small>{pl ? 'Nowa runda' : 'New round'}</small>
+      <b>{pl ? 'Runda' : 'Round'} {round}</b>
+      <ul>{lines.slice(0, 6).map((l, i) => (
+        <li key={i}>{l.text}{l.frac !== undefined && <span className="rb-bar"><span style={{ width: `${Math.min(100, Math.round(l.frac * 100))}%` }} /></span>}</li>
+      ))}</ul>
+    </motion.div>
   );
 }
 
