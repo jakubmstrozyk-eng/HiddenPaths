@@ -244,6 +244,8 @@ const UI = {
   train: { pl: 'Trening (2 Wt.)', en: 'Train (2 Stamina)' },
   sharpen: { pl: 'Ostrzenie broni (2 zł.)', en: 'Sharpen weapon (2 gold)' },
   deliver: { pl: 'Oddaj Kamień początku', en: 'Hand over the Stone of Beginnings' },
+  portalStep: { pl: 'Przejdź przez portal', en: 'Step through the portal' },
+  farewell: { pl: 'Pożegnaj się z woźnicą', en: 'Say goodbye to the driver' },
   shop: { pl: 'Kupno', en: 'Buy' },
   sellTitle: { pl: 'Sprzedaż', en: 'Sell' },
   portal: { pl: 'Portal', en: 'Portal' },

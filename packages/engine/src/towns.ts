@@ -10,6 +10,7 @@ import type { GameState, PlayerState, Service } from './state';
 import { heroTest } from './terrain';
 import { townPrice } from './cardsHigh';
 import { armourPiece } from './combat';
+import { finishMode, modeService } from './modes';
 
 /** Settlement prices and limits from the "Fragmenty" and "Bohaterowie Niezależni" chapters. */
 export const TOWN = {
@@ -33,7 +34,8 @@ const onceKey = (state: GameState, what: string) => `${what}@${state.round}`;
 /** Services the hero can use and pay for right now. */
 export function availableServices(state: GameState, player: PlayerState): Service[] {
   const place = placeOf(state, player);
-  if (!place) return [];
+  const special = modeService(state, player);
+  if (!place) return special ? [special] : [];
   const c = player.character;
   const out: Service[] = [];
   if (c.gold >= servicePrice(player, 'meal')) out.push('meal');
@@ -47,6 +49,7 @@ export function availableServices(state: GameState, player: PlayerState): Servic
   }
   // Reaching a city does not end a Stone game: the hero hands the Stone over at the castle when ready (Jacob, 2026-11-27).
   if (place === 'city' && player.hasStone && state.config.winMode === 'stone') out.push('deliver');
+  if (special) out.push(special);
   return out;
 }
 
@@ -117,6 +120,10 @@ export function useService(state: GameState, player: PlayerState, rng: Rng, serv
     case 'deliver':
       player.counters.stoneDelivered = 1;
       log(state, { type: 'service', player: player.id, service, cost: 0 });
+      break;
+    case 'portalStep':
+    case 'farewell':
+      finishMode(state, player, service);
       break;
     case 'sharpen':
       c.gold -= TOWN.sharpen;
