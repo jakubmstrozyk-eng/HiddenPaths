@@ -7,7 +7,7 @@ import { ENEMIES, QUIET_CARD, isBountyCard, isDungeonCard } from '@hp/content';
 import { insideMap, landAt, neighbours } from './mapgen';
 import { log } from './progress';
 import { Rng, seedFromString } from './rng';
-import type { GameState, LogEntry, PlayerState } from './state';
+import type { GameState, LogEntry, PlayerState, Service } from './state';
 import type { WinMode } from './config';
 
 /** The beast of the Beast hunt: the manticore, the strongest foe the game has. */
@@ -30,7 +30,7 @@ export interface ModeState {
   escape?: { portal: number; dark: number[]; waves: number };
 }
 
-export type ModeEvent = 'shard' | 'trace' | 'beastAppeared' | 'beastSlain' | 'caravanJoined' | 'caravanHurt' | 'darkness' | 'darkTouched' | 'portal' | 'caravanArrived';
+export type ModeEvent = 'portalReached' | 'shard' | 'trace' | 'beastAppeared' | 'beastSlain' | 'caravanJoined' | 'caravanHurt' | 'darkness' | 'darkTouched' | 'portal' | 'caravanArrived' | 'caravanDone';
 
 /** Fragments an item or a lair can be put on: land that is not the Stone, a town or an inn. */
 const wild = (c: { terrain: string }) => c.terrain !== 'void' && c.terrain !== 'core' && !['city', 'village', 'inn'].includes(c.terrain);
@@ -215,13 +215,35 @@ export function modeArrive(state: GameState, player: PlayerState) {
   const mode = state.mode;
   if (!mode || player.position < 0) return;
   if (mode.caravan?.owner === player.id && merchantOf(player) && landAt(state.map, player.position) === 'city' && player.position !== mode.caravan.from) {
-    player.counters.caravanDone = 1;
-    log(state, { type: 'mode', player: player.id, what: 'caravanArrived', cell: player.position });
+    // Reaching the city does not end the escort: the hero says goodbye to the driver with the 'farewell' service,
+    // so the town can still be used first (Jacob, 2026-12-06).
+    if (!player.counters.caravanArrived) log(state, { type: 'mode', player: player.id, what: 'caravanArrived', cell: player.position });
+    player.counters.caravanArrived = 1;
   }
-  if (mode.escape && player.position === mode.escape.portal) {
+  // Likewise the Portal waits to be stepped through with the 'portalStep' action (Jacob, 2026-12-06).
+  if (mode.escape && player.position === mode.escape.portal) log(state, { type: 'mode', player: player.id, what: 'portalReached', cell: player.position });
+}
+
+/** The special action that ends the hero's mode game where they stand: through the Portal, or a farewell to the driver. */
+export function modeService(state: GameState, player: PlayerState): Service | null {
+  const mode = state.mode;
+  if (!mode || player.position < 0 || player.delve || player.combat || state.winner) return null;
+  if (mode.escape && player.position === mode.escape.portal && !player.counters.escaped) return 'portalStep';
+  if (mode.caravan?.owner === player.id && player.counters.caravanArrived && !player.counters.caravanDone && merchantOf(player)
+    && landAt(state.map, player.position) === 'city' && player.position !== mode.caravan.from) return 'farewell';
+  return null;
+}
+
+/** The hero uses the special action: the mode's goal is reached and the game can end. */
+export function finishMode(state: GameState, player: PlayerState, service: 'portalStep' | 'farewell') {
+  if (service === 'portalStep') {
     player.counters.escaped = 1;
     log(state, { type: 'mode', player: player.id, what: 'portal', cell: player.position });
+  } else {
+    player.counters.caravanDone = 1;
+    log(state, { type: 'mode', player: player.id, what: 'caravanDone', cell: player.position });
   }
+  log(state, { type: 'service', player: player.id, service, cost: 0 });
 }
 
 /** The mode's own win condition (the Stone and Exploration are checked in the game itself). */

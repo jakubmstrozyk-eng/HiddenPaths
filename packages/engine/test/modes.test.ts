@@ -104,7 +104,24 @@ describe('game modes', () => {
     s = go(s, cells[2]!);
     expect(currentPlayer(s).companions![0]!.vitality).toBe(2);
     s = go(s, cells[3]!);
+    // Arriving does not end the escort: the town can still be used, and only the farewell wins (Jacob, 2026-12-06).
+    expect(s.winner).toBeNull();
+    expect(currentPlayer(s).counters.caravanArrived).toBe(1);
+    const farewell = legalActions(s, 'p1').find((a) => a.type === 'service' && a.service === 'farewell');
+    expect(farewell).toBeDefined();
+    expect(legalActions(s, 'p1').some((a) => a.type === 'service' && a.service === 'meal')).toBe(true);
+    s = applyAction(s, 'p1', farewell!);
     expect(s.winner).toBe('p1');
+  });
+
+  it('Caravan: no farewell without the merchant, or in the city he started from', () => {
+    const { g, p } = start('caravan');
+    const cells = row(g);
+    terrain(g, cells[1]!, 'city');
+    p.counters[`townEvent:${cells[1]}`] = 1;
+    p.position = cells[0]!;
+    const s = go(g, cells[1]!);
+    expect(legalActions(s, 'p1').some((a) => a.type === 'service' && a.service === 'farewell')).toBe(false);
   });
 
   it('Caravan: arriving at the city the merchant joined at does not win', () => {
@@ -141,7 +158,12 @@ describe('game modes', () => {
     const portal = e.portal;
     me.position = neighbours(s.map, portal).find((n) => !s.mode!.escape!.dark.includes(n) && s.map.cells[n]!.terrain !== 'core')!;
     me.revealed.push(me.position, portal);
-    const won = go(s, portal);
+    const at = go(s, portal);
+    // Reaching the Portal is not enough: the hero must step through it (Jacob, 2026-12-06).
+    expect(at.winner).toBeNull();
+    const step = legalActions(at, 'p1').find((a) => a.type === 'service' && a.service === 'portalStep');
+    expect(step).toBeDefined();
+    const won = applyAction(at, 'p1', step!);
     expect(won.winner).toBe('p1');
   });
 

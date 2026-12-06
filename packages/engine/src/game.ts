@@ -365,7 +365,7 @@ function drawDueEvent(state: GameState, player: PlayerState, rng: Rng) {
   player.eventDue = null;
   if (cell === null || cell === undefined || cell !== player.position) return;
   // The Stone handed over at the castle ends the game at once: no card after it (Jacob, 2026-12-04).
-  if (state.winner || (state.config.winMode === 'stone' && player.counters.stoneDelivered)) return;
+  if (state.winner || (state.config.winMode === 'stone' && player.counters.stoneDelivered) || modeWon(state, player)) return;
   const terrain = landAt(state.map, cell);
   if (isTownPlace(terrain)) {
     // The town deck: the same 7 in 10, with the quiet card otherwise (Jacob, 2026-11-28).
