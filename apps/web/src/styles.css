@@ -1635,9 +1635,9 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .xpbar { display: flex; align-items: center; gap: 6px; }
 .xpbar .lvl-chip { font-size: 10.5px; line-height: 1; padding: 2px 6px; border-radius: 999px; background: #3a3060; color: #e0d4ff; white-space: nowrap; }
 .xpbar { flex-wrap: wrap; row-gap: 3px; min-width: 0; }
-.xpbar .xp-count { font-size: 11px; line-height: 1; color: #c9b8ff; white-space: nowrap; min-width: 0; }
+.xpbar .xp-count { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; line-height: 1; color: #c9b8ff; white-space: nowrap; min-width: 0; }
+.xpbar .xp-left { flex: 1 0 100%; font-size: 10.5px; line-height: 1.1; color: #c9b8ff; }
 .xpbar .xp-count b { color: #e0d4ff; font-weight: 700; }
-.xpbar .xp-missing { color: #c9b8ff; }
 .xpbar .xp-track { display: block; flex: 1 0 100%; max-width: 200px; height: 6px; border-radius: 3px; background: #2a2440; overflow: hidden; }
 .xpbar .xp-track span { display: block; height: 100%; background: linear-gradient(90deg, #8f7bff, #e0c8ff); transition: width .4s ease; }
 
