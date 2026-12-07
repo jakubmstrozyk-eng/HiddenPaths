@@ -90,6 +90,19 @@ describe('death and waking again (Jacob, 2026-11-27)', () => {
     expect(p.speedLeft).toBe(0);
     expect(p.staminaLeft).toBe(0);
   });
+
+  it('dying in a fight with no safe place found: all 4 sides can be entered at once (free, no Speed or Stamina)', () => {
+    let g = dieTo('wolf');
+    const p = g.players[0]!;
+    expect(p.position).toBe(OUTSIDE);
+    expect(p.speedLeft).toBe(0);
+    const sides = legalActions(g, 'p').filter((a) => a.type === 'enter');
+    expect(sides).toHaveLength(4);
+    g = applyAction(g, 'p', sides[0]!);
+    expect(g.players[0]!.position).not.toBe(OUTSIDE);
+    expect(g.players[0]!.staminaLeft).toBe(0);
+    expect(g.players[0]!.speedLeft).toBe(0);
+  });
 });
 
 describe('waking at the nearest safe place (Jacob, 2026-11-30)', () => {

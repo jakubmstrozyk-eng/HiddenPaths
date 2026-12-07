@@ -193,7 +193,8 @@ export function legalActions(state: GameState, playerId: string): Action[] {
   const actions: Action[] = [];
   if (isOutside(player)) {
     for (const side of SIDES) {
-      if (canStep(state, player)) actions.push({ type: 'enter', side });
+      // A hero reborn outside the map (death, no safe place found) always steps in: dying left no Speed or Stamina.
+      if (player.counters.rebirth || canStep(state, player)) actions.push({ type: 'enter', side });
     }
     if (canEat(state, player)) actions.push({ type: 'eat' });
     if (player.character.newCards?.length || player.character.chooseCards) actions.push({ type: 'keepCards', cards: [] });
@@ -299,14 +300,16 @@ function flow(state: GameState, player: PlayerState, terrain: string) {
 /** Raven Form on the map: one flight to a neighbouring fragment this round, free of Speed, Stamina and rivers. */
 const flying = (state: GameState, player: PlayerState) => !!player.counters[`raven@${state.round}`];
 
-function step(state: GameState, player: PlayerState, to: number, rng: Rng) {
-  const raven = flying(state, player);
+function step(state: GameState, player: PlayerState, to: number, rng: Rng, free = false) {
+  const raven = flying(state, player) || free;
   const cost = raven ? 0 : moveCost(state, player.position, player);
   if (cost > player.speedLeft) throw new EngineError('move.noSpeed', 'Not enough Speed left.');
   if (!raven && player.staminaLeft < MOVE_STAMINA) throw new EngineError('move.noStamina', 'Not enough Stamina left.');
   if (raven) {
-    delete player.counters[`raven@${state.round}`];
-    player.staminaLeft += MOVE_STAMINA;
+    if (!free) {
+      delete player.counters[`raven@${state.round}`];
+      player.staminaLeft += MOVE_STAMINA;
+    } else player.staminaLeft += MOVE_STAMINA;
   }
   player.crossedRiver = false;
   clearRetry(player);
@@ -475,14 +478,15 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
       if (!isOutside(player)) throw new EngineError('enter.onMap', 'You are already on the map.');
       if (!SIDES.includes(action.side)) throw new EngineError('enter.side', 'Choose a side of the map.');
       const to = entryCell(state.map, action.side);
-      if (player.counters.rebirth) {
+      const reborn = !!player.counters.rebirth;
+      if (reborn) {
         delete player.counters.rebirth;
         renewForRebirth(state, to, rng);
       }
       // Until the hero finds a city, death brings them back to where they stepped in.
       if (player.start === OUTSIDE) player.start = to;
       if (player.respawnAt === OUTSIDE) player.respawnAt = to;
-      step(state, player, to, rng);
+      step(state, player, to, rng, reborn);
       break;
     }
     case 'camp': {
