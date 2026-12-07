@@ -1,4 +1,5 @@
 import { HIGH_CARDS } from './cardsHigh';
+import { CARD_TEXTS } from './cardTexts';
 import type { Profession, ProfessionId } from './types';
 
 /**
@@ -129,5 +130,15 @@ export const PROFESSIONS: Record<ProfessionId, Profession> = {
 };
 
 for (const p of Object.values(PROFESSIONS)) p.cards.push(...HIGH_CARDS[p.id]);
+
+// Player-friendly Polish wording (Jacob, 2026-12-07): where the power comes from, then what it does in plain words.
+for (const p of Object.values(PROFESSIONS)) {
+  for (const card of p.cards) {
+    const texts = CARD_TEXTS[card.id];
+    if (!texts) continue;
+    card.summary = { ...card.summary, pl: texts.text };
+    card.story = { pl: texts.story, en: '' };
+  }
+}
 
 export const MVP_PROFESSIONS = Object.values(PROFESSIONS).filter((p) => p.mvp);
