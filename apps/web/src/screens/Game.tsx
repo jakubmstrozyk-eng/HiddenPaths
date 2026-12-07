@@ -1194,18 +1194,19 @@ function XpBar({ xp, level }: { xp: number; level: number }) {
   const { tx } = useT();
   const from = LEVEL_XP[level] ?? 0;
   const to = LEVEL_XP[level + 1];
+  const have = Math.floor(xp);
   const share = to === undefined ? 1 : Math.min(1, Math.max(0, (xp - from) / (to - from)));
   const label = tx({ pl: `Doświadczenie, poziom ${level}`, en: `Experience, level ${level}` });
   return (
     <span className="xpbar" role="meter" aria-label={label} title={label} aria-valuemin={from} aria-valuemax={to ?? from} aria-valuenow={Math.floor(xp)}>
       <span className="lvl-chip">{level} lvl</span>
-      {to !== undefined && (
-        <span className="xp-count">
-          <b>{Math.floor(xp)}/{to}</b> {tx({ pl: 'PD', en: 'XP' })}
-          <span className="xp-missing"> · {tx({ pl: `brak ${Math.max(1, Math.ceil(to - xp))}`, en: `${Math.max(1, Math.ceil(to - xp))} to go` })}</span>
-        </span>
-      )}
+      <span className="xp-count"><Icon name="xp" size={13} /> <b>{have}{to !== undefined ? ` / ${to}` : ''}</b> {tx({ pl: 'PD', en: 'XP' })}</span>
       <span className="xp-track" aria-hidden="true"><span style={{ width: `${share * 100}%` }} /></span>
+      <span className="xp-left">
+        {to === undefined
+          ? tx({ pl: 'najwyższy poziom', en: 'top level' })
+          : tx({ pl: `brakuje ${Math.max(1, Math.ceil(to - xp))} do poziomu ${level + 1}`, en: `${Math.max(1, Math.ceil(to - xp))} to level ${level + 1}` })}
+      </span>
     </span>
   );
 }
