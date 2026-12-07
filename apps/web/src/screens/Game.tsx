@@ -570,7 +570,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   const inTown = !!here && (here.terrain === 'inn' || here.terrain === 'village' || here.terrain === 'city');
   const quiet = myTurn && !me.pendingEvent && !me.combat && !game.winner;
   // Round banner (Jacob, 2026-12-06): a new round is easy to miss on a phone, so its number flashes briefly on the map.
-  // It waits until nothing is open over the map, then shows for ~2.4s and never takes taps.
+  // It waits until nothing is open over the map, then shows for ~4.4s and never takes taps.
   const seenRound = useRef(game.round);
   const [roundDue, setRoundDue] = useState<number | null>(null);
   const [roundShown, setRoundShown] = useState<number | null>(null);
@@ -584,7 +584,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   }, [roundDue, mapFree]);
   useEffect(() => {
     if (roundShown === null) return;
-    const id = window.setTimeout(() => setRoundShown(null), 2400);
+    const id = window.setTimeout(() => setRoundShown(null), 4400);
     return () => window.clearTimeout(id);
   }, [roundShown]);
   /**
