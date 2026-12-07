@@ -59,7 +59,7 @@ describe('event cards', () => {
   });
 
   it('a drawn card blocks other actions until it is answered', () => {
-    let state = game();
+    let state = game('m2-d');
     const p = currentPlayer(state);
     const target = neighbours(state.map, p.position).find((n) => {
       const t = landAt(state.map, n);

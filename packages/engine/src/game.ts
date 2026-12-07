@@ -41,6 +41,8 @@ export function createGame(seed: string, config: GameConfig, newPlayers: NewPlay
   const rng = new Rng(seedFromString(seed));
   if (config.map) validateMapSetup(config.map);
   const map = generateMap(config.map ?? config.size, rng);
+  // The Stone of Beginnings lies in the middle of the map only in the Stone game; elsewhere it is an ordinary fragment (Jacob, 2026-12-07).
+  if (config.winMode !== 'stone') for (const c of map.cells) if (c.terrain === 'core') c.terrain = 'fields';
   const settings = DIFFICULTIES[config.difficulty];
   const taken: number[] = [];
   const players = newPlayers.map((p): PlayerState => {

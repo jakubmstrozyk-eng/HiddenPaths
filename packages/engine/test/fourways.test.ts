@@ -23,7 +23,7 @@ describe('a step costs what the fragment the hero leaves costs (Jacob, 2026-11-2
   });
 
   it('forest costs 1 to leave, mountains 2, and stepping in from outside 1', () => {
-    const state = createGame('four-cost', solo, [{ id: 'p1', character: hero }]);
+    const state = createGame('four-cost', { ...solo, winMode: 'stone' }, [{ id: 'p1', character: hero }]);
     const p = currentPlayer(state);
     expect(moveCost(state, OUTSIDE, p)).toBe(1);
     // Leaving the Stone of Beginnings costs 1 (Jacob, 2026-11-30).
