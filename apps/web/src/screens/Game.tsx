@@ -1003,7 +1003,8 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
                 </span>
               </div>
             )}
-            {!outside && (
+            {/* Before the map the hero steps in from a side; with no Speed or Stamina left to do it, ending the turn is the way on (Jacob, 2026-12-07). */}
+            {(!outside || !actions.some((a) => a.type === 'enter')) && (
               <button className="primary end-turn" disabled={!quiet} onClick={() => endWith({ type: 'endTurn' })}>
                 {t('endTurn')}
                 <small>{mealNote(meal, c.food, locale)}</small>
