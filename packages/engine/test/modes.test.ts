@@ -27,6 +27,15 @@ const row = (g: GameState) => {
 };
 const go = (g: GameState, to: number) => { currentPlayer(g).speedLeft = 20; currentPlayer(g).staminaLeft = 20; return applyAction(g, 'p1', { type: 'move', to }); };
 
+describe('the Stone of Beginnings (Jacob, 2026-12-07)', () => {
+  it('lies in the middle of the map only in the Stone game', () => {
+    for (const mode of ['stone', 'exploration', 'beast', 'caravan', 'shards', 'escape', 'contracts', 'dungeon'] as WinMode[]) {
+      const g = createGame(`core-${mode}`, config(mode), [{ id: 'p1', character: { name: 'A', race: 'humans', profession: 'warrior', bonus: {}, missions: ['hunter'] } }]);
+      expect(g.map.cells.filter((c) => c.terrain === 'core')).toHaveLength(mode === 'stone' ? 1 : 0);
+    }
+  });
+});
+
 describe('game modes', () => {
   it('Shards: three lie on the map and the third one found wins', () => {
     const { g } = start('shards');

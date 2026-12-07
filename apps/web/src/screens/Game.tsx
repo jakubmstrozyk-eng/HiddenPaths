@@ -578,7 +578,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     if (game.round > seenRound.current) setRoundDue(game.round);
     seenRound.current = game.round;
   }, [game.round]);
-  const mapFree = !me.pendingEvent && !me.combat && !game.winner && !story && !dice && !discovery && !sheet && !settleDue && !showDungeon;
+  const mapFree = !me.pendingEvent && !me.combat && !game.winner && !story && !dice && !discovery && !sheet && !settleDue && !showDungeon && !campfire && !campAsk;
   useEffect(() => {
     if (roundDue !== null && mapFree) { setRoundShown(roundDue); setRoundDue(null); }
   }, [roundDue, mapFree]);

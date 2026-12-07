@@ -109,7 +109,7 @@ describe('custom maps in a game', () => {
 
   for (const shape of MAP_SHAPES) {
     it(`lets a hero step onto a ${shape} map from every side`, () => {
-      const g = createGame(`shape-${shape}`, config({ tiles: 41, shape }), [{ id: 'p', character: hero }]);
+      const g = createGame(`shape-${shape}`, { ...config({ tiles: 41, shape }), winMode: 'stone' }, [{ id: 'p', character: hero }]);
       expect(g.map.cells.filter(insideMap)).toHaveLength(41);
       expect(g.map.shape).toBe(shape);
       expect(g.map.cells.filter((c) => c.terrain === 'core')).toHaveLength(1);
