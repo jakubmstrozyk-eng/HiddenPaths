@@ -38,6 +38,8 @@ export interface ActionCard {
   level: 1 | 3 | 5 | 7 | 9;
   name: Text;
   summary: Text;
+  /** One sentence on where the power comes from; the card close-up and the card pick show it above the summary. */
+  story?: Text;
   /** Used in or about fights; the app shows these cards more strongly. */
   combat?: boolean;
 }
