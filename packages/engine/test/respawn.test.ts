@@ -82,26 +82,23 @@ describe('death and waking again (Jacob, 2026-11-27)', () => {
     expect(checked).toBeGreaterThan(0);
   });
 
-  it('after death in a fight the hero is at the safe place with no Speed left', () => {
+  it('after death in a fight the hero wakes with Speed and Stamina renewed like a new round (Jacob, 2026-12-07)', () => {
     const g = dieTo('wolf');
     const p = g.players[0]!;
     expect(p.combat).toBeNull();
     expect(p.position).toBe(OUTSIDE);
-    expect(p.speedLeft).toBe(0);
-    expect(p.staminaLeft).toBe(0);
+    expect(p.speedLeft).toBeGreaterThan(0);
+    expect(p.staminaLeft).toBe(p.character.stamina);
   });
 
-  it('dying in a fight with no safe place found: all 4 sides can be entered at once (free, no Speed or Stamina)', () => {
+  it('dying in a fight with no safe place found: all 4 sides can be entered at once', () => {
     let g = dieTo('wolf');
     const p = g.players[0]!;
     expect(p.position).toBe(OUTSIDE);
-    expect(p.speedLeft).toBe(0);
     const sides = legalActions(g, 'p').filter((a) => a.type === 'enter');
     expect(sides).toHaveLength(4);
     g = applyAction(g, 'p', sides[0]!);
     expect(g.players[0]!.position).not.toBe(OUTSIDE);
-    expect(g.players[0]!.staminaLeft).toBe(0);
-    expect(g.players[0]!.speedLeft).toBe(0);
   });
 });
 

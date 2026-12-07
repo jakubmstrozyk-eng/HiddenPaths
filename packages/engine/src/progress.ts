@@ -6,7 +6,8 @@ import { trackMissions } from './missions';
 import { trackBadges } from './badges';
 import type { Rng } from './rng';
 import { OUTSIDE, type GameState, type LogEntry, type PlayerState } from './state';
-import type { WorldView } from './terrain';
+import { effectBonus, type WorldView } from './terrain';
+import { startSpeed } from './cardsHigh';
 import { depletedUntil, markVisit } from './tiles';
 
 export function log(state: GameState, entry: LogEntry) {
@@ -150,6 +151,8 @@ export function respawn(state: GameState, player: PlayerState) {
   c.vitality = Math.ceil(c.maxVitality / 2);
   // Starving to death does not start the hunger over; otherwise the hero is as hungry as before.
   if (player.roundsWithoutFood >= 9) player.roundsWithoutFood = STARVED_WAKE;
-  player.speedLeft = 0;
+  // The hero wakes as at the start of a new round: Speed and Stamina renewed (Jacob, 2026-12-07), so stepping in works at once.
+  player.speedLeft = startSpeed(state, player);
+  player.staminaLeft = Math.max(0, c.stamina + effectBonus(player, state.round, 'stamina'));
   log(state, { type: 'respawned', player: player.id, cell: wake, place: wake === OUTSIDE ? undefined : state.map.cells[wake]?.terrain });
 }
