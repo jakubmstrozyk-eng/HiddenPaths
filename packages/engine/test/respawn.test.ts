@@ -150,4 +150,20 @@ describe('waking at the nearest safe place (Jacob, 2026-11-30)', () => {
       expect(out.map.cells[to]!.terrain).not.toBe('void');
     }
   });
+
+  it('whole flow: death, waking outside, no Speed or Stamina: ending the turn is always possible and then a side can be entered', () => {
+    let g = dieTo('wolf');
+    const p = g.players[0]!;
+    expect(p.position).toBe(OUTSIDE);
+    p.speedLeft = 0;
+    p.staminaLeft = 0;
+    expect(legalActions(g, 'p').some((a) => a.type === 'enter')).toBe(false);
+    expect(legalActions(g, 'p').some((a) => a.type === 'endTurn')).toBe(true);
+    g = applyAction(g, 'p', { type: 'endTurn' });
+    expect(g.players[0]!.position).toBe(OUTSIDE);
+    const sides = legalActions(g, 'p').filter((a) => a.type === 'enter');
+    expect(sides).toHaveLength(4);
+    g = applyAction(g, 'p', sides[1]!);
+    expect(g.players[0]!.position).not.toBe(OUTSIDE);
+  });
 });
