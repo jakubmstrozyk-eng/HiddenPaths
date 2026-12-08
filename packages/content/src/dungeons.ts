@@ -45,7 +45,7 @@ export const DUNGEON_THEMES: Record<DungeonThemeId, DungeonTheme> = {
   tomb: {
     id: 'tomb', name: t('Grobowiec pod Piaskiem', 'The Tomb under the Sand'),
     blurb: t('Wiatr odsłonił kamienne drzwi z pieczęcią dawnego króla. Za nimi czuć suche, stęchłe powietrze.', "The wind has bared stone doors with an old king's seal. Dry, stale air waits behind them."),
-    terrains: ['desert', 'fields'], boss: 'mummyKing', relic: 'kingScepter', guards: ['strzyga'],
+    terrains: ['desert', 'fields'], boss: 'koscej', relic: 'kingScepter', guards: ['strzyga'],
   },
   rift: {
     id: 'rift', name: t('Szczelina Pustki', 'The Void Rift'),
