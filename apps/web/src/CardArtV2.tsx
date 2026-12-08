@@ -829,4 +829,225 @@ export const ART_V2: Record<string, ReactNode> = {
       <path d="M32 6 l1.5 3 l3 1 l-3 1.5 l-1.5 3 l-1.5 -3 l-3 -1.5 l3 -1 Z" fill="#fff1b0" />
     </>
   ),
+  // ---- Guardian ----
+  'guardian-stance': (
+    <>
+      <defs>{steel('gst-s')}{gold('gst-g')}</defs>
+      <path d="M32 4 L58 12 V32 Q58 50 32 60 Q6 50 6 32 V12 Z" fill="url(#gst-s)" stroke={O} strokeWidth={2.6} strokeLinejoin="round" />
+      <path d="M32 10 L52 16 V32 Q52 45 32 54 Q12 45 12 32 V16 Z" fill="#3a5aa8" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+      <path d="M32 10 V54" stroke="#9ab8ff" strokeWidth={2} />
+      <path d="M12 30 H52" stroke="#9ab8ff" strokeWidth={2} />
+      <circle cx={32} cy={30} r={6} fill="url(#gst-g)" stroke={O} strokeWidth={1.8} />
+      <path d="M16 18 L28 14" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" opacity={0.7} />
+    </>
+  ),
+  'guardian-riposte': (
+    <>
+      <defs>{steel('gr-s')}</defs>
+      <path d="M8 56 L44 12" stroke={O} strokeWidth={8} strokeLinecap="round" />
+      <path d="M8 56 L44 12" stroke="url(#gr-s)" strokeWidth={5} strokeLinecap="round" />
+      <path d="M56 56 L20 12" stroke={O} strokeWidth={8} strokeLinecap="round" />
+      <path d="M56 56 L20 12" stroke="url(#gr-s)" strokeWidth={5} strokeLinecap="round" />
+      <path d="M14 14 L10 8 M50 14 L54 8 M32 24 L32 14 M22 28 L16 24 M42 28 L48 24" stroke="#ffd34d" strokeWidth={2.8} strokeLinecap="round" />
+      <path d="M4 54 L12 60 M60 54 L52 60" stroke="#8a5a2a" strokeWidth={5} strokeLinecap="round" />
+    </>
+  ),
+  'guardian-hide': (
+    <>
+      <defs><linearGradient id="gh-h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#b08a62" /><stop offset="1" stopColor="#5a3a1e" /></linearGradient></defs>
+      <path d="M14 8 H50 L58 22 L50 30 V58 H14 V30 L6 22 Z" fill="url(#gh-h)" stroke={O} strokeWidth={2.6} strokeLinejoin="round" />
+      <path d="M22 12 Q32 20 42 12" fill="#3a2410" stroke={O} strokeWidth={1.8} />
+      {[[24, 34], [40, 34], [32, 44], [24, 52], [40, 52]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={2.6} fill="#e0c070" stroke={O} strokeWidth={1.2} />)}
+      <path d="M18 24 L12 22" stroke="#e8c090" strokeWidth={2.4} strokeLinecap="round" opacity={0.8} />
+    </>
+  ),
+  'guardian-scalp': (
+    <>
+      <path d="M12 20 Q8 36 22 52 Q32 60 42 52 Q56 36 52 20 Q48 6 32 6 Q16 6 12 20 Z" fill="#e8c8a0" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M12 20 Q18 16 24 22 Q30 10 36 22 Q44 14 52 20 Q48 6 32 6 Q16 6 12 20 Z" fill="#6a3a1e" stroke={O} strokeWidth={1.8} strokeLinejoin="round" />
+      <path d="M22 36 L28 38 M42 36 L36 38" stroke={O} strokeWidth={2.6} strokeLinecap="round" />
+      <path d="M24 46 Q32 42 40 46" fill="none" stroke={O} strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M20 24 L12 56 M44 24 L52 56" stroke="#c8453a" strokeWidth={3} strokeLinecap="round" />
+      <circle cx={12} cy={58} r={2.4} fill="#c8453a" /><circle cx={52} cy={58} r={2.4} fill="#c8453a" />
+    </>
+  ),
+  'guardian-vigilance': (
+    <>
+      <defs>{gold('gv-g')}</defs>
+      <path d="M4 34 Q32 10 60 34 Q32 58 4 34 Z" fill="#f6f0e0" stroke={O} strokeWidth={2.6} strokeLinejoin="round" />
+      <circle cx={32} cy={34} r={12} fill="#c89a28" stroke={O} strokeWidth={2} />
+      <circle cx={32} cy={34} r={5} fill={O} /><circle cx={28} cy={30} r={2.4} fill="#fff" />
+      <path d="M32 4 L38 12 H26 Z" fill="url(#gv-g)" stroke={O} strokeWidth={1.8} strokeLinejoin="round" />
+      <path d="M8 20 L4 14 M56 20 L60 14" stroke="#ffd34d" strokeWidth={2.8} strokeLinecap="round" />
+    </>
+  ),
+  'guardian-sign': (
+    <>
+      <defs><radialGradient id="gsi-g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#fff6c0" stopOpacity={0.9} /><stop offset="1" stopColor="#ffd34d" stopOpacity={0} /></radialGradient></defs>
+      <circle cx={32} cy={32} r={30} fill="url(#gsi-g)" />
+      <circle cx={32} cy={32} r={22} fill="#2a2050" stroke="#ffd34d" strokeWidth={3} />
+      <path d="M32 14 L40 30 L32 50 L24 30 Z" fill="none" stroke="#ffd34d" strokeWidth={3.4} strokeLinejoin="round" />
+      <path d="M20 30 H44" stroke="#ffd34d" strokeWidth={3.4} strokeLinecap="round" />
+      <path d="M32 6 V2 M32 62 V58 M6 32 H2 M62 32 H58" stroke="#fff1b0" strokeWidth={3} strokeLinecap="round" />
+    </>
+  ),
+  'guardian-field': (
+    <>
+      <defs><radialGradient id="gfi-d" cx="0.5" cy="0.5" r="0.5"><stop offset="0.5" stopColor="#6a9aff" stopOpacity={0.15} /><stop offset="1" stopColor="#6a9aff" stopOpacity={0.7} /></radialGradient></defs>
+      <circle cx={32} cy={32} r={28} fill="url(#gfi-d)" stroke="#bcd4ff" strokeWidth={3} />
+      <circle cx={32} cy={32} r={20} fill="none" stroke="#e8f0ff" strokeWidth={1.6} strokeDasharray="4 4" />
+      <path d="M32 18 L42 22 V32 Q42 42 32 46 Q22 42 22 32 V22 Z" fill="#e8f0ff" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M12 20 Q16 12 24 8" stroke="#fff" strokeWidth={3} fill="none" strokeLinecap="round" opacity={0.85} />
+    </>
+  ),
+  'guardian-service': (
+    <>
+      <defs>{gold('gse-g')}{steel('gse-s')}</defs>
+      <path d="M14 56 V16 L32 6 L50 16 V56 Z" fill="#8a93a3" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M14 16 H50 M20 8 V16 M44 8 V16 M32 6 V16" stroke={O} strokeWidth={2} />
+      <path d="M26 56 V38 Q32 30 38 38 V56 Z" fill="#3a2a1a" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+      <path d="M18 22 H26 M38 22 H46" stroke="#c4cad6" strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M52 12 V30" stroke="#8a5a2a" strokeWidth={2.4} />
+      <path d="M52 12 L62 16 L52 22 Z" fill="#c82a3a" stroke={O} strokeWidth={1.6} strokeLinejoin="round" />
+    </>
+  ),
+  'guardian-claw': (
+    <>
+      <defs><linearGradient id="gc-c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff6e0" /><stop offset="1" stopColor="#c8b890" /></linearGradient></defs>
+      {[0, 1, 2].map((i) => <path key={i} d={`M${12 + i * 16} 6 Q${8 + i * 16} 34 ${20 + i * 16} 58 Q${30 + i * 16} 34 ${26 + i * 16} 12 Z`} fill="url(#gc-c)" stroke={O} strokeWidth={2.2} strokeLinejoin="round" transform={`rotate(-8 ${20 + i * 16} 32)`} />)}
+      <path d="M6 20 L10 26 M56 12 L60 18" stroke="#c8453a" strokeWidth={3} strokeLinecap="round" />
+    </>
+  ),
+  'guardian-shield-wall': (
+    <>
+      <defs>{steel('gsw-s')}</defs>
+      {[0, 1, 2].map((i) => (
+        <g key={i} transform={`translate(${i * 17 - 1} ${i === 1 ? 0 : 4})`}>
+          <path d="M3 10 L17 6 L31 10 V30 Q31 44 17 52 Q3 44 3 30 Z" fill={['#3a5aa8', '#c8453a', '#3a8a5a'][i]} stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+          <circle cx={17} cy={26} r={4.6} fill="url(#gsw-s)" stroke={O} strokeWidth={1.6} />
+          <path d="M6 12 L16 9" stroke="#fff" strokeWidth={2} strokeLinecap="round" opacity={0.6} />
+        </g>
+      ))}
+      <path d="M2 60 H62" stroke="#4a3a22" strokeWidth={3} strokeLinecap="round" />
+    </>
+  ),
+  'guardian-spear': (
+    <>
+      <defs>{steel('gsp-s')}</defs>
+      <path d="M4 60 L50 14" stroke={O} strokeWidth={6} strokeLinecap="round" />
+      <path d="M4 60 L50 14" stroke="#a8793a" strokeWidth={3.4} strokeLinecap="round" />
+      <path d="M46 10 L62 2 L54 18 Z" fill="url(#gsp-s)" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M12 52 L16 56 M18 46 L22 50" stroke="#4a2a12" strokeWidth={2.2} strokeLinecap="round" />
+      <path d="M6 30 H22 M2 40 H16 M10 20 H20" stroke="#bfe4ff" strokeWidth={2.4} strokeLinecap="round" opacity={0.8} />
+    </>
+  ),
+  // ---- Wraith ----
+  'wraith-haste': (
+    <>
+      <path d="M4 20 H32 M10 32 H40 M4 44 H30" stroke="#7fd3ff" strokeWidth={3.4} strokeLinecap="round" opacity={0.85} />
+      <path d="M22 50 L28 40 H20 L34 24 L42 24 L40 30 H50 L38 48 L34 40 L30 50 Z" fill="#8a6a4a" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M28 8 L40 8 L36 20 L46 18 L32 36 L34 24 L26 26 Z" fill="#ffe066" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+      <path d="M44 14 L58 10 M46 24 L60 24" stroke="#fff" strokeWidth={2} strokeLinecap="round" opacity={0.7} />
+    </>
+  ),
+  'wraith-critical': (
+    <>
+      <circle cx={32} cy={32} r={24} fill="#2a1420" opacity={0.5} />
+      <path d="M32 4 L36 26 L58 32 L36 38 L32 60 L28 38 L6 32 L28 26 Z" fill="#d83a3a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M32 14 L35 28 L48 32 L35 36 L32 50 L29 36 L16 32 L29 28 Z" fill="#ff8a6a" />
+      <circle cx={32} cy={32} r={4} fill="#fff" stroke={O} strokeWidth={1.4} />
+    </>
+  ),
+  'wraith-leaves': (
+    <>
+      <defs><linearGradient id="wl-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#c6ff9a" /><stop offset="1" stopColor="#3a9a3a" /></linearGradient></defs>
+      {[[24, 20, -30, 1], [42, 28, 40, 0.9], [20, 42, 20, 0.8], [40, 50, -40, 0.7]].map(([x, y, r, s], i) => (
+        <g key={i} transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`}>
+          <path d="M0 -18 Q16 -4 0 18 Q-16 -4 0 -18 Z" fill="url(#wl-g)" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+          <path d="M0 -14 V14" stroke="#2a6a2a" strokeWidth={1.6} />
+        </g>
+      ))}
+      <path d="M50 8 l1.5 3 l3 1 l-3 1.5 l-1.5 3 l-1.5 -3 l-3 -1.5 l3 -1 Z" fill="#fff1b0" />
+    </>
+  ),
+  'wraith-mist': (
+    <>
+      {[[16, 40, 14], [32, 34, 16], [48, 40, 14], [24, 50, 12], [42, 52, 12], [32, 22, 12]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? '#c8d0e0' : '#e4e8f2'} stroke="#8a93a8" strokeWidth={1.8} opacity={0.95} />)}
+      <path d="M8 56 Q20 52 32 56 T56 56" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" opacity={0.8} />
+      <circle cx={26} cy={34} r={2.4} fill="#3a4a6a" /><circle cx={38} cy={34} r={2.4} fill="#3a4a6a" />
+    </>
+  ),
+  'wraith-lookout': (
+    <>
+      <path d="M22 62 L28 22 H36 L42 62 Z" fill="#8a5a2a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M26 40 H38 M25 50 H39" stroke="#4a2a12" strokeWidth={2.2} strokeLinecap="round" />
+      <path d="M16 24 H48 V18 H16 Z" fill="#a8793a" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M18 18 V8 M46 18 V8 M32 18 V6" stroke={O} strokeWidth={3.4} strokeLinecap="round" />
+      <path d="M32 6 L46 10 L32 14 Z" fill="#c82a3a" stroke={O} strokeWidth={1.6} strokeLinejoin="round" />
+      <path d="M52 6 l4 -2 M54 14 l6 0 M50 0 l0 3" stroke="#ffd34d" strokeWidth={2.4} strokeLinecap="round" />
+    </>
+  ),
+  'wraith-pierce': (
+    <>
+      <defs>{steel('wp-s')}</defs>
+      <rect x={26} y={8} width={10} height={46} rx={2} fill="#7a808c" stroke={O} strokeWidth={2.2} />
+      <path d="M2 31 H46" stroke={O} strokeWidth={6} strokeLinecap="round" />
+      <path d="M2 31 H46" stroke="#a8c860" strokeWidth={3.4} strokeLinecap="round" />
+      <path d="M44 23 L62 31 L44 39 Z" fill="url(#wp-s)" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+      <path d="M2 31 L8 25 M2 31 L8 37 M8 31 L14 25 M8 31 L14 37" stroke="#d8d8c8" strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M38 16 L44 10 M40 50 L46 56" stroke="#ffd34d" strokeWidth={2.6} strokeLinecap="round" />
+    </>
+  ),
+  'wraith-aim': (
+    <>
+      <circle cx={32} cy={32} r={24} fill="none" stroke="#d84a3a" strokeWidth={3.4} />
+      <circle cx={32} cy={32} r={14} fill="none" stroke="#fff1d0" strokeWidth={2.6} />
+      <path d="M32 2 V22 M32 42 V62 M2 32 H22 M42 32 H62" stroke="#fff" strokeWidth={3} strokeLinecap="round" />
+      <path d="M32 2 V22 M32 42 V62 M2 32 H22 M42 32 H62" stroke={O} strokeWidth={0.8} />
+      <circle cx={32} cy={32} r={3.4} fill="#ff4a3a" stroke={O} strokeWidth={1.2} />
+    </>
+  ),
+  'wraith-untouchable': (
+    <>
+      <circle cx={34} cy={12} r={7} fill="#e8c8a0" stroke={O} strokeWidth={2} opacity={0.5} />
+      <path d="M30 20 L36 36 L28 56 M36 36 L50 44 M32 22 L16 28 M22 34 L12 44" fill="none" stroke={O} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" opacity={0.0} />
+      <path d="M30 20 L36 36 L28 56 M36 36 L50 44 M32 22 L18 28" fill="none" stroke="#8a93a8" strokeWidth={4.6} strokeLinecap="round" strokeLinejoin="round" opacity={0.55} />
+      <path d="M14 20 Q22 18 30 22 M8 34 Q18 32 28 36 M12 48 Q20 46 28 50" stroke="#c8d0e0" strokeWidth={2.8} fill="none" strokeLinecap="round" />
+      <path d="M44 6 L54 10 M48 20 L60 20 M46 32 L58 36" stroke="#d8453a" strokeWidth={2.8} strokeLinecap="round" />
+      <path d="M52 8 L50 14 M58 20 l-4 0" stroke="#fff" strokeWidth={0} />
+    </>
+  ),
+  'wraith-runner': (
+    <>
+      <circle cx={38} cy={12} r={6.5} fill="#e8c8a0" stroke={O} strokeWidth={2} />
+      <path d="M34 20 L28 36 L40 44 L36 58 M28 36 L16 40 M34 20 L46 30 L54 24 M34 20 L22 26 L16 18" fill="none" stroke={O} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M34 20 L28 36 L40 44 L36 58 M28 36 L16 40 M34 20 L46 30 L54 24 M34 20 L22 26 L16 18" fill="none" stroke="#5a7a4a" strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M2 22 H12 M2 34 H10 M4 46 H16" stroke="#7fd3ff" strokeWidth={3} strokeLinecap="round" />
+    </>
+  ),
+  'wraith-triple-shot': (
+    <>
+      <defs>{steel('wts-s')}</defs>
+      {[-16, 0, 16].map((d, i) => (
+        <g key={i} transform={`rotate(${d} 6 32)`}>
+          <path d="M6 32 H50" stroke={O} strokeWidth={5} strokeLinecap="round" />
+          <path d="M6 32 H50" stroke="#d4a860" strokeWidth={3} strokeLinecap="round" />
+          <path d="M48 27 L60 32 L48 37 Z" fill="url(#wts-s)" stroke={O} strokeWidth={1.6} strokeLinejoin="round" />
+          <path d="M6 32 L11 27 M6 32 L11 37" stroke="#c8453a" strokeWidth={2.2} strokeLinecap="round" />
+        </g>
+      ))}
+    </>
+  ),
+  'wraith-headshot': (
+    <>
+      <circle cx={30} cy={34} r={22} fill="#e8d4b0" stroke={O} strokeWidth={2.4} />
+      <circle cx={30} cy={34} r={22} fill="none" stroke="#d84a3a" strokeWidth={0} />
+      <circle cx={30} cy={34} r={14} fill="none" stroke="#d84a3a" strokeWidth={3} />
+      <circle cx={30} cy={34} r={6} fill="none" stroke="#d84a3a" strokeWidth={3} />
+      <path d="M30 6 V20 M30 48 V62 M2 34 H16 M44 34 H58" stroke={O} strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M32 32 L58 6" stroke={O} strokeWidth={5} strokeLinecap="round" />
+      <path d="M32 32 L58 6" stroke="#d4a860" strokeWidth={3} strokeLinecap="round" />
+      <path d="M54 2 L62 2 L62 10 L58 6 Z" fill="#c8453a" stroke={O} strokeWidth={1.2} strokeLinejoin="round" />
+    </>
+  ),
 };
