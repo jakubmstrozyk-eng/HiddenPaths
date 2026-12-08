@@ -21,7 +21,7 @@ interface SceneDef { sky?: Sky; land?: Land; fx?: Fx[]; actors: Place[]; hero?: 
 
 interface PersonLook {
   robe: string; skin?: string; trim?: string;
-  head?: 'hood' | 'hat' | 'horns' | 'helmet' | 'scarf' | 'witch' | 'antennae' | 'bull' | 'goat' | 'bald' | 'leaves' | 'bandage';
+  head?: 'hood' | 'hat' | 'horns' | 'helmet' | 'scarf' | 'witch' | 'antennae' | 'bull' | 'goat' | 'bald' | 'leaves' | 'bandage' | 'cap' | 'cyclops' | 'antlers' | 'wolf' | 'longhair';
   hair?: string;
   legs?: 'goat' | 'robe' | 'normal';
   item?: 'staff' | 'sword' | 'bow' | 'hammer' | 'herbs' | 'axe' | 'dagger' | 'crossbow' | 'sceptre';
@@ -88,6 +88,11 @@ function Head({ look, skin }: { look: PersonLook; skin: string }) {
       {h === 'scarf' && <path d="M-8 -45 Q0 -53 8 -45 L8 -40 L11 -32 L6 -38 Q0 -36 -8 -40 Z" fill={look.trim ?? '#c0392b'} stroke={O} strokeWidth={1.2} />}
       {h === 'antennae' && <path d="M-3 -49 Q-6 -58 -10 -58 M3 -49 Q6 -58 10 -58" stroke={O} strokeWidth={1.4} fill="none" />}
       {h === 'leaves' && <path d="M-8 -47 Q-12 -56 -4 -52 Q-2 -60 2 -52 Q8 -58 8 -46" fill="#4a9a3a" stroke={O} strokeWidth={1.2} />}
+      {h === 'cap' && <><path d="M-8 -46 Q0 -50 8 -46 L2 -62 Q0 -64 -2 -62 Z" fill="#c8382a" stroke={O} strokeWidth={1.3} /><path d="M-6 -39 Q0 -28 6 -39 Q4 -33 0 -31 Q-4 -33 -6 -39 Z" fill="#e4e4dc" stroke={O} strokeWidth={1} /></>}
+      {h === 'cyclops' && <><path d="M-6 -48 Q-12 -56 -8 -60 Q-6 -54 -3 -50 Z M6 -48 Q12 -56 8 -60 Q6 -54 3 -50 Z" fill="#e8dcc0" stroke={O} strokeWidth={1} /><ellipse cx={0} cy={-43} rx={5.5} ry={3.6} fill="#f4f0e0" stroke={O} strokeWidth={1} /><circle cx={0} cy={-43} r={2.4} fill="#e0a020" /><ellipse cx={0} cy={-43} rx={0.9} ry={2.2} fill={O} /></>}
+      {h === 'antlers' && <><path d="M-5 -48 Q-12 -54 -10 -62 M-9 -54 Q-14 -56 -15 -60 M5 -48 Q12 -54 10 -62 M9 -54 Q14 -56 15 -60" stroke="#c8b890" strokeWidth={2} fill="none" strokeLinecap="round" /><path d="M-8 -47 Q-6 -52 0 -50 Q6 -52 8 -47 L6 -44 Q0 -48 -6 -44 Z" fill="#4f7a3a" stroke={O} strokeWidth={1} /><path d="M-6 -38 Q0 -30 6 -38 Q4 -32 0 -30 Q-4 -32 -6 -38 Z" fill="#4f7a3a" stroke={O} strokeWidth={1} /></>}
+      {h === 'wolf' && <><path d="M-7 -48 L-9 -57 L-2 -50 Z M7 -48 L9 -57 L2 -50 Z" fill="#5a4430" stroke={O} strokeWidth={1.2} /><path d="M-4 -42 L4 -42 L3 -34 Q0 -32 -3 -34 Z" fill="#b8a080" stroke={O} strokeWidth={1} /><path d="M-2 -34 L-1 -31 L0 -34 M0 -34 L1 -31 L2 -34" fill="#fff" stroke={O} strokeWidth={0.6} /></>}
+      {h === 'longhair' && <path d="M-8 -45 Q-12 -30 -9 -20 Q-6 -30 -7 -38 Z M8 -45 Q12 -30 9 -20 Q6 -30 7 -38 Z M-8 -46 Q0 -54 8 -46 Q0 -50 -8 -46 Z" fill={look.hair ?? '#16121c'} stroke={O} strokeWidth={1} />}
       {h === 'bandage' && <path d="M-7 -46 L7 -44 M-7 -40 L7 -42 M-6 -36 L6 -38" stroke="#d8d0b0" strokeWidth={2.4} />}
     </>
   );
@@ -109,7 +114,7 @@ function Item({ kind, x }: { kind?: PersonLook['item']; x: number }) {
   }
 }
 
-interface BeastLook { body: string; size?: number; head?: 'wolf' | 'boar' | 'lion' | 'goat'; wings?: string; tail?: 'scorpion' | 'bushy' | 'thin'; mane?: string; tusks?: boolean; eyes?: string }
+interface BeastLook { body: string; size?: number; head?: 'wolf' | 'boar' | 'lion' | 'goat' | 'dragon'; wings?: string; tail?: 'scorpion' | 'bushy' | 'thin'; mane?: string; tusks?: boolean; eyes?: string }
 
 function Beast(b: BeastLook): ReactNode {
   const s = b.size ?? 1;
@@ -125,6 +130,11 @@ function Beast(b: BeastLook): ReactNode {
       {b.mane && <circle cx={16} cy={-24} r={10} fill={b.mane} stroke={O} strokeWidth={1.4} />}
       {b.head === 'boar' ? (
         <path d="M14 -26 L30 -22 L32 -14 L14 -12 Z" fill={b.body} stroke={O} strokeWidth={1.5} />
+      ) : b.head === 'dragon' ? (
+        <>
+          <path d="M12 -30 Q24 -34 34 -24 L30 -18 Q20 -16 14 -16 Z M14 -30 L12 -38 L18 -31 M20 -32 L21 -39 L25 -32" fill={b.body} stroke={O} strokeWidth={1.5} />
+          <path d="M34 -24 Q40 -26 38 -20 Q42 -14 36 -17 Z" fill="#ff9a2a" stroke={O} strokeWidth={1} />
+        </>
       ) : b.head === 'lion' ? (
         <path d="M12 -30 Q24 -32 26 -22 Q26 -14 16 -16 Z" fill="#e8b070" stroke={O} strokeWidth={1.5} />
       ) : (
@@ -172,10 +182,13 @@ const ACTORS = {
   woman: Person({ robe: '#e8e0ff', skin: '#f0d8d0', hair: '#c8a060', legs: 'robe' }),
   demon: Person({ robe: '#8a1a1a', skin: '#c83a2a', head: 'horns', item: 'axe', glowEyes: '#ffd34d', wings: '#4a0a0a', bulk: 1.3 }),
   demonSmall: Person({ robe: '#6a2a3a', skin: '#c84a3a', head: 'horns', item: 'sword', glowEyes: '#ffd34d' }),
-  imp: Person({ robe: '#5a3a2a', skin: '#a0603a', head: 'horns', item: 'dagger', glowEyes: '#ffe03a', bulk: 0.8 }),
-  minotaur: Person({ robe: '#6a4a30', skin: '#5a3a24', head: 'bull', item: 'axe', bulk: 1.5 }),
-  beastman: Person({ robe: '#5a4a3a', skin: '#8a7a5a', head: 'goat', legs: 'goat', item: 'sword', glowEyes: '#ff8a3a' }),
-  mummy: Person({ robe: '#c8bc98', skin: '#c8bc98', head: 'bandage', glowEyes: '#7af0ff' }),
+  skrzat: Person({ robe: '#8a5a30', skin: '#d8a878', head: 'cap', item: 'dagger', bulk: 0.8 }),
+  licho: Person({ robe: '#5a3f8a', skin: '#6a4f9a', head: 'cyclops', item: 'axe', bulk: 1.3 }),
+  kikimora: Person({ robe: '#4a6a3c', skin: '#9fb8a0', hair: '#2f4a3a', head: 'longhair', legs: 'robe', glowEyes: '#e8ff70' }),
+  bies: Person({ robe: '#3a2e2a', skin: '#4a3a32', head: 'horns', legs: 'goat', item: 'dagger', glowEyes: '#ff6a2a', bulk: 1.4 }),
+  leszy: Person({ robe: '#5a4630', skin: '#4f7a3a', head: 'antlers', item: 'hammer', glowEyes: '#9aff5a', bulk: 1.5 }),
+  wilkolak: Person({ robe: '#5a4a3a', skin: '#8a6a4a', head: 'wolf', item: 'sword', glowEyes: '#ffd040' }),
+  strzyga: Person({ robe: '#8a8a9a', skin: '#d8d0d4', hair: '#16121c', head: 'longhair', glowEyes: '#ff3a3a' }),
   driver: Person({ robe: '#6a5a3a', head: 'hat', item: 'crossbow' }),
   statue: (
     <g>
@@ -186,8 +199,7 @@ const ACTORS = {
   ghost,
   wolf: Beast({ body: '#7a7e88', head: 'wolf', tail: 'bushy' }),
   wolfDark: Beast({ body: '#4a4e58', head: 'wolf', tail: 'bushy', eyes: '#ff5a3a' }),
-  beast: Beast({ body: '#6a4a30', head: 'boar', tail: 'thin', tusks: true, size: 1.5 }),
-  manticore: Beast({ body: '#c8904a', head: 'lion', mane: '#8a4a1a', wings: '#3a2a3a', tail: 'scorpion', size: 1.5 }),
+  zmij: Beast({ body: '#4a7a3a', head: 'dragon', wings: '#7a3a2a', tail: 'thin', size: 1.6 }),
   snake: <path d="M-24 0 Q-16 -12 -8 -2 Q0 8 8 -4 Q14 -14 18 -10 L24 -12 L20 -6 Q16 -8 12 -2 Q2 12 -8 4 Q-16 -6 -24 0 Z" fill="#5a8a2a" stroke={O} strokeWidth={1.5} />,
   tree: tree(),
   goldTree: tree(true),
@@ -565,20 +577,20 @@ const SCENES: Record<number, SceneDef & { steps?: Record<string, Partial<SceneDe
   5: { sky: 'dusk', fx: ['sparkle'], actors: [P('rocks', 280), P('satyr', 280, { y: 90, flip: true, anim: 'bob' })] },
   6: { sky: 'day', actors: [P('flower', 270, { anim: 'sway', s: 1.4 }), P('flower', 310, { anim: 'sway', s: 0.9 })] },
   7: { sky: 'void', land: 'core', fx: ['void', 'quake'], actors: [P('darkBlob', 290, { anim: 'pulse', s: 1.2 })] },
-  8: { sky: 'hell', fx: ['embers'], actors: [P('sunborn', 240, { flip: true, anim: 'bob' }), P('demonSmall', 300, { flip: true, anim: 'shake' }), P('imp', 350, { flip: true, anim: 'shake' })] },
+  8: { sky: 'hell', fx: ['embers'], actors: [P('sunborn', 240, { flip: true, anim: 'bob' }), P('demonSmall', 300, { flip: true, anim: 'shake' }), P('skrzat', 350, { flip: true, anim: 'shake' })] },
   9: { sky: 'void', fx: ['void'], actors: [P('portal', 280, { anim: 'pulse', s: 1.3 })], steps: { aim: { fx: ['void', 'sparkle'] } } },
   10: { sky: 'storm', fx: ['rain', 'lightning', 'wind'], actors: [P('tree', 320, { anim: 'sway' })] },
   11: { sky: 'storm', land: 'mountains', fx: ['quake'], actors: [P('rocks', 270, { y: 70, anim: 'shake' }), P('rocks', 320, { y: 88, s: 0.8, anim: 'shake' }), P('rocks', 220, { s: 0.6, anim: 'shake' })] },
   12: { sky: 'dusk', actors: [P('wagon', 300, { flip: true }), P('bandit', 240, { anim: 'shake' }), P('bandit', 360, { flip: true, anim: 'shake' })] },
   13: { sky: 'night', fx: ['stars', 'sparkle'], actors: [P('pond', 280, { anim: 'pulse' })] },
-  14: { sky: 'dusk', fx: ['fog'], actors: [P('tree', 320), P('woman', 290, { o: 0.45, anim: 'float', flip: true })] },
+  14: { sky: 'dusk', fx: ['fog'], actors: [P('tree', 320), P('kikimora', 290, { o: 0.6, anim: 'float', flip: true })] },
   15: { sky: 'day', actors: [P('merchant', 280, { flip: true, anim: 'bob' })], steps: { gift: { fx: ['sparkle'] } } },
   16: { sky: 'gold', fx: ['sparkle'], actors: [P('rocks', 300, { s: 2.2 }), P('goldTree', 300, { y: 64, s: 1.2, anim: 'sway' })] },
   17: { sky: 'dusk', fx: ['sparkle'], actors: [P('statue', 280, { flip: true, anim: 'pulse' })] },
   18: { sky: 'dusk', fx: ['fog'], actors: [P('sarcophagus', 280)], steps: { open: { sky: 'night', fx: ['greenfog'], actors: [P('sarcophagusOpen', 280, { anim: 'pulse' })] } } },
   19: { sky: 'dusk', actors: [P('stump', 280), P('myrmid', 320, { flip: true, anim: 'bob' })] },
   20: { sky: 'dusk', actors: [P('arrow', 180), P('archer', 320, { flip: true, o: 0.7 }), P('tree', 350), P('archer', 370, { flip: true, o: 0.5 })] },
-  21: { sky: 'hell', fx: ['embers', 'fire'], actors: [P('demon', 290, { flip: true, anim: 'bob', s: 1.3 })] },
+  21: { sky: 'hell', fx: ['embers', 'fire'], actors: [P('licho', 290, { flip: true, anim: 'bob', s: 1.3 })] },
   22: { sky: 'dusk', fx: ['sparkle'], actors: [P('wagon', 320, { flip: true, o: 0.6 }), P('book', 250, { anim: 'pulse' })] },
   23: { sky: 'dusk', land: 'cave', actors: [P('caveMouth', 290)] },
   24: { sky: 'night', fx: ['stars', 'fog'], actors: [P('witch', 300, { flip: true, anim: 'float' })] },
@@ -597,7 +609,7 @@ const SCENES: Record<number, SceneDef & { steps?: Record<string, Partial<SceneDe
     sky: 'dusk', fx: ['embers'], actors: [P('anvil', 250), P('smith', 300, { flip: true, anim: 'bob' })],
     steps: { refused: { fx: [], actors: [P('anvil', 250), P('smith', 300, { anim: 'bob' })] }, choose: { fx: ['embers', 'sparkle'] } },
   },
-  30: { sky: 'hell', fx: ['quake'], actors: [P('minotaur', 290, { flip: true, anim: 'shake', s: 1.2 })] },
+  30: { sky: 'hell', fx: ['quake'], actors: [P('leszy', 290, { flip: true, anim: 'shake', s: 1.2 })] },
   31: { sky: 'dusk', fx: ['fog'], actors: [P('hut', 290)] },
   33: { sky: 'day', land: 'mountains', fx: ['sparkle'], actors: [P('waterfall', 290)] },
   34: { sky: 'dusk', actors: [P('tower', 290)], steps: { top: { sky: 'night', fx: ['stars', 'sparkle'], actors: [P('tower', 290, { s: 1.4, y: 140 }), P('treasure', 290, { y: 70, anim: 'pulse' })] } } },
@@ -605,17 +617,17 @@ const SCENES: Record<number, SceneDef & { steps?: Record<string, Partial<SceneDe
   36: { sky: 'gold', land: 'fields', fx: ['sparkle'], actors: [P('stone', 280, { anim: 'pulse' })] },
   37: { sky: 'day', actors: [P('stump', 280), P('flintborn', 320, { flip: true, anim: 'bob' })] },
   38: { sky: 'cave', land: 'cave', actors: [P('boulder', 290)], steps: { treasure: { fx: ['sparkle'], actors: [P('caveMouth', 290), P('treasure', 290, { anim: 'pulse' })] } } },
-  39: { sky: 'dusk', actors: [P('imp', 230, { flip: true, anim: 'shake' }), P('imp', 280, { anim: 'shake' }), P('imp', 330, { flip: true, anim: 'shake' }), P('imp', 370, { anim: 'shake', s: 0.8 })] },
-  40: { sky: 'dusk', actors: [P('beastman', 270, { flip: true, anim: 'shake' }), P('beastman', 330, { flip: true, anim: 'bob' })] },
+  39: { sky: 'dusk', actors: [P('skrzat', 230, { flip: true, anim: 'shake' }), P('skrzat', 280, { anim: 'shake' }), P('skrzat', 330, { flip: true, anim: 'shake' }), P('skrzat', 370, { anim: 'shake', s: 0.8 })] },
+  40: { sky: 'dusk', actors: [P('wilkolak', 270, { flip: true, anim: 'shake' }), P('wilkolak', 330, { flip: true, anim: 'bob' })] },
   42: { sky: 'dusk', actors: [P('chasm', 270, { y: 104, s: 1.4 })] },
   44: { sky: 'void', fx: ['quake', 'void'], actors: [P('rocks', 250, { anim: 'shake' }), P('darkBlob', 330, { s: 0.7, anim: 'pulse' })] },
-  45: { sky: 'dusk', actors: [P('beast', 290, { flip: true, anim: 'shake' })] },
+  45: { sky: 'dusk', actors: [P('bies', 290, { flip: true, anim: 'shake' })] },
   46: { sky: 'day', actors: [P('snake', 260, { flip: true, anim: 'sway', s: 1.2 })] },
   47: { sky: 'day', actors: [P('keeper', 280, { flip: true, anim: 'bob' })] },
   48: { sky: 'day', fx: ['sparkle'], actors: [P('spikes', 220), P('spikes', 300), P('spikes', 370, { s: 0.8 })] },
-  49: { sky: 'hell', fx: ['wind'], actors: [P('manticore', 290, { flip: true, anim: 'bob' })] },
+  49: { sky: 'hell', fx: ['fire', 'embers'], actors: [P('zmij', 290, { flip: true, anim: 'bob' })] },
   50: { sky: 'dusk', fx: ['sparkle'], actors: [P('chests', 290, { s: 1.4 })] },
-  51: { sky: 'dusk', actors: [P('pack', 250), P('imp', 300, { flip: true, anim: 'shake' })] },
+  51: { sky: 'dusk', actors: [P('pack', 250), P('skrzat', 300, { flip: true, anim: 'shake' })] },
   52: { sky: 'dusk', land: 'mountains', fx: ['fog'], actors: [P('boneBridge', 280, { y: 100 }), P('treasure', 372, { y: 100, s: 0.7, anim: 'pulse' })] },
   53: { sky: 'dusk', fx: ['sparkle'], actors: [P('stump', 300), P('bard', 300, { y: 102, flip: true, anim: 'bob' }), P('lute', 290, { y: 96 })] },
   54: { sky: 'dusk', actors: [P('scales', 260, { s: 1.2 }), P('keeper', 320, { flip: true, anim: 'bob' })] },
@@ -641,7 +653,7 @@ const SCENES: Record<number, SceneDef & { steps?: Record<string, Partial<SceneDe
   614: { sky: 'dusk', land: 'city', fx: ['stars'], actors: [P('beggar', 300, { flip: true, anim: 'sway' })] },
   615: { sky: 'storm', land: 'village', fx: ['rain'], actors: [P('wagon', 300, { y: 118 }), P('driver', 350, { flip: true, anim: 'shake' })] },
   700: { sky: 'night', fx: ['stars'], actors: [P('campfire', 300), P('bandit', 260, { flip: true, anim: 'bob' }), P('bandit', 345, { flip: true, anim: 'shake' })] },
-  701: { sky: 'dusk', actors: [P('bones', 250), P('beastman', 310, { flip: true, anim: 'shake', s: 1.2 })] },
+  701: { sky: 'dusk', actors: [P('bones', 250), P('wilkolak', 310, { flip: true, anim: 'shake', s: 1.2 })] },
   702: { sky: 'night', fx: ['greenfog'], actors: [P('hut', 340), P('witch', 280, { flip: true, anim: 'sway' })] },
   // The quiet card: nothing but the wind blowing over the fragment (Jacob, 2026-12-04).
   800: { sky: 'day', fx: ['wind', 'leaves'], actors: [], hero: false },
@@ -659,7 +671,7 @@ const ROOMS: Record<number, SceneDef> = {
   5: { sky: 'cave', land: 'dungeon', fx: ['fog'], actors: [P('rocks', 290)] },
   6: { sky: 'cave', land: 'dungeon', fx: ['sparkle'], actors: [P('altar', 290, { anim: 'pulse' })] },
   7: { sky: 'cave', land: 'dungeon', fx: ['sparkle'], actors: [P('treasure', 290)] },
-  8: { sky: 'hell', land: 'dungeon', fx: ['embers'], actors: [P('demon', 290, { flip: true, anim: 'bob', s: 1.3 })] },
+  8: { sky: 'hell', land: 'dungeon', fx: ['embers'], actors: [P('licho', 290, { flip: true, anim: 'bob', s: 1.3 })] },
   9: { sky: 'cave', land: 'dungeon', actors: [P('bandit', 250, { flip: true, anim: 'bob' }), P('bandit', 300, { flip: true, anim: 'bob' }), P('bandit', 350, { flip: true, anim: 'bob' })] },
   10: { sky: 'gold', land: 'dungeon', fx: ['sparkle'], actors: [P('treasure', 260, { s: 1.3 }), P('treasure', 320)] },
 };
@@ -667,8 +679,8 @@ const THEME_ROOMS: Record<number, Partial<Record<number, SceneDef>>> = {
   10: { 5: { sky: 'cave', land: 'dungeon', fx: ['sparkle'], actors: [P('rocks', 290, { s: 1.2 })] }, 8: { sky: 'cave', land: 'dungeon', actors: [P('statue', 290, { flip: true, anim: 'shake', s: 1.3 })] } },
   11: { 1: { sky: 'cave', land: 'dungeon', actors: [P('web', 290, { y: 70 })] }, 5: { sky: 'cave', land: 'dungeon', actors: [P('web', 270, { y: 70 }), P('web', 330, { y: 60, s: 0.7 })] }, 8: { sky: 'cave', land: 'dungeon', actors: [P('web', 290, { y: 60 }), P('spider', 290, { flip: true, anim: 'prowl', s: 1.6 })] } },
   12: { 5: { sky: 'cave', land: 'dungeon', fx: ['fog'], actors: [P('pond', 290, { s: 1.4 })] }, 8: { sky: 'night', land: 'dungeon', fx: ['fog'], actors: [P('pond', 290, { s: 1.4 }), P('woman', 290, { y: 96, o: 0.7, anim: 'float' })] } },
-  13: { 5: { sky: 'cave', land: 'catacomb', actors: [P('sarcophagus', 230, { s: 0.7 }), P('sarcophagus', 290, { s: 0.7 }), P('sarcophagus', 350, { s: 0.7 })] }, 8: { sky: 'cave', land: 'catacomb', fx: ['greenfog'], actors: [P('mummy', 290, { flip: true, anim: 'bob', s: 1.3 })] } },
-  14: { 1: { sky: 'void', land: 'dungeon', fx: ['void'], actors: [P('portal', 290, { anim: 'pulse' })] }, 5: { sky: 'void', land: 'dungeon', fx: ['void'], actors: [P('altar', 290), P('darkBlob', 290, { y: 70, s: 0.6, anim: 'pulse' })] }, 8: { sky: 'void', land: 'dungeon', fx: ['void'], actors: [P('demon', 290, { flip: true, anim: 'bob', s: 1.3 })] } },
+  13: { 5: { sky: 'cave', land: 'catacomb', actors: [P('sarcophagus', 230, { s: 0.7 }), P('sarcophagus', 290, { s: 0.7 }), P('sarcophagus', 350, { s: 0.7 })] }, 8: { sky: 'cave', land: 'catacomb', fx: ['greenfog'], actors: [P('strzyga', 290, { flip: true, anim: 'bob', s: 1.3 })] } },
+  14: { 1: { sky: 'void', land: 'dungeon', fx: ['void'], actors: [P('portal', 290, { anim: 'pulse' })] }, 5: { sky: 'void', land: 'dungeon', fx: ['void'], actors: [P('altar', 290), P('darkBlob', 290, { y: 70, s: 0.6, anim: 'pulse' })] }, 8: { sky: 'void', land: 'dungeon', fx: ['void'], actors: [P('licho', 290, { flip: true, anim: 'bob', s: 1.3 })] } },
 };
 
 function sceneFor(card: number, step: string): SceneDef | null {
