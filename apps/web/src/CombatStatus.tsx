@@ -213,6 +213,18 @@ export function heroStatuses(game: GameState, me: PlayerState, combat: CombatSta
   // Poison or rot taken in the round now playing back: the hero did not bear it yet when the round began.
   for (const id of FIGHT_ILLS) {
     if (!live.heroIll?.(id) || me.conditions.some((x) => x.id === id)) continue;
+    if (id === 'burn') {
+      out.push({
+        key: `c-${id}`, icon: '♨', glyph: 'flame', tone: 'debuff',
+        name: pl ? 'Podpalenie' : 'Ablaze',
+        short: pl ? '−2 Żyw. co rundę' : '−2 Vitality a round',
+        effect: pl
+          ? 'Na koniec każdej rundy walki tracisz 2 Żyw., potem rzucasz test Zręczności: udany gasi ogień. Po walce trwa dalej, aż przejdziesz test na początku tury.'
+          : 'At the end of each fight round you lose 2 Vitality, then test Dexterity: a pass puts the fire out. After the fight it stays until you pass the test at the start of a turn.',
+        duration: pl ? 'aż przejdziesz test Zręczności · rzut co rundę' : 'until you pass a Dexterity test · thrown each round',
+      });
+      continue;
+    }
     const rot = id === 'rot';
     out.push({
       key: `c-${id}`, icon: '☠', glyph: 'venom', tone: 'debuff',

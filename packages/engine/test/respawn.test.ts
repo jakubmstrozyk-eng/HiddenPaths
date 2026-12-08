@@ -58,8 +58,8 @@ describe('death and waking again (Jacob, 2026-11-27)', () => {
   });
 
   it('people, demons and the like are thinking foes; beasts and the dead are not', () => {
-    for (const id of ['bandit', 'witch', 'nomadWarrior', 'voidDemon', 'imp', 'beastman', 'minotaur', 'riftWarden']) expect(ENEMIES[id]!.sentient, id).toBe(true);
-    for (const id of ['wolf', 'bear', 'giantSpider', 'mummy', 'kikimora', 'raven', 'manticore']) expect(ENEMIES[id]!.sentient, id).toBeFalsy();
+    for (const id of ['bandit', 'babaJaga', 'nomadWarrior', 'licho', 'skrzat', 'wilkolak', 'leszy', 'czernobog']) expect(ENEMIES[id]!.sentient, id).toBe(true);
+    for (const id of ['wolf', 'bear', 'giantSpider', 'strzyga', 'kikimora', 'raven', 'zmij']) expect(ENEMIES[id]!.sentient, id).toBeFalsy();
   });
 
   it('a hero killed by a faster foe makes no move: the fight ends there (Jacob, 2026-11-29)', () => {

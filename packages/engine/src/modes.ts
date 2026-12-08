@@ -10,8 +10,8 @@ import { Rng, seedFromString } from './rng';
 import type { GameState, LogEntry, PlayerState, Service } from './state';
 import type { WinMode } from './config';
 
-/** The beast of the Beast hunt: the manticore, the strongest foe the game has. */
-export const BEAST_ENEMY = 'manticore';
+/** The beast of the Beast hunt: the Zmij, the strongest foe the game has. */
+export const BEAST_ENEMY = 'zmij';
 /** A Trace is 6 points: 1 for each new fragment, 2 for each finished event card. 3 Traces call the Beast out. */
 export const TRAIL_POINTS = 6;
 export const TRACES_NEEDED = 3;

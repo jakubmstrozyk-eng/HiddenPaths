@@ -180,7 +180,7 @@ describe('fight cards', () => {
   it('Flashbang dazes: −20, then −10, then −5', () => {
     const g = make('explorer');
     for (let seed = 1; seed < 30; seed++) {
-      const { c } = fightWith(g, 'explorer-flashbang', ['minotaur'], seed);
+      const { c } = fightWith(g, 'explorer-flashbang', ['leszy'], seed);
       if (c.foes[0]!.dazed === undefined) continue;
       expect(c.foes[0]!.dazed).toBe(1);
       return;

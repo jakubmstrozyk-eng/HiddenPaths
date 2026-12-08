@@ -153,6 +153,7 @@ const UI = {
   foeBurn: { pl: 'Gaszenie ognia: test Siły', en: 'Putting the fire out: Strength test' },
   foeShakeIll: { pl: 'Walka z dolegliwością: test Siły', en: 'Shaking off the ill: Strength test' },
   heroShakePoison: { pl: 'Walka z trucizną: test Siły', en: 'Fighting the poison: Strength test' },
+  heroShakeBurn: { pl: 'Gaszenie ognia: test Zręczności', en: 'Putting out the fire: Dexterity test' },
   heroShakeRot: { pl: 'Walka ze zgnilizną: test Zręczności', en: 'Fighting the rot: Dexterity test' },
   testRiposte: { pl: 'Odpowiedź: test Walki −10', en: 'Riposte: Combat test −10' },
   cardAtCook: { pl: 'Użyjesz jej, przyrządzając pożywienie (przycisk obok mapy).', en: 'You use it when you prepare food (the button beside the map).' },

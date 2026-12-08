@@ -277,15 +277,15 @@ export const BOUNTY_CARDS: EventCard[] = [
   },
   {
     id: BOUNTY_CARD_BASE + 1, hostile: true,
-    title: t('Legowisko zwierzoludzia', "The beastman's lair"),
-    text: t('Wśród ogryzionych kości stoi zwierzoludź z listu gończego. Ryczy i rusza na Ciebie.', 'Among gnawed bones stands the beastman from the poster. It roars and charges.'),
-    steps: { start: { options: [opt(t('Do walki!', 'Fight!'), [{ do: 'fight', enemies: ['beastman'] }])] } },
+    title: t('Legowisko wilkołaka', "The werewolf's lair"),
+    text: t('Wśród ogryzionych kości stoi wilkołak z listu gończego. Wyje i rusza na Ciebie.', 'Among gnawed bones stands the werewolf from the poster. It howls and charges.'),
+    steps: { start: { options: [opt(t('Do walki!', 'Fight!'), [{ do: 'fight', enemies: ['wilkolak'] }])] } },
   },
   {
     id: BOUNTY_CARD_BASE + 2, hostile: true,
-    title: t('Chata wiedźmy', "The witch's hut"),
-    text: t('Z komina krzywej chaty unosi się zielony dym. Wiedźma z listu gończego już na Ciebie czeka.', 'Green smoke rises from the chimney of a crooked hut. The witch from the poster is waiting for you.'),
-    steps: { start: { options: [opt(t('Do walki!', 'Fight!'), [{ do: 'fight', enemies: ['witch'] }])] } },
+    title: t('Chata Baby Jagi', "Baba Yaga's hut"),
+    text: t('Z komina krzywej chaty unosi się zielony dym. Baba Jaga z listu gończego już na Ciebie czeka.', 'Green smoke rises from the chimney of a crooked hut. Baba Yaga from the poster is waiting for you.'),
+    steps: { start: { options: [opt(t('Do walki!', 'Fight!'), [{ do: 'fight', enemies: ['babaJaga'] }])] } },
   },
 ];
 export const isBountyCard = (id: number | undefined) => id !== undefined && id >= BOUNTY_CARD_BASE && id < BOUNTY_CARD_BASE + 50;

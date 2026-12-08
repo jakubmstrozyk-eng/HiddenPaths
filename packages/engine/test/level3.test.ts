@@ -129,7 +129,7 @@ describe('level 3 cards', () => {
     p.character.attributes.dex = 99;
     let hidden = false;
     for (let seed = 1; seed < 30 && !hidden; seed++) {
-      const c = startCombat(worldView(g), ['mummy']);
+      const c = startCombat(worldView(g), ['strzyga']);
       const r = combatTurn(worldView(g), structuredClone(p), c, { move: 'card', card: 'diver-camouflage' }, new Rng(seed));
       if (r.result === 'hidden') hidden = true;
       expect(combatMoves(p, c).some((m) => m.move === 'card' && m.card === 'diver-camouflage')).toBe(false);
@@ -234,13 +234,13 @@ describe('level 3 cards', () => {
       const p = g.players[0]!;
       p.character.attributes.com = 99;
       p.character.vitality = 99;
-      p.combat = startCombat(worldView(g), ['imp', 'imp']);
+      p.combat = startCombat(worldView(g), ['skrzat', 'skrzat']);
       for (const f of p.combat.foes) f.vitality = 1;
       while (g.players[0]!.combat) {
         const foe = g.players[0]!.combat!.foes.find((f) => f.vitality > 0)!;
         g = applyAction(g, 'p', { type: 'combat', move: { move: 'attack', target: foe.uid } });
       }
-      expect(g.players[0]!.counters['scalp:imp']).toBe(fight);
+      expect(g.players[0]!.counters['scalp:skrzat']).toBe(fight);
     }
   });
 

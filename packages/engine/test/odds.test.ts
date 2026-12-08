@@ -17,7 +17,7 @@ describe('fight odds', () => {
   });
 
   it('rates an imp easier than a bear', () => {
-    const imp = fightOdds(worldView(game), me, startCombat(worldView(game), ['imp']));
+    const imp = fightOdds(worldView(game), me, startCombat(worldView(game), ['skrzat']));
     const bear = fightOdds(worldView(game), me, startCombat(worldView(game), ['bear']));
     expect(imp.win).toBeGreaterThan(bear.win);
   });
@@ -31,7 +31,7 @@ describe('random foes by level', () => {
   it('keeps bears, beastmen and giant spiders away until level 3', async () => {
     const { randomFoesFor } = await import('@hp/content');
     for (const level of [1, 2]) expect(randomFoesFor(level)).not.toContain('bear');
-    expect(randomFoesFor(1)).toEqual(['wolf', 'bandit', 'mummy', 'raven', 'imp']);
+    expect(randomFoesFor(1)).toEqual(['wolf', 'bandit', 'strzyga', 'raven', 'skrzat']);
     expect(randomFoesFor(3)).toContain('bear');
   });
 });
@@ -54,7 +54,7 @@ describe("Jacob's movement and fight rules", async () => {
 
   it('a finished fight leaves no Speed or Stamina', () => {
     let g = fresh();
-    g.players[0]!.combat = begin(view(g), ['imp']);
+    g.players[0]!.combat = begin(view(g), ['skrzat']);
     for (let i = 0; i < 40 && g.players[0]!.combat; i++) {
       g = applyAction(g, 'p', { type: 'combat', move: { move: 'attack', target: g.players[0]!.combat!.foes.find((f) => f.vitality > 0)!.uid } });
     }

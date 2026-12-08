@@ -166,7 +166,7 @@ describe('combat', () => {
     let state = game();
     const p = currentPlayer(state);
     p.position = neighbours(state.map, p.start)[0]!;
-    p.combat = startCombat(worldView(state), ['manticore']);
+    p.combat = startCombat(worldView(state), ['zmij']);
     p.character.vitality = 1;
     for (const k of Object.keys(p.character.attributes)) (p.character.attributes as Record<string, number>)[k] = -200;
     for (let i = 0; i < 30 && currentPlayer(state).combat; i++) {
@@ -242,7 +242,7 @@ describe('levelling and winning', () => {
     p.character.xp = LEVEL_XP[2]! - 1;
     const maxVit = p.character.maxVitality;
     // Choose to walk on (no XP); then give XP through a fight win.
-    p.combat = startCombat(worldView(state), ['imp']);
+    p.combat = startCombat(worldView(state), ['skrzat']);
     p.pendingEvent = null;
     strong(state);
     for (let i = 0; i < 10 && currentPlayer(state).combat; i++) {

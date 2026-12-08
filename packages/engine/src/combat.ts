@@ -17,7 +17,7 @@ export interface Foe {
   enemy: string;
   vitality: number;
   maxVitality: number;
-  /** Attacks made so far, for the manticore's every-third sting. */
+  /** Attacks made so far, for the Zmij's every-third fire breath and the spider's sting. */
   attacks: number;
   /** Loses its next attack (stunning rune). */
   stunned: boolean;
@@ -203,6 +203,8 @@ export type CombatEvent =
   | { type: 'reload' }
   | { type: 'foeDown'; uid: string; enemy: string }
   | { type: 'poisoned'; who: string; condition?: string }
+  /** A foe breathes fire: it scorches the hero and every beast and ally beside them. */
+  | { type: 'breath'; uid: string }
   /**
    * Vitality a foe loses at the end of a round to an ill on it. `ill` names it (poison, bleeding, fire...; missing in
    * old logs: poison), `result` is the Strength test to be rid of it after the loss and `cured` when that test passed.
@@ -246,7 +248,7 @@ export const FOE_ILLS: FoeIll[] = ['poisoned', 'venom', 'rising', 'bleed', 'woun
 /** Whether the foe bears the ill now. */
 export const hasIll = (foe: Foe, ill: FoeIll) => (ill === 'poisoned' ? foe.poisoned : ill === 'gash' ? !!foe.gash : ill === 'venom' ? !!foe.venom : foe[ill] !== undefined);
 /** The ills a fight puts on the hero (enemy traits); they bite every fight round, not only on the map. */
-export const FIGHT_ILLS = ['poison', 'rot'];
+export const FIGHT_ILLS = ['poison', 'rot', 'burn'];
 
 /** What a `status` event says happened. */
 export type CardStatus =
@@ -1368,12 +1370,17 @@ export function combatTurn(
     }
     // With companions in the fight, each foe picks whom to strike: the hero or one of the beasts.
     const beside = pets();
-    if (beside.length) {
+    // Fire breath (the Zmij, every third attack): the flames sweep over every companion and ally, and the hero too.
+    const breath = enemy.traits.includes('fireBreath') && (foe.attacks + 1) % 3 === 0;
+    if (breath) {
+      events.push({ type: 'breath', uid: foe.uid });
+      for (const pet of beside) strikePet(foe, enemy, pet, 1, false);
+    } else if (beside.length) {
       const pick = rng.int(beside.length + 1);
       if (pick > 0) return strikePet(foe, enemy, beside[pick - 1]!);
     }
     foe.attacks++;
-    const sting = enemy.traits.includes('stinger') && foe.attacks % 3 === 0;
+    const sting = (enemy.traits.includes('stinger') && foe.attacks % 3 === 0) || breath;
     const result = test(rng, enemy.com, (fleeing ? 10 : 0) + foeMod(foe, 'com'));
     // Riposte: in the defensive stance the Guardian answers every attack with the spear.
     const riposte = () => {
@@ -1445,6 +1452,10 @@ export function combatTurn(
       addCondition(actor, 'poison', { pl: 'Zatrucie', en: 'Poisoned' }, 'str', 1);
       events.push({ type: 'poisoned', who: HERO, condition: 'poison' });
     }
+    if (breath) {
+      addCondition(actor, 'burn', { pl: 'Podpalenie', en: 'Ablaze' }, 'dex', 2);
+      events.push({ type: 'poisoned', who: HERO, condition: 'burn' });
+    }
     if (enemy.traits.includes('rot')) {
       addCondition(actor, 'rot', { pl: 'Zgnilizna', en: 'Rot' }, 'dex', 2);
       events.push({ type: 'poisoned', who: HERO, condition: 'rot' });
@@ -1464,14 +1475,14 @@ export function combatTurn(
   };
 
   /** A foe's blow at one of the hero's beasts: no armour, no parry. */
-  const strikePet = (foe: Foe, enemy: Enemy, pet: Companion) => {
-    foe.attacks++;
+  const strikePet = (foe: Foe, enemy: Enemy, pet: Companion, extra = 0, count = true) => {
+    if (count) foe.attacks++;
     const result = test(rng, enemy.com, foeMod(foe, 'com'));
     if (!result.success) {
       events.push({ type: 'strike', by: foe.uid, target: pet.uid, result });
       return;
     }
-    const strength = strengthStep(enemy.str) + enemy.weapon.power;
+    const strength = strengthStep(enemy.str) + enemy.weapon.power + extra;
     const damageRoll = damageDie(rng, enemy.traits.includes('penetrating'));
     const damage = Math.max(0, strength + damageRoll);
     pet.vitality -= damage;
@@ -1662,7 +1673,7 @@ export function drinkPotion(world: WorldView, actor: ActorState, id: string) {
     if (effect.target === 'speed') actor.speedLeft += effect.amount;
   }
   // Clears poison too: the rules end poison "until healed".
-  if (item.heal) actor.conditions = actor.conditions.filter((cnd) => cnd.id !== 'poison' && cnd.id !== 'rot' && cnd.id !== 'foulAir');
+  if (item.heal) actor.conditions = actor.conditions.filter((cnd) => cnd.id !== 'poison' && cnd.id !== 'rot' && cnd.id !== 'burn' && cnd.id !== 'foulAir');
   // The Elder's Potion of Life ends every ill and every curse on the hero.
   if (item.cureAll) {
     actor.conditions = [];
