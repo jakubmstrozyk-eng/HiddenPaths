@@ -70,6 +70,8 @@ export interface Foe {
 export interface CombatState {
   foes: Foe[];
   turn: number;
+  /** What the hero declared last round (parry, stance, dodge): it guards against the faster foes who strike first next round. */
+  guard?: 'parry' | 'stance' | 'dodge';
   /** +10 to every hero test this turn, from focusing on the last one. */
   focus: boolean;
   /** The hero loses this turn (Kikimora's shriek). */
@@ -610,6 +612,10 @@ export function combatTurn(
   const stance = move.move === 'card' && move.card === 'guardian-stance' && !combat.heroStunned;
   // So is the Wraith's dodge (Untouchable).
   const dodging = move.move === 'card' && move.card === 'wraith-untouchable' && !combat.heroStunned;
+  // What the hero declared last round still guards against the faster foes who strike first this round (Jacob, 2026-12-08).
+  const was = combat.guard;
+  combat.guard = parrying ? 'parry' : stance ? 'stance' : dodging ? 'dodge' : undefined;
+  const guarded = (kind: 'parry' | 'stance' | 'dodge', now: boolean) => (heroActed ? now : was === kind);
   let fled = false;
   let hidden = false;
   let enthralled = false;
@@ -1386,14 +1392,14 @@ export function combatTurn(
     const result = test(rng, enemy.com, (fleeing && heroActed ? 10 : 0) + foeMod(foe, 'com'));
     // Riposte: in the defensive stance the Guardian answers every attack with the spear.
     const riposte = () => {
-      if (stance && heroActed && cards.includes('guardian-riposte') && foe.vitality > 0) swing(foe, { mod: -10, power: 1, card: 'guardian-riposte' });
+      if (guarded('stance', stance) && cards.includes('guardian-riposte') && foe.vitality > 0) swing(foe, { mod: -10, power: 1, card: 'guardian-riposte' });
     };
     if (!result.success) {
       events.push({ type: 'strike', by: foe.uid, target: HERO, result });
       riposte();
       return;
     }
-    if (stance && heroActed) {
+    if (guarded('stance', stance)) {
       events.push({ type: 'strike', by: foe.uid, target: HERO, result, blocked: true, card: 'guardian-stance' });
       riposte();
       return;
@@ -1405,7 +1411,7 @@ export function combatTurn(
       return;
     }
     // Untouchable: the Wraith slips each blow of the round on a plain Dexterity test.
-    if (dodging && heroActed) {
+    if (guarded('dodge', dodging)) {
       const dodge = ht('dex', focus + vigilance);
       events.push({ type: 'cardTest', card: 'wraith-untouchable', attribute: 'dex', result: dodge });
       if (dodge.success) {
@@ -1413,7 +1419,7 @@ export function combatTurn(
         return;
       }
     }
-    if (parrying && heroActed) {
+    if (guarded('parry', parrying)) {
       const shield = actor.character.equipment.shield ? 15 : 0;
       const parry = ht('com', focus + shield + comMod(foe.enemy), enemy.kind);
       if (parry.success && parry.roll <= result.roll) {

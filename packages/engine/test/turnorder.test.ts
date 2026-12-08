@@ -58,4 +58,22 @@ describe('fight round: initiative kept, target chosen at the hero\'s turn (Jacob
     // The wolf strikes first in both rounds, and the parry cannot have changed that blow.
     expect(parry[0]).toEqual(attack[0]);
   });
+
+  it('a parry made in one round guards against the faster foe at the start of the next (Jacob, 2026-12-08)', () => {
+    const g = make();
+    const p = g.players[0]!;
+    p.character.attributes.dex = 1;
+    p.character.vitality = 999;
+    let guarded = false;
+    for (let seed = 0; seed < 40 && !guarded; seed++) {
+      const c = startCombat(worldView(g), ['wolf']);
+      c.foes[0]!.vitality = 999;
+      const hero = structuredClone(p);
+      combatTurn(worldView(g), hero, c, { move: 'parry' }, new Rng(seed));
+      const next = combatTurn(worldView(g), hero, c, { move: 'attack', target: 'wolf-1' }, new Rng(seed + 100)).events as { type: string; by?: string; parry?: unknown }[];
+      const first = next.find((e) => e.type === 'strike' && e.by !== 'hero');
+      if (first?.parry) guarded = true;
+    }
+    expect(guarded).toBe(true);
+  });
 });
