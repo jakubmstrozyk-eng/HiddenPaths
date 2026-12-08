@@ -464,7 +464,20 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
       const onIt = cells[nextMe.position]?.terrain;
       const terrain = !onIt || onIt === 'void' ? 'core' : onIt;
       setStory({ title: terrain === 'core' ? tx({ pl: 'Kamień początku', en: 'Stone of Beginnings' }) : tx(TERRAINS[terrain].name), lines: fresh, xp: gained, gains: gainsAcc });
-    } else if ((gainsAcc.length || (gained > 0 && a.type !== 'move')) && a.type !== 'buy' && a.type !== 'sell') {
+    } else if (a.type === 'buy' || a.type === 'sell') {
+      // A purchase or sale ends on a small result card: what changed hands and what is left (Jacob, 2026-12-08).
+      const deal = entries.find((e) => e.type === 'traded' && e.player === me.id);
+      if (deal && deal.type === 'traded') {
+        const left = nextMe.character.gold;
+        const leftLine = tx({ pl: `Zostało Ci ${left} zł.`, en: `You have ${left} gold left.` });
+        setStory({
+          title: deal.bought ? tx({ pl: 'Zakup', en: 'Purchase' }) : tx({ pl: 'Sprzedaż', en: 'Sale' }),
+          lines: [describe(deal, T) ?? '', leftLine].filter(Boolean),
+          xp: 0,
+          gains: deal.bought ? [{ kind: 'item', id: deal.item, n: 1 }] : [],
+        });
+      }
+    } else if ((gainsAcc.length || (gained > 0 && a.type !== 'move'))) {
       // Anything else that brought an item, gold or experience (a quest handed in, a skill card that made
       // something, a smelting) ends on the same summary, with what it gives (Jacob, 2026-11-29). A step's own
       // experience shows on the new fragment's reveal instead.
@@ -645,7 +658,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               <MoveBar icon="speed" label={t('speed')} left={me.speedLeft} max={c.speed} kind="speed" />
               <MoveBar icon="stamina" label={t('stamina')} left={me.staminaLeft} max={c.stamina} kind="stamina" />
               <Stat key={hurt?.key ?? 'vit'} icon="vitality" label={t('vitality')} value={`${c.vitality}/${c.maxVitality}`} warn={c.vitality <= c.maxVitality / 3} hit={!!hurt} />
-              <FoodBar food={c.food} meals={meal.needed} eaten={meal.eaten} label={t('food')} canEat={canEat && quiet} urgent={noMovesLeft} onEat={eat} />
+              <FoodBar food={c.food} meals={outside ? 0 : meal.needed} eaten={meal.eaten} idle={outside} label={t('food')} canEat={canEat && quiet && !outside} urgent={noMovesLeft} onEat={eat} />
               <FatigueBar actions={me.actionsSinceCamp} onCamp={myTurn && quiet && !outside && actions.some((a) => a.type === 'camp' && !a.card && !a.research) ? () => camp({ type: 'camp' }) : null} />
             </div>
   );
@@ -1232,8 +1245,8 @@ function mealNote(meal: { needed: number; left: number }, food: number, locale: 
  * Food as a row of rations, with the bread button: the player eats this round's meal themselves.
  * The button glows until they do, and pulses red once the hero has nowhere left to walk this turn.
  */
-function FoodBar({ food, meals, eaten, label, canEat, urgent, onEat }: {
-  food: number; meals: number; eaten: number; label: string; canEat: boolean; urgent: boolean; onEat: () => void;
+function FoodBar({ food, meals, eaten, idle = false, label, canEat, urgent, onEat }: {
+  idle?: boolean; food: number; meals: number; eaten: number; label: string; canEat: boolean; urgent: boolean; onEat: () => void;
 }) {
   const { locale } = useT();
   const pl = locale === 'pl';
@@ -1242,7 +1255,7 @@ function FoodBar({ food, meals, eaten, label, canEat, urgent, onEat }: {
   const days = meals === 0 ? null : Math.floor(food / Math.max(1, meals));
   return (
     <span className={`stat movebar food food-stat ${left > 0 ? 'due' : ''} ${left > 0 && food < left ? 'warn' : ''}`} role="meter" aria-label={label} aria-valuemin={0} aria-valuenow={food}>
-      <small>{label} · {meals === 0 ? (pl ? 'dziś bez posiłku' : 'no meal today') : `${meals}/${pl ? 'runda' : 'round'}`}</small>
+      <small>{label} · {idle ? (pl ? 'przed wyruszeniem' : 'before setting out') : meals === 0 ? (pl ? 'dziś bez posiłku' : 'no meal today') : `${meals}/${pl ? 'runda' : 'round'}`}</small>
       <b><Icon name="food" size={14} /> {food}{days !== null ? <em className="food-days">{pl ? ` · na ${days} ${days === 1 ? 'rundę' : 'rund'}` : ` · ${days} ${days === 1 ? 'round' : 'rounds'}`}</em> : null}</b>
       <span className="pips" aria-hidden="true">
         {food === 0 && <i className="empty" />}
