@@ -600,7 +600,9 @@ export function combatTurn(
   const attrs = actor.character.attributes;
   const focus = combat.focus ? 10 : 0;
   combat.focus = false;
-  // A parry or a flight is declared for the whole round, so it also covers foes that strike before the hero.
+  // A parry, flight, stance or dodge covers only the foes that strike after the hero's move: the hero decides it after
+  // seeing the faster foes' blows (Jacob, 2026-12-08).
+  let heroActed = false;
   const parrying = move.move === 'parry' && !combat.heroStunned;
   const smoke = move.move === 'card' && move.card === 'explorer-smoke';
   const fleeing = (move.move === 'flee' || smoke) && !combat.heroStunned;
@@ -1380,18 +1382,18 @@ export function combatTurn(
       if (pick > 0) return strikePet(foe, enemy, beside[pick - 1]!);
     }
     foe.attacks++;
-    const sting = (enemy.traits.includes('stinger') && foe.attacks % 3 === 0) || breath;
-    const result = test(rng, enemy.com, (fleeing ? 10 : 0) + foeMod(foe, 'com'));
+    const sting = enemy.traits.includes('stinger') && foe.attacks % 3 === 0;
+    const result = test(rng, enemy.com, (fleeing && heroActed ? 10 : 0) + foeMod(foe, 'com'));
     // Riposte: in the defensive stance the Guardian answers every attack with the spear.
     const riposte = () => {
-      if (stance && cards.includes('guardian-riposte') && foe.vitality > 0) swing(foe, { mod: -10, power: 1, card: 'guardian-riposte' });
+      if (stance && heroActed && cards.includes('guardian-riposte') && foe.vitality > 0) swing(foe, { mod: -10, power: 1, card: 'guardian-riposte' });
     };
     if (!result.success) {
       events.push({ type: 'strike', by: foe.uid, target: HERO, result });
       riposte();
       return;
     }
-    if (stance) {
+    if (stance && heroActed) {
       events.push({ type: 'strike', by: foe.uid, target: HERO, result, blocked: true, card: 'guardian-stance' });
       riposte();
       return;
@@ -1403,7 +1405,7 @@ export function combatTurn(
       return;
     }
     // Untouchable: the Wraith slips each blow of the round on a plain Dexterity test.
-    if (dodging) {
+    if (dodging && heroActed) {
       const dodge = ht('dex', focus + vigilance);
       events.push({ type: 'cardTest', card: 'wraith-untouchable', attribute: 'dex', result: dodge });
       if (dodge.success) {
@@ -1411,7 +1413,7 @@ export function combatTurn(
         return;
       }
     }
-    if (parrying) {
+    if (parrying && heroActed) {
       const shield = actor.character.equipment.shield ? 15 : 0;
       const parry = ht('com', focus + shield + comMod(foe.enemy), enemy.kind);
       if (parry.success && parry.roll <= result.roll) {
@@ -1424,7 +1426,7 @@ export function combatTurn(
     const spot = hitLocation(rng, result.margin, armour, combat.scars);
     const { location } = spot;
     const damageRoll = damageDie(rng, enemy.traits.includes('penetrating'));
-    const strength = strengthStep(enemy.str) + enemy.weapon.power + (sting ? 1 : 0);
+    const strength = strengthStep(enemy.str) + enemy.weapon.power + (sting || breath ? 1 : 0);
     let damage = Math.max(0, strength + damageRoll - armour[location]);
     // Barrier: the blow must break through on a Strength test, and then deals half; either way the barrier is gone.
     let barrier: TestResult | undefined;
@@ -1542,6 +1544,7 @@ export function combatTurn(
     if (heroDown()) break;
     if (slot.id === HERO) {
       heroTurn();
+      heroActed = true;
       petsTurn();
     } else foeTurn(combat.foes.find((f) => f.uid === slot.id)!);
   }

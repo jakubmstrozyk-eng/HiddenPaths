@@ -40,4 +40,22 @@ describe('fight round: initiative kept, target chosen at the hero\'s turn (Jacob
     const next = (cs: typeof c) => combatTurn(worldView(g), structuredClone(p), cs, { move: 'attack', target: cs.foes[0]!.uid }, new Rng(5)).events.find((e) => e.type === 'strike' && (e as { by: string }).by === 'hero') as { result: { target: number } };
     expect(next(c).result.target - next(plain).result.target).toBe(10);
   });
+
+  it('a parry chosen after the faster foe has struck does not cover that foe (Jacob, 2026-12-08)', () => {
+    const g = make();
+    const p = g.players[0]!;
+    p.character.attributes.dex = 1;
+    p.character.vitality = 999;
+    const run = (move: Parameters<typeof combatTurn>[3]) => {
+      const c = startCombat(worldView(g), ['wolf']);
+      c.foes[0]!.vitality = 999;
+      const ev = combatTurn(worldView(g), structuredClone(p), c, move, new Rng(11)).events as { type: string; by?: string; parried?: boolean }[];
+      return ev.filter((e) => e.type === 'strike' && e.by !== 'hero');
+    };
+    const attack = run({ move: 'attack', target: 'wolf-1' });
+    const parry = run({ move: 'parry' });
+    expect(parry.length).toBeGreaterThan(0);
+    // The wolf strikes first in both rounds, and the parry cannot have changed that blow.
+    expect(parry[0]).toEqual(attack[0]);
+  });
 });

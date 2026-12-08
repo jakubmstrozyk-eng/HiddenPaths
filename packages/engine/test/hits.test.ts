@@ -163,6 +163,7 @@ describe("the Zmij's fire breath (Jacob, 2026-12-08)", () => {
         for (const e of events) {
           if (e.type === 'breath') breaths++;
           if (e.type === 'poisoned' && e.condition === 'burn') burned = true;
+          expect(e.type === 'poisoned' && e.condition === 'poison').toBe(false);
           if (e.type === 'strike' && e.target === 'pet-wolf-1' && e.damage !== undefined) petHit = true;
         }
       }

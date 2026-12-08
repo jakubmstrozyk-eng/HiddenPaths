@@ -149,6 +149,7 @@ describe('the six professions added after the MVP', () => {
     const p = g.players[0]!;
     const c = startCombat(worldView(g), ['wolf', 'wolf']);
     const vit = p.character.vitality;
+    p.character.attributes.dex = 99; // the hero moves first: the stance covers the foes after the hero's move (Jacob, 2026-12-08)
     const { events } = combatTurn(worldView(g), p, c, { move: 'card', card: 'guardian-stance' }, new Rng(9));
     expect(p.character.vitality).toBe(vit);
     expect(events.filter((e) => e.type === 'strike' && e.card === 'guardian-riposte').length).toBeGreaterThan(0);

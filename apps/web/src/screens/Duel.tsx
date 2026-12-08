@@ -360,6 +360,21 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   /** Foes faster than the hero have struck; the round waits here for the hero's own turn: now the foe is picked and the die thrown (Jacob, 2026-12-05). */
   const holding = !entries && !!preview && preview.turnAt !== undefined && at === preview.turnAt;
   const step = shown && !holding ? steps[at] : undefined;
+  /**
+   * Faster foes strike first, before the hero decides anything (Jacob, 2026-12-08): at the start of the round the
+   * engine is asked what happens with a plain attack; if foes move before the hero, their moves play by themselves
+   * and the round holds at the hero's turn, where the card, the target and the die are chosen.
+   */
+  useEffect(() => {
+    if (entries || preview || prompt || !alive.length) return;
+    try {
+      const next = applyAction(game, me.id, { type: 'combat', move: { move: 'attack', target: alive[0]!.uid } } as Action);
+      const seen = newEntries(game, next);
+      const turnAt = stepsOf(seen, T).findIndex((s) => (s.by ?? s.who) === HERO);
+      if (turnAt > 0) setPreview({ entries: seen, move: { move: 'attack', target: alive[0]!.uid }, pickAt: -1, turnAt });
+    } catch { /* the engine refuses it: the round starts plainly */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [combat.turn, !!entries]);
   /** The preview stands at the hero's aimed blow: the player picks where it lands. */
   const picking = !entries && !!preview && at === preview.pickAt;
   // A blow on the hero is felt too: a thump, a shudder and a red flash at the edges.
@@ -417,7 +432,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   const moves = combatMoves(me, combat);
   const cardMoves = moves.flatMap((m) => (m.move === 'card' ? [m.card] : []));
   const playCard = (card: string) => {
-    if (INSTANT.includes(card)) act({ type: 'combat', move: { move: 'card', card, ...(card === 'warrior-strategist' ? { target: (chosen ?? alive[0])?.uid } : {}) } });
+    if (INSTANT.includes(card)) makeMove({ move: 'card', card, ...(card === 'warrior-strategist' ? { target: (chosen ?? alive[0])?.uid } : {}) });
     else openPrompt({ card });
   };
   const promptCard = typeof prompt === 'object' && prompt && 'card' in prompt ? prompt.card : undefined;
@@ -773,7 +788,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
           <StatusDetail status={openStatus} who={openOwner === HERO ? c.name : foeName(openOwner, locale)} onClose={() => setOpenFx(null)} />
         )}
 
-        {!busy && !prompt && (
+        {(!busy || holding) && !prompt && (
           <>
             {!chosen && alive.length > 1 && <p className="duel-hint pick-hint">{locale === 'pl' ? 'Wybierz przeciwnika, którego chcesz zaatakować.' : 'Pick the foe you want to strike.'}</p>}
             <p className={`odds ${oddsPct < 50 ? 'grim' : ''}`}>
@@ -781,17 +796,17 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
             </p>
             <div className="combat-moves">
               <button className="primary with-icon" onClick={() => openPrompt('attack')}><Icon name={weapon.ranged ? 'hunt' : 'sword'} />{strike}</button>
-              <button className="ghost with-icon" onClick={() => act({ type: 'combat', move: { move: 'parry' } })}><Icon name="shield" />{t('parry')}</button>
-              <button className="ghost" onClick={() => act({ type: 'combat', move: { move: 'focus' } })}>{t('focus')}</button>
+              <button className="ghost with-icon" onClick={() => makeMove({ move: 'parry' })}><Icon name="shield" />{t('parry')}</button>
+              <button className="ghost" onClick={() => makeMove({ move: 'focus' })}>{t('focus')}</button>
               <button className="ghost" onClick={() => openPrompt('flee')}>{t('flee')}</button>
               {potions.map((p) => (
-                <button key={p} className="ghost small" onClick={() => act({ type: 'combat', move: { move: 'potion', item: p } })}>{itemName(p, locale)}</button>
+                <button key={p} className="ghost small" onClick={() => makeMove({ move: 'potion', item: p })}>{itemName(p, locale)}</button>
               ))}
               {scrollMoves.map((m) => (
                 <button
                   key={m.item}
                   className="ghost small scroll-btn"
-                  onClick={() => (m.target ? openPrompt({ scroll: m.item }) : act({ type: 'combat', move: { move: 'scroll', item: m.item } }))}
+                  onClick={() => (m.target ? openPrompt({ scroll: m.item }) : makeMove({ move: 'scroll', item: m.item }))}
                 >
                   📜 {itemName(m.item, locale)}
                 </button>
