@@ -1050,4 +1050,342 @@ export const ART_V2: Record<string, ReactNode> = {
       <path d="M54 2 L62 2 L62 10 L58 6 Z" fill="#c8453a" stroke={O} strokeWidth={1.2} strokeLinejoin="round" />
     </>
   ),
+  // ---- Druid ----
+  'druid-herbalist': (
+    <>
+      <path d="M32 60 V30" stroke={O} strokeWidth={6} strokeLinecap="round" />
+      <path d="M32 60 V30" stroke="#5a9a3a" strokeWidth={3} strokeLinecap="round" />
+      {[[-1, 50], [1, 44], [-1, 36], [1, 30]].map(([d, y], i) => <path key={i} d={`M32 ${y} Q${32 + d! * 18} ${y! - 10} ${32 + d! * 20} ${y! - 2} Q${32 + d! * 8} ${y! + 6} 32 ${y}Z`} fill={i % 2 ? '#5ab04a' : '#8ae060'} stroke={O} strokeWidth={1.8} strokeLinejoin="round" />)}
+      <circle cx={32} cy={22} r={9} fill="#ff9ac8" stroke={O} strokeWidth={2} />
+      <circle cx={32} cy={22} r={4} fill="#ffe066" stroke={O} strokeWidth={1.2} />
+      <path d="M12 12 l1.5 3 l3 1 l-3 1.5 l-1.5 3 l-1.5 -3 l-3 -1.5 l3 -1 Z" fill="#fff1b0" />
+    </>
+  ),
+  'druid-forest': (
+    <>
+      <path d="M2 60 H62" stroke="#3a2a14" strokeWidth={4} strokeLinecap="round" />
+      {[[16, 54, 1], [46, 54, 1.1], [31, 52, 0.8]].map(([x, y, s], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${s})`}>
+          <path d="M-3 0 V-12 H3 V0 Z" fill="#6a4220" stroke={O} strokeWidth={2} />
+          <path d="M0 -44 L-14 -22 H-6 L-18 -6 H18 L6 -22 H14 Z" fill={['#3a8a4a', '#2f7a3a', '#4aa05a'][i]} stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+          <path d="M-4 -30 L-10 -20" stroke="#9ae09a" strokeWidth={2} strokeLinecap="round" opacity={0.8} />
+        </g>
+      ))}
+      <path d="M50 8 l1.5 3 l3 1 l-3 1.5 l-1.5 3 l-1.5 -3 l-3 -1.5 l3 -1 Z" fill="#fff1b0" />
+    </>
+  ),
+  'druid-companion': (
+    <>
+      <path d="M8 56 Q4 36 16 26 L12 10 L24 20 Q32 16 40 20 L52 10 L48 26 Q60 36 56 56 Z" fill="#9a9aa8" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M20 30 Q24 24 30 28 M44 30 Q40 24 34 28" fill="none" stroke={O} strokeWidth={0} />
+      <circle cx={24} cy={34} r={3.2} fill="#ffe066" stroke={O} strokeWidth={1.4} /><circle cx={40} cy={34} r={3.2} fill="#ffe066" stroke={O} strokeWidth={1.4} />
+      <path d="M32 40 L28 46 H36 Z" fill={O} />
+      <path d="M32 46 V50 M26 52 Q32 48 38 52" stroke={O} strokeWidth={2} fill="none" strokeLinecap="round" />
+      <path d="M16 22 L16 14 M48 22 L48 14" stroke="#c8c8d8" strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M12 40 Q16 34 20 38" stroke="#d8d8e8" strokeWidth={2.4} fill="none" strokeLinecap="round" opacity={0.8} />
+    </>
+  ),
+  'druid-teacher': (
+    <>
+      <path d="M4 22 L32 10 L60 22 L32 34 Z" fill="#3a2a5a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M16 28 V42 Q32 52 48 42 V28" fill="#4a3a7a" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M56 24 V42" stroke="#ffd34d" strokeWidth={2.4} strokeLinecap="round" />
+      <circle cx={56} cy={46} r={3.4} fill="#ffd34d" stroke={O} strokeWidth={1.4} />
+      <path d="M44 56 Q44 44 52 42 Q54 52 46 58 Z" fill="#7ae05a" stroke={O} strokeWidth={1.8} strokeLinejoin="round" />
+      <path d="M12 20 L28 13" stroke="#fff" strokeWidth={2} strokeLinecap="round" opacity={0.5} />
+    </>
+  ),
+  'druid-fangs': (
+    <>
+      <path d="M4 20 Q32 4 60 20 L56 28 Q32 16 8 28 Z" fill="#c8453a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M4 44 Q32 60 60 44 L56 36 Q32 48 8 36 Z" fill="#c8453a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      {[14, 24, 40, 50].map((x, i) => <path key={x} d={`M${x} ${i % 2 ? 24 : 24} l4 ${i === 1 || i === 2 ? 14 : 8} l4 -${i === 1 || i === 2 ? 14 : 8} Z`} fill="#fff" stroke={O} strokeWidth={1.4} strokeLinejoin="round" />)}
+      {[14, 24, 40, 50].map((x, i) => <path key={'b' + x} d={`M${x} 40 l4 -${i === 1 || i === 2 ? 12 : 7} l4 ${i === 1 || i === 2 ? 12 : 7} Z`} fill="#fff" stroke={O} strokeWidth={1.4} strokeLinejoin="round" />)}
+      <path d="M30 34 q2 6 4 0" stroke="#e8786a" strokeWidth={2} fill="none" />
+    </>
+  ),
+  'druid-totem': (
+    <>
+      <defs>{wood('dto-w')}</defs>
+      <path d="M22 60 V8 H42 V60 Z" fill="url(#dto-w)" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M26 16 L30 14 L34 16 M38 16 L34 14 M26 20 H38" stroke={O} strokeWidth={2.2} strokeLinecap="round" fill="none" />
+      <circle cx={28} cy={22} r={2.2} fill="#ffe066" /><circle cx={36} cy={22} r={2.2} fill="#ffe066" />
+      <path d="M26 28 L32 26 L38 28 L38 34 H26 Z" fill="#c8453a" stroke={O} strokeWidth={1.6} strokeLinejoin="round" />
+      <path d="M24 42 Q32 36 40 42 M24 50 Q32 44 40 50" stroke="#e8c088" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+      <path d="M10 18 Q4 28 10 38 M54 18 Q60 28 54 38" stroke="#7ae05a" strokeWidth={3} fill="none" strokeLinecap="round" />
+      <path d="M22 8 L14 2 M42 8 L50 2" stroke="#e8dcc0" strokeWidth={3} strokeLinecap="round" />
+    </>
+  ),
+  'druid-raven': (
+    <>
+      <path d="M6 42 Q10 24 28 22 Q34 10 46 12 L58 18 L46 22 Q52 40 36 50 L26 58 L28 48 Q12 52 6 42 Z" fill="#2a2a38" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M12 38 Q20 28 30 30" stroke="#6a6a88" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+      <circle cx={44} cy={17} r={2.2} fill="#ffe066" /><circle cx={44} cy={17} r={1} fill={O} />
+      <path d="M58 18 L64 20 L56 22 Z" fill="#c8a040" stroke={O} strokeWidth={1.2} strokeLinejoin="round" />
+      <path d="M30 50 L26 62 M36 50 L36 62" stroke={O} strokeWidth={2.6} strokeLinecap="round" />
+    </>
+  ),
+  'druid-nature-force': (
+    <>
+      <path d="M32 58 Q30 38 32 20" stroke={O} strokeWidth={7} fill="none" strokeLinecap="round" />
+      <path d="M32 58 Q30 38 32 20" stroke="#6a4a2a" strokeWidth={4} fill="none" strokeLinecap="round" />
+      <path d="M8 40 Q10 22 24 24 Q22 34 8 40 Z M56 40 Q54 22 40 24 Q42 34 56 40 Z M14 24 Q16 8 30 12 Q28 22 14 24 Z M50 24 Q48 8 34 12 Q36 22 50 24 Z" fill="#6ac04a" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+      <circle cx={32} cy={14} r={9} fill="#ffe066" stroke={O} strokeWidth={2} />
+      <path d="M32 2 V0 M22 8 L20 6 M42 8 L44 6" stroke="#fff1b0" strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M8 56 H56" stroke="#4a3a22" strokeWidth={3} strokeLinecap="round" />
+    </>
+  ),
+  'druid-forest-lord': (
+    <>
+      <defs>{gold('dfl-g')}</defs>
+      <path d="M12 20 Q10 40 22 54 Q32 62 42 54 Q54 40 52 20 Q44 12 32 14 Q20 12 12 20 Z" fill="#6a8a4a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M14 14 L6 2 L20 8 M50 14 L58 2 L44 8 M26 10 L26 0 L34 8 M38 10 L38 0 L32 8" fill="#8a5a2a" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+      <path d="M20 30 Q26 26 30 32 Q24 34 20 30 Z M44 30 Q38 26 34 32 Q40 34 44 30 Z" fill="#ffe066" stroke={O} strokeWidth={1.6} />
+      <path d="M22 46 Q32 54 42 46 Q38 58 32 58 Q26 58 22 46 Z" fill="#4a6a32" stroke={O} strokeWidth={1.6} />
+      <path d="M14 22 Q20 16 28 16" stroke="#c6e8a0" strokeWidth={2.4} fill="none" strokeLinecap="round" opacity={0.8} />
+    </>
+  ),
+  'druid-shapeshift': (
+    <>
+      <path d="M20 6 Q8 18 14 32 Q10 44 20 54 L32 38 Z" fill="#e8c8a0" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M44 6 Q56 18 50 32 Q54 44 44 54 L32 38 Z" fill="#8a5a3a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M32 10 V60" stroke="#c9b8ff" strokeWidth={2.4} strokeDasharray="3 3" />
+      <circle cx={22} cy={26} r={2.6} fill={O} /><circle cx={42} cy={26} r={2.6} fill="#ffe066" stroke={O} strokeWidth={1.2} />
+      <path d="M46 40 L50 36 L50 44 Z" fill="#fff" stroke={O} strokeWidth={1.2} strokeLinejoin="round" />
+      <path d="M26 6 l-4 -4 M38 6 l4 -4" stroke="#c9b8ff" strokeWidth={2.4} strokeLinecap="round" />
+    </>
+  ),
+  'druid-pack': (
+    <>
+      {[[18, 40, 0.8, '#7a7a8a'], [46, 40, 0.8, '#8a8a9a'], [32, 30, 1, '#9a9aa8']].map(([x, y, s, c], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${s})`}>
+          <path d="M-20 22 Q-24 4 -12 -4 L-14 -18 L-4 -10 Q0 -12 4 -10 L14 -18 L12 -4 Q24 4 20 22 Z" fill={c as string} stroke={O} strokeWidth={2.6} strokeLinejoin="round" />
+          <circle cx={-7} cy={2} r={2.4} fill="#ffe066" /><circle cx={7} cy={2} r={2.4} fill="#ffe066" />
+          <path d="M0 8 L-3 12 H3 Z" fill={O} />
+        </g>
+      ))}
+      <path d="M8 58 H56" stroke="#4a3a22" strokeWidth={3} strokeLinecap="round" />
+    </>
+  ),
+  // ---- Runemaster ----
+  'runemaster-empower': (
+    <>
+      <defs>{steel('re-s')}</defs>
+      <path d="M12 54 L48 10" stroke={O} strokeWidth={8} strokeLinecap="round" />
+      <path d="M12 54 L48 10" stroke="url(#re-s)" strokeWidth={5} strokeLinecap="round" />
+      <path d="M20 42 L24 46 M28 34 L32 38 M36 26 L40 30" stroke="#c9b8ff" strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M52 40 L58 52 H46 Z" fill="none" stroke="#a98aff" strokeWidth={3} strokeLinejoin="round" />
+      <path d="M8 22 L14 34 H2 Z" fill="none" stroke="#a98aff" strokeWidth={3} strokeLinejoin="round" />
+      <path d="M50 4 l2 4 l4 1 l-4 2 l-1 4 l-2 -4 l-4 -1 l4 -2 Z" fill="#fff1b0" />
+    </>
+  ),
+  'runemaster-vise': (
+    <>
+      <defs>{steel('rv-s')}</defs>
+      <rect x={4} y={14} width={20} height={36} rx={4} fill="url(#rv-s)" stroke={O} strokeWidth={2.4} />
+      <rect x={40} y={14} width={20} height={36} rx={4} fill="url(#rv-s)" stroke={O} strokeWidth={2.4} />
+      <path d="M24 32 H40" stroke="#8a5a2a" strokeWidth={7} strokeLinecap="round" />
+      <path d="M24 32 H40" stroke={O} strokeWidth={1} />
+      <circle cx={32} cy={32} r={5} fill="#a98aff" stroke={O} strokeWidth={1.6} />
+      <path d="M12 8 H56 M8 56 H56" stroke="#6a4220" strokeWidth={4} strokeLinecap="round" />
+      <path d="M26 20 L22 14 M38 20 L42 14 M26 44 L22 50 M38 44 L42 50" stroke="#ffd34d" strokeWidth={2.4} strokeLinecap="round" />
+    </>
+  ),
+  'runemaster-smelt': (
+    <>
+      <path d="M8 24 H56 L50 58 H14 Z" fill="#6a4a3a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M12 24 Q32 36 52 24 Q32 16 12 24 Z" fill="#ff8a3a" stroke={O} strokeWidth={2} />
+      <path d="M20 24 Q32 30 44 24" stroke="#ffe066" strokeWidth={3} fill="none" strokeLinecap="round" />
+      <path d="M22 40 L24 52 M32 40 V54 M42 40 L40 52" stroke="#3a2418" strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M20 14 Q16 8 20 2 M32 14 Q28 8 32 0 M44 14 Q40 8 44 2" stroke="#ffb347" strokeWidth={2.6} fill="none" strokeLinecap="round" />
+    </>
+  ),
+  'runemaster-safety-rune': (
+    <>
+      <defs><radialGradient id="rs-g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#6a8a6a" /><stop offset="1" stopColor="#3a4a3a" /></radialGradient></defs>
+      <path d="M32 4 L56 16 V36 Q56 52 32 60 Q8 52 8 36 V16 Z" fill="url(#rs-g)" stroke={O} strokeWidth={2.6} strokeLinejoin="round" />
+      <path d="M32 16 V48 M22 24 L32 32 L42 24 M24 40 H40" stroke="#9aff9a" strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d="M14 14 L28 9" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" opacity={0.6} />
+    </>
+  ),
+  'runemaster-reinforce': (
+    <>
+      <defs>{steel('rr-s')}</defs>
+      <path d="M8 36 H56 V56 H8 Z" fill="#8a93a3" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M12 8 H52 L56 36 H8 Z" fill="url(#rr-s)" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      {[16, 32, 48].map((x) => <circle key={x} cx={x} cy={24} r={3.2} fill="#a98aff" stroke={O} strokeWidth={1.4} />)}
+      <path d="M12 12 H50" stroke="#fff" strokeWidth={2} opacity={0.7} strokeLinecap="round" />
+      <path d="M32 44 L28 52 H36 Z" fill="none" stroke="#a98aff" strokeWidth={2.4} strokeLinejoin="round" />
+    </>
+  ),
+  'runemaster-honour': (
+    <>
+      <defs>{gold('rh-g')}</defs>
+      <path d="M12 6 H52 L58 36 L32 60 L6 36 Z" fill="#3a2a5a" stroke="#ffd34d" strokeWidth={3} strokeLinejoin="round" />
+      <path d="M32 14 L42 32 H22 Z M32 50 L22 32 H42 Z" fill="none" stroke="url(#rh-g)" strokeWidth={3.4} strokeLinejoin="round" />
+      <circle cx={32} cy={32} r={4} fill="url(#rh-g)" stroke={O} strokeWidth={1.4} />
+      <path d="M14 12 L26 9" stroke="#fff1b0" strokeWidth={2.4} strokeLinecap="round" opacity={0.8} />
+    </>
+  ),
+  'runemaster-reflex': (
+    <>
+      <circle cx={32} cy={32} r={24} fill="#2a2050" stroke="#7fd3ff" strokeWidth={3} />
+      <path d="M32 12 L24 34 H34 L28 54 L42 28 H32 L38 12 Z" fill="#ffe066" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+      <path d="M8 32 H2 M62 32 H56 M12 12 L8 8 M52 12 L56 8" stroke="#7fd3ff" strokeWidth={2.6} strokeLinecap="round" />
+    </>
+  ),
+  'runemaster-hammer': (
+    <>
+      <defs>{steel('rha-s')}</defs>
+      <path d="M12 58 L40 26" stroke={O} strokeWidth={8} strokeLinecap="round" />
+      <path d="M12 58 L40 26" stroke="#a8793a" strokeWidth={4.4} strokeLinecap="round" />
+      <path d="M28 12 L56 28 L48 40 L20 24 Z" fill="url(#rha-s)" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M32 14 L52 26" stroke="#fff" strokeWidth={1.8} opacity={0.7} strokeLinecap="round" />
+      <path d="M44 6 Q50 -2 56 6 Q52 8 54 14 Q46 12 44 6 Z" fill="#ff8a3a" stroke={O} strokeWidth={1.6} strokeLinejoin="round" transform="translate(-4 4)" />
+      <path d="M24 20 Q20 14 24 8" stroke="#ffb347" strokeWidth={2.6} fill="none" strokeLinecap="round" />
+    </>
+  ),
+  'runemaster-nose': (
+    <>
+      <path d="M28 8 Q24 28 18 40 Q16 50 26 52 Q30 46 36 46 Q42 46 44 52 Q54 50 50 40 Q40 30 36 8 Z" fill="#e8c8a0" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <circle cx={26} cy={48} r={3} fill="#a8785a" /><circle cx={44} cy={48} r={3} fill="#a8785a" />
+      <path d="M32 12 Q30 28 26 38" stroke="#fff" strokeWidth={2.4} fill="none" strokeLinecap="round" opacity={0.6} />
+      <path d="M52 26 Q58 22 54 16 M56 34 Q62 30 58 24" stroke="#c9b8ff" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+      <path d="M6 34 l8 0 M8 42 l7 -2" stroke="#ffd34d" strokeWidth={2.4} strokeLinecap="round" />
+    </>
+  ),
+  'runemaster-rend': (
+    <>
+      <defs>{steel('rre-s')}</defs>
+      <path d="M2 34 L30 20 L26 32 L40 26 L34 38 L62 30" fill="none" stroke="#c9b8ff" strokeWidth={0} />
+      <path d="M32 4 L38 22 L28 30 L38 40 L30 60" fill="none" stroke="#ff6a6a" strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" opacity={0.35} />
+      <path d="M32 4 L38 22 L28 30 L38 40 L30 60" fill="none" stroke="#ffe0e0" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M10 18 L16 24 L10 30 M54 36 L48 42 L54 48" stroke="#a98aff" strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={14} cy={52} r={2.4} fill="#c8321a" /><circle cx={50} cy={14} r={2.4} fill="#c8321a" />
+    </>
+  ),
+  'runemaster-bind': (
+    <>
+      <circle cx={22} cy={32} r={16} fill="none" stroke={O} strokeWidth={8} />
+      <circle cx={22} cy={32} r={16} fill="none" stroke="#a98aff" strokeWidth={4.4} />
+      <circle cx={42} cy={32} r={16} fill="none" stroke={O} strokeWidth={8} />
+      <circle cx={42} cy={32} r={16} fill="none" stroke="#ffd34d" strokeWidth={4.4} />
+      <path d="M32 20 L36 32 L32 44 L28 32 Z" fill="#fff6c0" stroke={O} strokeWidth={1.8} strokeLinejoin="round" />
+      <path d="M32 2 V8 M32 56 V62" stroke="#c9b8ff" strokeWidth={2.6} strokeLinecap="round" />
+    </>
+  ),
+  // ---- Cave delver ----
+  'cavedelver-strongman': (
+    <>
+      <path d="M8 36 Q6 20 20 18 L28 24 Q34 18 42 22 Q56 22 56 36 Q54 52 38 54 L22 54 Q10 50 8 36 Z" fill="#e8b888" stroke={O} strokeWidth={2.6} strokeLinejoin="round" />
+      <path d="M20 22 Q26 32 22 44 M34 22 Q40 32 38 44" stroke="#c88a58" strokeWidth={2.6} fill="none" strokeLinecap="round" />
+      <path d="M16 34 Q28 28 44 34" stroke="#f6d8b0" strokeWidth={2.4} fill="none" strokeLinecap="round" opacity={0.8} />
+      <path d="M46 8 l2 5 M54 12 l-3 4 M58 22 l-5 1" stroke="#ffd34d" strokeWidth={2.6} strokeLinecap="round" />
+    </>
+  ),
+  'cavedelver-craftsman': (
+    <>
+      <defs>{steel('cc-s')}</defs>
+      <path d="M14 58 L38 24" stroke={O} strokeWidth={8} strokeLinecap="round" />
+      <path d="M14 58 L38 24" stroke="#a8793a" strokeWidth={4.4} strokeLinecap="round" />
+      <path d="M26 10 H52 V22 H26 Z" fill="url(#cc-s)" stroke={O} strokeWidth={2.4} strokeLinejoin="round" transform="rotate(30 39 16)" />
+      <path d="M52 52 L40 36 M44 56 L58 44" stroke={O} strokeWidth={6} strokeLinecap="round" />
+      <path d="M52 52 L40 36 M44 56 L58 44" stroke="#8a93a3" strokeWidth={3} strokeLinecap="round" />
+      <path d="M54 22 l4 -3 M56 30 l5 0 M50 14 l2 -4" stroke="#ffd34d" strokeWidth={2.6} strokeLinecap="round" />
+    </>
+  ),
+  'cavedelver-whirling-axe': (
+    <>
+      <defs>{steel('cwa-s')}</defs>
+      <circle cx={32} cy={32} r={26} fill="none" stroke="#ffe9a0" strokeWidth={3} strokeDasharray="5 5" strokeLinecap="round" opacity={0.85} />
+      {[0, 180].map((r) => (
+        <g key={r} transform={`rotate(${r} 32 32)`}>
+          <path d="M32 32 V6" stroke={O} strokeWidth={6} strokeLinecap="round" />
+          <path d="M32 32 V8" stroke="#a8793a" strokeWidth={3.2} strokeLinecap="round" />
+          <path d="M32 6 Q50 6 52 22 Q40 20 32 18 Z" fill="url(#cwa-s)" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+        </g>
+      ))}
+      <circle cx={32} cy={32} r={4} fill="#c8901e" stroke={O} strokeWidth={1.6} />
+    </>
+  ),
+  'cavedelver-caver': (
+    <>
+      <defs><radialGradient id="ccv-g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#fff6c0" /><stop offset="1" stopColor="#ffd34d" stopOpacity={0} /></radialGradient></defs>
+      <path d="M2 62 V30 Q2 2 32 2 Q62 2 62 30 V62 Z" fill="#4a3e34" stroke={O} strokeWidth={2.6} strokeLinejoin="round" />
+      <path d="M12 62 V34 Q12 14 32 14 Q52 14 52 34 V62 Z" fill="#14100c" />
+      <circle cx={32} cy={44} r={22} fill="url(#ccv-g)" />
+      <path d="M28 62 L30 50 H34 L36 62 Z" fill="#6a5a4a" stroke={O} strokeWidth={1.6} strokeLinejoin="round" />
+      <path d="M30 48 H34 V42 H30 Z" fill="#a8793a" stroke={O} strokeWidth={1.4} />
+      <path d="M32 40 Q28 34 32 30 Q36 34 32 40 Z" fill="#ff9a3a" stroke={O} strokeWidth={1.2} />
+      <path d="M10 18 L14 26 M54 18 L50 26 M30 4 L32 12" stroke="#8a7a68" strokeWidth={2.6} strokeLinecap="round" />
+    </>
+  ),
+  'cavedelver-blind': (
+    <>
+      <defs><radialGradient id="cb-g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#fff" /><stop offset="0.5" stopColor="#bfe9ff" stopOpacity={0.8} /><stop offset="1" stopColor="#7fd3ff" stopOpacity={0} /></radialGradient></defs>
+      <circle cx={32} cy={32} r={30} fill="url(#cb-g)" />
+      <path d="M32 6 L44 26 L32 58 L20 26 Z" fill="#dff4ff" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M20 26 H44 M32 6 V58" stroke="#7fd3ff" strokeWidth={1.8} />
+      <path d="M22 24 L30 10" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" />
+      {Array.from({ length: 8 }, (_, k) => <path key={k} d="M32 4 V-2" stroke="#fff6c0" strokeWidth={2.6} strokeLinecap="round" transform={`translate(0 30) rotate(${k * 45} 32 2) translate(0 -30)`} />)}
+    </>
+  ),
+  'cavedelver-dynamite': (
+    <>
+      <path d="M10 54 L40 24" stroke={O} strokeWidth={0} />
+      <g transform="rotate(35 32 36)">
+        {[16, 28, 40].map((x) => <rect key={x} x={x - 5} y={22} width={11} height={34} rx={3} fill="#c8321a" stroke={O} strokeWidth={2.2} />)}
+        <path d="M10 32 H52 M10 46 H52" stroke="#e8c070" strokeWidth={3} />
+        <path d="M33 22 Q32 14 36 8" stroke="#6a4220" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+      </g>
+      <path d="M50 6 l2 5 l5 0 l-4 3 l2 5 l-5 -3 l-5 3 l2 -5 l-4 -3 l5 0 Z" fill="#ffd34d" stroke={O} strokeWidth={1.4} strokeLinejoin="round" />
+    </>
+  ),
+  'cavedelver-helping-hand': (
+    <>
+      <path d="M6 46 Q18 36 32 40 L40 44 L56 40 L58 50 L38 58 Q22 60 6 54 Z" fill="#e8b888" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M22 38 L30 20 Q34 18 34 22 L32 36 M30 36 L38 18 Q42 16 42 20 L38 36 M38 38 L46 24 Q50 22 50 26 L44 42" fill="#e8b888" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M10 48 Q18 42 26 44" stroke="#f6d8b0" strokeWidth={2.4} fill="none" strokeLinecap="round" opacity={0.8} />
+      <path d="M32 6 h8 M36 2 v8" stroke="#7ae05a" strokeWidth={3.4} strokeLinecap="round" />
+    </>
+  ),
+  'cavedelver-shadow': (
+    <>
+      <path d="M2 62 V36 Q2 6 32 6 Q62 6 62 36 V62 Z" fill="#2a2430" stroke={O} strokeWidth={2.6} strokeLinejoin="round" />
+      <circle cx={34} cy={22} r={6.5} fill="#1a1418" opacity={0.9} />
+      <path d="M26 56 L28 30 Q34 26 40 30 L42 56 Z" fill="#14101a" stroke="#6a5a8a" strokeWidth={2} strokeLinejoin="round" />
+      <path d="M28 34 L16 44 M40 34 L50 42" stroke="#14101a" strokeWidth={4} strokeLinecap="round" />
+      <circle cx={32} cy={22} r={1.4} fill="#ffe066" /><circle cx={37} cy={22} r={1.4} fill="#ffe066" />
+      <path d="M8 20 L12 30 M56 20 L52 30" stroke="#6a5a8a" strokeWidth={2.6} strokeLinecap="round" />
+    </>
+  ),
+  'cavedelver-stew': (
+    <>
+      <path d="M8 28 H56 Q56 56 32 58 Q8 56 8 28 Z" fill="#6a5a4a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <ellipse cx={32} cy={28} rx={24} ry={6} fill="#a8682a" stroke={O} strokeWidth={2} />
+      {[[22, 27], [32, 29], [42, 27]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={3} fill={['#c8a060', '#8a8a9a', '#e8683a'][i]} stroke={O} strokeWidth={1} />)}
+      <path d="M14 36 Q16 48 24 54" stroke="#a8a0a0" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+      <path d="M22 18 Q18 12 22 6 M32 18 Q28 12 32 4 M42 18 Q38 12 42 6" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" opacity={0.7} />
+      <path d="M4 62 L12 52 L20 62 Z M48 62 L56 50 L62 62 Z" fill="#7a6a5a" stroke={O} strokeWidth={1.8} strokeLinejoin="round" />
+    </>
+  ),
+  'cavedelver-flamethrower': (
+    <>
+      <defs>{steel('cft-s')}</defs>
+      <rect x={4} y={34} width={26} height={12} rx={4} fill="url(#cft-s)" stroke={O} strokeWidth={2.4} transform="rotate(-10 17 40)" />
+      <path d="M28 34 L36 32" stroke={O} strokeWidth={5} strokeLinecap="round" />
+      <path d="M36 30 Q46 14 62 22 Q54 24 58 30 Q64 34 56 42 Q50 38 46 44 Q42 36 36 36 Z" fill="#ff8a3a" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M40 32 Q48 24 56 28 Q50 34 52 38 Q46 36 44 40 Z" fill="#ffe066" />
+      <rect x={8} y={44} width={8} height={14} rx={2} fill="#6a4220" stroke={O} strokeWidth={2} />
+      <path d="M12 52 L24 44" stroke={O} strokeWidth={0} />
+    </>
+  ),
+  'cavedelver-stone-skin': (
+    <>
+      <defs><linearGradient id="css-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#b8b0a4" /><stop offset="1" stopColor="#5a5448" /></linearGradient></defs>
+      <path d="M32 4 L52 12 L60 30 L52 52 L32 60 L12 52 L4 30 L12 12 Z" fill="url(#css-g)" stroke={O} strokeWidth={2.6} strokeLinejoin="round" />
+      <path d="M32 4 L32 22 L52 12 M32 22 L18 34 L4 30 M32 22 L46 36 L60 30 M18 34 L22 50 L12 52 M46 36 L42 50 L52 52 M22 50 L32 60 L42 50" fill="none" stroke="#3a342a" strokeWidth={2} strokeLinejoin="round" />
+      <path d="M16 14 L28 8" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" opacity={0.6} />
+    </>
+  ),
 };
