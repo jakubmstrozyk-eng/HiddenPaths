@@ -17,6 +17,8 @@ import { hurtSound } from '../Feedback';
 import { FoeArt, fourLegged } from '../FoeArt';
 import { cardName, combatLine, foeName, itemName, statusWords } from '../logText';
 import { SkillHand } from '../SkillCards';
+import { FxBurst, familyOf, type Family } from '../CardFx';
+import { LAND_EVENT } from '../CardArt';
 import { foeStatuses, heroStatuses, StatusChips, StatusDetail, StatusFigure, type LiveFlags } from '../CombatStatus';
 import { FOE_ILL_GLYPH, illLoss, illWords } from '../ills';
 
@@ -431,6 +433,19 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   const barrierTarget = Math.round(successChance(c.attributes.int, testModifier(world, me, 'int', focus)) * 100);
   const moves = combatMoves(me, combat);
   const cardMoves = moves.flatMap((m) => (m.move === 'card' ? [m.card] : []));
+  // The card just played lands on the hero (a heal, a ward, a boost) or on the foe (a poison, a trap), once the show is over.
+  const [land, setLand] = useState<{ family: Family; at: number } | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setLand({ family: familyOf((e as CustomEvent<{ card: string }>).detail.card), at: Date.now() });
+    window.addEventListener(LAND_EVENT, on);
+    return () => window.removeEventListener(LAND_EVENT, on);
+  }, []);
+  useEffect(() => {
+    if (!land) return;
+    const timer = setTimeout(() => setLand(null), 1200);
+    return () => clearTimeout(timer);
+  }, [land]);
+  const onFoe = land && ['poison', 'trap', 'flash', 'mind', 'fire', 'quake'].includes(land.family);
   const playCard = (card: string) => {
     if (INSTANT.includes(card)) makeMove({ move: 'card', card, ...(card === 'warrior-strategist' ? { target: (chosen ?? alive[0])?.uid } : {}) });
     else openPrompt({ card });
@@ -652,6 +667,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
             <small><Icon name="vitality" size={12} /> {heroVit}/{c.maxVitality}</small>
             <small><Icon name="sword" size={12} /> {itemName(weapon.id, locale)} · {locale === 'pl' ? 'siła' : 'strength'} {strengthStep(c.attributes.str) + weapon.power}</small>
             <StatusChips list={heroFx} owner={HERO} open={openFx} onOpen={setOpenFx} />
+            {land && !onFoe && <span className="fx-land"><FxBurst key={land.at} family={land.family} size={150} /></span>}
             {hitFx && step?.kind === 'hit' && step.target === HERO && <HitFx key={`fx-${at}`} kind={hitFx} />}
             <AnimatePresence>{step?.kind === 'hit' && step.target === HERO && <DamagePop key={at} step={step} />}</AnimatePresence>
             {pets.length > 0 && (
@@ -775,6 +791,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                   <span className="bar"><motion.span animate={{ width: `${(vit / f.maxVitality) * 100}%` }} /></span>
                   <small><Icon name="vitality" size={12} /> {vit}/{f.maxVitality} · {t('com')} {enemy.com} · {t('foeHits')} {foeDamage(f.enemy).join('–')}</small>
                   {(petFx ?? hitFx) && step?.kind === 'hit' && step.target === f.uid && <HitFx key={`fx-${at}`} kind={(petFx ?? hitFx)!} />}
+                  {land && onFoe && chosen?.uid === f.uid && <span className="fx-land"><FxBurst key={land.at} family={land.family} size={150} /></span>}
                   {f.tamed && <span className="foe-flag tamed">{locale === 'pl' ? 'Oswojony' : 'Tamed'}</span>}
                   {!down && <StatusChips list={foeFx[f.uid] ?? []} owner={f.uid} open={openFx} onOpen={setOpenFx} />}
                   <AnimatePresence>{step?.kind === 'hit' && step.target === f.uid && <DamagePop key={at} step={step} />}</AnimatePresence>
