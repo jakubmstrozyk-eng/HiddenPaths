@@ -231,8 +231,21 @@ function CardFace({ card, profession, uses, large = false }: { card: ActionCard;
       <b className="card-name" style={{ '--len': longWord(tx(card.name)) } as React.CSSProperties}>{tx(card.name)}</b>
       {uses && <span className="card-uses">{uses}</span>}
       {large && profession && <small className="card-prof">{tx(PROFESSIONS[profession].name)} · {t('level')} {card.level}</small>}
-      {large && <p className="card-text-face">{card.story && tx(card.story) && <em className="card-story">{tx(card.story)} </em>}{tx(card.summary)}</p>}
+      {large && <p className="card-text-face"><CardText card={card} /></p>}
     </div>
+  );
+}
+
+/** Story line in italics, a small gap, then the effect with its numbers in bold. */
+function CardText({ card }: { card: ActionCard }) {
+  const { tx } = useT();
+  const story = card.story ? tx(card.story) : '';
+  const parts = tx(card.summary).split(/([+−-]?\d+\+?(?:\s(?:Żyw\.|Wt\.|obrażeń|damage|Vitality|Stamina))?)/);
+  return (
+    <>
+      {story && <em className="card-story">{story}</em>}
+      <span className="card-effect">{parts.map((x, i) => (i % 2 ? <b key={i}>{x}</b> : x))}</span>
+    </>
   );
 }
 
@@ -261,7 +274,7 @@ export function KeepCards({ profession, held, fresh, start = false, onKeep }: { 
           {cards.map((card) => (
             <button key={card.id} className={`keep-pick ${keep.includes(card.id) ? 'on' : ''} ${fresh.includes(card.id) ? 'fresh' : ''}`} onClick={() => toggle(card.id)} aria-pressed={keep.includes(card.id)}>
               <CardFace card={card} />
-              <small>{card.story && tx(card.story) && <em className="card-story">{tx(card.story)} </em>}{tx(card.summary)}</small>
+              <small><CardText card={card} /></small>
               {fresh.includes(card.id) && <span className="keep-new">{tx({ pl: 'Nowa', en: 'New' })}</span>}
             </button>
           ))}
