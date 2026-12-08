@@ -2348,3 +2348,31 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
 .town-scene .haze { pointer-events: none; }
 .card-story { display: block; font-style: italic; opacity: .85; margin-bottom: 7px; }
 .card-effect b { font-weight: 700; }
+
+/* ── Computer layout (Jacob, 2026-12-08): gauges on the left as quiet readouts, bigger top buttons, the side panel close to the map. Phone untouched. ── */
+@media (min-width: 901px) {
+  .hud { padding-right: 0; }
+  .play-area { grid-template-columns: 188px minmax(0, 1fr) minmax(280px, 330px); }
+  /* The board leans toward the interaction panel, so no empty strip separates them. */
+  .play-area .board-wrap { justify-items: end; }
+  .stats.stats-side { display: flex; flex-direction: column; flex-wrap: nowrap; margin: 0; gap: 14px; align-self: start; padding: 4px 0; overflow-y: auto; min-height: 0; max-height: 100%; }
+  /* Readouts, not buttons: no frame or fill, a thin gold rule on the left, text and bars only. */
+  .stats-side .stat, .stats-side .movebar { background: transparent; border: 0; border-left: 2px solid rgba(232, 213, 154, 0.5); border-radius: 0; padding: 2px 0 2px 10px; min-width: 0; width: 100%; flex: none; box-shadow: none; }
+  .stats-side .stat small, .stats-side .movebar small { font-size: 11px; color: #c9bfa0; letter-spacing: 0.08em; }
+  .stats-side .stat b, .stats-side .movebar b { font-size: 17px; color: #f4efe0; }
+  .stats-side .movebar .pips { height: 9px; }
+  /* Save, Hero and Journal: larger, framed and lit, so they read as the things to press. */
+  .game-nav { gap: 10px; }
+  .game-nav button { padding: 10px 20px; font-size: 16px; font-weight: 700; border: 2px solid #e8d59a; border-radius: 8px; background: linear-gradient(180deg, rgba(60, 48, 18, 0.9), rgba(24, 20, 8, 0.95)); color: #fff; box-shadow: 0 0 10px rgba(232, 213, 154, 0.22); transition: transform 0.12s, box-shadow 0.12s; }
+  .game-nav button:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 0 16px rgba(232, 213, 154, 0.5); }
+  .game-nav button .icon { width: 24px; height: 24px; }
+  .game-nav .nav-emoji { font-size: 20px; }
+}
+
+/* Phone and tablet (Jacob, 2026-12-08): the same flat readouts as on a computer, so gauges never look like buttons. */
+@media (max-width: 900px) {
+  .stats:not(.stats-side) { gap: 6px 10px; }
+  .stats:not(.stats-side) .stat, .stats:not(.stats-side) .movebar { background: transparent; border: 0; border-left: 2px solid rgba(232, 213, 154, 0.5); border-radius: 0; box-shadow: none; padding: 1px 0 1px 7px; }
+  .stats:not(.stats-side) .stat small { color: #c9bfa0; }
+  .stats:not(.stats-side) .stat b, .stats:not(.stats-side) .movebar b { color: #f4efe0; }
+}
