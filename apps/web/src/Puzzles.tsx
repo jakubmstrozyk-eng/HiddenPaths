@@ -681,7 +681,7 @@ const DIG_TEXT: Record<'tomb' | 'hut' | 'bridge', Record<'hint' | 'helped' | 'un
     hint: ['Każda warstwa kryje coś cennego, ale gdzieś czai się klątwa. Zabierz łup, zanim będzie za późno.', 'Every layer hides something precious, but a curse lurks somewhere. Take the loot before it is too late.'],
     helped: ['Siła: pierwsza klątwa tylko Cię zrani, łup zostaje.', 'Strength: the first curse only wounds you; the loot stays.'], unhelped: ['Klątwa zabierze wszystko.', 'A curse will take everything.'],
     curse: ['☠ Klątwa!', '☠ A curse!'], warn: ['⚠ czujesz chłód… klątwa?', '⚠ a chill… a curse?'], next: ['? kolejna warstwa', '? next layer'],
-    bust: ['Łup obraca się w proch, a z bandaży wstaje mumia!', 'The loot crumbles to dust as the mummy rises from its wrappings!'],
+    bust: ['Łup obraca się w proch, a z bandaży wstaje strzyga!', 'The loot crumbles to dust as the strzyga rises from its wrappings!'],
     go: ['Sięgam głębiej', 'Reach deeper'], stop: ['Zabieram łup', 'Take the loot'],
   },
   hut: {

@@ -14,6 +14,7 @@ import { heroIllGlyph, IllIcon } from './ills';
 /** A picture and a short note on what each known condition is. */
 const KNOWN: Record<string, { icon: string; what: Text }> = {
   poison: { icon: '☠', what: { pl: 'Jad krąży we krwi.', en: 'Venom runs in your blood.' } },
+  burn: { icon: '♨', what: { pl: 'Płoniesz.', en: 'You are on fire.' } },
   rot: { icon: '✷', what: { pl: 'Rana gnije.', en: 'A wound is festering.' } },
   plague: { icon: '☣', what: { pl: 'Trawi cię zaraza.', en: 'The plague is eating at you.' } },
   nightmare: { icon: '☾', what: { pl: 'Koszmary nie dają ci spokoju.', en: 'Nightmares give you no rest.' } },

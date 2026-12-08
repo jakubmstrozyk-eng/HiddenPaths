@@ -132,11 +132,14 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
         by = out[from - 1]?.by;
         on = out[from - 1]?.on;
         out.push({ kind: 'note', who: ev.uid, text: pl ? 'Pokonany!' : 'Down!' }); break;
+      case 'breath':
+        out.push({ kind: 'note', who: ev.uid, text: pl ? 'Zieje ogniem!' : 'Breathes fire!' });
+        break;
       case 'poisoned':
         // Inside the foe's blow that poisoned the hero: the green drop shows from here on.
         by = out[from - 1]?.by;
         on = out[from - 1]?.on;
-        out.push({ kind: 'note', who: ev.who, text: ev.condition === 'rot' ? (pl ? 'Rana gnije!' : 'The wound festers!') : (pl ? 'Zatruty!' : 'Poisoned!'), fx: { on: `ail:${ev.condition ?? 'poison'}@${ev.who}` } });
+        out.push({ kind: 'note', who: ev.who, text: ev.condition === 'rot' ? (pl ? 'Rana gnije!' : 'The wound festers!') : ev.condition === 'burn' ? (pl ? 'Płoniesz!' : 'You are ablaze!') : (pl ? 'Zatruty!' : 'Poisoned!'), fx: { on: `ail:${ev.condition ?? 'poison'}@${ev.who}` } });
         break;
       case 'bleed': {
         // An ill's loss at the end of the round, then the foe's Strength test to be rid of it.
@@ -160,11 +163,11 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
       case 'ail':
         // Poison or rot on the hero at the end of a fight round: the loss, then the test to be rid of it.
         by = 'venom';
-        out.push({ kind: 'note', who: HERO, text: `${ev.condition === 'rot' ? (pl ? 'Zgnilizna' : 'Rot') : (pl ? 'Trucizna' : 'Poison')}: ${pl ? 'tracisz' : 'you lose'} ${ev.damage} ${pl ? 'Żyw.' : 'Vit'}` });
+        out.push({ kind: 'note', who: HERO, text: `${ev.condition === 'rot' ? (pl ? 'Zgnilizna' : 'Rot') : ev.condition === 'burn' ? (pl ? 'Ogień' : 'Fire') : (pl ? 'Trucizna' : 'Poison')}: ${pl ? 'tracisz' : 'you lose'} ${ev.damage} ${pl ? 'Żyw.' : 'Vit'}` });
         out.push({ kind: 'hit', who: 'venom', target: HERO, damage: ev.damage });
         if (ev.result) {
-          out.push({ kind: 'roll', who: HERO, test: ev.condition === 'rot' ? 'heroShakeRot' : 'heroShakePoison', result: ev.result });
-          out.push({ kind: 'note', who: HERO, text: ev.condition === 'rot' ? (ev.cured ? (pl ? 'Zgnilizna mija!' : 'The rot is gone!') : (pl ? 'Rana wciąż gnije' : 'The wound still festers')) : ev.cured ? (pl ? 'Trucizna mija!' : 'The poison wears off!') : (pl ? 'Trucizna wciąż działa' : 'The poison still works'), ...(ev.cured ? { fx: { off: `ail:${ev.condition}@${HERO}` } } : {}) });
+          out.push({ kind: 'roll', who: HERO, test: ev.condition === 'rot' ? 'heroShakeRot' : ev.condition === 'burn' ? 'heroShakeBurn' : 'heroShakePoison', result: ev.result });
+          out.push({ kind: 'note', who: HERO, text: ev.condition === 'burn' ? (ev.cured ? (pl ? 'Ogień zgaszony!' : 'The fire is out!') : (pl ? 'Wciąż płoniesz' : 'Still burning')) : ev.condition === 'rot' ? (ev.cured ? (pl ? 'Zgnilizna mija!' : 'The rot is gone!') : (pl ? 'Rana wciąż gnije' : 'The wound still festers')) : ev.cured ? (pl ? 'Trucizna mija!' : 'The poison wears off!') : (pl ? 'Trucizna wciąż działa' : 'The poison still works'), ...(ev.cured ? { fx: { off: `ail:${ev.condition}@${HERO}` } } : {}) });
         }
         break;
       case 'trap':

@@ -15,7 +15,7 @@ const single = (then: Outcome[], label = GO) => ({ start: { options: [opt(label,
 
 const GHOST_FIGHT: Outcome[] = [{ do: 'fight', enemies: ['giantSpider'], onWin: [{ do: 'gold', amount: 2 }, { do: 'item', item: 'shortSword' }, { do: 'effect', target: 'com', amount: 10, rounds: 0, vs: 'beast' }] }];
 const WITCH_SPELL: Outcome[] = [{ do: 'stuck', rounds: 1 }, { do: 'condition', id: 'enthralled', name: t('Zauroczenie', 'Enthralled'), test: 'wil', modifier: -5, worsen: -5, each: [{ do: 'stuck', rounds: 1 }] }];
-const WITCH_FIGHT: Outcome[] = [{ do: 'fight', enemies: ['witch'], onWin: [{ do: 'herbs', amount: 4 }, { do: 'item', item: 'bookJuggler' }] }];
+const WITCH_FIGHT: Outcome[] = [{ do: 'fight', enemies: ['babaJaga'], onWin: [{ do: 'herbs', amount: 4 }, { do: 'item', item: 'bookJuggler' }] }];
 
 /**
  * What a test on an event card means for the story when the card itself says nothing more
@@ -111,9 +111,9 @@ export const EVENTS: EventCard[] = [
   {
     id: 8, hostile: false,
     title: t('Pomocna dłoń', 'A helping hand'),
-    text: t('Młoda Słoneczna walczy zaciekle z pomniejszymi demonami czeluści. Pomożesz jej?', 'A young Sunborn is fighting lesser demons of the abyss. Will you help her?'),
+    text: t('Młoda Słoneczna walczy zaciekle z biesiątkami, pomniejszymi sługami ciemności. Pomożesz jej?', 'A young Sunborn is fighting biesiatka, lesser servants of the darkness. Will you help her?'),
     steps: { start: { options: [
-      opt(t('Pomagam', 'Help her'), [{ do: 'fight', enemies: ['youngVoidDemon', 'youngVoidDemon'], allies: ['sunbornHeroine'], onWin: [{ do: 'item', item: 'sunMedallion' }] }]),
+      opt(t('Pomagam', 'Help her'), [{ do: 'fight', enemies: ['biesiatko', 'biesiatko'], allies: ['sunbornHeroine'], onWin: [{ do: 'item', item: 'sunMedallion' }] }]),
       leave,
     ] } },
   },
@@ -193,7 +193,7 @@ export const EVENTS: EventCard[] = [
       opt(t('Śledzę ją między drzewami (Zr: wolniej się przesuwają)', 'Follow her between the trees (Dex: they move slower)'), [{ do: 'puzzle', puzzle: {
         kind: 'cups', theme: 'trees', stat: 'dex',
         win: [{ do: 'randomItem', rare: true }, { do: 'xp', amount: 1 }],
-        lose: [{ do: 'fight', enemies: ['banshee'], onWin: [{ do: 'randomItem', rare: true }] }],
+        lose: [{ do: 'fight', enemies: ['kikimora'], onWin: [{ do: 'randomItem', rare: true }] }],
       } }]),
       opt(t('Zatrzymuję się (SW +10)', 'Stand still (Wil +10)'), [{
         do: 'test', passText: t('Stoisz nieruchomo, aż drzewa się zatrzymują. Zjawa rozwiewa się: to był tylko omam.', 'You stand still until the trees stop. The figure fades: it was only an illusion.'), failText: t('Wzrok sam podąża za zjawą i umysł ugina się pod omamem. Długo nie możesz zebrać myśli.', 'Your eyes follow the figure on their own and your mind gives way to the illusion. It takes long to gather your thoughts.'), attribute: 'wil', modifier: 10,
@@ -264,11 +264,11 @@ export const EVENTS: EventCard[] = [
     text: t('Potykasz się o coś twardego wystającego z ziemi. To wieko sarkofagu.', 'You trip over something hard sticking out of the ground. It is the lid of a sarcophagus.'),
     steps: {
       open: {
-        text: t('Wieko zsuwa się z hukiem. W środku warstwy bandaży, a pod nimi coś połyskuje. Im głębiej sięgniesz, tym więcej znajdziesz, ale gdzieś czai się klątwa. Jeśli ją obudzisz, stracisz łup, a mumia wstanie.', 'The lid slides off with a crash. Inside are layers of wrappings, and something glints below. The deeper you reach the more you find, but a curse lurks somewhere. Wake it and you lose the loot as the mummy rises.'),
+        text: t('Wieko zsuwa się z hukiem. W środku warstwy bandaży, a pod nimi coś połyskuje. Im głębiej sięgniesz, tym więcej znajdziesz, ale gdzieś czai się klątwa. Jeśli ją obudzisz, stracisz łup, a strzyga wstanie.', 'The lid slides off with a crash. Inside are layers of wrappings, and something glints below. The deeper you reach the more you find, but a curse lurks somewhere. Wake it and you lose the loot as the strzyga rises.'),
         options: [opt(t('Sięgam do środka', 'Reach inside'), [{ do: 'puzzle', puzzle: {
           kind: 'dig', theme: 'tomb', helper: { attribute: 'str' }, stat: 'int', layers: 5, curses: 1,
           bottom: [{ do: 'item', item: 'pharaohAmulet' }],
-          bust: [{ do: 'fight', enemies: ['mummy'], onWin: [{ do: 'randomItem' }] }],
+          bust: [{ do: 'fight', enemies: ['strzyga'], onWin: [{ do: 'randomItem' }] }],
         } }])],
       },
       start: { options: [
@@ -321,9 +321,9 @@ export const EVENTS: EventCard[] = [
   },
   {
     id: 21, hostile: true,
-    title: t('Demon', 'Demon'),
-    text: t('Przed Tobą pojawia się w pełni rozwinięty demon czeluści. Szykuj się do walki!', 'A full-grown demon of the abyss appears before you. Get ready to fight!'),
-    steps: fightOnly(['voidDemon']),
+    title: t('Licho', 'Licho'),
+    text: t('Przed Tobą pojawia się Licho, jednooki zwiastun nieszczęścia. Szykuj się do walki!', 'Licho, the one-eyed herald of misfortune, appears before you. Get ready to fight!'),
+    steps: fightOnly(['licho']),
   },
   {
     id: 22, hostile: false,
@@ -449,9 +449,9 @@ export const EVENTS: EventCard[] = [
   },
   {
     id: 30, hostile: true,
-    title: t('Minotaur', 'Minotaur'),
+    title: t('Leszy', 'Leshy'),
     text: t('Drogę zastępuje Ci pół-człowiek, pół-byk. W jego oczach widzisz zwierzęcy szał. Przygotuj się do walki!', 'A half-man, half-bull bars your way, wild fury in its eyes. Get ready to fight!'),
-    steps: fightOnly(['minotaur'], [{ do: 'item', item: 'minotaurAxe' }]),
+    steps: fightOnly(['leszy'], [{ do: 'item', item: 'minotaurAxe' }]),
   },
   {
     id: 31, hostile: false,
@@ -555,15 +555,15 @@ export const EVENTS: EventCard[] = [
   },
   {
     id: 39, hostile: true,
-    title: t('Złośliwe chochliki', 'Spiteful imps'),
-    text: t('Wpada na Ciebie grupa małych, włochatych chochlików, które piszczą i biegają dookoła.', 'A band of small, hairy imps bursts upon you, squealing and running in circles.'),
-    steps: single([{ do: 'test', passText: t('Krzyczysz groźnie, a chochliki rozbiegają się z piskiem.', 'You roar at them and the imps scatter squealing.'), failText: t('Chochliki śmieją się z Twoich gróźb i rzucają się na Ciebie całą gromadą.', 'The imps laugh at your threats and pounce on you all at once.'), attribute: 'cha', fail: [{ do: 'fight', enemies: ['imp', 'imp', 'imp', 'imp', 'imp', 'imp'] }] }], t('Straszę je (Ch)', 'Scare them off (Cha)')),
+    title: t('Złośliwe skrzaty', 'Spiteful skrzaty'),
+    text: t('Wpada na Ciebie grupa małych, włochatych skrzatów, które piszczą i biegają dookoła.', 'A band of small, hairy skrzaty burst upon you, squealing and running in circles.'),
+    steps: single([{ do: 'test', passText: t('Krzyczysz groźnie, a skrzaty rozbiegają się z piskiem.', 'You roar at them and the skrzaty scatter squealing.'), failText: t('Skrzaty śmieją się z Twoich gróźb i rzucają się na Ciebie całą gromadą.', 'The imps laugh at your threats and pounce on you all at once.'), attribute: 'cha', fail: [{ do: 'fight', enemies: ['skrzat', 'skrzat', 'skrzat', 'skrzat', 'skrzat', 'skrzat'] }] }], t('Straszę je (Ch)', 'Scare them off (Cha)')),
   },
   {
     id: 40, hostile: true,
-    title: t('Zwiad zwierzoludzi', 'Beastmen scouts'),
-    text: t('Atakuje Cię dwóch zwierzoludzi o łbach kozłów i podkutych kopytach.', 'Two beastmen with the heads of goats and shod hooves attack you.'),
-    steps: fightOnly(['beastman', 'beastman'], [{ do: 'randomItem' }, { do: 'gold', amount: 4 }]),
+    title: t('Wilkołaki na tropie', 'Werewolves on the trail'),
+    text: t('Atakuje Cię dwóch wilkołaków o rozjarzonych ślepiach i długich kłach.', 'Two werewolves with glowing eyes and long fangs attack you.'),
+    steps: fightOnly(['wilkolak', 'wilkolak'], [{ do: 'randomItem' }, { do: 'gold', amount: 4 }]),
   },
   {
     id: 42, hostile: true,
@@ -590,9 +590,9 @@ export const EVENTS: EventCard[] = [
   },
   {
     id: 45, hostile: true,
-    title: t('Dzika bestia', 'Wild beast'),
-    text: t('Z bliska dochodzi ryk. Wyskakuje ogromna bestia, skrzyżowanie niedźwiedzia z dzikiem!', 'A roar sounds close by. A huge beast leaps out, half bear and half boar!'),
-    steps: fightOnly(['honeybadger'], [{ do: 'item', item: 'beastFur' }]),
+    title: t('Bies', 'The Bies'),
+    text: t('Z bliska dochodzi ryk. Z mroku wyskakuje kudłaty, rogaty Bies, pół człowiek, pół kozioł!', 'A roar sounds close by. A shaggy, horned Bies leaps out of the dark, half man, half goat!'),
+    steps: fightOnly(['bies'], [{ do: 'item', item: 'beastFur' }]),
   },
   {
     id: 46, hostile: true,
@@ -646,9 +646,9 @@ export const EVENTS: EventCard[] = [
   },
   {
     id: 49, hostile: true,
-    title: t('Mantikora', 'Manticore'),
+    title: t('Żmij', 'The Zmij'),
     text: t('Z nieba opada kreatura: lew, człowiek i skrzydlaty nietoperz w jednym. Nie masz dokąd uciec!', 'A creature drops from the sky: lion, man and winged bat in one. There is nowhere to run!'),
-    steps: fightOnly(['manticore'], [{ do: 'permanent', target: 'com', amount: 5 }]),
+    steps: fightOnly(['zmij'], [{ do: 'permanent', target: 'com', amount: 5 }]),
   },
   {
     id: 50, hostile: false,
@@ -667,7 +667,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 51, hostile: true,
     title: t('Złodziejaszek', 'The pickpocket'),
-    text: t('Zwinny chochlik wyskakuje z krzaków, przetrząsa Twój plecak i coś z niego wyciąga. Pokazuje Ci go z bezczelnym uśmiechem: powiedz, czego brakuje, a ze wstydu odda zgubę.', 'A nimble imp jumps out of the bushes, rummages through your pack and pulls something out. He shows you the pack with a cheeky grin: say what is missing and he will give it back in shame.'),
+    text: t('Zwinny skrzat wyskakuje z krzaków, przetrząsa Twój plecak i coś z niego wyciąga. Pokazuje Ci go z bezczelnym uśmiechem: powiedz, czego brakuje, a ze wstydu odda zgubę.', 'A nimble skrzat jumps out of the bushes, rummages through your pack and pulls something out. He shows you the pack with a cheeky grin: say what is missing and he will give it back in shame.'),
     steps: { start: { options: [
       opt(t('Mówię, czego brakuje (Int: dłużej widzisz plecak)', 'Say what is missing (Int: a longer look at the pack)'), [{ do: 'puzzle', puzzle: {
         kind: 'missing', stat: 'int', win: [{ do: 'xp', amount: 1 }, { do: 'gold', amount: 2 }], lose: [],

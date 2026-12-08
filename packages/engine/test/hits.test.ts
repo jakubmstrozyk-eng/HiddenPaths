@@ -10,7 +10,7 @@ const make = (): GameState =>
 type Strike = Extract<CombatEvent, { type: 'strike' }>;
 
 /** The hero's landed blows over many fights against a foe with armour on some spots. */
-function heroHits(move: (uid: string) => Parameters<typeof combatTurn>[3], foe = 'youngVoidDemon'): Strike[] {
+function heroHits(move: (uid: string) => Parameters<typeof combatTurn>[3], foe = 'biesiatko'): Strike[] {
   const out: Strike[] = [];
   for (let seed = 0; seed < 300; seed++) {
     const g = make();
@@ -44,7 +44,7 @@ describe('hit location and damage ("Walka!", d. Atak)', () => {
     const g = make();
     const p = g.players[0]!;
     const weapon = strengthStep(p.character.attributes.str) + heroWeapon(p).power;
-    const enemy = ENEMIES.youngVoidDemon!;
+    const enemy = ENEMIES.biesiatko!;
     for (const h of heroHits((uid) => ({ move: 'attack', target: uid }))) {
       expect(h.damageRoll).toBeGreaterThanOrEqual(1);
       expect(h.damageRoll).toBeLessThanOrEqual(6);
@@ -59,7 +59,7 @@ describe('hit location and damage ("Walka!", d. Atak)', () => {
         const g = make();
         const p = g.players[0]!;
         p.character.attributes.com = 90;
-        const combat = startCombat(worldView(g), ['youngVoidDemon']);
+        const combat = startCombat(worldView(g), ['biesiatko']);
         combat.foes[0]!.vitality = 999;
         return combatTurn(worldView(g), p, combat, { move: 'attack', target: combat.foes[0]!.uid, ...(aim ? { aim } : {}) }, new Rng(seed)).events;
       };
@@ -111,7 +111,7 @@ describe('the witch\'s drain (Jacob, 2026-11-27)', () => {
       const g = make();
       const p = g.players[0]!;
       p.staminaLeft = 1;
-      const combat = startCombat(worldView(g), ['witch']);
+      const combat = startCombat(worldView(g), ['babaJaga']);
       combat.foes[0]!.vitality = 999;
       const { events, result } = combatTurn(worldView(g), p, combat, { move: 'parry' }, new Rng(seed));
       const drains = events.filter((e) => e.type === 'drain');
@@ -128,7 +128,7 @@ describe('the witch\'s drain (Jacob, 2026-11-27)', () => {
     const p = g.players[0]!;
     p.character.attributes.com = 1;
     p.character.vitality = p.character.maxVitality = 999;
-    const combat = startCombat(worldView(g), ['witch']);
+    const combat = startCombat(worldView(g), ['babaJaga']);
     combat.foes[0]!.vitality = 999;
     const rng = new Rng(7);
     let hits = 0;
@@ -142,5 +142,33 @@ describe('the witch\'s drain (Jacob, 2026-11-27)', () => {
       expect(hits).toBeLessThan(p.character.stamina);
     }
     throw new Error('never enthralled');
+  });
+});
+
+describe("the Zmij's fire breath (Jacob, 2026-12-08)", () => {
+  it('every third attack is a breath that can set the hero ablaze and scorches his beasts', () => {
+    let burned = false;
+    let petHit = false;
+    let breaths = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      const g = make();
+      const p = g.players[0]!;
+      p.character.vitality = p.character.maxVitality = 999;
+      p.companions = [{ uid: 'pet-wolf-1', enemy: 'wolf', vitality: 999, maxVitality: 999, bond: 3, tame: true, summoned: true }];
+      const combat = startCombat(worldView(g), ['zmij']);
+      combat.foes[0]!.vitality = 999;
+      const rng = new Rng(seed);
+      for (let turn = 0; turn < 6; turn++) {
+        const { events } = combatTurn(worldView(g), p, combat, { move: 'parry' }, rng);
+        for (const e of events) {
+          if (e.type === 'breath') breaths++;
+          if (e.type === 'poisoned' && e.condition === 'burn') burned = true;
+          if (e.type === 'strike' && e.target === 'pet-wolf-1' && e.damage !== undefined) petHit = true;
+        }
+      }
+    }
+    expect(breaths).toBeGreaterThan(0);
+    expect(burned).toBe(true);
+    expect(petHit).toBe(true);
   });
 });

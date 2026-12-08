@@ -115,10 +115,10 @@ describe('the six professions added after the MVP', () => {
     const p = g.players[0]!;
     expect(combatMoves(p, startCombat(worldView(g), ['wolf'])).some((m) => m.move === 'card' && m.card === 'explorer-disarm')).toBe(false);
     // Only a hand weapon can be knocked away: not a bow, claws or a spell.
-    for (const foe of ['nomadWarrior', 'witch', 'bear']) {
+    for (const foe of ['nomadWarrior', 'babaJaga', 'bear']) {
       expect(combatMoves(p, startCombat(worldView(g), [foe])).some((m) => m.move === 'card' && m.card === 'explorer-disarm')).toBe(false);
     }
-    expect(combatMoves(p, startCombat(worldView(g), ['imp'])).some((m) => m.move === 'card' && m.card === 'explorer-disarm')).toBe(true);
+    expect(combatMoves(p, startCombat(worldView(g), ['skrzat'])).some((m) => m.move === 'card' && m.card === 'explorer-disarm')).toBe(true);
     let seen = false;
     for (let seed = 1; seed < 200 && !seen; seed++) {
       const c = startCombat(worldView(g), ['bandit']);

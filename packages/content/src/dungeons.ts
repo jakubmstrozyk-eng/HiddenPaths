@@ -30,7 +30,7 @@ export const DUNGEON_THEMES: Record<DungeonThemeId, DungeonTheme> = {
   mine: {
     id: 'mine', name: t('Zapadnięta Kopalnia', 'The Fallen Mine'),
     blurb: t('Stare chodniki Krzemiennych schodzą w głąb skały. Z ciemności dobiega stukot, choć nikt tu nie kopie od stu lat.', 'Old Flintborn tunnels lead deep into the rock. Something knocks in the dark, though no one has dug here for a hundred years.'),
-    terrains: ['mountains', 'cave'], boss: 'stoneWarden', relic: 'ancestorPick', guards: ['imp', 'bandit'],
+    terrains: ['mountains', 'cave'], boss: 'stoneWarden', relic: 'ancestorPick', guards: ['skrzat', 'bandit'],
   },
   nest: {
     id: 'nest', name: t('Gniazdo w Korzeniach', 'The Nest in the Roots'),
@@ -40,17 +40,17 @@ export const DUNGEON_THEMES: Record<DungeonThemeId, DungeonTheme> = {
   crypt: {
     id: 'crypt', name: t('Zatopiona Krypta', 'The Drowned Crypt'),
     blurb: t('Schody znikają pod czarną wodą. Na dnie ktoś kiedyś chował swoich zmarłych, a woda zabrała resztę.', 'The stairs vanish under black water. Someone once buried their dead down here, and the water took the rest.'),
-    terrains: ['river', 'lake'], boss: 'drowned', relic: 'deepPearl', guards: ['raven', 'raven'],
+    terrains: ['river', 'lake'], boss: 'utopiec', relic: 'deepPearl', guards: ['raven', 'raven'],
   },
   tomb: {
     id: 'tomb', name: t('Grobowiec pod Piaskiem', 'The Tomb under the Sand'),
     blurb: t('Wiatr odsłonił kamienne drzwi z pieczęcią dawnego króla. Za nimi czuć suche, stęchłe powietrze.', "The wind has bared stone doors with an old king's seal. Dry, stale air waits behind them."),
-    terrains: ['desert', 'fields'], boss: 'mummyKing', relic: 'kingScepter', guards: ['mummy'],
+    terrains: ['desert', 'fields'], boss: 'mummyKing', relic: 'kingScepter', guards: ['strzyga'],
   },
   rift: {
     id: 'rift', name: t('Szczelina Pustki', 'The Void Rift'),
     blurb: t('Blisko Kamienia Początku ziemia pękła. Szczelina świeci ciemną materią i szepcze.', 'Near the Stone of Beginnings the ground has split. The rift glows with dark matter, and it whispers.'),
-    terrains: [], boss: 'riftWarden', relic: 'riftShard', guards: ['imp', 'youngVoidDemon'],
+    terrains: [], boss: 'czernobog', relic: 'riftShard', guards: ['skrzat', 'biesiatko'],
   },
 };
 
@@ -116,7 +116,7 @@ const SPECIALS: Record<DungeonThemeId, { title: Text; text: Text; start: EventSt
     title: t('Trzy sarkofagi', 'Three sarcophagi'), text: t('Pod ścianą stoją trzy sarkofagi. W jednym leży skarb, w innym ktoś, kto nie chce, by mu przeszkadzano.', 'Three sarcophagi stand by the wall. One holds treasure, another someone who does not wish to be disturbed.'),
     start: { options: [
       ...[t('Otwieram lewy', 'Open the left one'), t('Otwieram środkowy', 'Open the middle one'), t('Otwieram prawy', 'Open the right one')].map((label) =>
-        opt(label, [{ do: 'roll', die: 3, table: [{ upTo: 1, then: [{ do: 'randomItem', rare: true }] }, { upTo: 2, then: [{ do: 'gold', amount: 5 }] }, { upTo: 3, then: [{ do: 'fight', enemies: ['mummy'] }] }] }])),
+        opt(label, [{ do: 'roll', die: 3, table: [{ upTo: 1, then: [{ do: 'randomItem', rare: true }] }, { upTo: 2, then: [{ do: 'gold', amount: 5 }] }, { upTo: 3, then: [{ do: 'fight', enemies: ['strzyga'] }] }] }])),
       opt(t('Nie ruszam zmarłych', 'Leave the dead alone'), []),
     ] },
   },

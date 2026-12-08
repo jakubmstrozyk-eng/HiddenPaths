@@ -17,7 +17,7 @@ export const FOE_ILL_GLYPH: Record<FoeIll, IllGlyph> = {
 
 /** The picture of an ill on the hero, by its condition id. */
 export const heroIllGlyph = (id: string): IllGlyph | undefined =>
-  id === 'poison' || id === 'rot' || id === 'foulAir' ? 'venom' : id === 'bleed' || id === 'bleeding' ? 'blood' : undefined;
+  id === 'poison' || id === 'rot' || id === 'foulAir' ? 'venom' : id === 'burn' ? 'flame' : id === 'bleed' || id === 'bleeding' ? 'blood' : undefined;
 
 const FOE_ILL_WORDS: Record<FoeIll, { on: [string, string]; off: [string, string] }> = {
   poisoned: { on: ['zatruty!', 'poisoned!'], off: ['trucizna mija', 'the poison wears off'] },

@@ -601,10 +601,10 @@ export function Missing({ data, done }: Props<'missing'>) {
   return (
     <div className="pz pz-missing">
       <p className="pz-hint">
-        {phase === 'show' ? (pl ? 'Chochlik pokazuje Twój plecak. Zapamiętaj, co w nim jest!' : 'The imp shows you your pack. Remember what is inside!')
-          : phase === 'ask' ? (pl ? 'Chochlik coś schował za plecami. Czego brakuje?' : 'The imp hid something behind his back. What is missing?')
-          : ok ? (pl ? 'Zgadłeś! Chochlik ze wstydem oddaje zgubę i jeszcze dorzuca monety.' : 'Right! The imp hands it back in shame and adds a few coins.')
-          : (pl ? `Pudło! Chochlik ucieka z: ${itemName(stolen, locale)}${data.real ? '' : ' (i 2 zł)'}.` : `Wrong! The imp runs off with: ${itemName(stolen, locale)}${data.real ? '' : ' (and 2 gold)'}.`)}
+        {phase === 'show' ? (pl ? 'Skrzat pokazuje Twój plecak. Zapamiętaj, co w nim jest!' : 'The skrzat shows you your pack. Remember what is inside!')
+          : phase === 'ask' ? (pl ? 'Skrzat coś schował za plecami. Czego brakuje?' : 'The skrzat hid something behind his back. What is missing?')
+          : ok ? (pl ? 'Zgadłeś! Skrzat ze wstydem oddaje zgubę i jeszcze dorzuca monety.' : 'Right! The skrzat hands it back in shame and adds a few coins.')
+          : (pl ? `Pudło! Skrzat ucieka z: ${itemName(stolen, locale)}${data.real ? '' : ' (i 2 zł)'}.` : `Wrong! The skrzat runs off with: ${itemName(stolen, locale)}${data.real ? '' : ' (and 2 gold)'}.`)}
       </p>
       <div className="pz-bag">
         {data.shown.map((id, i) => (

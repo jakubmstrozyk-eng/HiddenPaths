@@ -83,7 +83,7 @@ describe('game modes', () => {
     me.revealed.push(me.position, lair);
     s = go(s, lair);
     expect(currentPlayer(s).combat).not.toBeNull();
-    expect(currentPlayer(s).combat!.foes[0]!.enemy).toBe('manticore');
+    expect(currentPlayer(s).combat!.foes[0]!.enemy).toBe('zmij');
     // Beat it: the foe is nearly dead.
     const q = currentPlayer(s);
     q.combat!.foes[0]!.vitality = 1;

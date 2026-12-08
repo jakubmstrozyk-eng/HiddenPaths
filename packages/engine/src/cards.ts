@@ -194,7 +194,7 @@ export function cook(state: GameState, player: PlayerState, rng: Rng, spice?: At
 /** Elder's Healing Herb: stops bleeding, cures poison, +2 Vitality; renews at camp. */
 export function healingHerb(actor: ActorState): number {
   actor.counters['used:elder-herb'] = 1;
-  actor.conditions = actor.conditions.filter((c) => !['poison', 'rot', 'bleed', 'bleeding'].includes(c.id));
+  actor.conditions = actor.conditions.filter((c) => !['poison', 'rot', 'burn', 'bleed', 'bleeding'].includes(c.id));
   return heal(actor, 2);
 }
 
