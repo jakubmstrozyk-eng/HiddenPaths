@@ -2349,18 +2349,19 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
 .card-story { display: block; font-style: italic; opacity: .85; margin-bottom: 7px; }
 .card-effect b { font-weight: 700; }
 
-/* ── Computer layout (Jacob, 2026-12-08): gauges on the left as quiet readouts, bigger top buttons, the side panel close to the map. Phone untouched. ── */
+/* ── Computer layout (Jacob, 2026-12-08): gauges on the left as small quiet readouts, bigger top buttons; the map and the interaction panel sit together in the middle of the screen. Phone untouched. ── */
 @media (min-width: 901px) {
   .hud { padding-right: 0; }
-  .play-area { grid-template-columns: 188px minmax(0, 1fr) minmax(280px, 330px); }
-  /* The board leans toward the interaction panel, so no empty strip separates them. */
-  .play-area .board-wrap { justify-items: end; }
-  .stats.stats-side { display: flex; flex-direction: column; flex-wrap: nowrap; margin: 0; gap: 14px; align-self: start; padding: 4px 0; overflow-y: auto; min-height: 0; max-height: 100%; }
+  /* The map column is as wide as the height allows (--board-col), so map and panel stay together and centred. */
+  .play-area { position: relative; grid-template-columns: minmax(0, var(--board-col, 1fr)) minmax(280px, 330px); justify-content: center; }
+  .play-area .board-wrap { justify-items: center; }
+  .stats.stats-side { position: absolute; left: 0; top: 0; width: 150px; display: flex; flex-direction: column; flex-wrap: nowrap; margin: 0; gap: 10px; padding: 0; overflow-y: auto; max-height: 100%; z-index: 1; }
   /* Readouts, not buttons: no frame or fill, a thin gold rule on the left, text and bars only. */
-  .stats-side .stat, .stats-side .movebar { background: transparent; border: 0; border-left: 2px solid rgba(232, 213, 154, 0.5); border-radius: 0; padding: 2px 0 2px 10px; min-width: 0; width: 100%; flex: none; box-shadow: none; }
-  .stats-side .stat small, .stats-side .movebar small { font-size: 11px; color: #c9bfa0; letter-spacing: 0.08em; }
-  .stats-side .stat b, .stats-side .movebar b { font-size: 17px; color: #f4efe0; }
-  .stats-side .movebar .pips { height: 9px; }
+  .stats-side .stat, .stats-side .movebar { background: transparent; border: 0; border-left: 2px solid rgba(232, 213, 154, 0.5); border-radius: 0; padding: 1px 0 1px 8px; min-width: 0; width: 100%; flex: none; box-shadow: none; }
+  .stats-side .stat small, .stats-side .movebar small { font-size: 10px; color: #c9bfa0; letter-spacing: 0.06em; }
+  .stats-side .stat b, .stats-side .movebar b { font-size: 14px; color: #f4efe0; }
+  .stats-side .movebar .pips { height: 6px; margin-top: 3px; }
+  .stats-side .food-days { display: none; }
   /* Save, Hero and Journal: larger, framed and lit, so they read as the things to press. */
   .game-nav { gap: 10px; }
   .game-nav button { padding: 10px 20px; font-size: 16px; font-weight: 700; border: 2px solid #e8d59a; border-radius: 8px; background: linear-gradient(180deg, rgba(60, 48, 18, 0.9), rgba(24, 20, 8, 0.95)); color: #fff; box-shadow: 0 0 10px rgba(232, 213, 154, 0.22); transition: transform 0.12s, box-shadow 0.12s; }
@@ -2368,6 +2369,7 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
   .game-nav button .icon { width: 24px; height: 24px; }
   .game-nav .nav-emoji { font-size: 20px; }
 }
+@media (min-width: 901px) and (max-width: 1260px) { .play-area { padding-left: 164px; } }
 
 /* Phone and tablet (Jacob, 2026-12-08): the same flat readouts as on a computer, so gauges never look like buttons. */
 @media (max-width: 900px) {
@@ -2375,4 +2377,12 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
   .stats:not(.stats-side) .stat, .stats:not(.stats-side) .movebar { background: transparent; border: 0; border-left: 2px solid rgba(232, 213, 154, 0.5); border-radius: 0; box-shadow: none; padding: 1px 0 1px 7px; }
   .stats:not(.stats-side) .stat small { color: #c9bfa0; }
   .stats:not(.stats-side) .stat b, .stats:not(.stats-side) .movebar b { color: #f4efe0; }
+}
+
+/* Phone: six columns, so food and fatigue get half a row each and their labels never run into each other. */
+@media (max-width: 560px) {
+  .stats:not(.stats-side) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .stats:not(.stats-side) .stat { grid-column: span 2; min-width: 0; overflow: hidden; }
+  .stats:not(.stats-side) .movebar.food, .stats:not(.stats-side) .movebar.fatigue { grid-column: span 3; }
+  .stats:not(.stats-side) .stat small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }

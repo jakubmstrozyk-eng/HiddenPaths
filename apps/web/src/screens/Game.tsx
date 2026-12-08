@@ -665,7 +665,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
 
       <Afflictions game={game} me={me} compact className="top" />
 
-      <div className="play-area">
+      <div className="play-area" style={{ ['--board-col' as string]: `${Math.round(room.h * (width + rim) / (height + rim))}px` }}>
         {!phone && statsEl}
         <div className="board-wrap" ref={wrapRef}>
           {showDungeon && <DungeonBoard game={game} me={me} actions={quiet ? actions : []} act={act} onClose={() => setPeekDungeon(false)} />}
