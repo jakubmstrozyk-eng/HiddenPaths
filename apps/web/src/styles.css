@@ -2297,12 +2297,11 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
 }
 
 /* Saving: at the top on a computer, the third place of the bottom bar on a phone, where the menu stays top-left (Jacob, 2026-11-30). */
-.game-nav .nav-save { display: none; }
+.game-nav .nav-save { display: flex; order: -1; }
 .nav-ink { color: #f0c040; font-weight: 700; }
 .camp-ask-icon { display: flex; justify-content: center; }
 @media (max-width: 900px) {
-  .hud .hud-save { display: none; }
-  .game-nav .nav-save { display: flex; }
+  .game-nav .nav-save { order: 0; }
 }
 .icon.vector { image-rendering: auto; }
 

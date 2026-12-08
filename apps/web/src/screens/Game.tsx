@@ -639,11 +639,8 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     <div className={`game ${shaking ? 'shaking' : ''}`}>
       <header className="hud">
         <button className="ghost small with-icon hud-back" onClick={leave} aria-label={t('back')} title={t('menu')}><Icon name="back" /><span>{t('menu')}</span></button>
-        {canSave && (
-          <button className="ghost small with-icon hud-save" onClick={() => setSheet('save')} title={tx({ pl: 'Zapisz grę', en: 'Save game' })}>
-            <Icon name="save" />{tx({ pl: 'Zapisz grę', en: 'Save game' })}
-          </button>
-        )}
+        {/* Save, hero and journal sit side by side right after the back arrow on a computer; on a phone the same bar is pinned to the bottom (Jacob, 2026-12-08). */}
+        {phone ? createPortal(nav, document.body) : nav}
         <div className="who">
           <HeroArt race={c.race} profession={c.profession} look={c.look} size={28} />
           <span className="who-text">
@@ -651,9 +648,6 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             <XpBar xp={c.xp} level={c.level} />
           </span>
         </div>
-        {/* Hero (with the bag) and journal, side by side at the top on a computer; on a phone pinned to the bottom
-            of the screen with saving as the third place, the menu staying top-left (Jacob, 2026-11-30). */}
-        {phone ? createPortal(nav, document.body) : nav}
         <div className="stats">
           <MoveBar icon="speed" label={t('speed')} left={me.speedLeft} max={c.speed} kind="speed" />
           <MoveBar icon="stamina" label={t('stamina')} left={me.staminaLeft} max={c.stamina} kind="stamina" />
