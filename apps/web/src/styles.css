@@ -2397,3 +2397,21 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
   .play-goals .goals-head { align-self: flex-start; }
 }
 @media (min-width: 901px) and (max-width: 1600px) { .play-area { padding-left: 164px; } }
+
+/* Bigger map on a computer (Jacob, 2026-12-08): the side columns get narrower and quieter so the board can grow. */
+.who-gold small { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #c9bfa0; }
+@media (min-width: 901px) {
+  .play-area { grid-template-columns: minmax(0, var(--board-col, 1fr)) minmax(236px, 276px) minmax(170px, 208px); gap: 12px; }
+  .stats.stats-side { width: 128px; gap: 8px; }
+  .stats-side .stat small, .stats-side .movebar small { font-size: 9.5px; }
+  .stats-side .stat b, .stats-side .movebar b { font-size: 13px; }
+  .play-area .frag-panel { padding: 10px; gap: 8px; }
+  .play-area .here-name { font-size: 19px; }
+  .play-area .here-medal { width: 42px; height: 42px; }
+  .play-area .here-medal .terrain-motif { width: 32px; height: 32px; }
+  .play-area .frag-actions .act-btn { padding: 6px 10px; }
+  .play-area .frag-actions .act-title { font-size: 14px; }
+  .play-goals .goal { padding: 5px 8px; }
+  .play-goals .goal-text { font-size: 12px; }
+}
+@media (min-width: 901px) and (max-width: 1600px) { .play-area { padding-left: 140px; } }
