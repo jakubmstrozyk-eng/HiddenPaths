@@ -609,4 +609,224 @@ export const ART_V2: Record<string, ReactNode> = {
       <path d="M52 52 l6 6 M10 52 l-6 6 M32 62 v-2" stroke="#ff8a5a" strokeWidth={2.4} strokeLinecap="round" />
     </>
   ),
+  // ---- Gourmet ----
+  'gourmet-fish': (
+    <>
+      <defs><linearGradient id="gf-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffc088" /><stop offset="1" stopColor="#e0683a" /></linearGradient></defs>
+      <path d="M4 32 Q20 10 42 32 Q20 54 4 32 Z" fill="url(#gf-b)" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M42 32 L58 18 Q54 32 58 46 Z" fill="#d0583a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <circle cx={14} cy={29} r={3} fill="#fff" stroke={O} strokeWidth={1.5} /><circle cx={13.5} cy={29} r={1.3} fill={O} />
+      <path d="M24 22 Q28 32 24 42 M30 24 Q34 32 30 40" stroke="#ffe0c0" strokeWidth={1.8} fill="none" strokeLinecap="round" />
+      <path d="M8 22 Q14 17 20 19" stroke="#fff" strokeWidth={2} fill="none" strokeLinecap="round" opacity={0.7} />
+      <path d="M46 8 q4 -4 8 0 M50 4 v-2" stroke="#fff1b0" strokeWidth={2.4} strokeLinecap="round" fill="none" />
+    </>
+  ),
+  'gourmet-seasoning': (
+    <>
+      <path d="M20 22 H44 L48 54 Q48 60 40 60 H24 Q16 60 16 54 Z" fill="#dff4ff" fillOpacity={0.5} stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M18 36 H46 L48 54 Q48 58 40 58 H24 Q16 58 16 54 Z" fill="#e8a838" />
+      <path d="M18 14 Q32 6 46 14 L44 22 H20 Z" fill="#9aa4b4" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      {[24, 32, 40].map((x) => <circle key={x} cx={x} cy={15} r={1.8} fill={O} />)}
+      <path d="M22 26 L24 50" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" opacity={0.7} />
+      {[[10, 6], [54, 8], [56, 22], [6, 20]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={2.2} fill={['#ffd34d', '#ff8a5a', '#fff1b0', '#c8453a'][i]} />)}
+    </>
+  ),
+  'gourmet-stew': (
+    <>
+      <path d="M8 28 H56 Q56 56 32 58 Q8 56 8 28 Z" fill="#4a4a56" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <ellipse cx={32} cy={28} rx={24} ry={6} fill="#c8782a" stroke={O} strokeWidth={2} />
+      {[[22, 27], [32, 29], [42, 27]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={3} fill={['#7ae05a', '#ffd34d', '#e8683a'][i]} />)}
+      <path d="M8 28 L2 26 M56 28 L62 26" stroke={O} strokeWidth={4} strokeLinecap="round" />
+      <path d="M14 36 Q16 48 24 54" stroke="#8a8a9a" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+      <path d="M22 18 Q18 12 22 6 M32 18 Q28 12 32 4 M42 18 Q38 12 42 6" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" opacity={0.7} />
+      <path d="M50 8 h8 M54 4 v8" stroke="#ff6a6a" strokeWidth={3.4} strokeLinecap="round" />
+    </>
+  ),
+  'gourmet-fisher': (
+    <>
+      <path d="M10 60 L36 8" stroke={O} strokeWidth={6} strokeLinecap="round" />
+      <path d="M10 60 L36 8" stroke="#a8793a" strokeWidth={3.4} strokeLinecap="round" />
+      <path d="M36 8 Q60 10 54 36" fill="none" stroke="#e8dcc0" strokeWidth={1.6} />
+      <path d="M54 36 q0 8 -6 8 q-4 0 -4 -4" fill="none" stroke="#c0c8d4" strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M14 52 Q20 46 28 50 Q20 56 14 52 Z M28 50 L33 47 L33 55 Z" fill="#5fb3b3" stroke={O} strokeWidth={1.6} strokeLinejoin="round" transform="translate(30 -4)" />
+      <path d="M4 58 q6 -4 12 0 t12 0 t12 0 t12 0" fill="none" stroke="#4ab0f0" strokeWidth={3} strokeLinecap="round" />
+    </>
+  ),
+  'gourmet-shark-blade': (
+    <>
+      <defs>{steel('gsb-s')}</defs>
+      <path d="M6 58 Q14 20 50 6 Q46 30 36 46 L28 56 Z" fill="url(#gsb-s)" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      {[[22, 38], [28, 30], [34, 22], [40, 15]].map(([x, y], i) => <path key={i} d={`M${x} ${y} l6 3 l-2 -7 Z`} fill="#fff" stroke={O} strokeWidth={1.2} strokeLinejoin="round" />)}
+      <path d="M10 52 Q18 28 44 12" stroke="#fff" strokeWidth={1.8} fill="none" strokeLinecap="round" opacity={0.7} />
+      <path d="M4 58 L14 62 L18 54 L8 50 Z" fill="#6a4220" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+    </>
+  ),
+  'gourmet-groundwater': (
+    <>
+      <path d="M2 28 H62 V62 H2 Z" fill="#7a5a3a" stroke={O} strokeWidth={2.2} />
+      <path d="M2 28 H62" stroke="#4a8a3a" strokeWidth={6} />
+      <path d="M10 44 Q22 38 32 44 T54 44 V58 H10 Z" fill="#4ab0f0" opacity={0.85} />
+      <path d="M12 46 Q22 41 32 46 T52 46" fill="none" stroke="#bfe4ff" strokeWidth={2} strokeLinecap="round" />
+      <path d="M24 28 V10 H40 V28" fill="none" stroke={O} strokeWidth={4.4} strokeLinejoin="round" />
+      <path d="M24 28 V10 H40 V28" fill="none" stroke="#a8793a" strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M32 10 V32" stroke="#e8dcc0" strokeWidth={1.6} />
+      <path d="M28 32 h8 l-1 8 h-6 Z" fill="#8a5a2a" stroke={O} strokeWidth={1.6} strokeLinejoin="round" />
+      <path d="M32 2 q-4 6 0 8 q4 -2 0 -8Z" fill="#7fd3ff" stroke={O} strokeWidth={1.2} />
+    </>
+  ),
+  'gourmet-spice': (
+    <>
+      <circle cx={30} cy={34} r={14} fill="#c8453a" opacity={0.25} />
+      <path d="M12 46 Q10 30 22 24 Q32 18 34 28 Q36 18 44 24 Q52 32 46 46 Q30 58 12 46 Z" fill="#d8451a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M20 36 Q26 30 32 34" stroke="#ff9a6a" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+      <path d="M34 22 Q38 12 46 10" stroke="#4a8a3a" strokeWidth={3.4} fill="none" strokeLinecap="round" />
+      {[[52, 12], [58, 22], [56, 32], [48, 4]].map(([x, y], i) => <path key={i} d={`M${x} ${y! - 4} l1.5 3 l3 1 l-3 1.5 l-1.5 3 l-1.5 -3 l-3 -1.5 l3 -1Z`} fill="#fff1b0" />)}
+    </>
+  ),
+  'gourmet-better-food': (
+    <>
+      <defs>{gold('gbf-g')}</defs>
+      <rect x={6} y={26} width={52} height={30} rx={4} fill="#a8793a" stroke={O} strokeWidth={2.4} />
+      <path d="M6 34 H58" stroke={O} strokeWidth={2} />
+      <path d="M6 26 Q32 10 58 26 Z" fill="#c8964a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <rect x={27} y={32} width={10} height={9} rx={2} fill="url(#gbf-g)" stroke={O} strokeWidth={1.6} />
+      <path d="M10 30 Q20 20 30 18" stroke="#f0cc90" strokeWidth={2} fill="none" strokeLinecap="round" opacity={0.8} />
+      <path d="M32 4 l2.4 5 l5 .7 l-3.6 3.6 l.9 5 l-4.7 -2.5 l-4.7 2.5 l.9 -5 l-3.6 -3.6 l5 -.7 Z" fill="url(#gbf-g)" stroke={O} strokeWidth={1.4} strokeLinejoin="round" />
+    </>
+  ),
+  'gourmet-venom-bone': (
+    <>
+      <path d="M12 52 L48 16" stroke={O} strokeWidth={9} strokeLinecap="round" />
+      <path d="M12 52 L48 16" stroke="#f4ecd8" strokeWidth={6} strokeLinecap="round" />
+      <circle cx={10} cy={46} r={5.5} fill="#f4ecd8" stroke={O} strokeWidth={2} /><circle cx={18} cy={56} r={5.5} fill="#f4ecd8" stroke={O} strokeWidth={2} />
+      <circle cx={54} cy={22} r={5.5} fill="#f4ecd8" stroke={O} strokeWidth={2} /><circle cx={46} cy={10} r={5.5} fill="#f4ecd8" stroke={O} strokeWidth={2} />
+      <path d="M26 40 L38 28" stroke="#c8c0a8" strokeWidth={2} strokeLinecap="round" />
+      {[[30, 52, 3.2], [44, 46, 2.6], [52, 54, 2.2]].map(([x, y, r], i) => <path key={i} d={`M${x} ${y! - r! * 1.6} Q${x! + r!} ${y} ${x} ${y! + r!} Q${x! - r!} ${y} ${x} ${y! - r! * 1.6}Z`} fill="#7ae05a" stroke="#2a6a1a" strokeWidth={0.8} />)}
+    </>
+  ),
+  'gourmet-recipe': (
+    <>
+      <path d="M12 6 H44 L52 14 V58 H12 Z" fill="#f2e6c4" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M44 6 V14 H52" fill="#d8c898" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+      <path d="M18 22 H44 M18 30 H40 M18 38 H44 M18 46 H34" stroke="#8a6a3a" strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M40 56 Q40 44 48 40 Q52 50 46 58 Z" fill="#7ae05a" stroke={O} strokeWidth={1.8} strokeLinejoin="round" />
+      <circle cx={16} cy={14} r={3} fill="#c8453a" />
+      <path d="M52 4 l1.5 3 l3 1 l-3 1.5 l-1.5 3 l-1.5 -3 l-3 -1.5 l3 -1 Z" fill="#fff1b0" />
+    </>
+  ),
+  'gourmet-healthy': (
+    <>
+      <path d="M32 18 Q18 8 10 22 Q4 38 20 50 Q28 56 32 58 Q36 56 44 50 Q60 38 54 22 Q46 8 32 18 Z" fill="#d8453a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M16 22 Q18 16 26 16" stroke="#ff9a8a" strokeWidth={2.6} fill="none" strokeLinecap="round" />
+      <path d="M32 18 Q30 8 40 4 Q42 14 32 18 Z" fill="#7ae05a" stroke={O} strokeWidth={1.8} strokeLinejoin="round" />
+      <path d="M26 34 H38 M32 28 V40" stroke="#fff" strokeWidth={4} strokeLinecap="round" />
+    </>
+  ),
+  // ---- Explorer ----
+  'explorer-traveller': (
+    <>
+      <circle cx={32} cy={32} r={26} fill="#f6f0e0" stroke={O} strokeWidth={2.6} />
+      <circle cx={32} cy={32} r={21} fill="none" stroke="#c8a060" strokeWidth={1.6} />
+      <path d="M32 10 L38 32 L32 54 L26 32 Z" fill="#cdd5e2" stroke={O} strokeWidth={1.8} strokeLinejoin="round" />
+      <path d="M32 10 L38 32 L26 32 Z" fill="#d84a3a" stroke={O} strokeWidth={1.8} strokeLinejoin="round" />
+      <circle cx={32} cy={32} r={3} fill="#ffd34d" stroke={O} strokeWidth={1.4} />
+      <path d="M32 3 V7 M32 57 V61 M3 32 H7 M57 32 H61" stroke={O} strokeWidth={2.6} strokeLinecap="round" />
+      <path d="M14 20 Q18 14 24 12" stroke="#fff" strokeWidth={2.4} fill="none" strokeLinecap="round" opacity={0.8} />
+    </>
+  ),
+  'explorer-bandages': (
+    <>
+      <rect x={8} y={20} width={48} height={22} rx={4} fill="#f6f0e0" stroke={O} strokeWidth={2.4} transform="rotate(-18 32 32)" />
+      <path d="M20 18 L24 44 M44 14 L48 40" stroke="#d8c8a8" strokeWidth={2} />
+      <path d="M26 26 H38 M32 20 V32" stroke="#d8453a" strokeWidth={5} strokeLinecap="round" transform="rotate(-18 32 32)" />
+      <path d="M10 48 Q20 56 32 52 Q44 48 56 54" fill="none" stroke="#f6f0e0" strokeWidth={5} strokeLinecap="round" />
+      <path d="M10 48 Q20 56 32 52 Q44 48 56 54" fill="none" stroke={O} strokeWidth={1} opacity={0.4} />
+    </>
+  ),
+  'explorer-disarm': (
+    <>
+      <defs>{steel('xd-s')}</defs>
+      <path d="M8 50 L40 14" stroke={O} strokeWidth={8} strokeLinecap="round" />
+      <path d="M8 50 L40 14" stroke="url(#xd-s)" strokeWidth={5} strokeLinecap="round" />
+      <path d="M44 10 Q56 6 58 18 L52 18 Q52 12 48 14 Z" fill="url(#xd-s)" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+      <path d="M50 38 Q40 36 38 46 Q36 58 50 58 L60 50" fill="none" stroke={O} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M50 38 Q40 36 38 46 Q36 58 50 58 L60 50" fill="none" stroke="#c8a060" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M52 4 l4 4 M58 12 l5 0 M46 2 l0 5" stroke="#ffd34d" strokeWidth={2.4} strokeLinecap="round" />
+    </>
+  ),
+  'explorer-direction': (
+    <>
+      <path d="M32 4 L42 30 L32 24 L22 30 Z" fill="#d84a3a" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M32 60 L42 34 L32 40 L22 34 Z" fill="#cdd5e2" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M4 32 L28 22 V42 Z M60 32 L36 22 V42 Z" fill="#8a93a3" stroke={O} strokeWidth={2} strokeLinejoin="round" opacity={0.9} />
+      <circle cx={32} cy={32} r={4} fill="#ffd34d" stroke={O} strokeWidth={1.6} />
+    </>
+  ),
+  'explorer-smoke': (
+    <>
+      <circle cx={32} cy={46} r={12} fill="#3a3a44" stroke={O} strokeWidth={2.4} />
+      <path d="M26 38 Q30 34 36 36" stroke="#8a8a9a" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+      <rect x={29} y={30} width={6} height={6} rx={1} fill="#8a8a9a" stroke={O} strokeWidth={1.6} />
+      <path d="M32 30 Q36 24 40 22" stroke="#d8a030" strokeWidth={2} fill="none" strokeLinecap="round" />
+      {[[18, 22, 10], [34, 14, 12], [48, 24, 10], [26, 8, 7], [8, 36, 7], [56, 38, 7]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? '#c8ccd8' : '#e4e6ee'} stroke="#8a8fa0" strokeWidth={1.6} opacity={0.95} />)}
+    </>
+  ),
+  'explorer-spyglass': (
+    <>
+      <defs>{steel('xs-s')}{gold('xs-g')}</defs>
+      <path d="M6 44 L46 20 L52 30 L12 54 Z" fill="#6a4220" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M26 33 L38 26 L43 34 L31 41 Z" fill="url(#xs-g)" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+      <path d="M46 20 L56 14 L62 24 L52 30 Z" fill="url(#xs-s)" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <ellipse cx={59} cy={19} rx={3} ry={5} transform="rotate(30 59 19)" fill="#bfe9ff" stroke={O} strokeWidth={1.4} />
+      <path d="M10 46 L44 26" stroke="#d09a60" strokeWidth={2} strokeLinecap="round" opacity={0.8} />
+      <path d="M4 56 L10 52" stroke={O} strokeWidth={4} strokeLinecap="round" />
+    </>
+  ),
+  'explorer-bait': (
+    <>
+      <path d="M8 40 Q32 52 56 40 L52 30 Q32 40 12 30 Z" fill="#c8a060" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M12 30 Q32 40 52 30 Q32 22 12 30 Z" fill="#a8793a" stroke={O} strokeWidth={2} />
+      <path d="M22 18 Q18 8 28 8 Q34 14 30 20 Z" fill="#c8453a" stroke={O} strokeWidth={1.8} strokeLinejoin="round" />
+      <path d="M36 20 Q38 10 46 12 Q48 18 42 22 Z" fill="#b8452f" stroke={O} strokeWidth={1.8} strokeLinejoin="round" />
+      <path d="M10 44 Q16 56 24 58 M52 46 Q48 56 40 58" stroke={O} strokeWidth={3.4} fill="none" strokeLinecap="round" />
+      <path d="M14 33 Q24 38 34 36" stroke="#e8c888" strokeWidth={2} fill="none" strokeLinecap="round" opacity={0.8} />
+    </>
+  ),
+  'explorer-flashbang': (
+    <>
+      <defs><radialGradient id="xf-g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#fff" /><stop offset="0.6" stopColor="#fff6c0" stopOpacity={0.7} /><stop offset="1" stopColor="#ffd34d" stopOpacity={0} /></radialGradient></defs>
+      <circle cx={32} cy={30} r={28} fill="url(#xf-g)" />
+      {Array.from({ length: 10 }, (_, k) => <path key={k} d="M32 6 V0" stroke="#ffd34d" strokeWidth={3} strokeLinecap="round" transform={`rotate(${k * 36} 32 30)`} />)}
+      <rect x={24} y={22} width={16} height={26} rx={5} fill="#4a5a3a" stroke={O} strokeWidth={2.4} />
+      <rect x={27} y={16} width={10} height={7} rx={1.5} fill="#8a8a9a" stroke={O} strokeWidth={1.8} />
+      <path d="M37 18 Q44 14 46 20" stroke="#c0c8d4" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+      <path d="M28 28 V44" stroke="#8aa868" strokeWidth={2.4} strokeLinecap="round" opacity={0.8} />
+    </>
+  ),
+  'explorer-luck': (
+    <>
+      {[[32, 16, 0], [48, 32, 90], [32, 48, 180], [16, 32, 270]].map(([x, y, r], i) => <path key={i} d="M0 0 Q-12 -10 -8 -20 Q0 -26 0 -14 Q0 -26 8 -20 Q12 -10 0 0 Z" fill={['#5ab04a', '#7ae05a', '#4a9a3a', '#6ac04a'][i]} stroke={O} strokeWidth={2} strokeLinejoin="round" transform={`translate(32 32) rotate(${r}) translate(0 -2)`} />)}
+      <path d="M32 34 Q36 48 46 56" stroke={O} strokeWidth={5} fill="none" strokeLinecap="round" />
+      <path d="M32 34 Q36 48 46 56" stroke="#4a8a3a" strokeWidth={2.6} fill="none" strokeLinecap="round" />
+      <path d="M22 14 l1.5 3 l3 1 l-3 1.5 l-1.5 3 l-1.5 -3 l-3 -1.5 l3 -1 Z M52 8 l1.5 3 l3 1 l-3 1.5 l-1.5 3 l-1.5 -3 l-3 -1.5 l3 -1 Z" fill="#fff1b0" />
+    </>
+  ),
+  'explorer-shrapnel': (
+    <>
+      <defs><radialGradient id="xsh-g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#fff6c0" /><stop offset="0.5" stopColor="#ffb347" /><stop offset="1" stopColor="#d8451a" stopOpacity={0} /></radialGradient></defs>
+      <circle cx={32} cy={32} r={26} fill="url(#xsh-g)" />
+      <circle cx={32} cy={32} r={10} fill="#3a3a44" stroke={O} strokeWidth={2.4} />
+      {Array.from({ length: 8 }, (_, k) => <path key={k} d="M0 -16 L4 -30 L-4 -30 Z" fill="#cdd5e2" stroke={O} strokeWidth={1.4} strokeLinejoin="round" transform={`translate(32 32) rotate(${k * 45})`} />)}
+      <path d="M28 28 Q30 24 34 26" stroke="#8a8a9a" strokeWidth={2} fill="none" strokeLinecap="round" />
+    </>
+  ),
+  'explorer-teleport': (
+    <>
+      <defs><radialGradient id="xt-g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#1a0a3a" /><stop offset="0.7" stopColor="#6a3ac8" /><stop offset="1" stopColor="#a98aff" /></radialGradient></defs>
+      <ellipse cx={32} cy={34} rx={20} ry={26} fill="url(#xt-g)" stroke="#c9b8ff" strokeWidth={2.6} />
+      <path d="M32 12 Q46 24 32 34 Q18 44 32 56" fill="none" stroke="#e6dcff" strokeWidth={2.6} strokeLinecap="round" />
+      <path d="M4 20 l6 3 M2 34 l7 0 M6 48 l6 -3 M60 20 l-6 3 M62 34 l-7 0 M58 48 l-6 -3" stroke="#c9b8ff" strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M32 6 l1.5 3 l3 1 l-3 1.5 l-1.5 3 l-1.5 -3 l-3 -1.5 l3 -1 Z" fill="#fff1b0" />
+    </>
+  ),
 };
