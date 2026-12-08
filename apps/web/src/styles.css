@@ -2415,3 +2415,7 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
   .play-goals .goal-text { font-size: 12px; }
 }
 @media (min-width: 901px) and (max-width: 1600px) { .play-area { padding-left: 140px; } }
+
+/* Computer: the gold stands right beside the name and the round, on the same line (Jacob, 2026-12-08). */
+.who-line { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.who-line .who-gold { margin-left: 8px; padding: 0; align-self: baseline; font-size: 14px; }
