@@ -2369,7 +2369,6 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
   .game-nav button .icon { width: 24px; height: 24px; }
   .game-nav .nav-emoji { font-size: 20px; }
 }
-@media (min-width: 901px) and (max-width: 1260px) { .play-area { padding-left: 164px; } }
 
 /* Phone and tablet (Jacob, 2026-12-08): the same flat readouts as on a computer, so gauges never look like buttons. */
 @media (max-width: 900px) {
@@ -2386,3 +2385,15 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
   .stats:not(.stats-side) .movebar.food, .stats:not(.stats-side) .movebar.fatigue { grid-column: span 3; }
   .stats:not(.stats-side) .stat small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* Gold sits beside the hero's name, level and experience on every screen size (Jacob, 2026-12-08). */
+.who-gold { display: inline-flex; align-items: center; gap: 4px; align-self: center; margin-left: 4px; padding: 2px 8px; border-left: 2px solid rgba(255, 211, 77, 0.55); color: #ffe08a; font-size: 15px; line-height: 1; white-space: nowrap; }
+.who-gold b { font-variant-numeric: tabular-nums; color: #fff0c0; }
+@media (min-width: 901px) {
+  .play-area { grid-template-columns: minmax(0, var(--board-col, 1fr)) minmax(280px, 330px) minmax(200px, 260px); }
+  .play-goals { min-height: 0; overflow-y: auto; align-self: start; max-height: 100%; }
+  .play-goals .goals { flex-direction: column; }
+  .play-goals .goals .goal, .play-goals .goals .goal-detail { flex: none; }
+  .play-goals .goals-head { align-self: flex-start; }
+}
+@media (min-width: 901px) and (max-width: 1600px) { .play-area { padding-left: 164px; } }
