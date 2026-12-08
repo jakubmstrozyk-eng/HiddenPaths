@@ -635,6 +635,10 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     </nav>
   );
 
+  const goldEl = (
+<span className="who-gold" title={t('gold')} aria-label={`${t('gold')}: ${Number.isInteger(c.gold) ? c.gold : c.gold.toFixed(2)}`}><Icon name="gold" size={16} /><small>{t('gold')}</small><b>{Number.isInteger(c.gold) ? c.gold : c.gold.toFixed(2)}</b></span>
+  );
+
   // On a computer the gauges stand in a quiet column left of the map and look like readouts, not buttons (Jacob, 2026-12-08).
   const statsEl = (
     <div className={phone ? 'stats' : 'stats stats-side'}>
@@ -655,10 +659,10 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
         <div className="who">
           <HeroArt race={c.race} profession={c.profession} look={c.look} size={28} />
           <span className="who-text">
-            <span><b>{c.name}</b> · {t('round')} {game.round}</span>
+            <span className="who-line"><b>{c.name}</b> · {t('round')} {game.round}{!phone && goldEl}</span>
             <XpBar xp={c.xp} level={c.level} />
           </span>
-          <span className="who-gold" title={t('gold')} aria-label={`${t('gold')}: ${Number.isInteger(c.gold) ? c.gold : c.gold.toFixed(2)}`}><Icon name="gold" size={16} /><small>{t('gold')}</small><b>{Number.isInteger(c.gold) ? c.gold : c.gold.toFixed(2)}</b></span>
+          {phone && goldEl}
         </div>
         {phone && statsEl}
       </header>
