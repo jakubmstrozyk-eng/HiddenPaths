@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, type TargetAndTransition } from 'motion/react';
 import type { ReactNode } from 'react';
 import { HIGH_ART, HIGH_FX } from './CardArtHigh';
+import { ART_V2 } from './CardArtV2';
 import { FxBurst, LOOK, familyOf } from './CardFx';
 
 /**
@@ -509,7 +510,7 @@ const ART: Record<string, ReactNode> = {
 export function CardArt({ card, size }: { card: string; size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="card-art-svg">
-      {ART[card] ?? HIGH_ART[card] ?? <circle cx={32} cy={32} r={20} fill="#8f7bff" />}
+      {ART_V2[card] ?? ART[card] ?? HIGH_ART[card] ?? <circle cx={32} cy={32} r={20} fill="#8f7bff" />}
     </svg>
   );
 }
