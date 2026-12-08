@@ -635,6 +635,18 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     </nav>
   );
 
+  // On a computer the gauges stand in a quiet column left of the map and look like readouts, not buttons (Jacob, 2026-12-08).
+  const statsEl = (
+    <div className={phone ? 'stats' : 'stats stats-side'}>
+              <MoveBar icon="speed" label={t('speed')} left={me.speedLeft} max={c.speed} kind="speed" />
+              <MoveBar icon="stamina" label={t('stamina')} left={me.staminaLeft} max={c.stamina} kind="stamina" />
+              <Stat key={hurt?.key ?? 'vit'} icon="vitality" label={t('vitality')} value={`${c.vitality}/${c.maxVitality}`} warn={c.vitality <= c.maxVitality / 3} hit={!!hurt} />
+              <FoodBar food={c.food} meals={meal.needed} eaten={meal.eaten} label={t('food')} canEat={canEat && quiet} urgent={noMovesLeft} onEat={eat} />
+              <FatigueBar actions={me.actionsSinceCamp} onCamp={myTurn && quiet && !outside && actions.some((a) => a.type === 'camp' && !a.card && !a.research) ? () => camp({ type: 'camp' }) : null} />
+              <Stat icon="gold" label={t('gold')} value={Number.isInteger(c.gold) ? c.gold : c.gold.toFixed(2)} />
+            </div>
+  );
+
   return (
     <div className={`game ${shaking ? 'shaking' : ''}`}>
       <header className="hud">
@@ -648,19 +660,13 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             <XpBar xp={c.xp} level={c.level} />
           </span>
         </div>
-        <div className="stats">
-          <MoveBar icon="speed" label={t('speed')} left={me.speedLeft} max={c.speed} kind="speed" />
-          <MoveBar icon="stamina" label={t('stamina')} left={me.staminaLeft} max={c.stamina} kind="stamina" />
-          <Stat key={hurt?.key ?? 'vit'} icon="vitality" label={t('vitality')} value={`${c.vitality}/${c.maxVitality}`} warn={c.vitality <= c.maxVitality / 3} hit={!!hurt} />
-          <FoodBar food={c.food} meals={meal.needed} eaten={meal.eaten} label={t('food')} canEat={canEat && quiet} urgent={noMovesLeft} onEat={eat} />
-          <FatigueBar actions={me.actionsSinceCamp} onCamp={myTurn && quiet && !outside && actions.some((a) => a.type === 'camp' && !a.card && !a.research) ? () => camp({ type: 'camp' }) : null} />
-          <Stat icon="gold" label={t('gold')} value={Number.isInteger(c.gold) ? c.gold : c.gold.toFixed(2)} />
-        </div>
+        {phone && statsEl}
       </header>
 
       <Afflictions game={game} me={me} compact className="top" />
 
       <div className="play-area">
+        {!phone && statsEl}
         <div className="board-wrap" ref={wrapRef}>
           {showDungeon && <DungeonBoard game={game} me={me} actions={quiet ? actions : []} act={act} onClose={() => setPeekDungeon(false)} />}
           {/* Exploration (Jacob, 2026-12-04): a fragment not seen yet carries a magnifier; once seen it counts for good, even if it goes dark again. */}
