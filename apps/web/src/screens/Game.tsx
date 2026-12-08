@@ -658,7 +658,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             <span><b>{c.name}</b> · {t('round')} {game.round}</span>
             <XpBar xp={c.xp} level={c.level} />
           </span>
-          <span className="who-gold" title={t('gold')} aria-label={`${t('gold')}: ${Number.isInteger(c.gold) ? c.gold : c.gold.toFixed(2)}`}><Icon name="gold" size={16} /><b>{Number.isInteger(c.gold) ? c.gold : c.gold.toFixed(2)}</b></span>
+          <span className="who-gold" title={t('gold')} aria-label={`${t('gold')}: ${Number.isInteger(c.gold) ? c.gold : c.gold.toFixed(2)}`}><Icon name="gold" size={16} /><small>{t('gold')}</small><b>{Number.isInteger(c.gold) ? c.gold : c.gold.toFixed(2)}</b></span>
         </div>
         {phone && statsEl}
       </header>
