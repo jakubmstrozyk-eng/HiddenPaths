@@ -64,7 +64,7 @@ export const PROFESSIONS: Record<ProfessionId, Profession> = {
       { id: 'warrior-heavy-swing', level: 1, combat: true, name: { pl: 'Wyprowadzony Atak', en: 'Heavy Swing' }, summary: { pl: 'Walka -10, obrażenia +4.', en: 'Combat -10, damage +4.' } },
       { id: 'warrior-rations', level: 1, combat: true, name: { pl: 'Racje Bojowe', en: 'Battle Rations' }, summary: { pl: '3 racje na grę: pożywienie i +5 Walki oraz Siły na rundę.', en: '3 per game: counts as food and gives +5 Combat and Strength for a round.' } },
       { id: 'warrior-strategist', level: 3, combat: true, name: { pl: 'Strateg', en: 'Strategist' }, summary: { pl: 'Raz na walkę: runda analizy jednego wroga, potem +10 Walki przeciw wszystkim wrogom tego rodzaju do końca walki.', en: 'Once a fight: a round studying one foe, then +10 Combat against every foe of its kind until the fight ends.' } },
-      { id: 'warrior-way', level: 3, name: { pl: 'Droga Wojownika', en: 'Way of the Warrior' }, summary: { pl: 'Tylko w obozie, bez dodatkowego Wt. (płaci je obóz): trening walki, +1 Walki na stałe.', en: 'Only at camp, no extra Stamina (the camp pays it): a training session, +1 Combat for good.' } },
+      { id: 'warrior-way', level: 3, name: { pl: 'Droga Wojownika', en: 'Way of the Warrior' }, summary: { pl: 'Tylko w obozie: 1 Wt. obozu + 1 Wt. za kartę, trening walki, +1 Walki na stałe.', en: 'Only at camp: 1 Stamina for the camp + 1 for the card, a training session, +1 Combat for good.' } },
     ],
   },
   mystic: {
@@ -72,7 +72,7 @@ export const PROFESSIONS: Record<ProfessionId, Profession> = {
     cards: [
       { id: 'mystic-seer', level: 1, name: { pl: 'Wieszcz', en: 'Seer' }, summary: { pl: 'Przy odkryciu fragmentu szansa 1/6 na +10 do cech.', en: 'On revealing a fragment, a 1 in 6 chance of +10 to all attributes.' } },
       { id: 'mystic-barrier', level: 1, combat: true, name: { pl: 'Bariera', en: 'Barrier' }, summary: { pl: 'Test Int.: bariera do końca walki, trafienie -50% obrażeń.', en: 'Intelligence test: a barrier for the fight; hits deal half damage.' } },
-      { id: 'mystic-researcher', level: 1, name: { pl: 'Badacz', en: 'Researcher' }, summary: { pl: 'Przy obozowisku, bez dodatkowego Wt.: stałe +1 Int.', en: 'At camp, with no extra Stamina, a permanent +1 Intelligence.' } },
+      { id: 'mystic-researcher', level: 1, name: { pl: 'Badacz', en: 'Researcher' }, summary: { pl: 'Przy obozowisku, +1 Wt. za naukę: stałe +1 Int.', en: 'At camp, spend 1 more Stamina for a permanent +1 Intelligence.' } },
       { id: 'mystic-vines', level: 3, combat: true, name: { pl: 'Czarne Pnącza', en: 'Black Vines' }, summary: { pl: 'Test Int.: pnącza oplatają wroga. Co rundę testuje S.; porażka = nie walczy wręcz, sukces = zrywa pnącza.', en: 'An Intelligence test: vines bind a foe. Each round it tests Strength; on a failure it cannot fight hand to hand, on a success it tears free.' } },
       { id: 'mystic-levitate', level: 3, name: { pl: 'Lewitacja', en: 'Levitation' }, summary: { pl: '1 Wt. i test Int. (odnawia się po obozowisku, także po porażce): do końca rundy trudny teren kosztuje 1 Szybkości, a rzekę przekraczasz bez pływania.', en: '1 Stamina and an Int test (renews at camp, even after a failure): until the round ends hard terrain costs 1 Speed and you cross rivers without swimming.' } },
     ],
@@ -103,7 +103,7 @@ export const PROFESSIONS: Record<ProfessionId, Profession> = {
       { id: 'druid-herbalist', level: 1, name: { pl: 'Zielarz', en: 'Herbalist' }, summary: { pl: '+20 do testu Int. przy zbieraniu ziół i owoców.', en: '+20 to the Intelligence test when gathering herbs and fruit.' } },
       { id: 'druid-forest', level: 1, name: { pl: 'Siła Lasu', en: 'Strength of the Forest' }, summary: { pl: 'W lesie +20 do testów formowania magii (bariera, zwoje).', en: 'In a forest +20 to tests of shaping magic (barrier, scrolls).' } },
       { id: 'druid-companion', level: 1, combat: true, name: { pl: 'Towarzysz', en: 'Companion' }, summary: { pl: 'Bestia poniżej 10 Żyw.: test Ch. oswaja ją. 3 udane testy (co rundę) = towarzysz na zawsze. Max 2.', en: 'A beast under 10 Vitality: a Charisma test tames it. 3 passed tests (one a round) make it a companion for good. Up to 2.' } },
-      { id: 'druid-teacher', level: 3, name: { pl: 'Nauczyciel', en: 'Teacher' }, summary: { pl: 'Tylko w obozie, bez dodatkowego Wt. (płaci je obóz): test SW.: towarzysz dostaje +1 do wszystkich cech.', en: 'Only at camp, no extra Stamina (the camp pays it): a Wil test give the companion +1 to all its attributes.' } },
+      { id: 'druid-teacher', level: 3, name: { pl: 'Nauczyciel', en: 'Teacher' }, summary: { pl: 'Tylko w obozie: 1 Wt. obozu + 1 Wt. za kartę, test SW.: towarzysz dostaje +1 do wszystkich cech.', en: 'Only at camp: 1 Stamina for the camp + 1 for the card, a Wil test gives the companion +1 to all its attributes.' } },
       { id: 'druid-fangs', level: 3, combat: true, name: { pl: 'Kły', en: 'Fangs' }, summary: { pl: 'Bardzo trudny atak (−20), siła S−1. Trafienie wywołuje krwawienie (−1 Żyw. co rundę do udanego testu S., po 3 rundach śmierć), a wygrany przeciwstawny test S. rozrywa ciało: +4 Obr.', en: 'A very hard attack (−20), power S−1. A hit makes the foe bleed (−1 Vitality a round until it passes a Str test, death after 3 rounds), and a won opposed Str test tears it open: +4 damage.' } },
     ],
   },
