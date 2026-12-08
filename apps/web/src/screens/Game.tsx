@@ -643,7 +643,6 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               <Stat key={hurt?.key ?? 'vit'} icon="vitality" label={t('vitality')} value={`${c.vitality}/${c.maxVitality}`} warn={c.vitality <= c.maxVitality / 3} hit={!!hurt} />
               <FoodBar food={c.food} meals={meal.needed} eaten={meal.eaten} label={t('food')} canEat={canEat && quiet} urgent={noMovesLeft} onEat={eat} />
               <FatigueBar actions={me.actionsSinceCamp} onCamp={myTurn && quiet && !outside && actions.some((a) => a.type === 'camp' && !a.card && !a.research) ? () => camp({ type: 'camp' }) : null} />
-              <Stat icon="gold" label={t('gold')} value={Number.isInteger(c.gold) ? c.gold : c.gold.toFixed(2)} />
             </div>
   );
 
@@ -659,6 +658,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             <span><b>{c.name}</b> · {t('round')} {game.round}</span>
             <XpBar xp={c.xp} level={c.level} />
           </span>
+          <span className="who-gold" title={t('gold')} aria-label={`${t('gold')}: ${Number.isInteger(c.gold) ? c.gold : c.gold.toFixed(2)}`}><Icon name="gold" size={16} /><b>{Number.isInteger(c.gold) ? c.gold : c.gold.toFixed(2)}</b></span>
         </div>
         {phone && statsEl}
       </header>
@@ -1022,9 +1022,11 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
           round={game.round}
           dock
         />
-        <GoalsPanel game={game} me={me} />
+        {phone && <GoalsPanel game={game} me={me} />}
         {createPortal(<AnimatePresence>{roundShown !== null && <RoundBanner key={roundShown} game={game} me={me} round={roundShown} />}</AnimatePresence>, document.body)}
         </div>
+        {/* On a computer the goals, quests and vows stand in their own column right of the panel (Jacob, 2026-12-08). */}
+        {!phone && <div className="play-goals"><GoalsPanel game={game} me={me} /></div>}
       </div>
 
 
