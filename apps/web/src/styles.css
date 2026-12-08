@@ -2368,3 +2368,11 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
   .game-nav button .icon { width: 24px; height: 24px; }
   .game-nav .nav-emoji { font-size: 20px; }
 }
+
+/* Phone and tablet (Jacob, 2026-12-08): the same flat readouts as on a computer, so gauges never look like buttons. */
+@media (max-width: 900px) {
+  .stats:not(.stats-side) { gap: 6px 10px; }
+  .stats:not(.stats-side) .stat, .stats:not(.stats-side) .movebar { background: transparent; border: 0; border-left: 2px solid rgba(232, 213, 154, 0.5); border-radius: 0; box-shadow: none; padding: 1px 0 1px 7px; }
+  .stats:not(.stats-side) .stat small { color: #c9bfa0; }
+  .stats:not(.stats-side) .stat b, .stats:not(.stats-side) .movebar b { color: #f4efe0; }
+}
