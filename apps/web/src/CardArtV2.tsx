@@ -387,4 +387,226 @@ export const ART_V2: Record<string, ReactNode> = {
       <path d="M18 14 Q24 8 32 8" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" opacity={0.5} />
     </>
   ),
+  // ---- Elder ----
+  'elder-wisdom': (
+    <>
+      <defs>{gold('ew-g')}</defs>
+      <path d="M6 16 Q20 10 32 18 Q44 10 58 16 V52 Q44 46 32 54 Q20 46 6 52 Z" fill="#e8d4a0" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M32 18 V54" stroke="#a8864a" strokeWidth={2} />
+      <path d="M10 26 Q19 23 28 27 M10 34 Q19 31 28 35 M36 27 Q45 23 54 26 M36 35 Q45 31 54 34" stroke="#8a6a3a" strokeWidth={1.8} fill="none" strokeLinecap="round" />
+      <circle cx={32} cy={8} r={6} fill="url(#ew-g)" stroke={O} strokeWidth={1.8} />
+      <path d="M32 2 V0 M26 4 L24 2 M38 4 L40 2" stroke="#ffd34d" strokeWidth={2.2} strokeLinecap="round" />
+    </>
+  ),
+  'elder-nature': (
+    <>
+      <path d="M32 60 V26" stroke={O} strokeWidth={7} strokeLinecap="round" />
+      <path d="M32 60 V26" stroke="#6a8a3a" strokeWidth={4} strokeLinecap="round" />
+      <path d="M32 40 Q14 40 10 22 Q28 22 32 40 Z" fill="#7ae05a" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+      <path d="M32 34 Q50 34 54 16 Q36 16 32 34 Z" fill="#5ab04a" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+      <path d="M16 26 Q24 28 30 36 M50 20 Q42 22 34 30" stroke="#c6ff9a" strokeWidth={1.6} fill="none" strokeLinecap="round" />
+      <circle cx={32} cy={20} r={7} fill="#ff9ac8" stroke={O} strokeWidth={2} /><circle cx={32} cy={20} r={3} fill="#ffe066" />
+      <path d="M8 60 H56" stroke="#4a3a22" strokeWidth={3} strokeLinecap="round" />
+    </>
+  ),
+  'elder-herb': (
+    <>
+      <path d="M32 60 Q30 40 32 18" stroke={O} strokeWidth={6} fill="none" strokeLinecap="round" />
+      <path d="M32 60 Q30 40 32 18" stroke="#5a9a3a" strokeWidth={3} fill="none" strokeLinecap="round" />
+      {[[-1, 44], [1, 36], [-1, 28], [1, 20]].map(([d, y], i) => <path key={i} d={`M31 ${y} Q${31 + d! * 20} ${y! - 12} ${31 + d! * 22} ${y! - 2} Q${31 + d! * 10} ${y! + 6} 31 ${y}Z`} fill={i % 2 ? '#5ab04a' : '#8ae060'} stroke={O} strokeWidth={1.8} strokeLinejoin="round" />)}
+      <path d="M32 6 h0 M26 10 h12 M32 4 v12" stroke="#ff6a6a" strokeWidth={4} strokeLinecap="round" />
+    </>
+  ),
+  'elder-power-potion': (
+    <>
+      <defs><linearGradient id="ep-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffb347" /><stop offset="1" stopColor="#d8451a" /></linearGradient></defs>
+      <path d="M26 6 H38 V18 L50 46 Q54 58 42 58 H22 Q10 58 14 46 L26 18 Z" fill="#dff4ff" fillOpacity={0.5} stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M20 38 H44 L50 48 Q52 56 42 56 H22 Q12 56 14 48 Z" fill="url(#ep-l)" />
+      <path d="M24 6 H40" stroke={O} strokeWidth={4} strokeLinecap="round" /><rect x={27} y={2} width={10} height={6} rx={1.5} fill="#a8793a" stroke={O} strokeWidth={1.6} />
+      <path d="M26 20 L20 38" stroke="#fff" strokeWidth={2} strokeLinecap="round" opacity={0.7} />
+      <path d="M28 46 l4 -6 l4 6" stroke="#fff1b0" strokeWidth={2.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  'elder-beast-master': (
+    <>
+      <defs>{gold('ebm-g')}</defs>
+      <path d="M8 36 Q4 14 22 12 Q26 20 32 20 Q38 20 42 12 Q60 14 56 36 Q54 52 32 56 Q10 52 8 36 Z" fill="#a8723a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M22 12 L18 2 L28 10 M42 12 L46 2 L36 10" fill="#8a5a2a" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+      <circle cx={24} cy={32} r={3.2} fill="#ffe066" stroke={O} strokeWidth={1.5} /><circle cx={40} cy={32} r={3.2} fill="#ffe066" stroke={O} strokeWidth={1.5} />
+      <path d="M24 32 v0 M40 32 v0" stroke={O} strokeWidth={2} strokeLinecap="round" />
+      <path d="M26 44 Q32 40 38 44 Q32 52 26 44 Z" fill="#3a2410" stroke={O} strokeWidth={1.6} strokeLinejoin="round" />
+      <path d="M14 22 Q20 18 26 20" stroke="#e8b078" strokeWidth={2} fill="none" strokeLinecap="round" opacity={0.8} />
+      <path d="M44 56 L56 62 L60 52" fill="none" stroke="url(#ebm-g)" strokeWidth={0} />
+      <circle cx={52} cy={12} r={5} fill="url(#ebm-g)" stroke={O} strokeWidth={1.6} />
+    </>
+  ),
+  'elder-mistral': (
+    <>
+      <path d="M4 22 Q20 14 34 22 Q46 28 52 20 Q56 14 50 12" fill="none" stroke="#bfe4ff" strokeWidth={5} strokeLinecap="round" />
+      <path d="M4 36 Q22 28 38 36 Q52 42 58 32" fill="none" stroke="#7fd3ff" strokeWidth={5} strokeLinecap="round" />
+      <path d="M8 50 Q24 44 36 50 Q46 54 54 48" fill="none" stroke="#e8f6ff" strokeWidth={4} strokeLinecap="round" />
+      {[[56, 22], [60, 34], [12, 46]].map(([x, y], i) => <path key={i} d={`M${x} ${y} l6 -3`} stroke="#fff" strokeWidth={2} strokeLinecap="round" />)}
+      <path d="M44 4 L50 4 L46 12 L52 12 L40 24 L43 15 L38 15 Z" fill="#fff1b0" stroke={O} strokeWidth={1.2} strokeLinejoin="round" />
+    </>
+  ),
+  'elder-vision': (
+    <>
+      <defs><radialGradient id="ev-g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#fff6c0" /><stop offset="1" stopColor="#ffd34d" stopOpacity={0} /></radialGradient></defs>
+      <circle cx={32} cy={32} r={30} fill="url(#ev-g)" />
+      <path d="M4 32 Q32 8 60 32 Q32 56 4 32 Z" fill="#f6f0e0" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <circle cx={32} cy={32} r={12} fill="#7a4ad0" stroke={O} strokeWidth={2} />
+      <circle cx={32} cy={32} r={5} fill={O} /><circle cx={28} cy={28} r={2.6} fill="#fff" />
+      <path d="M32 4 V10 M14 10 L18 15 M50 10 L46 15 M32 60 V54" stroke="#ffd34d" strokeWidth={3} strokeLinecap="round" />
+    </>
+  ),
+  'elder-beast-form': (
+    <>
+      <path d="M14 56 Q6 40 14 28 Q18 18 30 16 Q40 12 48 18 L58 14 L56 26 Q60 40 52 56 Z" fill="#8a5a3a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M30 16 L28 6 L38 14 M48 18 L54 8 L52 20" fill="#6a4228" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+      <circle cx={42} cy={26} r={3} fill="#ffe066" stroke={O} strokeWidth={1.4} />
+      <path d="M44 38 L50 36 L48 42 L44 40 Z" fill="#fff" stroke={O} strokeWidth={1.2} strokeLinejoin="round" />
+      <path d="M18 34 Q24 28 32 30 M20 46 Q28 40 36 44" stroke="#c89a6a" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+      <path d="M6 14 l4 2 M4 22 l5 0 M8 8 l3 3" stroke="#c9b8ff" strokeWidth={2.4} strokeLinecap="round" />
+    </>
+  ),
+  'elder-fill': (
+    <>
+      <path d="M12 12 H52 L46 52 Q45 58 38 58 H26 Q19 58 18 52 Z" fill="#dff4ff" fillOpacity={0.45} stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M15 28 H49 L46 50 Q45 56 38 56 H26 Q19 56 18 50 Z" fill="#4ab0f0" />
+      <path d="M15 28 Q24 24 32 28 T49 28" fill="none" stroke="#bfe4ff" strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M18 16 L21 44" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" opacity={0.7} />
+      <path d="M32 2 Q28 8 32 11 Q36 8 32 2 Z" fill="#7fd3ff" stroke={O} strokeWidth={1.4} />
+      <path d="M26 42 q3 -4 6 0 t6 0" fill="none" stroke="#e8f6ff" strokeWidth={2} strokeLinecap="round" />
+    </>
+  ),
+  'elder-spirit': (
+    <>
+      <defs><linearGradient id="es-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f2fbff" /><stop offset="1" stopColor="#8ad0ff" stopOpacity={0.2} /></linearGradient></defs>
+      <path d="M32 4 Q50 4 50 24 Q52 38 46 48 L52 58 L42 52 L36 60 L32 52 L26 60 L22 52 L12 58 L18 48 Q12 38 14 24 Q14 4 32 4 Z" fill="url(#es-g)" stroke="#bfe4ff" strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M22 24 Q26 20 30 24 Q26 28 22 24 Z M36 24 Q40 20 44 24 Q40 28 36 24 Z" fill="#2a4a7a" />
+      <path d="M28 36 Q32 40 36 36" fill="none" stroke="#2a4a7a" strokeWidth={2} strokeLinecap="round" />
+      <path d="M8 40 Q4 30 8 22 M56 40 Q60 30 56 22" stroke="#bfe4ff" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeDasharray="3 3" />
+    </>
+  ),
+  'elder-life-potion': (
+    <>
+      <defs><linearGradient id="el-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ff7a8a" /><stop offset="1" stopColor="#b01a3a" /></linearGradient></defs>
+      <circle cx={32} cy={38} r={20} fill="#ffe8ec" fillOpacity={0.45} stroke={O} strokeWidth={2.4} />
+      <path d="M13 38 A19 19 0 0 0 51 38 Z" fill="url(#el-l)" />
+      <rect x={27} y={6} width={10} height={14} rx={2} fill="#dff4ff" fillOpacity={0.6} stroke={O} strokeWidth={2.2} />
+      <rect x={26} y={2} width={12} height={6} rx={2} fill="#a8793a" stroke={O} strokeWidth={1.6} />
+      <path d="M32 50 Q22 42 24 36 Q28 32 32 38 Q36 32 40 36 Q42 42 32 50 Z" fill="#fff" stroke={O} strokeWidth={1.4} strokeLinejoin="round" />
+      <path d="M20 30 Q24 24 30 24" stroke="#fff" strokeWidth={2.4} fill="none" strokeLinecap="round" opacity={0.7} />
+    </>
+  ),
+  // ---- Diver ----
+  'diver-fish': (
+    <>
+      <defs><linearGradient id="df-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7ad0d0" /><stop offset="1" stopColor="#2f7aa0" /></linearGradient></defs>
+      <path d="M6 32 Q22 8 44 32 Q22 56 6 32 Z" fill="url(#df-b)" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M44 32 L60 16 Q56 32 60 48 Z" fill="#3a8aa8" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M22 14 Q28 8 34 16" fill="#2f6a90" stroke={O} strokeWidth={1.8} strokeLinejoin="round" />
+      <circle cx={16} cy={29} r={3.2} fill="#fff" stroke={O} strokeWidth={1.5} /><circle cx={15.5} cy={29} r={1.4} fill={O} />
+      <path d="M26 22 Q30 32 26 42 M32 24 Q36 32 32 40" stroke="#bfe9f0" strokeWidth={1.6} fill="none" strokeLinecap="round" />
+      <path d="M10 22 Q16 18 22 20" stroke="#fff" strokeWidth={2} fill="none" strokeLinecap="round" opacity={0.7} />
+    </>
+  ),
+  'diver-waterborn': (
+    <>
+      <defs><linearGradient id="dw-d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#9adcff" /><stop offset="1" stopColor="#2a7ac8" /></linearGradient></defs>
+      <path d="M32 4 Q52 28 48 42 Q44 56 32 56 Q20 56 16 42 Q12 28 32 4 Z" fill="url(#dw-d)" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M24 38 Q26 46 34 46" stroke="#fff" strokeWidth={3} fill="none" strokeLinecap="round" opacity={0.85} />
+      {[56, 61].map((y, i) => <path key={y} d={`M2 ${y} q7 -5 15 0 t15 0 t15 0 t15 0`} fill="none" stroke={i ? '#4ab0f0' : '#9adcff'} strokeWidth={3} strokeLinecap="round" />)}
+    </>
+  ),
+  'diver-blowpipe': (
+    <>
+      <defs>{wood('db-w')}</defs>
+      <path d="M4 50 L44 24" stroke={O} strokeWidth={9} strokeLinecap="round" />
+      <path d="M4 50 L44 24" stroke="url(#db-w)" strokeWidth={6} strokeLinecap="round" />
+      <path d="M8 46 L40 26" stroke="#e8c088" strokeWidth={1.5} strokeLinecap="round" opacity={0.8} />
+      <path d="M12 50 L16 44 M24 42 L28 36 M34 34 L38 28" stroke="#4a2a12" strokeWidth={2} strokeLinecap="round" />
+      <path d="M48 22 L60 14" stroke="#d4b07a" strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M58 10 L62 12 L60 17 Z" fill="#7ae05a" stroke={O} strokeWidth={1.2} strokeLinejoin="round" />
+      {[[50, 30], [55, 36], [60, 41]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={2.8 - i * 0.5} fill="#7ae05a" stroke="#2a6a1a" strokeWidth={0.8} />)}
+    </>
+  ),
+  'diver-camouflage': (
+    <>
+      <path d="M4 40 Q16 14 32 14 Q48 14 60 40 Q48 52 32 52 Q16 52 4 40 Z" fill="#4a7a5a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      {[[18, 30, 6], [34, 24, 7], [46, 36, 6], [26, 42, 5]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={['#7aa86a', '#2f5a3a', '#9ac080', '#3a6a4a'][i]} />)}
+      <circle cx={24} cy={28} r={3.5} fill="#ffe066" stroke={O} strokeWidth={1.5} /><circle cx={24} cy={28} r={1.5} fill={O} />
+      <path d="M8 56 Q16 50 24 56 T40 56 T56 56" fill="none" stroke="#7fd3ff" strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M12 22 Q18 16 26 15" stroke="#fff" strokeWidth={2} fill="none" strokeLinecap="round" opacity={0.5} />
+    </>
+  ),
+  'diver-fillet': (
+    <>
+      <defs>{steel('dfi-s')}<linearGradient id="dfi-f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffb08a" /><stop offset="1" stopColor="#e0683a" /></linearGradient></defs>
+      <path d="M4 50 Q16 30 36 34 Q50 36 60 50 Q40 60 4 50 Z" fill="url(#dfi-f)" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M12 46 Q28 40 50 48" stroke="#ffd8c0" strokeWidth={2} fill="none" strokeLinecap="round" />
+      <path d="M26 6 L36 6 L44 36 L38 40 Z" fill="url(#dfi-s)" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M30 8 L38 34" stroke="#fff" strokeWidth={1.6} opacity={0.8} strokeLinecap="round" />
+      <path d="M26 6 L16 4" stroke={O} strokeWidth={5} strokeLinecap="round" />
+      <path d="M26 6 L16 4" stroke="#8a5a2a" strokeWidth={2.4} strokeLinecap="round" />
+    </>
+  ),
+  'diver-agility': (
+    <>
+      <circle cx={32} cy={12} r={6.5} fill="#e8c8a0" stroke={O} strokeWidth={2} />
+      <path d="M30 20 L36 34 L52 28 M32 22 L18 28 L10 20 M36 34 L28 46 L36 58 M36 34 L48 46 L44 58" fill="none" stroke={O} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M30 20 L36 34 L52 28 M32 22 L18 28 L10 20 M36 34 L28 46 L36 58 M36 34 L48 46 L44 58" fill="none" stroke="#4aa0c8" strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 40 Q10 36 16 40 M2 50 Q8 46 14 50" stroke="#bfe4ff" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+    </>
+  ),
+  'diver-toxin': (
+    <>
+      <defs><linearGradient id="dt-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#b6ff6a" /><stop offset="1" stopColor="#3a9a2a" /></linearGradient></defs>
+      <path d="M32 4 Q52 26 50 40 Q48 58 32 58 Q16 58 14 40 Q12 26 32 4 Z" fill="url(#dt-l)" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M22 34 Q23 44 30 48" stroke="#eaffc0" strokeWidth={3} fill="none" strokeLinecap="round" opacity={0.8} />
+      <circle cx={26} cy={40} r={2.6} fill="#e8ffd0" /><circle cx={40} cy={44} r={3.4} fill="#e8ffd0" />
+      <path d="M26 28 h12 M28 24 v8 M36 24 v8" stroke="#1a3a12" strokeWidth={0} />
+      <circle cx={30} cy={32} r={2.4} fill="#1a3a12" /><circle cx={38} cy={32} r={2.4} fill="#1a3a12" />
+      <path d="M28 40 H40" stroke="#1a3a12" strokeWidth={2.4} strokeLinecap="round" />
+    </>
+  ),
+  'diver-sleep': (
+    <>
+      <circle cx={30} cy={34} r={22} fill="#3a4a7a" stroke={O} strokeWidth={2.4} />
+      <path d="M44 20 A22 22 0 1 0 50 44 A16 16 0 0 1 44 20 Z" fill="#c9d8ff" stroke={O} strokeWidth={0} />
+      <path d="M20 40 Q28 46 36 40" fill="none" stroke={O} strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M20 30 Q24 27 28 30 M32 30 Q36 27 40 30" fill="none" stroke={O} strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M44 6 h8 l-8 8 h8 M54 18 h6 l-6 6 h6" fill="none" stroke="#e6dcff" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  'diver-flow': (
+    <>
+      {[16, 30, 44].map((y, i) => <path key={y} d={`M2 ${y} Q16 ${y - 12} 32 ${y} T62 ${y}`} fill="none" stroke={O} strokeWidth={8} strokeLinecap="round" opacity={0.0} />)}
+      <path d="M2 18 Q16 6 32 18 T62 18" fill="none" stroke="#9adcff" strokeWidth={6} strokeLinecap="round" />
+      <path d="M2 32 Q16 20 32 32 T62 32" fill="none" stroke="#4ab0f0" strokeWidth={6} strokeLinecap="round" />
+      <path d="M2 46 Q16 34 32 46 T62 46" fill="none" stroke="#2a7ac8" strokeWidth={6} strokeLinecap="round" />
+      <path d="M6 15 Q14 10 22 14 M6 29 Q14 24 22 28" stroke="#fff" strokeWidth={2} fill="none" strokeLinecap="round" opacity={0.8} />
+      <path d="M50 56 l6 -4 l-1 7 Z" fill="#e8f6ff" stroke={O} strokeWidth={1.2} strokeLinejoin="round" />
+    </>
+  ),
+  'diver-water-bolt': (
+    <>
+      <defs><radialGradient id="dwb-g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#fff" /><stop offset="0.5" stopColor="#7fd3ff" /><stop offset="1" stopColor="#2a7ac8" stopOpacity={0} /></radialGradient></defs>
+      <circle cx={44} cy={24} r={20} fill="url(#dwb-g)" />
+      <path d="M2 56 Q18 46 34 30" stroke="#2a7ac8" strokeWidth={9} strokeLinecap="round" fill="none" opacity={0.6} />
+      <path d="M2 56 Q18 46 34 30" stroke="#9adcff" strokeWidth={4} strokeLinecap="round" fill="none" />
+      <path d="M44 8 Q56 22 52 30 Q48 40 40 36 Q32 32 34 24 Q36 16 44 8 Z" fill="#4ab0f0" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M40 22 Q42 28 46 30" stroke="#fff" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+      {[[8, 44], [16, 56], [4, 36]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={2.4 - i * 0.4} fill="#bfe4ff" />)}
+    </>
+  ),
+  'diver-bloodlust': (
+    <>
+      <path d="M32 4 Q56 26 50 42 Q46 58 32 58 Q18 58 14 42 Q8 26 32 4 Z" fill="#c8321a" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M32 18 Q44 32 42 42 Q40 50 32 50 Q24 50 22 42 Q20 32 32 18 Z" fill="#ff6a3a" />
+      <path d="M26 44 L29 36 L32 44 L35 36 L38 44" stroke="#fff1d0" strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20 22 Q24 14 30 10" stroke="#ffb0a0" strokeWidth={2.4} fill="none" strokeLinecap="round" opacity={0.8} />
+      <path d="M52 52 l6 6 M10 52 l-6 6 M32 62 v-2" stroke="#ff8a5a" strokeWidth={2.4} strokeLinecap="round" />
+    </>
+  ),
 };
