@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, type TargetAndTransition } from 'motion/react';
 import type { ReactNode } from 'react';
 import { HIGH_ART, HIGH_FX } from './CardArtHigh';
+import { FxBurst, LOOK, familyOf } from './CardFx';
 
 /**
  * A small picture for each skill card that shows what the card does: a trap on Set a Trap,
@@ -553,17 +554,19 @@ const MOVES: Record<Fx, TargetAndTransition> = {
 /** The short show when a card is played: the card flips up, its picture acts out the card, and a ring of light bursts. */
 export function CardCast({ card, name }: { card: string; name: string }) {
   const fx = FX[card] ?? HIGH_FX[card] ?? 'pulse';
+  const family = familyOf(card);
   return (
     <motion.div className="card-cast" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} aria-hidden="true">
       <motion.div
         className="card-cast-card"
-        style={{ ['--glow' as string]: GLOW[fx], transformPerspective: 800 }}
+        style={{ ['--glow' as string]: LOOK[family].glow, transformPerspective: 800 }}
         initial={{ rotateY: 180, scale: 0.3, y: 160 }}
         animate={{ rotateY: 0, scale: 1, y: 0 }}
         exit={{ scale: 1.3, opacity: 0 }}
         transition={{ type: 'spring', stiffness: 220, damping: 18 }}
       >
         <motion.span className="card-cast-ring" initial={{ scale: 0.2, opacity: 0.9 }} animate={{ scale: 2.6, opacity: 0 }} transition={{ delay: 0.35, duration: 0.7 }} />
+        <motion.span className="card-cast-fx" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3, duration: 0.05 }}><FxBurst family={family} size={260} /></motion.span>
         <motion.span animate={MOVES[fx]} transition={{ delay: 0.3, duration: fx === 'spin' ? 0.8 : 0.6, ease: 'easeInOut' }} style={{ display: 'inline-block' }}>
           <CardArt card={card} size={110} />
         </motion.span>
@@ -578,7 +581,11 @@ const CAST_EVENT = 'hp:cast-card';
 /** Plays a card's show. The host lives above the duel, so the show outlasts the hand that started it. */
 export function castCard(card: string, name: string) {
   window.dispatchEvent(new CustomEvent(CAST_EVENT, { detail: { card, name } }));
+  // Once the show is over the effect lands: in a fight the duel plays it again on the hero or the foe it hits.
+  setTimeout(() => window.dispatchEvent(new CustomEvent(LAND_EVENT, { detail: { card } })), 1100);
 }
+
+export const LAND_EVENT = 'hp:card-land';
 
 export function CardCastHost() {
   const [cast, setCast] = useState<{ card: string; name: string; at: number } | null>(null);
