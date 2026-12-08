@@ -493,32 +493,33 @@ const strzyga = () => {
   );
 };
 
-const mummyKing = () => {
-  const wrap = '#d0c49e';
-  const line = '#9a8c6a';
-  const blue = '#2a4a8a';
+const koscej = () => {
+  const bone = '#e4dccc';
+  const boneD = '#a89c88';
+  const robe = '#3a2a4a';
   return (
     <>
-      {/* Sceptre with a golden head. */}
-      {ln('M41,46 L41,10', 1.8, GOLD)}
-      <circle cx="41" cy="8" r="2.8" fill={GOLD} {...S} strokeWidth={1.1} />
-      {dot(41, 8, 1, '#3aa0d8')}
-      {mummyBody(wrap, line)}
-      {/* Royal kilt and a broad golden collar (his armour). */}
-      <path d="M14,32 L34,32 L35,40 L13,40 Z" fill={LINEN} {...S} strokeWidth={1.1} />
-      {ln('M24,32 L24,40', 0.8, line)}
-      <path d="M13.4,21.2 Q24,18 34.6,21.2 L33,27 Q24,30.6 15,27 Z" fill={GOLD} {...S} strokeWidth={1.1} />
-      {ln('M14.6,23.4 Q24,26.4 33.4,23.4', 1.4, blue)}
-      <circle cx="41" cy="27.6" r="2.4" fill={wrap} {...S} strokeWidth={1} />
-      {/* Striped headdress of gold and blue. */}
-      <path d="M14,10 Q14,2 24,2 Q34,2 34,10 L36,22 L31,21 L31,12 L17,12 L17,21 L12,22 Z" fill={GOLD} {...S} />
-      {ln('M14.6,14 L16.6,14 M13.8,17.6 L16.8,17.6 M31.4,14 L33.6,14 M31.2,17.6 L34.6,17.6 M17,5 L31,5', 1.2, blue)}
-      <path d="M17,12 L31,12 L30.6,19.6 Q24,22 17.4,19.6 Z" fill={wrap} {...S} strokeWidth={1.1} />
-      {ln('M17.4,15 L30.6,16.2 M17.6,18.2 L30.4,17.6', 0.7, line)}
-      <path d="M19,13.6 L22.6,13.6 L22.4,15.2 L19.2,15.2 Z M25.4,13.6 L29,13.6 L28.8,15.2 L25.6,15.2 Z" fill="#2a2018" />
-      {dot(20.8, 14.4, 0.7, '#ff4a3a')}{dot(27.2, 14.4, 0.7, '#ff4a3a')}
-      {/* A cobra rising from the brow. */}
-      <path d="M22.8,4.6 Q24,0 25.2,4.6 L24.6,6.6 L23.4,6.6 Z" fill={GOLD} {...T} />
+      {/* Sceptre topped with a black needle (his death hides in an egg, in a needle). */}
+      {ln('M41,46 L41,8', 1.8, '#6a6a7a')}
+      <path d="M41,2 L43,9 L39,9 Z" fill="#1a1a22" {...T} />
+      {/* Bony legs under a ragged robe. */}
+      <path d="M16,36 L23,36 L22.6,47.6 L15.6,47.6 Z M25,36 L32,36 L32.4,47.6 L25.4,47.6 Z" fill={bone} {...S} />
+      {ln('M16.6,41 L22.4,41 M25.6,41 L31.4,41', 0.8, boneD)}
+      <path d="M12,21 Q24,17.6 36,21 L38,38 L33,36 L31,41 L27,36 L24,40 L21,36 L17,41 L15,36 L10,38 Z" fill={robe} {...S} />
+      {/* A plate of black iron on the chest (torso 2). */}
+      <path d="M15,22.4 L33,22.4 L32,32 Q24,34.4 16,32 Z" fill="#4a4a5c" {...S} strokeWidth={1.1} />
+      {ln('M24,22.6 L24,33 M16,27 Q24,29.6 32,27', 0.7, '#2a2a36')}
+      {both(<path d="M12.6,21.6 L7.6,33 L11,34 L15,26 Z" fill={bone} {...S} />)}
+      {both(<path d="M7.6,33.4 L5.6,37.4 M9,34 L8,38 M10.4,34.2 L10.4,38" fill="none" stroke={INK} strokeWidth={1} strokeLinecap="round" />)}
+      <circle cx="41" cy="30" r="2.4" fill={bone} {...S} strokeWidth={1} />
+      {/* A skull face with burning eyes under a spiked iron crown (head 2). */}
+      <path d="M16.6,11 Q16.6,4 24,4 Q31.4,4 31.4,11 Q31.4,17.4 24,20.6 Q16.6,17.4 16.6,11 Z" fill={bone} {...S} />
+      <path d="M19,10 L22.6,10 L22.4,13 L19.2,13 Z M25.4,10 L29,10 L28.8,13 L25.6,13 Z" fill="#1a1a22" />
+      {dot(20.8, 11.6, 0.9, '#7af0ff')}{dot(27.2, 11.6, 0.9, '#7af0ff')}
+      <path d="M23,14.4 L24,16 L25,14.4 Z" fill={INK} />
+      {ln('M20.4,17.6 L27.6,17.6 M21.6,17 L21.6,19.2 M24,17 L24,19.6 M26.4,17 L26.4,19.2', 0.7, INK)}
+      <path d="M15.6,8 L16.4,1 L19.6,5 L22,0 L24,4.6 L26,0 L28.4,5 L31.6,1 L32.4,8 Z" fill="#4a4a5c" {...S} strokeWidth={1.1} />
+      {ln('M16,6.6 L32,6.6', 1.2, GOLD)}
     </>
   );
 };
@@ -847,7 +848,7 @@ const zmij = () => {
 const PORTRAIT: Record<string, () => ReactNode> = {
   babaJaga, bandit, nomadWarrior: nomad, caravanDriver, sunbornHeroine, caravanGuard,
   biesiatko, licho, czernobog, voidling, skrzat, stoneWarden,
-  kikimora, strzyga, mummyKing, utopiec,
+  kikimora, strzyga, koscej, utopiec,
   leszy, wilkolak,
   wolf, steppeDog, bear, bies, giantSpider, spiderQueen, raven, zmij,
 };
