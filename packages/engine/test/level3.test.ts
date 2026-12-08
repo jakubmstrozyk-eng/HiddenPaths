@@ -200,15 +200,15 @@ describe('level 3 cards', () => {
     const camp = g.map.cells.find((cell) => cell.terrain === 'forest');
     if (!camp) return;
     g.players[0]!.position = camp.index;
-    g.players[0]!.staminaLeft = 1; // 1 Stamina is enough for the camp and the card together
+    // The card costs 2 Stamina in all: 1 for the camp, 1 for the card (Jacob 2026-12-08).
+    g.players[0]!.staminaLeft = 1;
+    expect(legalActions(g, 'p').some((a) => a.type === 'camp' && a.card === 'warrior-way')).toBe(false);
+    expect(legalActions(g, 'p').some((a) => a.type === 'camp' && !a.card)).toBe(true);
+    g.players[0]!.staminaLeft = 2; // exactly camp 1 + card 1
     const com = g.players[0]!.character.attributes.com;
     expect(legalActions(g, 'p').some((a) => a.type === 'camp' && a.card === 'warrior-way')).toBe(true);
-    // The card costs nothing on top of the camp: 1 Stamina in all (Jacob 2026-12-05).
-    const stamina = g.players[0]!.staminaLeft;
     g = applyAction(g, 'p', { type: 'camp', card: 'warrior-way' });
     expect(g.players[0]!.character.attributes.com).toBe(com + 1);
-    expect(stamina).toBe(1);
-
   });
 
   it('Mystic · Black Vines keep a bound foe from striking; Levitation lets the Mystic over a river', () => {
