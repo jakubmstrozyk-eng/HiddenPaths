@@ -72,7 +72,7 @@ export interface CombatState {
   turn: number;
   /** +10 to every hero test this turn, from focusing on the last one. */
   focus: boolean;
-  /** The hero loses this turn (Banshee's shriek). */
+  /** The hero loses this turn (Kikimora's shriek). */
   heroStunned: boolean;
   /** A crossbow needs a turn to reload after each shot. */
   reloading: boolean;

@@ -428,28 +428,34 @@ const stoneWarden = () => {
 /* The dead                                                                                      */
 /* ------------------------------------------------------------------------------------------ */
 
-const banshee = () => {
-  const pale = '#b8d0e8';
-  const hair = '#eef4fa';
+const kikimora = () => {
+  const skin = '#9fb8a0';
+  const moss = '#4a6a3c';
+  const mossD = '#33502c';
+  const hair = '#2f4a3a';
   return (
-    <g opacity="0.94">
-      {/* Long white hair streaming out behind. */}
-      <path d="M15,8 Q4,10 1,26 Q6,22 8,24 Q6,30 4,36 Q10,30 14,26 Z M33,8 Q44,10 47,26 Q42,22 40,24 Q42,30 44,36 Q38,30 34,26 Z" fill={hair} {...S} strokeWidth={1.1} />
-      {/* A gown that frays into wisps where the legs should be. */}
-      <path d="M14,20 Q24,16.6 34,20 L37,38 Q35,42 33,40 Q31.6,46 28.6,42 Q26,47.6 23.4,42.6 Q21,47.4 19,42 Q16,45 15,39.6 Q12,41 11,37 Z" fill={pale} {...S} />
-      {ln('M19,24 L18,38 M24,22 L24,40 M29,24 L30,38', 0.7, '#7a92b0')}
-      {/* Arms thrown wide, long fingers. */}
-      {both(<path d="M14,21 Q8,22 3.6,17.6 L2.6,20.6 Q7.6,26 15,26 Z" fill={pale} {...S} />)}
-      {both(<path d="M3.4,17.6 L0.6,14.6 M3,18.6 L0.4,17 M2.8,19.8 L0.4,20" fill="none" stroke={INK} strokeWidth={0.9} strokeLinecap="round" />)}
-      {/* A gaunt face in mid-scream. */}
-      <path d="M16.4,10 Q16.4,2 24,2 Q31.6,2 31.6,10 Q31.6,18 24,21 Q16.4,18 16.4,10 Z" fill={pale} {...S} />
-      <path d="M16,9.6 Q18,3 24,2.6 Q30,3 32,9.6 Q28,5.6 24,6 Q20,5.6 16,9.6 Z" fill={hair} {...T} />
-      <ellipse cx="20.8" cy="10.6" rx="1.8" ry="2.4" fill="#1e2a3a" />
-      <ellipse cx="27.2" cy="10.6" rx="1.8" ry="2.4" fill="#1e2a3a" />
-      {dot(20.8, 10.8, 0.6, '#dff4ff')}{dot(27.2, 10.8, 0.6, '#dff4ff')}
-      <ellipse cx="24" cy="16.4" rx="2" ry="3" fill="#1e2a3a" />
-      {/* The shriek. */}
-      {ln('M36,12 Q38,15 36,18 M39,10.4 Q42,15 39,19.6', 0.9, '#dff4ff', 0.8)}
+    <g opacity="0.96">
+      {/* Long swamp-green hair hanging in wet strands. */}
+      <path d="M15,7 Q6,10 5,24 Q4,34 8,42 Q10,34 12,30 Q11,38 14,44 Q16,34 16.6,24 Z M33,7 Q42,10 43,24 Q44,34 40,42 Q38,34 36,30 Q37,38 34,44 Q32,34 31.4,24 Z" fill={hair} {...S} strokeWidth={1.1} />
+      {/* A gown of rotting rushes and moss, ragged at the hem, barefoot in the mire. */}
+      <path d="M14,21 Q24,17.6 34,21 L37,40 L34,38 L32,45 L28.6,40.6 L26,46.6 L23,41 L20,46 L18,40 L14.6,44 L11,39 Z" fill={moss} {...S} />
+      {ln('M18,25 L16.6,40 M24,23 L24,42 M30,25 L31.4,40', 0.8, mossD)}
+      {ln('M13,41 Q16,44 19,41 M30,42 Q33,45 36,41', 0.8, '#6a8a56')}
+      {/* Thin, bent arms with long claws, one holding a distaff. */}
+      {both(<path d="M14,22 Q8,26 6.6,32 L9,33.4 Q11,28 15.4,26.6 Z" fill={skin} {...S} />)}
+      {both(<path d="M6.6,32 L4.4,36 M7.8,33 L6.4,37.4 M9,33.4 L8.6,37.6" fill="none" stroke={INK} strokeWidth={0.9} strokeLinecap="round" />)}
+      {ln('M41,46 L41,16', 1.6, WOOD)}
+      <path d="M39,16 Q41,11 43,16 Z" fill="#c8c0a0" {...T} />
+      {/* A pale, sunken face with glowing eyes and a hooked nose. */}
+      <path d="M16.6,10 Q16.6,3 24,3 Q31.4,3 31.4,10 Q31.4,17.4 24,21 Q16.6,17.4 16.6,10 Z" fill={skin} {...S} />
+      <path d="M16.4,9 Q18,3.4 24,3.4 Q30,3.4 31.6,9 Q28,6 24,6.4 Q20,6 16.4,9 Z" fill={hair} {...T} />
+      <ellipse cx="20.8" cy="10.8" rx="1.8" ry="1.4" fill="#1e2a1c" />
+      <ellipse cx="27.2" cy="10.8" rx="1.8" ry="1.4" fill="#1e2a1c" />
+      {dot(20.8, 10.8, 0.7, '#e8ff70')}{dot(27.2, 10.8, 0.7, '#e8ff70')}
+      {ln('M24,11.6 Q22.6,14.6 24.6,15', 0.8)}
+      {ln('M20.6,17.4 Q24,19.4 27.4,17.4', 0.8)}
+      {/* Drops of swamp water. */}
+      {dot(9, 46, 0.8, '#7ab0c0')}{dot(37, 47, 0.8, '#7ab0c0')}
     </g>
   );
 };
@@ -697,27 +703,32 @@ const bear = () => {
   );
 };
 
-const honeybadger = () => {
-  const black = '#2a2a2e';
-  const silver = '#dcdcd2';
+const bies = () => {
+  const fur = '#3a2e2a';
+  const furL = '#5a4a40';
+  const horn = '#e8d8b8';
   return (
     <>
-      {/* Short legs, long claws on the front. */}
-      {[[7, 28], [14, 28.6], [31, 28.6], [38, 28]].map(([x, y], i) => (
-        <path key={i} d={`M${x},${y} L${x! + 5.4},${y} L${x! + 5},${y! + 12.6} L${x! + 0.4},${y! + 12.6} Z`} fill={black} {...S} />
-      ))}
-      {[7, 14].map((x) => <path key={x} d={`M${x + 0.6},40.6 l-1.6,3 M${x + 2.6},40.8 l-1,3.2 M${x + 4.6},40.6 l-0.4,3.2`} fill="none" stroke="#e8d8b8" strokeWidth={1} strokeLinecap="round" />)}
-      {/* A low black body with a silver cape from brow to tail. */}
-      <path d="M12,18 Q24,12 38,14 Q46,16 46.6,22 Q46,30 38,31 L16,31 Q10,29 10,23 Z" fill={black} {...S} />
-      <path d="M12,17.6 Q24,11.6 38,13.6 Q46,15.6 46.6,21.6 Q42,19 36,19.4 Q24,20 14,22.6 Z" fill={silver} {...S} strokeWidth={1.1} />
-      <path d="M46.4,21.4 L48,24 L45.6,25 Z" fill={black} {...T} />
-      {/* Flat head with the silver stripe over the top. */}
-      <path d="M15,14.6 Q12,10 6,11 Q2,12 1,15.6 L0.6,18 Q2,20.6 6,20.6 Q12,21 15,19.6 Z" fill={black} {...S} />
-      <path d="M15,14.6 Q12,10 6,11 Q3,11.6 2,14 Q8,13 15,17.6 Z" fill={silver} {...T} />
-      <circle cx="10.6" cy="11" r="1.4" fill={silver} {...T} />
-      {dot(5.6, 16.4, 0.9, '#ff8040')}
-      <ellipse cx="1.2" cy="17.4" rx="1" ry="0.8" fill="#000" />
-      {ln('M2,19.4 L5,19.6', 0.6, '#888')}
+      {/* Goat legs ending in cloven hooves. */}
+      <path d="M15.6,36 L23,36 L21.4,42 L18,42 Z M25,36 L32.4,36 L30,42 L26.6,42 Z" fill={fur} {...S} />
+      <path d="M18,41.6 L21.6,41.6 L23,47.6 L19.6,47.6 L17.6,47.6 Z M26.4,41.6 L30,41.6 L30.6,47.6 L27,47.6 L25.4,47.6 Z" fill={INK} />
+      {ln('M19.8,42 L19.8,47.4 M28.2,42 L28.2,47.4', 0.6, '#6a5a4a')}
+      {/* Shaggy, broad body with a thin tail. */}
+      <path d="M11,22 Q24,17 37,22 L35,37 L13,37 Z" fill={fur} {...S} />
+      {ln('M14,26 L12.6,30 M18,24 L17,30 M24,23 L24,31 M30,24 L31,30 M34,26 L35.4,30', 0.8, furL)}
+      {ln('M34,36 Q40,38 41.6,44', 1, fur)}
+      {/* Long arms with black claws. */}
+      {both(<path d="M11,22.6 L5.6,34 L10,36 L14.4,27 Z" fill={fur} {...S} />)}
+      {both(<path d="M5.6,34 L3.4,37.4 M7.4,35 L6,38.6 M9,35.6 L8.6,39" fill="none" stroke={INK} strokeWidth={1} strokeLinecap="round" />)}
+      {/* Horned head with pointed ears, a goat beard and burning eyes. */}
+      {both(<path d="M17,9 Q10,8 7,1 Q5.6,9 10.6,12.4 Q14,13.6 17,13 Z" fill={horn} {...S} strokeWidth={1.1} />)}
+      {both(<path d="M17,12 L11.4,13.6 L16.4,16 Z" fill={fur} {...S} strokeWidth={1} />)}
+      <path d="M16.6,9 Q16.6,3 24,3 Q31.4,3 31.4,9 L30.4,16 L17.6,16 Z" fill={fur} {...S} />
+      <path d="M18.4,15 L29.6,15 Q31,20 24,22.6 Q17,20 18.4,15 Z" fill={furL} {...S} />
+      {ln('M20,10 L22.6,11.4 M28,10 L25.4,11.4', 0.8)}
+      {dot(21.4, 12, 1, '#ff6a2a')}{dot(26.6, 12, 1, '#ff6a2a')}
+      {dot(22.6, 17, 0.7, INK)}{dot(25.4, 17, 0.7, INK)}
+      {ln('M20.6,20 Q24,23.4 27.4,20', 0.8)}
     </>
   );
 };
@@ -830,13 +841,13 @@ const manticore = () => {
 const PORTRAIT: Record<string, () => ReactNode> = {
   witch, bandit, nomadWarrior: nomad, caravanDriver, sunbornHeroine, caravanGuard,
   youngVoidDemon, voidDemon, riftWarden, voidling, imp, stoneWarden,
-  banshee, mummy, mummyKing, drowned,
+  kikimora, mummy, mummyKing, drowned,
   minotaur, beastman,
-  wolf, steppeDog, bear, honeybadger, giantSpider, spiderQueen, raven, manticore,
+  wolf, steppeDog, bear, bies, giantSpider, spiderQueen, raven, manticore,
 };
 
 /** Foes of the beast kind that stand upright like people, so their figure uses the biped body. */
-const UPRIGHT = new Set(['minotaur', 'beastman']);
+const UPRIGHT = new Set(['minotaur', 'beastman', 'bies']);
 
 /** Whether the foe's figure has four legs (front legs take the arm rolls). */
 export const fourLegged = (enemy: string | undefined, kind: EnemyKind) => kind === 'beast' && !UPRIGHT.has(enemy ?? '');

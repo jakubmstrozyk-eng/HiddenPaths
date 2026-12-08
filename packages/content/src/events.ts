@@ -193,7 +193,7 @@ export const EVENTS: EventCard[] = [
       opt(t('Śledzę ją między drzewami (Zr: wolniej się przesuwają)', 'Follow her between the trees (Dex: they move slower)'), [{ do: 'puzzle', puzzle: {
         kind: 'cups', theme: 'trees', stat: 'dex',
         win: [{ do: 'randomItem', rare: true }, { do: 'xp', amount: 1 }],
-        lose: [{ do: 'fight', enemies: ['banshee'], onWin: [{ do: 'randomItem', rare: true }] }],
+        lose: [{ do: 'fight', enemies: ['kikimora'], onWin: [{ do: 'randomItem', rare: true }] }],
       } }]),
       opt(t('Zatrzymuję się (SW +10)', 'Stand still (Wil +10)'), [{
         do: 'test', passText: t('Stoisz nieruchomo, aż drzewa się zatrzymują. Zjawa rozwiewa się: to był tylko omam.', 'You stand still until the trees stop. The figure fades: it was only an illusion.'), failText: t('Wzrok sam podąża za zjawą i umysł ugina się pod omamem. Długo nie możesz zebrać myśli.', 'Your eyes follow the figure on their own and your mind gives way to the illusion. It takes long to gather your thoughts.'), attribute: 'wil', modifier: 10,
@@ -590,9 +590,9 @@ export const EVENTS: EventCard[] = [
   },
   {
     id: 45, hostile: true,
-    title: t('Dzika bestia', 'Wild beast'),
-    text: t('Z bliska dochodzi ryk. Wyskakuje ogromna bestia, skrzyżowanie niedźwiedzia z dzikiem!', 'A roar sounds close by. A huge beast leaps out, half bear and half boar!'),
-    steps: fightOnly(['honeybadger'], [{ do: 'item', item: 'beastFur' }]),
+    title: t('Bies', 'The Bies'),
+    text: t('Z bliska dochodzi ryk. Z mroku wyskakuje kudłaty, rogaty Bies, pół człowiek, pół kozioł!', 'A roar sounds close by. A shaggy, horned Bies leaps out of the dark, half man, half goat!'),
+    steps: fightOnly(['bies'], [{ do: 'item', item: 'beastFur' }]),
   },
   {
     id: 46, hostile: true,
