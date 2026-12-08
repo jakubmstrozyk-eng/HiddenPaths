@@ -599,7 +599,8 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     if (d.plundered) return null;
     const found = d.foundBy.includes(me.id);
     if (me.position === d.cell) {
-      if (canGoDown && quiet && !showDungeon) return { kind: 'entrance', kicker: tx({ pl: 'Ukryte zejście do lochu', en: 'A hidden way down' }), title: name };
+      // Seen as soon as it is found, even with no Speed or Stamina left to go down this turn (Jacob, 2026-12-07).
+      if (found && quiet && !showDungeon) return { kind: 'entrance', kicker: tx({ pl: 'Ukryte zejście do lochu', en: 'A hidden way down' }), title: name, text: canGoDown ? undefined : tx({ pl: 'Brak Szybkości lub Wytrzymałości, by zejść teraz: zejdziesz w następnej turze.', en: 'Not enough Speed or Stamina to go down now: you can descend next turn.' }) };
       if (!found) return { kind: 'hidden', kicker: tx({ pl: 'Coś tu jest ukryte', en: 'Something is hidden here' }), title: tx({ pl: 'Czujesz chłód spod ziemi', en: 'A chill rises from below' }), text: tx({ pl: 'Nie dostrzegasz przejścia. Wróć tu później i poszukaj jeszcze raz (Int. albo Zr.).', en: 'You cannot see the way. Come back later and search again (Int or Dex).' }) };
       return null;
     }
