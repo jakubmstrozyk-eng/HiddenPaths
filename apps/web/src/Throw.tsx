@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { animate, motion, useMotionValue } from 'motion/react';
 import { useT } from './i18n';
+import { getSettings } from './settings';
 
 /** How far a press may wander before it counts as a shake rather than a click. */
 const SHAKE_PX = 6;
@@ -8,6 +9,7 @@ const SHAKE_PX = 6;
 let audio: AudioContext | null = null;
 /** A short knock of noise: dice clacking in the hand while shaken, and the thud of landing. */
 export function clack(volume = 0.25, ms = 40) {
+  if (!getSettings().sound) return;
   try {
     audio ??= new AudioContext();
     const ctx = audio;
@@ -28,6 +30,7 @@ export function clack(volume = 0.25, ms = 40) {
 }
 
 export function buzz(ms: number | number[]) {
+  if (!getSettings().vibration) return;
   try { navigator.vibrate?.(ms); } catch { /* no vibration */ }
 }
 

@@ -2422,3 +2422,12 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
 /* Computer: the gold stands right beside the name and the round, on the same line (Jacob, 2026-12-08). */
 .who-line { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
 .who-line .who-gold { margin-left: 8px; padding: 0; align-self: baseline; font-size: 14px; }
+
+/* Settings screen and calm mode (Jacob, 2026-12-09): the calm switch stops decorative motion. */
+.settings-list { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 10px; }
+.settings-list label { display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); cursor: pointer; }
+.settings-list input { width: 22px; height: 22px; flex: none; }
+.settings-list span { display: grid; gap: 2px; }
+.settings-list small { opacity: 0.7; }
+.calm *, .calm *::before, .calm *::after { animation: none !important; transition-duration: 0.01ms !important; }
+.stuck-hint { margin: 4px 0 0; font-size: 13px; line-height: 1.35; opacity: 0.85; border-left: 2px solid var(--line); padding-left: 8px; }

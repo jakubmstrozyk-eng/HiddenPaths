@@ -152,7 +152,7 @@ export function MultiplayerScreen({ onBack, onCreate, onJoin, initialCode = '' }
   );
 }
 
-export function AccountScreen({ me, onBack, onChange, onSignOut }: { me: Me; onBack: () => void; onChange: (me: Me) => void; onSignOut: () => void }) {
+export function AccountScreen({ me, onBack, onSettings, onChange, onSignOut }: { me: Me; onBack: () => void; onSettings: () => void; onChange: (me: Me) => void; onSignOut: () => void }) {
   const { t, locale } = useT();
   const [name, setName] = useState(me.display_name);
   const [saved, setSaved] = useState(false);
@@ -179,6 +179,7 @@ export function AccountScreen({ me, onBack, onChange, onSignOut }: { me: Me; onB
       {error && <p className="error">{error}</p>}
       <div className="actions">
         <BackArrow onClick={onBack} />
+        <button className="ghost" onClick={onSettings}>{t('settings')}</button>
         <button className="ghost" onClick={onSignOut}>{t('signOut')}</button>
       </div>
     </div>
