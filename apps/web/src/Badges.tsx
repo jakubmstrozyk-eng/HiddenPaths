@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { BADGE_BY_ID, type BadgeIcon as IconId, type BadgeTier } from '@hp/content';
 import { heroBadgeList, type HeroBadges } from '@hp/engine';
 import { useT } from './i18n';
+import { playSfx } from './sfx';
 
 /**
  * Hero badges (Jacob, 2026-11-28): a vector medallion per badge, the surprise reveal in a game and the row of
@@ -102,6 +103,7 @@ export function BadgeMedal({ id, size = 28 }: { id: string; size?: number }) {
 export function BadgeReveal({ id, onDone }: { id: string; onDone: () => void }) {
   const { tx } = useT();
   const badge = BADGE_BY_ID[id];
+  useEffect(() => playSfx('badge'), []);
   if (!badge) return null;
   return (
     <motion.div className="badge-reveal" role="dialog" aria-live="polite" onClick={onDone}

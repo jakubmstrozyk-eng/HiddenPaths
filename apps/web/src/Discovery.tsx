@@ -66,9 +66,12 @@ export function discoveryChips(terrain: TerrainId): Chip[] {
  * the actions it offers line up below, with the Speed it took and the XP for finding it.
  * A short one-off, CSS only (transform and opacity); a tap anywhere skips it.
  */
+import { playSfx } from './sfx';
+
 export function Discovery({ terrain, xp, speed, onDone }: { terrain: TerrainId; xp: number; speed: number; onDone: () => void }) {
   const { tx, locale } = useT();
   const chips = discoveryChips(terrain);
+  useEffect(() => playSfx('find'), []);
   useEffect(() => {
     const id = window.setTimeout(onDone, DISCOVERY_MS);
     return () => window.clearTimeout(id);

@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { motion } from 'motion/react';
+import { playSfx } from './sfx';
 import { LEVEL_UP } from '@hp/engine';
 import { useT } from './i18n';
 
@@ -8,6 +10,7 @@ import { useT } from './i18n';
  */
 export function LevelUpBanner({ level, newCards, onDone }: { level: number; newCards: boolean; onDone: () => void }) {
   const { tx } = useT();
+  useEffect(() => playSfx('level'), []);
   const stamina = (LEVEL_UP.staminaAt as number[]).includes(level);
   return (
     <motion.div className="levelup" role="status" aria-live="polite" onClick={onDone}
