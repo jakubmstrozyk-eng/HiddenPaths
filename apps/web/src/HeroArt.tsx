@@ -1,5 +1,6 @@
 import { memo, useEffect, useState, type ReactNode } from 'react';
 import { DEFAULT_LOOK, type HeroLook, type ProfessionId, type RaceId, type Text } from '@hp/content';
+import { GOLD, INK, WOOD } from './art';
 
 /**
  * The hero as a clean, minimalist vector figure (Jacob, 2026-11-27: clearer, not pixel art, and
@@ -12,14 +13,11 @@ import { DEFAULT_LOOK, type HeroLook, type ProfessionId, type RaceId, type Text 
  * trousers, and the skin.
  */
 
-const INK = '#17141d';
 const SW = 1.5;
 const METAL = '#c4c9d4';
 const LEATHER = '#7a4a26';
 const LEATHER_D = '#4f2f18';
-const GOLD = '#e2b23a';
 const LINEN = '#e6dcc6';
-const WOOD = '#8a5a2c';
 
 /** The race's own colours: skin, hair or headwear, clothes and trousers. */
 export const RACE_DEFAULTS: Record<RaceId, { skin: string; hair: string; cloth: string; legwear: string; eye: string }> = {
