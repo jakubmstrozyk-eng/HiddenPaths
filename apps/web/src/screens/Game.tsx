@@ -2,7 +2,7 @@ import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState }
 import { gearOfEquipment } from '../heroGear';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { createPortal } from 'react-dom';
-import { ATTRIBUTES, isFemale, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, QUIET_CARD, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
+import { ATTRIBUTES, isFemale, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, PROFESSIONS, QUIET_CARD, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
 import {
   ACTION_COST, activeVows, applyAction, canWriteJournal, eventDueHere, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
@@ -16,6 +16,7 @@ import { HeroineContext, useT, type UiKey } from '../i18n';
 import { attrShort, cardName, checkLines, combatLine, describe, diceOf, foeName, itemName, type DiceRoll } from '../logText';
 import { HeroArt } from '../HeroArt';
 import { VictoryScene } from '../VictoryScene';
+import { SaveImage } from '../Memento';
 import { EventPanel, RetryPanel, StoryPanel } from './Panels';
 import { GAIN_MARK, isRewardEntry, mergeRewards, rewardsOf, type Reward } from '../itemInfo';
 import { useNewInBag } from '../bagNews';
@@ -1157,6 +1158,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               {game.winner === me.id && <Journey me={me} />}
               <div className="card-options">
                 {onWorld && c.heroId && worldKey && <button className="primary" onClick={() => onWorld(c.heroId!)}>🗺 {tx({ pl: 'Zobacz mapę świata', en: 'See the world map' })}</button>}
+                {game.winner === me.id && <SaveImage name={c.name} sub={`${RACES[c.race].name[locale]} · ${PROFESSIONS[c.profession].name[locale]}`} rows={summaryRows(game, me, locale === 'pl')} />}
                 <button className={onWorld && c.heroId && worldKey ? 'ghost' : 'primary'} onClick={onNew}>{t('newGameShort')}</button>
                 <button className="ghost" onClick={onMenu}>{t('menu')}</button>
               </div>
@@ -1207,12 +1209,11 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
  * The summary at the end of a game (Jacob, 2026-11-28): what the hero did, and an ending telling where in the
  * fixed world the dark matter let it out.
  */
-function GameSummary({ game, me, worldKey }: { game: GameState; me: PlayerState; worldKey?: string }) {
-  const { tx, locale } = useT();
-  const pl = locale === 'pl';
+/** The numbers of a finished game, shown on the victory card and written on the saved picture. */
+function summaryRows(game: GameState, me: PlayerState, pl: boolean): [string, number | string][] {
   const c = me.character;
   const deeds = me.badges?.deeds ?? {};
-  const rows: [string, number | string][] = [
+  return [
     [pl ? 'Rundy' : 'Rounds', game.round],
     [pl ? 'Poziom' : 'Level', `${c.level} · ${Math.floor(c.xp)} ${pl ? 'PD' : 'XP'}`],
     [pl ? 'Odkryte fragmenty' : 'Fragments found', deeds.fragments ?? 0],
@@ -1220,6 +1221,13 @@ function GameSummary({ game, me, worldKey }: { game: GameState; me: PlayerState;
     [pl ? 'Zadania' : 'Quests', deeds.quests ?? 0],
     [pl ? 'Złoto' : 'Gold', c.gold],
   ];
+}
+
+function GameSummary({ game, me, worldKey }: { game: GameState; me: PlayerState; worldKey?: string }) {
+  const { tx, locale } = useT();
+  const pl = locale === 'pl';
+  const c = me.character;
+  const rows = summaryRows(game, me, pl);
   const land = worldKey && c.heroId ? landingOf(worldKey, c.heroId) : null;
   const spot = land ? WORLD_LOCATIONS[land.location] : undefined;
   return (
