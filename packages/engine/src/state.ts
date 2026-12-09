@@ -109,7 +109,7 @@ export type LogEntry =
   | ({ type: 'combat'; player: string; event: CombatEvent })
   | { type: 'combatEnded'; player: string; result: CombatResult; xp: number }
   | { type: 'camped'; player: string; cell: number; healed: number }
-  | { type: 'ate'; player: string; foodLeft: number }
+  | { type: 'ate'; player: string; foodLeft: number; healed?: number }
   | { type: 'hungry'; player: string; rounds: number; vitalityLost: number }
   | { type: 'died'; player: string }
   /** A thinking foe that killed the hero took all their gold. */

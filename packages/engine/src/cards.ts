@@ -277,6 +277,8 @@ export function eatRations(round: number, actor: ActorState) {
   // A ration is a meal in itself: it counts as this round's portion (no extra food to eat afterwards).
   const key = `ate@${round}`;
   actor.counters[key] = (actor.counters[key] ?? 0) + 1;
+  // A meal also restores 1 Vitality, like eating (never above the maximum).
+  actor.character.vitality += Math.min(1, actor.character.maxVitality - actor.character.vitality);
   actor.effects.push({ id: 'rations', attribute: 'com', amount: 5, untilRound: round });
   actor.effects.push({ id: 'rations', attribute: 'str', amount: 5, untilRound: round });
 }
