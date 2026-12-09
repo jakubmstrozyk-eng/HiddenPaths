@@ -12,6 +12,8 @@ import { deviceHeroes, landDeviceHero, spendDevicePurse, recordDeviceCareer, ser
 import { WorldScreen } from './screens/World';
 import { GameScreen } from './screens/Game';
 import { SavesScreen } from './screens/Saves';
+import { SettingsScreen } from './screens/Settings';
+import { applySettings, useSettings } from './settings';
 import { autosave, heroGamesInPlay, HERO_GAMES, listSaves } from './saves';
 import { AccountScreen, GamesScreen, MultiplayerScreen, OnlineGame, SignInScreen } from './screens/Online';
 
@@ -28,7 +30,8 @@ type Screen =
   | { name: 'games' }
   | { name: 'multi'; code?: string }
   | { name: 'online'; id: string }
-  | { name: 'account' };
+  | { name: 'account' }
+  | { name: 'settings' };
 
 /** Where to go after the emailed sign-in link brings the player back. */
 const AFTER_KEY = 'hidden-paths.after';
@@ -87,6 +90,8 @@ export function App() {
   const [me, setMe] = useState<Me | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const settings = useSettings();
+  useEffect(() => applySettings(), []);
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
@@ -176,8 +181,8 @@ export function App() {
 
   return (
     <LocaleContext.Provider value={locale}>
-      <MotionConfig reducedMotion="user">
-        <DarkMatter still={screen.name !== 'menu'} />
+      <MotionConfig reducedMotion={settings.calm ? 'always' : 'user'}>
+        <DarkMatter still={screen.name !== 'menu' || settings.calm} />
         <InkFx />
         <button className="lang" onClick={changeLocale}>
           {locale === 'pl' ? 'EN' : 'PL'}
@@ -196,6 +201,7 @@ export function App() {
                 onMulti={() => go({ name: 'multi' })}
                 onAccount={() => go({ name: 'account' })}
                 onHeroes={() => go({ name: 'heroes' })}
+                onSettings={() => setScreen({ name: 'settings' })}
               />
             )}
             {screen.name === 'signin' && (
@@ -271,6 +277,11 @@ export function App() {
                 />
               </Opened>
             )}
+            {screen.name === 'settings' && (
+              <Opened key="settings" tile="settings">
+                <SettingsScreen onBack={() => setScreen({ name: 'menu' })} />
+              </Opened>
+            )}
             {screen.name === 'saves' && (
               <Opened key="saves" tile="continue">
                 <SavesScreen
@@ -315,6 +326,7 @@ export function App() {
                 <AccountScreen
                   me={me}
                   onBack={() => setScreen({ name: 'menu' })}
+                  onSettings={() => setScreen({ name: 'settings' })}
                   onChange={setMe}
                   onSignOut={async () => {
                     await api.logout().catch(() => {});
@@ -355,7 +367,7 @@ function Opened({ tile, children }: { tile?: UiKey; children: React.ReactNode })
   );
 }
 
-function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onAccount, onHeroes }: {
+function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onAccount, onHeroes, onSettings }: {
   online: boolean | null;
   me: Me | null;
   hasSave: boolean;
@@ -364,6 +376,7 @@ function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onAccount, 
   onMulti: () => void;
   onAccount: () => void;
   onHeroes: () => void;
+  onSettings: () => void;
 }) {
   const { t } = useT();
   const checking = online === null;
@@ -380,7 +393,7 @@ function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onAccount, 
         { key: 'continue', onClick: hasSave && !checking ? onContinue : undefined, note: hasSave ? undefined : t('noGames') },
         { key: 'multiplayer', note: checking ? t('loading') : t('needsServer') },
         { key: 'heroes', onClick: checking ? undefined : onHeroes },
-        { key: 'settings', note: t('soon') },
+        { key: 'settings', onClick: onSettings },
       ];
   return (
     <motion.main className="menu" exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>

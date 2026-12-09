@@ -645,6 +645,10 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     if (sheet) return [];
     if (outside) return [];
     const out: TipId[] = ['move'];
+    if (c.unspentPoints > 0) out.push('points');
+    if (meal.needed > meal.eaten && c.food > 0 && !outside) out.push('meal');
+    if (c.cards.length > 0) out.push('cards');
+    if (actions.some((a) => a.type === 'camp')) out.push('camp');
     if (inTown) out.push('town');
     if (!actions.some((a) => a.type === 'move')) out.push('endTurn');
     return out;
@@ -673,6 +677,13 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               <MoveBar icon="stamina" label={t('stamina')} left={me.staminaLeft} max={c.stamina} kind="stamina" />
               <Stat key={hurt?.key ?? 'vit'} icon="vitality" label={t('vitality')} value={`${c.vitality}/${c.maxVitality}`} warn={c.vitality <= c.maxVitality / 3} hit={!!hurt} />
               <FoodBar food={c.food} meals={outside ? 0 : meal.needed} eaten={meal.eaten} idle={outside} label={t('food')} canEat={canEat && quiet && !outside} urgent={noMovesLeft} onEat={eat} />
+              {myTurn && quiet && !outside && noMovesLeft && !game.winner && (
+                <p className="stuck-hint" role="status">
+                  {meal.needed > meal.eaten && c.food > 0
+                    ? tx({ pl: 'Najpierw zjedz posiłek, potem rozbij obóz albo zakończ turę.', en: 'Eat first, then camp or end your turn.' })
+                    : tx({ pl: 'Brak Szybkości lub Wytrzymałości: rozbij obóz albo zakończ turę.', en: 'Out of Speed or Stamina: camp or end your turn.' })}
+                </p>
+              )}
               <FatigueBar actions={me.actionsSinceCamp} onCamp={myTurn && quiet && !outside && actions.some((a) => a.type === 'camp' && !a.card && !a.research) ? () => camp({ type: 'camp' }) : null} />
             </div>
   );
