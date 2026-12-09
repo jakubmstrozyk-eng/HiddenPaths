@@ -1,10 +1,14 @@
 import { motion } from 'motion/react';
 import { buzz } from './Throw';
+import { getSettings } from './settings';
+import { playSfx } from './sfx';
+import { useEffect } from 'react';
 import { useT } from './i18n';
 import { Icon } from './Icons';
 
 let audio: AudioContext | null = null;
 function ctx(): AudioContext | null {
+  if (!getSettings().sound) return null;
   try {
     audio ??= new AudioContext();
     if (audio.state === 'suspended') void audio.resume();
@@ -82,6 +86,7 @@ export function munch() {
  */
 export function HurtFlash({ amount, cause, fatal = false }: { amount: number; cause?: string; fatal?: boolean }) {
   const { tx } = useT();
+  useEffect(() => playSfx(fatal ? 'death' : 'hurt'), []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="hurt-layer" aria-live="assertive">
       <motion.div

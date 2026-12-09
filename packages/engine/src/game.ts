@@ -83,7 +83,8 @@ export function createGame(seed: string, config: GameConfig, newPlayers: NewPlay
   const eventDeck = rng.shuffle(ALL_EVENT_IDS);
   // The dungeon has its own rng, so the rest of a seeded game plays out as it did before dungeons.
   const dungeon = placeDungeon(map, config, new Rng(seedFromString(`${seed}:dungeon`)));
-  const state: GameState = { seed, rng: rng.state, config, map, players, turnOrder, turnIndex: 0, round: 1, eventDeck, winner: null, version: 0, log: [], logSeq: 0, ...(dungeon ? { dungeon } : {}) };
+  const recentEvents = [...new Set(newPlayers.flatMap((p) => p.character.badges?.seen?.events ?? []))];
+  const state: GameState = { seed, rng: rng.state, config, map, players, turnOrder, turnIndex: 0, round: 1, eventDeck, ...(recentEvents.length ? { recentEvents } : {}), winner: null, version: 0, log: [], logSeq: 0, ...(dungeon ? { dungeon } : {}) };
   initMode(state);
   for (const p of state.players) beginJournal(state, p);
   // The fixed world's purse: XP and gold earned there since the last game come in now (Jacob, 2026-11-28).

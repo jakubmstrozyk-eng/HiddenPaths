@@ -14,11 +14,28 @@ export type Deeds = Partial<Record<DeedId, number>>;
 export interface Seen {
   foes: string[];
   terrains: string[];
+  /** The latest event cards drawn, oldest first: the next games draw them less often (Jacob, 2026-12-09). */
+  events?: number[];
+}
+
+/** How many of the hero's latest event cards are remembered. */
+export const RECENT_EVENTS = 12;
+
+/** Two lists of recent cards joined, a repeated card moving to its newest place. */
+function joinRecent(a: number[] = [], b: number[] = []): number[] {
+  const out: number[] = [];
+  for (const id of [...a, ...b]) {
+    const at = out.indexOf(id);
+    if (at >= 0) out.splice(at, 1);
+    out.push(id);
+  }
+  return out.slice(-RECENT_EVENTS);
 }
 
 /** Two lists of seen things joined, without repeats. */
 export function mergeSeen(a: Seen | undefined, b: Seen | undefined): Seen {
-  return { foes: [...new Set([...(a?.foes ?? []), ...(b?.foes ?? [])])], terrains: [...new Set([...(a?.terrains ?? []), ...(b?.terrains ?? [])])] };
+  const events = joinRecent(a?.events, b?.events);
+  return { foes: [...new Set([...(a?.foes ?? []), ...(b?.foes ?? [])])], terrains: [...new Set([...(a?.terrains ?? []), ...(b?.terrains ?? [])])], ...(events.length ? { events } : {}) };
 }
 
 /** A badge on the hero: when and in which game it was earned. Kept by id so other players can be shown it later. */
@@ -136,6 +153,7 @@ function deedsOf(state: GameState, player: PlayerState, entry: LogEntry): Deeds 
 function noteSeen(state: GameState, b: GameBadges, entry: LogEntry) {
   const seen = (b.seen ??= { foes: [], terrains: [] });
   if (entry.type === 'combatStarted') for (const f of entry.foes) if (!seen.foes.includes(f)) seen.foes.push(f);
+  if (entry.type === 'eventDrawn') seen.events = joinRecent(seen.events, [entry.card]);
   if (entry.type === 'revealed') {
     const terrain = state.map.cells[entry.cell]?.terrain;
     if (terrain && !seen.terrains.includes(terrain)) seen.terrains.push(terrain);

@@ -15,6 +15,9 @@ import type { Rng } from './rng';
 import type { GameState, PlayerState } from './state';
 import { FOREVER, heroTest, setRune, suddenDex, testModifier, type Rune } from './terrain';
 
+/** How much a recently drawn card weighs against a fresh one. */
+const RECENT_WEIGHT = 0.25;
+
 /** The whole deck in card order, shuffled into `state.eventDeck` at the start and whenever it runs out. */
 export const ALL_EVENT_IDS = EVENTS.map((e) => e.id);
 
@@ -27,7 +30,9 @@ export function drawEvent(state: GameState, rng: Rng, terrain: TerrainId): numbe
   const weights = () => state.eventDeck.map((id) => {
     const card = EVENT_BY_ID[id]!;
     if (card.terrains && !card.terrains.includes(terrain)) return 0;
-    return card.hostile ? hostile : 1;
+    // A card the heroes drew in their latest games comes up less often, so a hero's games feel different.
+    const base = card.hostile ? hostile : 1;
+    return state.recentEvents?.includes(id) ? base * RECENT_WEIGHT : base;
   });
   let w = weights();
   if (w.every((x) => x === 0)) {

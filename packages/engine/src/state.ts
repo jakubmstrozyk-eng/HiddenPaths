@@ -178,6 +178,8 @@ export interface GameState {
   round: number;
   /** Event cards not drawn yet. Refilled from the whole deck when empty. */
   eventDeck: number[];
+  /** Event cards the heroes drew in their latest games: they weigh less in this game's draws. */
+  recentEvents?: number[];
   /** The town deck (cities, villages, inns), kept apart from the fragments' deck (missing in older saves). */
   townDeck?: number[];
   /** Notice boards by settlement fragment: which posting they show and what was taken (missing in older saves). */
