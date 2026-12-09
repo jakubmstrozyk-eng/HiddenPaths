@@ -14,6 +14,7 @@ import { heroGamesInPlay, HERO_GAMES } from '../saves';
 import { DieFace, diceStyle } from '../DiceFace';
 import type { HeroStore } from '../heroStore';
 import { HeroineContext, useT } from '../i18n';
+import { CareerGoalHelp } from '../Journey';
 import { HeroArt, RACE_DEFAULTS, headTint } from '../HeroArt';
 import { DiceWorkshop } from '../DiceWorkshop';
 import { WorldMap } from '../WorldMap';
@@ -128,7 +129,7 @@ function NextGoal({ hero }: { hero: Hero }) {
   const g = nextGoal(hero);
   const m = g ? MISSIONS.find((x) => x.id === g.id) : undefined;
   if (!g || !m) return null;
-  return <small className="next-goal">{tx({ pl: 'Następny cel', en: 'Next goal' })}: {tx(m.name)} {g.count}/{g.target}</small>;
+  return <small className="next-goal">{tx({ pl: 'Następny cel', en: 'Next goal' })}: {tx(m.name)} {g.count}/{g.target} <CareerGoalHelp /></small>;
 }
 
 /** Which earned title the hero wears. Shown only once at least one is earned. */
