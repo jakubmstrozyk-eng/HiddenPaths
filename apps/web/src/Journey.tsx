@@ -1,6 +1,7 @@
 import { BADGES } from '@hp/content';
 import { LEVEL_XP, careerOf, careerProgress, type PlayerState } from '@hp/engine';
 import { MISSIONS } from '@hp/content';
+import { useState } from 'react';
 import { useT } from './i18n';
 
 /** How close a badge must be, as a share of its count, before the journey says something stirs. */
@@ -35,8 +36,27 @@ export function Journey({ me }: { me: PlayerState }) {
         <span className="xp-track" aria-hidden="true"><span style={{ width: `${share * 100}%` }} /></span>
         {to !== undefined && <span className="hero-level-next" aria-hidden="true">{c.level + 1}</span>}
       </span>
-      {goal && mission && <p className="card-text">{tx({ pl: 'Następny cel', en: 'Next goal' })}: <b>{tx(mission.name)}</b> {goal.count}/{goal.target}</p>}
+      {goal && mission && <p className="card-text">{tx({ pl: 'Następny cel', en: 'Next goal' })}: <b>{tx(mission.name)}</b> {goal.count}/{goal.target} <CareerGoalHelp /></p>}
       {stirring > 0 && <p className="card-text">{tx({ pl: 'Coś się budzi… Jakaś odznaka jest już blisko.', en: 'Something stirs… a badge is close.' })}</p>}
     </section>
+  );
+}
+
+/**
+ * A small "?" that explains what a career goal is. A tap opens the note, so it works on a phone, where a hover
+ * tooltip does not (Jacob, 2026-12-09).
+ */
+export function CareerGoalHelp() {
+  const { tx } = useT();
+  const [open, setOpen] = useState(false);
+  const text = tx({
+    pl: 'Cele kariery to pięć stałych celów na całe życie bohatera (np. 70 w cesze, 20 użyć kart profesji, 5. poziom). Liczą się same, we wszystkich jego grach. Nagrodą jest tytuł i odznaka, bez wpływu na grę.',
+    en: 'Career goals are five lifelong goals of a hero (e.g. 70 in an attribute, 20 profession cards used, level 5). They count by themselves across all of its games. The reward is a title and a badge, with no effect on play.',
+  });
+  return (
+    <span className="goal-help">
+      <button type="button" className="goal-help-btn" aria-expanded={open} aria-label={tx({ pl: 'Co to jest cel kariery?', en: 'What is a career goal?' })} title={text} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>?</button>
+      {open && <span className="goal-help-text" role="note">{text}</span>}
+    </span>
   );
 }

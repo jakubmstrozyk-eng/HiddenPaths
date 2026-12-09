@@ -2438,3 +2438,6 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
 .title-picker select { min-height: 36px; background: transparent; color: inherit; border: 1px solid var(--line); padding: 4px 8px; }
 .journey { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 .journey h3 { margin: 0 0 8px; font-size: 16px; }
+.goal-help { display: inline-block; position: relative; }
+.goal-help-btn { min-width: 28px; min-height: 28px; padding: 0; border-radius: 50%; background: transparent; color: inherit; border: 1px solid var(--line); font-size: 13px; line-height: 1; cursor: pointer; }
+.goal-help-text { display: block; margin-top: 6px; padding: 8px 10px; max-width: 280px; font-size: 13px; line-height: 1.4; background: #14101f; border: 1px solid var(--line); color: rgba(255, 255, 255, 0.85); }
