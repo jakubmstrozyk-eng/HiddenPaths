@@ -464,6 +464,20 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
       const onIt = cells[nextMe.position]?.terrain;
       const terrain = !onIt || onIt === 'void' ? 'core' : onIt;
       setStory({ title: terrain === 'core' ? tx({ pl: 'Kamień początku', en: 'Stone of Beginnings' }) : tx(TERRAINS[terrain].name), lines: fresh, xp: gained, gains: gainsAcc });
+    } else if (a.type === 'eat') {
+      // A meal ends on a small result card: food left and the Vitality it restored (Jacob, 2026-12-09).
+      const meal = entries.find((e) => e.type === 'ate' && e.player === me.id);
+      if (meal && meal.type === 'ate') {
+        setStory({
+          title: tx({ pl: 'Posiłek', en: 'Meal' }),
+          lines: [
+            tx({ pl: `Zjadasz posiłek. Zostało Ci ${meal.foodLeft} jedzenia.`, en: `You eat a meal. ${meal.foodLeft} food left.` }),
+            meal.healed ? tx({ pl: `+${meal.healed} Żywotność`, en: `+${meal.healed} Vitality` }) : '',
+          ].filter(Boolean),
+          xp: 0,
+          gains: [],
+        });
+      }
     } else if (a.type === 'buy' || a.type === 'sell') {
       // A purchase or sale ends on a small result card: what changed hands and what is left (Jacob, 2026-12-08).
       const deal = entries.find((e) => e.type === 'traded' && e.player === me.id);

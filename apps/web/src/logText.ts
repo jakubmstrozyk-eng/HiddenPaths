@@ -251,7 +251,9 @@ export function describe(e: LogEntry, { t, tx, locale }: T): string | null {
     case 'smelted':
       return `${pl ? 'Przetopione' : 'Smelted'}: ${e.items.map((i) => itemName(i, locale)).join(', ')} → ${itemName(e.into, locale)}`;
     case 'ate':
-      return pl ? `Posiłek zjedzony · zostało ${e.foodLeft} jedzenia` : `Meal eaten · ${e.foodLeft} food left`;
+      return pl
+        ? `Posiłek zjedzony · zostało ${e.foodLeft} jedzenia${e.healed ? ` · +${e.healed} Żywotność` : ''}`
+        : `Meal eaten · ${e.foodLeft} food left${e.healed ? ` · +${e.healed} Vitality` : ''}`;
     case 'depleted': {
       const what = { hunt: ['Zwierzyna wróci', 'Game returns'], gather: ['Owoce odrosną', 'Fruit grows back'], herbalism: ['Zioła odrosną', 'Herbs grow back'], mine: ['Surowce wrócą', 'Materials return'] }[e.action as 'hunt'] ?? ['Surowiec wróci', 'Resource returns'];
       return pl ? `${what[0]} w rundzie ${e.until}` : `${what[1]} in round ${e.until}`;

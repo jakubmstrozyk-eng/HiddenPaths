@@ -807,6 +807,9 @@ function afterAction(state: GameState, player: PlayerState) {
   }
 }
 
+/** Vitality a meal restores on top of feeding the hero. */
+export const MEAL_HEAL = 1;
+
 const ateKey = (state: GameState) => `ate@${state.round}`;
 
 /**
@@ -847,7 +850,10 @@ function eat(state: GameState, player: PlayerState) {
   trimMeals(player);
   if (portions === left) player.roundsWithoutFood = 0;
   player.counters[ateKey(state)] = eaten + portions;
-  log(state, { type: 'ate', player: player.id, foodLeft: c.food });
+  // A meal also restores 1 Vitality (never above the maximum), Jacob 2026-12-09.
+  const mealHeal = portions > 0 ? Math.min(MEAL_HEAL, c.maxVitality - c.vitality) : 0;
+  c.vitality += mealHeal;
+  log(state, { type: 'ate', player: player.id, foodLeft: c.food, healed: mealHeal });
 }
 
 /** End-of-turn upkeep for one player, then the turn passes on. A hero who has not eaten goes hungry. */
