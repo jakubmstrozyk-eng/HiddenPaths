@@ -2325,7 +2325,7 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
 .jewel-free { opacity: 0.6; border-style: dashed !important; }
 
 /* Round banner (Jacob, 2026-12-06): the new round's number on the map for a moment; never takes taps. */
-.round-banner { position: fixed; z-index: 30; left: 50%; top: 32%; translate: -50% -50%; width: min(86vw, 380px); pointer-events: none; text-align: center; padding: 18px 16px 14px; background: rgba(8, 8, 10, 0.97); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+.round-banner { position: fixed; z-index: 30; left: 50%; top: 50%; translate: -50% -50%; width: min(86vw, 380px); max-height: 90dvh; overflow: hidden; pointer-events: none; text-align: center; padding: 18px 16px 14px; background: rgba(8, 8, 10, 0.97); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
 .round-banner small { display: block; text-transform: uppercase; letter-spacing: 0.18em; font-size: 11px; opacity: 0.7; }
 .round-banner > b { display: block; font-size: clamp(38px, 11vw, 56px); line-height: 1.1; margin: 2px 0 8px; }
 .round-banner ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 12.5px; opacity: 0.85; text-align: left; }
