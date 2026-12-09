@@ -11,7 +11,7 @@ for (const foe of RANDOM_FOES) {
   for (let i = 0; i < N; i++) {
     const prof = heroes[i % heroes.length]!;
     let g: GameState = createGame(`sim-${foe}-${i}`, { size: 'short', difficulty: 'normal', winMode: 'exploration', multiplayer: false },
-      [{ id: 'p', character: { name: 'S', race: prof.race, profession: prof.id, bonus: { com: 10 }, missions: ['hunter', 'scout'] } }]);
+      [{ id: 'p', character: { name: 'S', race: prof.race, profession: prof.id, bonus: { com: 10 }, missions: ['hunter'] } }]);
     const me = g.players[0]!;
     me.combat = startCombat(worldView(g), [foe]);
     for (let t = 0; t < 60 && g.players[0]!.combat; t++) {
