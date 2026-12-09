@@ -104,6 +104,8 @@ export async function buildApp(opts: AppOptions) {
 
   app.post<{ Params: { id: string }; Body: { action: WorldAction } }>('/api/heroes/:id/world', async (req) => ({ world: await heroes.world(signedIn(req), req.params.id, req.body?.action) }));
 
+  app.post<{ Params: { id: string }; Body: { title: string | null } }>('/api/heroes/:id/title', async (req) => ({ title: await heroes.setTitle(signedIn(req), req.params.id, req.body?.title ?? null) }));
+
   // Games. A game is started with one of the player's heroes and the missions kept for it.
   app.get('/api/games', async (req) => ({ games: await games.list(signedIn(req)) }));
   app.post<{ Body: { config: GameConfig; character?: CharacterInput; heroId?: string; missions?: string[]; seed?: string; maxPlayers?: number } }>('/api/games', async (req, reply) => {

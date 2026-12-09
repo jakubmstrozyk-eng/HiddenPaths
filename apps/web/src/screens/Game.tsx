@@ -23,6 +23,7 @@ import { Duel } from './Duel';
 import { HeroSheet, TownSheet, boardGone, questLine, questRewardText, questTown } from './Sheets';
 import { SaveDialog } from './Saves';
 import { Tip, type TipId } from '../Tips';
+import { Journey } from '../Journey';
 import { Icon, type IconName } from '../Icons';
 import { ActionIcon, actionGlyph, type ActionGlyph } from '../ActionIcons';
 import { KeepCards, SkillHand } from '../SkillCards';
@@ -1143,6 +1144,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               <h2>{game.winner === me.id ? t('victory') : `${names[game.winner] ?? game.players.find((p) => p.id === game.winner)?.character.name} ${locale === 'pl' ? 'wygrywa' : 'wins'}`}</h2>
               <p className="card-text">{t(`victory${game.config.winMode[0]!.toUpperCase()}${game.config.winMode.slice(1)}` as UiKey)}</p>
               <GameSummary game={game} me={me} worldKey={worldKey} />
+              {game.winner === me.id && <Journey me={me} />}
               <div className="card-options">
                 {onWorld && c.heroId && worldKey && <button className="primary" onClick={() => onWorld(c.heroId!)}>🗺 {tx({ pl: 'Zobacz mapę świata', en: 'See the world map' })}</button>}
                 <button className={onWorld && c.heroId && worldKey ? 'ghost' : 'primary'} onClick={onNew}>{t('newGameShort')}</button>

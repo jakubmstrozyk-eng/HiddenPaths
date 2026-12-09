@@ -1,7 +1,7 @@
 import { DEFAULT_DICE, DEFAULT_LOOK, type Attributes, type DiceLook, type HeroLook, type ProfessionId, type RaceId } from '@hp/content';
 import { cleanDice, cleanLook, MISSIONS_KEPT, validateCharacter, type CharacterInput, type HeroGrowth } from './character';
 import { EngineError } from './errors';
-import type { GameCareer } from './missions';
+import { careerProgress, type GameCareer } from './missions';
 import type { HeroJournal } from './journal';
 import type { HeroBadges } from './badges';
 import type { HeroWorld } from './world';
@@ -31,9 +31,11 @@ export interface Hero {
   badges?: HeroBadges;
   /** The hero's progress in the fixed world between games (Jacob, 2026-11-28). */
   world?: HeroWorld;
+  /** The career title the player chose to wear (a career mission id); '' for none, unset for the newest one earned. */
+  title?: string;
 }
 
-export type NewHero = Omit<Hero, 'id' | 'createdAt' | 'career' | 'growth' | 'journal' | 'badges' | 'world'>;
+export type NewHero = Omit<Hero, 'id' | 'createdAt' | 'career' | 'growth' | 'journal' | 'badges' | 'world' | 'title'>;
 
 /**
  * Keeps the hero's furthest development: a game's latest state replaces the kept one when it has at least as
@@ -101,4 +103,25 @@ export function heroGamesInPlay(heroId: string, games: { seed: string; winner: s
   const seeds = new Set<string>();
   for (const g of games) if (!g.winner && g.players.some((p) => p.character.heroId === heroId)) seeds.add(g.seed);
   return seeds.size;
+}
+
+
+/** Career titles a hero has earned, in the order of the career goals. */
+export function earnedTitles(hero: Pick<Hero, 'career'>): string[] {
+  return careerProgress(Object.values(hero.career ?? {})).filter((p) => p.done).map((p) => p.id);
+}
+
+/** The title the hero wears: the chosen one, none when switched off, else the newest earned (Jacob, 2026-12-09). */
+export function wornTitle(hero: Pick<Hero, 'career' | 'title'>): string | null {
+  const earned = earnedTitles(hero);
+  if (hero.title === '') return null;
+  if (hero.title && earned.includes(hero.title)) return hero.title;
+  return earned[earned.length - 1] ?? null;
+}
+
+/** A title choice, checked: only earned titles can be worn; null takes the title off. */
+export function chooseTitle(hero: Pick<Hero, 'career'>, id: string | null): string {
+  if (id === null) return '';
+  if (!earnedTitles(hero).includes(id)) throw new EngineError('hero.title', 'That title has not been earned.');
+  return id;
 }

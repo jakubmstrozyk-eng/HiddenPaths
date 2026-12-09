@@ -2431,3 +2431,10 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
 .settings-list small { opacity: 0.7; }
 .calm *, .calm *::before, .calm *::after { animation: none !important; transition-duration: 0.01ms !important; }
 .stuck-hint { margin: 4px 0 0; font-size: 13px; line-height: 1.35; opacity: 0.85; border-left: 2px solid var(--line); padding-left: 8px; }
+
+/* Titles, next goal and the end-of-game journey (Jacob, 2026-12-09). */
+.next-goal { opacity: 0.8; }
+.title-picker { display: flex; align-items: center; gap: 8px; }
+.title-picker select { min-height: 36px; background: transparent; color: inherit; border: 1px solid var(--line); padding: 4px 8px; }
+.journey { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.journey h3 { margin: 0 0 8px; font-size: 16px; }
