@@ -8,10 +8,14 @@ import { insideMap, landAt, neighbours } from './mapgen';
 import { log } from './progress';
 import { Rng, seedFromString } from './rng';
 import type { GameState, LogEntry, PlayerState, Service } from './state';
-import type { WinMode } from './config';
+import type { Difficulty, WinMode } from './config';
 
-/** The beast of the Beast hunt: the Zmij, the strongest foe the game has. */
+/** The beast of the Beast hunt on the hard levels: the Zmij, the strongest foe the game has. */
 export const BEAST_ENEMY = 'zmij';
+/** The lesser beast on easy and normal: the Zmij is too strong even for a level 3 hero (Jacob, 2026-12-09). */
+export const LESSER_BEAST_ENEMY = 'leszy';
+/** Which foe the Beast hunt calls out at this difficulty; the difficulty's own multipliers still apply on top. */
+export const beastEnemyFor = (difficulty: Difficulty): string => (difficulty === 'hard' || difficulty === 'nightmare' ? BEAST_ENEMY : LESSER_BEAST_ENEMY);
 /** A Trace is 6 points: 1 for each new fragment, 2 for each finished event card. 3 Traces call the Beast out. */
 export const TRAIL_POINTS = 6;
 export const TRACES_NEEDED = 3;
@@ -147,7 +151,7 @@ function spawnBeast(state: GameState, by: string) {
 
 /** Does this fight take place against the Beast of the hunt? */
 export const fightsBeast = (state: GameState, player: PlayerState) =>
-  !!state.mode?.beast && state.mode.beast.cell === player.position && !state.mode.beast.slain && !!player.combat?.foes.some((f) => f.enemy === BEAST_ENEMY);
+  !!state.mode?.beast && state.mode.beast.cell === player.position && !state.mode.beast.slain && !!player.combat?.foes.some((f) => f.enemy === beastEnemyFor(state.config.difficulty));
 
 /** The Beast is down. */
 export function slayBeast(state: GameState, player: PlayerState) {
