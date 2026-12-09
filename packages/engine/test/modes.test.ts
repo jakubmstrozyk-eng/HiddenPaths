@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, createGame, currentPlayer, legalActions, neighbours, type GameConfig, type GameState, type WinMode } from '../src';
-import { MERCHANT_UID, nextDark, TRAIL_POINTS } from '../src/modes';
+import { MERCHANT_UID, beastEnemyFor, nextDark, TRAIL_POINTS } from '../src/modes';
 import { log } from '../src/progress';
 import { missionProgress } from '../src';
 import { onMap } from './helpers';
@@ -83,7 +83,7 @@ describe('game modes', () => {
     me.revealed.push(me.position, lair);
     s = go(s, lair);
     expect(currentPlayer(s).combat).not.toBeNull();
-    expect(currentPlayer(s).combat!.foes[0]!.enemy).toBe('zmij');
+    expect(currentPlayer(s).combat!.foes[0]!.enemy).toBe('leszy');
     // Beat it: the foe is nearly dead.
     const q = currentPlayer(s);
     q.combat!.foes[0]!.vitality = 1;
@@ -95,6 +95,13 @@ describe('game modes', () => {
       s = applyAction(s, 'p1', hit ?? moves.find((a) => a.type === 'combat')!);
     }
     expect(s.winner).toBe('p1');
+  });
+
+  it('Beast: the Zmij only comes on hard and nightmare, normal and easy get the Leszy', () => {
+    expect(beastEnemyFor('easy')).toBe('leszy');
+    expect(beastEnemyFor('normal')).toBe('leszy');
+    expect(beastEnemyFor('hard')).toBe('zmij');
+    expect(beastEnemyFor('nightmare')).toBe('zmij');
   });
 
   it('Caravan: the merchant joins at a village, fights on and arriving at another city wins', () => {

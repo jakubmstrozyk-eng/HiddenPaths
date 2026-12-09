@@ -12,7 +12,7 @@ import { readableScrolls, scrollOf, selfSpell, spendScroll, teleportTargets } fr
 import { explorationProgress, gainXp, log, respawn, reveal, worldView } from './progress';
 import { payUnscathed } from './missions';
 import { startBadges } from './badges';
-import { BEAST_ENEMY, beastLair, darkWave, evictDark, fightsBeast, initMode, modeAfter, modeArrive, modeWon, openNeighbours, slayBeast, trackMode } from './modes';
+import { beastEnemyFor, beastLair, darkWave, evictDark, fightsBeast, initMode, modeAfter, modeArrive, modeWon, openNeighbours, slayBeast, trackMode } from './modes';
 import { PURSE_MAX } from './world';
 import { beginJournal, canWriteJournal, combatJournal, journalOf, noteLog, payVows, startJournal, writeJournal } from './journal';
 import { Rng, seedFromString } from './rng';
@@ -342,8 +342,9 @@ function step(state: GameState, player: PlayerState, to: number, rng: Rng) {
   // The Beast hunt: stepping onto its lair starts the fight (Jacob, 2026-12-04).
   if (beastLair(state) === to && !player.pendingEvent && !player.combat) {
     player.eventDue = null;
-    player.combat = startCombat(worldView(state), [BEAST_ENEMY], [], to);
-    log(state, { type: 'combatStarted', player: player.id, foes: [BEAST_ENEMY] });
+    const beastFoe = beastEnemyFor(state.config.difficulty);
+    player.combat = startCombat(worldView(state), [beastFoe], [], to);
+    log(state, { type: 'combatStarted', player: player.id, foes: [beastFoe] });
   }
   modeArrive(state, player);
 }
