@@ -1,7 +1,7 @@
 :root {
   /* Fantasy face, SIL Open Font License, full Polish diacritics: Metamorphous for the name, headings and menu labels. */
   --title: 'Metamorphous', Georgia, serif;
-  --display: 'Metamorphous', 'Cinzel', Georgia, serif;
+  --display: 'Metamorphous', Georgia, serif;
   --num: Inter, system-ui, sans-serif;
   --ink: #f4f2ff;
   --muted: #a6a6a6;
@@ -1617,7 +1617,7 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 
 /* ── Story text: a clear book face, larger and brighter than before ── */
 .ev-text {
-  font: 400 17.5px/1.62 'Literata', Georgia, 'Times New Roman', serif; font-optical-sizing: auto;
+  font: 400 17.5px/1.62 'Literata Variable', 'Literata', Georgia, 'Times New Roman', serif; font-optical-sizing: auto;
   color: #fbf7ff; text-align: left; padding: 10px 12px; letter-spacing: 0.005em;
   background: rgba(8, 5, 16, 0.55); border-left: 3px solid var(--edge); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
 }
