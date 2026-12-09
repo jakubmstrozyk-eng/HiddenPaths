@@ -164,6 +164,8 @@ export type LogEntry =
   | { type: 'bounty'; player: string; card: number }
   /** A hero badge was earned (shown with a short reveal). */
   | { type: 'badge'; player: string; badge: string }
+  /** A kind of foe the hero meets for the first time ever: a small one-off XP bonus (Jacob, 2026-12-09, proposal 1.8). */
+  | { type: 'firstMet'; player: string; foe: string; xp: number }
   | ({ player: string } & TerrainOutcome);
 
 export interface GameState {

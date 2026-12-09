@@ -2,6 +2,7 @@ import { BADGES, MAX_DEEDS, type DeedId } from '@hp/content';
 import { landAt } from './mapgen';
 import type { GameState, LogEntry, PlayerState } from './state';
 import { isWater } from './terrain';
+import { gainXp } from './progress';
 
 /**
  * Hero badges (Jacob, 2026-11-28): cosmetic rewards for deeds, earned by surprise. The hero keeps each game's
@@ -152,10 +153,20 @@ function deedsOf(state: GameState, player: PlayerState, entry: LogEntry): Deeds 
   return d;
 }
 
+export const FIRST_MET_XP = 1;
+
 /** Foes met and terrain entered, as the log shows them. */
-function noteSeen(state: GameState, b: GameBadges, entry: LogEntry) {
+function noteSeen(state: GameState, b: GameBadges, entry: LogEntry, player: PlayerState, logIt: (entry: LogEntry) => void) {
   const seen = (b.seen ??= { foes: [], terrains: [] });
-  if (entry.type === 'combatStarted') for (const f of entry.foes) if (!seen.foes.includes(f)) seen.foes.push(f);
+  if (entry.type === 'combatStarted') {
+    for (const f of entry.foes) {
+      if (seen.foes.includes(f)) continue;
+      seen.foes.push(f);
+      // The very first meeting with a kind of foe pays a little, once per hero for good.
+      gainXp(state, player, FIRST_MET_XP);
+      logIt({ type: 'firstMet', player: player.id, foe: f, xp: FIRST_MET_XP });
+    }
+  }
   if (entry.type === 'eventDrawn') seen.events = joinRecent(seen.events, [entry.card]);
   if (entry.type === 'revealed') {
     const terrain = state.map.cells[entry.cell]?.terrain;
@@ -172,7 +183,7 @@ export function trackBadges(state: GameState, entry: LogEntry, logIt: (entry: Lo
     const b = badgesOf(player);
     const deeds = player.id === ('player' in entry ? entry.player : '') ? deedsOf(state, player, entry) : {};
     if (entry.type === 'won') deeds.games = 1;
-    if (player.id === ('player' in entry ? entry.player : '')) noteSeen(state, b, entry);
+    if (player.id === ('player' in entry ? entry.player : '')) noteSeen(state, b, entry, player, logIt);
     addDeeds(b.deeds, deeds);
     // The hero's best level and fullest purse are read as they stand.
     addDeeds(b.deeds, { level: player.character.level, gold: player.character.gold });

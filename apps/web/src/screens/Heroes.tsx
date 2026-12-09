@@ -1,3 +1,4 @@
+import { dailySeed, streakInfo, touchStreak } from '../streak';
 import { BackArrow } from '../BackArrow';
 import { gearOfEquipment } from '../heroGear';
 import { useEffect, useMemo, useState } from 'react';
@@ -230,7 +231,10 @@ export function HeroPickScreen({ store, multiplayer, size, heroId, onBack, onCre
   const fitting = (heroes ?? []).filter((h) => heroFits(h, multiplayer));
   const [picked, setPicked] = useState<string | null>(heroId ?? null);
   const hero = fitting.find((h) => h.id === picked) ?? (fitting.length === 1 ? fitting[0] : undefined);
-  const seed = useMemo(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, []);
+  const [daily, setDaily] = useState(false);
+  const randomSeed = useMemo(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, []);
+  const seed = daily ? dailySeed() : randomSeed;
+  const streak = useMemo(() => streakInfo(), []);
   const offered = useMemo(() => drawMissionChoices(new Rng(seedFromString(`${seed}:missions`))), [seed]);
   const [missions, setMissions] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -249,6 +253,7 @@ export function HeroPickScreen({ store, multiplayer, size, heroId, onBack, onCre
     setBusy(true);
     try {
       await onStart(hero, missions, seed);
+      touchStreak();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -269,6 +274,21 @@ export function HeroPickScreen({ store, multiplayer, size, heroId, onBack, onCre
       <div className="hero-list">
         {fitting.map((h) => <HeroCard key={h.id} hero={h} compact active={hero?.id === h.id} onClick={() => setPicked(h.id)} />)}
       </div>
+      {fitting.length > 0 && !multiplayer && (
+        <div className="daily-row">
+          <p className="muted small">
+            {streak.away >= 3
+              ? (locale === 'pl' ? `Witaj z powrotem! Nie było cię ${streak.away} dni.` : `Welcome back! You were away ${streak.away} days.`)
+              : streak.days > 1
+                ? (locale === 'pl' ? `Passa: ${streak.days} dni z rzędu.` : `Streak: ${streak.days} days in a row.`)
+                : ''}
+          </p>
+          <label className="daily-toggle">
+            <input type="checkbox" checked={daily} onChange={(e) => setDaily(e.target.checked)} />
+            {locale === 'pl' ? ' Mapa dnia: ta sama dla wszystkich graczy dzisiaj' : ' Daily map: the same for every player today'}
+          </label>
+        </div>
+      )}
       {fitting.length > 0 && (
         <button className="ghost small add-hero" onClick={onCreate}>+ {t('createHero')}</button>
       )}
