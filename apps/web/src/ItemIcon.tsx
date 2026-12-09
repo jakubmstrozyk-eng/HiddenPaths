@@ -120,6 +120,13 @@ const TRINKET: Record<string, ReactNode> = {
   kingScepter: <><rect x="11" y="8" width="2" height="14" rx="0.8" fill={GOLD} stroke={INK} strokeWidth="0.9" /><path d="M7,9 L7,4 L9.6,6 L12,2.6 L14.4,6 L17,4 L17,9 Z" fill={GOLD} {...S} /><circle cx="12" cy="7" r="1.2" fill="#c0392b" /></>,
   riftShard: <><path d="M12,1.6 L17.6,9 L14,22.4 L8,14 L9.4,6 Z" fill="#7af0ff" {...S} />{ln('M12,1.6 L12.6,12 L14,22.4 M9.4,6 L12.6,12 L17.6,9', 0.7, '#2a8a9a')}</>,
   beastFur: <><path d="M3,8 Q6,4 9,6 Q12,3 15,6 Q18,4 21,8 L20,13 L21.4,18 Q18,21 15,19 Q12,22 9,19 Q6,21 2.6,18 L4,13 Z" fill="#8a6a4a" {...S} />{ln('M7,10 L8,13 M12,9 L12,13 M16,10 L15,13 M9,15 L10,17 M14,15 L13.6,17', 0.8, '#4f3a22')}</>,
+  wandererNecklace: <>{ln('M4,3 Q4,14 12,15.6 Q20,14 20,3', 1.2, GOLD)}<circle cx="12" cy="17" r="3.4" fill="#5a7a5a" {...S} />{ln('M10,18 L12,14.8 L14,18', 0.9, '#e8f0d0')}</>,
+  memoryRing: <><ellipse cx="12" cy="14.6" rx="6.6" ry="6" fill="none" stroke={INK} strokeWidth="3.4" /><ellipse cx="12" cy="14.6" rx="6.6" ry="6" fill="none" stroke={GOLD} strokeWidth="2" /><circle cx="12" cy="7.4" r="2.8" fill="#b080ff" {...S} /></>,
+  wellChalice: <><path d="M6,4 L18,4 Q18,12 12,13 Q6,12 6,4 Z" fill={GOLD} {...S} /><rect x="11" y="13" width="2" height="5" fill={GOLD} stroke={INK} strokeWidth="0.9" /><path d="M7,21 L17,21 L15,18 L9,18 Z" fill={GOLD} {...S} />{ln('M8,7 Q12,9 16,7', 0.9, '#7af0ff')}</>,
+  stormMirror: <><circle cx="12" cy="11" r="7.4" fill="#cfe4f4" {...S} />{ln('M13,5 L10,11 L14,11 L11,17', 1.3, '#e2b23a')}<rect x="10.8" y="18.4" width="2.4" height="4" fill={GOLD} stroke={INK} strokeWidth="0.8" /></>,
+  fortuneCoin: <><circle cx="12" cy="12" r="8" fill={GOLD} {...S} /><circle cx="12" cy="12" r="5.6" fill="none" stroke="#9a7010" strokeWidth="0.8" />{ln('M9,12 L11.4,14.4 L15.4,9.4', 1.4, '#7a4a10')}</>,
+  hunterEye: <><path d="M2.6,12 Q12,3.6 21.4,12 Q12,20.4 2.6,12 Z" fill="#f4f1e0" {...S} /><circle cx="12" cy="12" r="3.8" fill="#5a8a3a" {...S} /><circle cx="12" cy="12" r="1.5" fill={INK} /></>,
+  hunterBag: <><path d="M6,9 Q4,16 6,21 L18,21 Q20,16 18,9 Z" fill="#8a6a4a" {...S} /><path d="M7,9 Q12,5 17,9" fill="none" stroke={INK} strokeWidth="1.2" />{ln('M12,12 L12,19 M9,15 L15,15', 0.9, '#e8dcc0')}</>,
 };
 
 const BOOK: Record<string, string> = { bookKnight: '#7a2a2a', bookJuggler: '#4a3a9a', bookStonemason: '#5a6a5a' };

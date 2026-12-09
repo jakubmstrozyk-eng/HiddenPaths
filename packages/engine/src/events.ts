@@ -295,6 +295,17 @@ export function runOutcomes(state: GameState, player: PlayerState, rng: Rng, out
       case 'item':
         giveItem(state, player, o.item);
         break;
+      case 'relic': {
+        // The first relic of the vault's list this hero has not found; each is found once for good.
+        const b = (player.badges ??= { base: {}, had: [], deeds: {}, got: [] });
+        const seen = (b.seen ??= { foes: [], terrains: [] });
+        const next = o.pool.find((id) => !(seen.uniques ?? []).includes(id));
+        if (next) {
+          (seen.uniques ??= []).push(next);
+          giveItem(state, player, next);
+        }
+        break;
+      }
       case 'randomItem': {
         const pool = o.rare ? LOOT_RARE : LOOT_COMMON;
         giveItem(state, player, pool[rng.int(pool.length)]!);

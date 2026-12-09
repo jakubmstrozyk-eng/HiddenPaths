@@ -1,4 +1,5 @@
 import type { EventCard, EventOption, EventStep, Outcome } from './eventTypes';
+import { VAULT_RELICS } from './equipment';
 import type { TerrainId, Text } from './types';
 
 /**
@@ -221,6 +222,7 @@ function themeCards(theme: DungeonTheme): EventCard[] {
       ...Array.from({ length: r.common }, (): Outcome => ({ do: 'randomItem' })),
       { do: 'ores', amount: r.ores, rare: true },
       { do: 'item', item: theme.relic },
+      { do: 'relic', pool: VAULT_RELICS[theme.id] ?? [] },
       ...(theme.id === 'mine' ? [{ do: 'skill', skill: 'mine', amount: 10 } as Outcome] : []),
       ...(theme.id === 'rift' ? [{ do: 'item', item: 'scrollTeleport' } as Outcome] : []),
       { do: 'xp', amount: r.xp },

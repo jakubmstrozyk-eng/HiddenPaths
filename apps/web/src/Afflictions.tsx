@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ITEMS, PROFESSIONS, type Locale, type Text } from '@hp/content';
-import { FOREVER, fatiguePenalty, modifierParts, successChance, testModifier, worldView, type Condition, type GameState, type PlayerState } from '@hp/engine';
+import { FOREVER, fatigueActions, fatiguePenalty, modifierParts, successChance, testModifier, worldView, type Condition, type GameState, type PlayerState } from '@hp/engine';
 import { attrName, outcomeText } from './outcomeText';
 import { useT } from './i18n';
 import { bonusText, heroBuffs, sourceName } from './heroBuffs';
@@ -104,16 +104,17 @@ export function afflictionsOf(game: GameState, me: PlayerState, locale: Locale):
   }
 
   // Penalties on every test that are no card's effect (Jacob, 2026-12-04): fatigue, the danger zone, the game's difficulty.
-  const fatigueN = fatiguePenalty(me.actionsSinceCamp);
+  const fatigueN = fatiguePenalty(fatigueActions(me));
   if (fatigueN < 0) {
     const fatigue = `−${Math.abs(fatigueN)}`;
-    const worse = me.actionsSinceCamp < 12 ? 12 - me.actionsSinceCamp : 0;
+    const fa = fatigueActions(me);
+    const worse = fa < 12 ? 12 - fa : 0;
     out.push({
       key: 'fatigue', icon: '☁', name: pl ? 'Zmęczenie' : 'Fatigue',
       short: pl ? `${fatigue} do testów, do obozu` : `${fatigue} to tests until you camp`,
       effect: pl
-        ? `${me.actionsSinceCamp} akcji od ostatniego obozu: ${fatigue} do wszystkich testów cech.${worse ? ` Po kolejnych ${worse} akcjach −20.` : ''}`
-        : `${me.actionsSinceCamp} actions since your last camp: ${fatigue} to every attribute test.${worse ? ` After ${worse} more actions −20.` : ''}`,
+        ? `${fatigueActions(me)} akcji od ostatniego obozu: ${fatigue} do wszystkich testów cech.${worse ? ` Po kolejnych ${worse} akcjach −20.` : ''}`
+        : `${fatigueActions(me)} actions since your last camp: ${fatigue} to every attribute test.${worse ? ` After ${worse} more actions −20.` : ''}`,
       cure: [pl ? 'Rozbij obóz (minie od razu)' : 'Make camp (ends at once)'],
       ready: [],
     });

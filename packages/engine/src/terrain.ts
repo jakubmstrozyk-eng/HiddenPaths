@@ -1,6 +1,6 @@
 import {
   COMMON_ORES, HERB_IDS, ITEMS, RARE_ORES, TERRAINS,
-  type Attribute, type EffectTarget, type EnemyKind, type HerbId, type MaterialId, type Outcome,
+  type Attribute, type EffectTarget, type EnemyKind, type HerbId, type MaterialId, type Perk, type Outcome,
   type RaceId, type SkillId, type TerrainAction, type Text,
 } from '@hp/content';
 import { DIFFICULTIES, dangerLevel } from './config';
@@ -165,12 +165,27 @@ export function activeTrinkets(actor: Pick<ActorState, 'inventory' | 'character'
   return worn ?? actor.inventory.items.filter((id) => ITEMS[id]?.kind === 'trinket');
 }
 
+/** The ids of everything the hero wields or wears that can give a bonus or a perk. */
+const worn = (actor: Pick<ActorState, 'inventory' | 'character'>): string[] => {
+  const eq = actor.character.equipment;
+  return [eq.weapon, ...eq.armour, ...activeTrinkets(actor)];
+};
+
+/** Whether a worn relic gives this effect. */
+export function hasPerk(actor: Pick<ActorState, 'inventory' | 'character'>, perk: Perk): boolean {
+  return worn(actor).some((id) => ITEMS[id]?.perk === perk);
+}
+
+/** Actions that count towards fatigue: the Eternal Wanderer's Boots put the first six off. */
+export function fatigueActions(actor: Pick<ActorState, 'inventory' | 'character' | 'actionsSinceCamp'>): number {
+  return Math.max(0, actor.actionsSinceCamp - (hasPerk(actor, 'steady') ? 6 : 0));
+}
+
 /** Bonuses from worn jewelry (and any carried non-trinket gear with bonuses) for a target, optionally against a kind of foe or a race. */
 export function itemBonus(actor: Pick<ActorState, 'inventory' | 'character'>, target: string, vs?: string): number {
   let sum = 0;
   // Worn and wielded gear gives its bonus, and so do worn trinkets; goods merely carried in the bag do not.
-  const eq = actor.character.equipment;
-  const ids = [eq.weapon, ...eq.armour, ...activeTrinkets(actor)];
+  const ids = worn(actor);
   for (const id of ids) {
     const item = ITEMS[id];
     for (const b of item?.bonuses ?? []) {
@@ -191,7 +206,7 @@ export function effectBonus(actor: Pick<ActorState, 'effects'>, round: number, t
 export function testModifier(world: WorldView, actor: ActorState, attribute: Attribute, extra = 0, vs?: string): number {
   const settings = DIFFICULTIES[world.difficulty];
   const danger = dangerLevel(world.ringAt(actor.position), world.maxRing, settings);
-  return settings.testModifier - 10 * danger + fatiguePenalty(actor.actionsSinceCamp)
+  return settings.testModifier - 10 * danger + fatiguePenalty(fatigueActions(actor))
     + effectBonus(actor, world.round, attribute, vs) + itemBonus(actor, attribute, vs) + cardBonus(world, actor, attribute)
     + (actor.counters.nature ? NATURE_BONUS : 0) + traitBonus(actor.position >= 0 ? world.terrainAt(actor.position) : '', actor, attribute) + extra;
 }
@@ -212,7 +227,7 @@ export function modifierParts(world: WorldView, actor: ActorState, attribute: At
   const parts: ModifierPart[] = [
     { kind: 'difficulty', amount: settings.testModifier },
     { kind: 'danger', amount: -10 * danger },
-    { kind: 'fatigue', amount: fatiguePenalty(actor.actionsSinceCamp) },
+    { kind: 'fatigue', amount: fatiguePenalty(fatigueActions(actor)) },
   ];
   for (const e of actor.effects) {
     if (e.untilRound < world.round) continue;
@@ -260,6 +275,11 @@ export function heroTest(world: WorldView, actor: ActorState, attribute: Attribu
   } else if (!result.success && (actor.journal?.inspiration ?? 0) > 0) {
     actor.journal!.inspiration--;
     result = { ...test(rng, value, modifier), rerolled: 'inspiration', first: result.roll };
+  }
+  // Coin of Fortune: once a game, a failed test is thrown again.
+  if (!result.success && !actor.counters['perk:retry'] && hasPerk(actor, 'retry')) {
+    actor.counters['perk:retry'] = 1;
+    result = { ...test(rng, value, modifier), rerolled: 'perk-retry', first: result.roll };
   }
   return result;
 }
@@ -395,7 +415,7 @@ function perform(world: WorldView, actor: ActorState, action: TerrainAction, rng
         const card = rerolled(firstThrow);
         const result = retry(firstThrow, card, 'dex');
         if (result.success) {
-          const food = catchOf ?? huntFood(terrain);
+          const food = (catchOf ?? huntFood(terrain)) + (hasPerk(actor, 'huntFood') ? 1 : 0);
           actor.character.food += food;
           gained.push(`food:${food}`);
           add(actor.counters, 'hunts');

@@ -9,7 +9,7 @@ import { Rng as RngCtor, type Rng } from './rng';
 import { bandage, eatRations, empower, healingHerb, isSpent, useLeaves, usesLeft, trapFoes } from './cards';
 import { allyBonus, callBeast, highBuff, HIGH_BUFFS, voidHeal } from './cardsHigh';
 import { BURN_DEATH, readableScrolls, scrollOf, selfSpell, spendScroll } from './scrolls';
-import { effectBonus, heroTest, isWater, itemBonus, magicBonus, runesOf, suddenDex, type ActorState, type Companion, type WorldView } from './terrain';
+import { effectBonus, hasPerk, heroTest, isWater, itemBonus, magicBonus, runesOf, suddenDex, type ActorState, type Companion, type WorldView } from './terrain';
 
 /** One foe in a fight. */
 export interface Foe {
@@ -731,7 +731,10 @@ export function combatTurn(
     const magic = !!opts.scroll || !!opts.magic;
     // Precision: with a hand weapon the Warrior always picks where the blow lands.
     const precision = cards.includes('warrior-precision') && !weapon.ranged && !magic && !opts.card?.startsWith('cavedelver') ? AIM_MARGIN : 0;
-    const spot = hitLocation(rng, Math.max(result.margin, precision), armourOf(target), target.scars, aim, side);
+    // Hunter's Eye (unique relic): the first hand blow of a fight goes to the head.
+    const eye = move.move === 'attack' && !magic && !opts.card && freshInFight(combat, 'hunter-eye') && hasPerk(actor, 'headshot');
+    if (eye) (combat.once ??= []).push('hunter-eye');
+    const spot = hitLocation(rng, Math.max(result.margin, precision, eye ? AIM_MARGIN : 0), armourOf(target), target.scars, eye && !aim ? 'head' : aim, side);
     const { location } = spot;
     const armour = opts.pierce || opts.fixed !== undefined ? 0 : armourOf(target)[location] ?? 0;
     if (sleeper) {
