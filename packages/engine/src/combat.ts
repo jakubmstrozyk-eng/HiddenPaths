@@ -771,7 +771,7 @@ export function combatTurn(
       : magic
         ? strengthStep(attrs.str) + (opts.power ?? 0)
         : strengthStep(attrs.str) + power
-          + itemBonus(actor, 'damage') + effectBonus(actor, world.round, 'damage') + (hasRune('sharp') && armour > 0 ? 1 : 0)
+          + itemBonus(actor, 'damage', enemy.kind) + effectBonus(actor, world.round, 'damage') + (hasRune('sharp') && armour > 0 ? 1 : 0)
           + critical + precise + whet + (opts.bonus ?? 0) + (tear?.type === 'tear' && tear.torn ? 4 : 0) + (combat.bloodlust ? 2 : 0);
     let damage = strength + damageRoll - armour;
     // Spirits are hurt in full only by magic or runes.
