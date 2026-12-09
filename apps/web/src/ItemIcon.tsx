@@ -1,6 +1,7 @@
 import { memo, type ReactNode } from 'react';
 import { ITEMS } from '@hp/content';
 import { TIER_TONES } from './HeroArt';
+import { GOLD, INK, WOOD } from './art';
 
 /**
  * A small symbolic picture of every item, material and herb (Jacob, 2026-11-30): a leather cap,
@@ -8,10 +9,7 @@ import { TIER_TONES } from './HeroArt';
  * charm, book and scroll. Plain static vector on a 24-unit grid, cheap enough for a phone.
  */
 
-const INK = '#17141d';
 const METAL = '#c4c9d4';
-const WOOD = '#8a5a2c';
-const GOLD = '#e2b23a';
 const S = { stroke: INK, strokeWidth: 1.2, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 const ln = (d: string, w = 1, c = INK, o?: number) => <path d={d} fill="none" stroke={c} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" opacity={o} />;
 

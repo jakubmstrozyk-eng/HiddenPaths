@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ENEMIES, type EnemyKind } from '@hp/content';
+import { GOLD, INK, WOOD } from './art';
 
 /**
  * A portrait of every foe (Jacob, 2026-11-30: "when I fight a witch I want to see a witch, an old
@@ -14,12 +15,9 @@ import { ENEMIES, type EnemyKind } from '@hp/content';
  * A foe with no portrait of its own falls back to the drawing of its kind.
  */
 
-const INK = '#17141d';
 const METAL = '#c4c9d4';
-const WOOD = '#8a5a2c';
 const LEATHER = '#9a6234';
 const LEATHER_D = '#5e3a1c';
-const GOLD = '#e2b23a';
 const LINEN = '#e6dcc6';
 const VOID_GLOW = '#d6b0ff';
 
