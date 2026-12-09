@@ -177,6 +177,8 @@ export function describe(e: LogEntry, { t, tx, locale }: T): string | null {
       return e.result === 'won' ? `${t('won')} +${fmt(e.xp)} ${t('xp')}` : e.result === 'lost' ? t('lost') : e.result === 'fled' ? t('fled') : e.result === 'hidden' ? t('hidden') : t('enthralled');
     case 'camped':
       return `${t('camp')}: +${e.healed} ${t('vitality').toLowerCase()}`;
+    case 'firstMet':
+      return `${pl ? 'Pierwsze spotkanie' : 'First meeting'}: ${ENEMIES[e.foe]?.name[locale] ?? e.foe} +${e.xp} ${t('xp')}`;
     case 'levelUp':
       return `${t('level')} ${e.level}!${e.cards?.length ? ` ${pl ? 'Nowe karty' : 'New cards'}: ${e.cards.map((c) => cardName(c, locale)).join(', ')}` : ''}`;
     case 'cardsKept':
