@@ -2462,3 +2462,13 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
 .levelup small { font-family: var(--num); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .levelup-num { font-family: var(--display); font-weight: 400; font-size: 44px; line-height: 1; color: #f0c864; }
 .levelup ul { list-style: none; margin: 4px 0 6px; padding: 0; font-size: 14px; display: grid; gap: 2px; }
+
+/* Touch audit (Jacob, 2026-12-09, proposal 3.2): on a finger, every control is at least 44px tall,
+   and a double tap never zooms the page or delays the click. */
+button, select, input[type='checkbox'] + span, .choice { touch-action: manipulation; }
+@media (pointer: coarse) {
+  button.small, .small, .duel-close, .title-picker select, .qb-actions button { min-height: 44px; min-width: 44px; }
+  .daily-toggle { display: flex; align-items: center; min-height: 44px; gap: 8px; }
+  .daily-toggle input { width: 22px; height: 22px; }
+}
+.daily-row { margin: 10px 0 4px; }
