@@ -24,6 +24,7 @@ import { HeroSheet, TownSheet, boardGone, questLine, questRewardText, questTown 
 import { SaveDialog } from './Saves';
 import { Tip, type TipId } from '../Tips';
 import { Journey } from '../Journey';
+import { LevelUpBanner } from '../LevelUp';
 import { Icon, type IconName } from '../Icons';
 import { ActionIcon, actionGlyph, type ActionGlyph } from '../ActionIcons';
 import { KeepCards, SkillHand } from '../SkillCards';
@@ -240,6 +241,14 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     const was = badgesShown.current;
     badgesShown.current = { player: me.id, count: got.length };
     if (was && was.player === me.id && got.length > was.count) setBadgeQueue((q) => [...q, ...got.slice(was.count)]);
+  }, [game.version, me.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A new level gets its own short banner (Jacob, 2026-12-09).
+  const levelSeen = useRef<{ player: string; level: number } | null>(null);
+  const [levelUp, setLevelUp] = useState<{ level: number; newCards: boolean } | null>(null);
+  useEffect(() => {
+    const was = levelSeen.current;
+    levelSeen.current = { player: me.id, level: me.character.level };
+    if (was && was.player === me.id && me.character.level > was.level) setLevelUp({ level: me.character.level, newCards: !!me.character.newCards?.length || !!me.character.chooseCards });
   }, [game.version, me.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [replay, setReplay] = useState<{ before: GameState; entries: LogEntry[]; walkFirst?: boolean } | null>(null);
   const endReplay = useCallback(() => setReplay(null), []);
@@ -1117,6 +1126,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             inspiration={me.journal.inspiration}
             vows={activeVows(me.journal)}
             gameVows={vowsThisGame(me.journal)}
+            seen={me.badges?.seen}
             campNote
             level={c.level}
             note={me.journal.summary.entries > me.journal.written.length ? tx({ pl: 'Kronika pokazuje wpisy z tej gry. Cały dziennik znajdziesz w ekranie Bohaterowie.', en: 'The chronicle shows entries from this game. The whole journal is on the Heroes screen.' }) : undefined}
@@ -1182,6 +1192,9 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
         {badgeQueue[0] && !dice && !replay && !discovery && (
           <BadgeReveal key={`badge-${badgeQueue[0]}`} id={badgeQueue[0]} onDone={() => setBadgeQueue((q) => q.slice(1))} />
         )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {levelUp && !dice && !replay && !discovery && !badgeQueue[0] && !game.winner && <LevelUpBanner key={`lvl-${levelUp.level}`} level={levelUp.level} newCards={levelUp.newCards} onDone={() => setLevelUp(null)} />}
       </AnimatePresence>
       {myTurn && !game.winner && !dice && !story && !campfire && <Tip candidates={tipsFor()} />}
       <CardCastHost />

@@ -2441,3 +2441,24 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
 .goal-help { display: inline-block; position: relative; }
 .goal-help-btn { min-width: 28px; min-height: 28px; padding: 0; border-radius: 50%; background: transparent; color: inherit; border: 1px solid var(--line); font-size: 13px; line-height: 1; cursor: pointer; }
 .goal-help-text { display: block; margin-top: 6px; padding: 8px 10px; max-width: 280px; font-size: 13px; line-height: 1.4; background: #14101f; border: 1px solid var(--line); color: rgba(255, 255, 255, 0.85); }
+
+/* Journal tab "Odkryte": a collection of foes and terrains, silhouettes until met (Jacob, 2026-12-09). */
+.jr-seen h4 { margin: 12px 0 6px; font-size: 14px; }
+.seen-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.seen-grid li { display: grid; justify-items: center; gap: 4px; padding: 6px 2px; border: 1px solid var(--line); text-align: center; }
+.seen-grid small { font-size: 11px; line-height: 1.2; }
+.seen-pic { width: 44px; height: 44px; display: grid; place-items: center; }
+.seen-pic svg { width: 44px; height: 44px; }
+.seen-grid li.unseen .seen-pic { filter: brightness(0); opacity: 0.35; }
+.seen-grid li.unseen small { opacity: 0.5; }
+
+/* The level-up banner (Jacob, 2026-12-09). */
+.levelup {
+  position: fixed; z-index: 60; top: max(16px, env(safe-area-inset-top)); left: 50%; translate: -50% 0;
+  width: min(calc(100vw - 32px), 300px); display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+  padding: 14px 16px 12px; background: #0d0d0d; color: var(--ink); border: 1px solid rgba(240, 200, 100, 0.6);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7); cursor: pointer;
+}
+.levelup small { font-family: var(--num); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.levelup-num { font-family: var(--display); font-weight: 400; font-size: 44px; line-height: 1; color: #f0c864; }
+.levelup ul { list-style: none; margin: 4px 0 6px; padding: 0; font-size: 14px; display: grid; gap: 2px; }
