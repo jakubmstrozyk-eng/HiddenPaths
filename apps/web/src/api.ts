@@ -101,6 +101,7 @@ export const api = {
   heroes: () => call<{ heroes: Hero[] }>('GET', '/heroes'),
   createHero: (hero: NewHero) => call<{ hero: Hero }>('POST', '/heroes', { hero }),
   deleteHero: (id: string) => call('DELETE', `/heroes/${id}`),
+  heroTitle: (id: string, title: string | null) => call<{ title: string }>('POST', `/heroes/${id}/title`, { title }),
   heroWorld: (id: string, action: WorldAction) => call<{ world: HeroWorld }>('POST', `/heroes/${id}/world`, { action }),
   createWithHero: (config: GameConfig, heroId: string, missions: string[], maxPlayers: number, seed?: string) =>
     call<{ id: string; code?: string }>('POST', '/games', { config, heroId, missions, maxPlayers, seed }),

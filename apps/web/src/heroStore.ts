@@ -1,4 +1,4 @@
-import { applyWorld, landAfterGame, worldAttributes, worldOf, type HeroWorld, type WorldAction, validateHero, withBadges, type BadgeShare, withCareer, withGrowth, withJournal, type GameCareer, type Hero, type HeroGrowth, type HeroJournal, type NewHero } from '@hp/engine';
+import { applyWorld, chooseTitle, landAfterGame, worldAttributes, worldOf, type HeroWorld, type WorldAction, validateHero, withBadges, type BadgeShare, withCareer, withGrowth, withJournal, type GameCareer, type Hero, type HeroGrowth, type HeroJournal, type NewHero } from '@hp/engine';
 import { api } from './api';
 
 /** Where heroes are kept: on the server for a signed-in player, otherwise on this device. */
@@ -8,6 +8,8 @@ export interface HeroStore {
   remove(id: string): Promise<void>;
   /** One step in the fixed world; returns the hero's new world. */
   world(id: string, action: WorldAction): Promise<HeroWorld>;
+  /** The career title the hero wears; null takes it off. */
+  setTitle(id: string, title: string | null): Promise<void>;
 }
 
 const KEY = 'hidden-paths.heroes';
@@ -37,6 +39,13 @@ export const deviceHeroes: HeroStore = {
     return hero;
   },
   remove: async (id) => write(read().filter((h) => h.id !== id)),
+  setTitle: async (id, title) => {
+    const list = read();
+    const hero = list.find((h) => h.id === id);
+    if (!hero) throw new Error('No such hero.');
+    hero.title = chooseTitle(hero, title);
+    write(list);
+  },
   world: async (id, action) => {
     const list = read();
     const hero = list.find((h) => h.id === id);
@@ -95,6 +104,9 @@ export const serverHeroes: HeroStore = {
   create: async (hero) => (await api.createHero(hero)).hero,
   remove: async (id) => {
     await api.deleteHero(id);
+  },
+  setTitle: async (id, title) => {
+    await api.heroTitle(id, title);
   },
   world: async (id, action) => (await api.heroWorld(id, action)).world,
 };

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { EngineError, applyWorld, heroCharacter, heroFits, validateHero, worldAttributes, worldOf, type CharacterInput, type Hero, type HeroWorld, type NewHero, type WorldAction } from '@hp/engine';
+import { EngineError, applyWorld, chooseTitle, heroCharacter, heroFits, validateHero, worldAttributes, worldOf, type CharacterInput, type Hero, type HeroWorld, type NewHero, type WorldAction } from '@hp/engine';
 import type { User } from './auth';
 import type { Db } from './db';
 import { ApiError } from './games';
@@ -52,6 +52,24 @@ export class Heroes {
       }
       await tx.query(`update heroes set data = data || jsonb_build_object('world', $3::jsonb) where id::text = $1 and user_id = $2`, [id, user.id, JSON.stringify(world)]);
       return world;
+    });
+  }
+
+  /** The career title the player wears (Jacob, 2026-12-09); null takes it off. */
+  async setTitle(user: User, id: string, title: string | null): Promise<string> {
+    return this.db.tx(async (tx) => {
+      const [row] = await tx.query<{ data: Hero | string }>(`select data from heroes where id::text = $1 and user_id = $2 for update`, [id, user.id]);
+      if (!row) throw new ApiError(404, 'hero.missing', 'No such hero.');
+      const hero = (typeof row.data === 'string' ? JSON.parse(row.data) : row.data) as Hero;
+      let chosen: string;
+      try {
+        chosen = chooseTitle(hero, title ?? null);
+      } catch (e) {
+        if (e instanceof EngineError) throw new ApiError(422, e.code, e.message);
+        throw e;
+      }
+      await tx.query(`update heroes set data = data || jsonb_build_object('title', $3::text) where id::text = $1 and user_id = $2`, [id, user.id, chosen]);
+      return chosen;
     });
   }
 

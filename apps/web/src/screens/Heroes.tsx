@@ -8,7 +8,7 @@ import {
 } from '@hp/content';
 import { professionWeapon } from '@hp/content';
 import {
-  BONUS_POINTS, LEVEL_XP, MISSIONS_KEPT, Rng, careerProgress, heroVows, summarize, drawMissionChoices, missionGoal, type SizePreset, heroFits, seedFromString, validateHero, type Hero,
+  BONUS_POINTS, LEVEL_XP, earnedTitles, wornTitle, MISSIONS_KEPT, Rng, careerProgress, heroVows, summarize, drawMissionChoices, missionGoal, type SizePreset, heroFits, seedFromString, validateHero, type Hero,
 } from '@hp/engine';
 import { heroGamesInPlay, HERO_GAMES } from '../saves';
 import { DieFace, diceStyle } from '../DiceFace';
@@ -75,6 +75,7 @@ function HeroCardBody({ hero, active, onClick, compact, children }: HeroCardProp
               {(['d6', 'd10', 'd100'] as const).map((k) => <DieFace key={k} kind={k} value={k === 'd6' ? 6 : 7} style={diceStyle(hero.dice[k])} size={22} />)}
             </span>
             <CareerBadges hero={hero} />
+            <NextGoal hero={hero} />
           </>
         )}
       </div>
@@ -106,18 +107,47 @@ function HeroLevel({ hero }: { hero: Hero }) {
   );
 }
 
-/** Career titles the hero has earned. No counters for the ones still ahead (Jacob, 2026-11-30). */
+/** The one career title the hero wears, under the name (Jacob, 2026-12-09: the player picks which). */
 export function CareerBadges({ hero }: { hero: Hero }) {
   const { tx, locale } = useT();
-  const done = careerProgress(Object.values(hero.career ?? {})).filter((p) => p.done);
-  if (!done.length) return null;
+  const id = wornTitle(hero);
+  const m = id ? MISSIONS.find((x) => x.id === id) : undefined;
+  if (!m) return null;
+  return <span className="career" title={locale === 'pl' ? 'Tytuł' : 'Title'}><span className="career-badge done" title={missionGoal(m, 'short', locale)}>★ {tx(m.title ?? m.name)}</span></span>;
+}
+
+/** The closest career goal still ahead, with its counter: a reason to come back to this hero (Jacob, 2026-12-09). */
+export function nextGoal(hero: Hero): { id: string; count: number; target: number } | null {
+  const open = careerProgress(Object.values(hero.career ?? {})).filter((p) => !p.done);
+  open.sort((a, b) => b.count / b.target - a.count / a.target);
+  return open[0] ?? null;
+}
+
+function NextGoal({ hero }: { hero: Hero }) {
+  const { tx } = useT();
+  const g = nextGoal(hero);
+  const m = g ? MISSIONS.find((x) => x.id === g.id) : undefined;
+  if (!g || !m) return null;
+  return <small className="next-goal">{tx({ pl: 'Następny cel', en: 'Next goal' })}: {tx(m.name)} {g.count}/{g.target}</small>;
+}
+
+/** Which earned title the hero wears. Shown only once at least one is earned. */
+function TitlePicker({ hero, store, onChanged }: { hero: Hero; store: HeroStore; onChanged: () => void }) {
+  const { tx } = useT();
+  const earned = earnedTitles(hero);
+  if (!earned.length) return null;
+  const now = wornTitle(hero) ?? '';
   return (
-    <span className="career" title={locale === 'pl' ? 'Tytuły' : 'Titles'}>
-      {done.map((p) => {
-        const m = MISSIONS.find((x) => x.id === p.id)!;
-        return <span key={p.id} className="career-badge done" title={missionGoal(m, 'short', locale)}>★ {tx(m.title ?? m.name)}</span>;
-      })}
-    </span>
+    <label className="title-picker">
+      <small>{tx({ pl: 'Tytuł', en: 'Title' })}</small>
+      <select value={now} onChange={async (e) => { await store.setTitle(hero.id, e.target.value || null); onChanged(); }}>
+        <option value="">{tx({ pl: 'bez tytułu', en: 'no title' })}</option>
+        {earned.map((id) => {
+          const m = MISSIONS.find((x) => x.id === id)!;
+          return <option key={id} value={id}>{tx(m.title ?? m.name)}</option>;
+        })}
+      </select>
+    </label>
   );
 }
 
@@ -139,6 +169,7 @@ export function HeroesScreen({ store, onBack, onCreate, onWorld }: { store: Hero
         </button>
         {heroes?.map((h) => (
           <HeroCard key={h.id} hero={h}>
+            <TitlePicker hero={h} store={store} onChanged={reload} />
             <button className="primary small" onClick={() => onWorld(h)}>🗺 {tx({ pl: 'Świat', en: 'World' })}</button>
             <button className="ghost small" onClick={() => setReading(h)}>📖 {tx({ pl: 'Dziennik', en: 'Journal' })}{h.journal?.entries.length ? ` (${h.journal.entries.length})` : ''}</button>
             <button
