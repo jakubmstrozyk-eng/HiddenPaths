@@ -10,6 +10,17 @@ import { isWater } from './terrain';
 
 export type Deeds = Partial<Record<DeedId, number>>;
 
+/** What the hero has seen across all games: kinds of foe met and kinds of terrain entered (Jacob, 2026-12-09, journal tab "Odkryte"). */
+export interface Seen {
+  foes: string[];
+  terrains: string[];
+}
+
+/** Two lists of seen things joined, without repeats. */
+export function mergeSeen(a: Seen | undefined, b: Seen | undefined): Seen {
+  return { foes: [...new Set([...(a?.foes ?? []), ...(b?.foes ?? [])])], terrains: [...new Set([...(a?.terrains ?? []), ...(b?.terrains ?? [])])] };
+}
+
 /** A badge on the hero: when and in which game it was earned. Kept by id so other players can be shown it later. */
 export interface EarnedBadge {
   at: string;
@@ -22,6 +33,8 @@ export interface HeroBadges {
   games: Record<string, Deeds>;
   /** Deeds from games that dropped off `games`. */
   past?: Deeds;
+  /** Foes met and terrains entered, from every game. */
+  seen?: Seen;
 }
 
 /** The badges while a game runs. */
@@ -34,12 +47,15 @@ export interface GameBadges {
   deeds: Deeds;
   /** Badges earned in this game, in order. */
   got: string[];
+  /** What the hero has seen: from earlier games, and this one as it goes. */
+  seen?: Seen;
 }
 
 /** One game's share written to the hero. */
 export interface BadgeShare {
   deeds: Deeds;
   got: string[];
+  seen?: Seen;
 }
 
 /** How many games the hero's deed counts are kept by game; older ones fold into `past`. */
@@ -67,7 +83,7 @@ export function badgesReached(deeds: Deeds): string[] {
 
 /** The badges a hero brings into a new game. */
 export function startBadges(badges: HeroBadges | undefined, game?: string): GameBadges {
-  return { base: deedTotals(badges, game), had: Object.keys(badges?.earned ?? {}), deeds: {}, got: [] };
+  return { base: deedTotals(badges, game), had: Object.keys(badges?.earned ?? {}), deeds: {}, got: [], seen: mergeSeen(badges?.seen, undefined) };
 }
 
 function badgesOf(player: PlayerState): GameBadges {
@@ -116,6 +132,16 @@ function deedsOf(state: GameState, player: PlayerState, entry: LogEntry): Deeds 
   return d;
 }
 
+/** Foes met and terrain entered, as the log shows them. */
+function noteSeen(state: GameState, b: GameBadges, entry: LogEntry) {
+  const seen = (b.seen ??= { foes: [], terrains: [] });
+  if (entry.type === 'combatStarted') for (const f of entry.foes) if (!seen.foes.includes(f)) seen.foes.push(f);
+  if (entry.type === 'revealed') {
+    const terrain = state.map.cells[entry.cell]?.terrain;
+    if (terrain && !seen.terrains.includes(terrain)) seen.terrains.push(terrain);
+  }
+}
+
 /** Called for every log entry: counts deeds and hands out any badge just reached, with a log entry for its reveal. */
 export function trackBadges(state: GameState, entry: LogEntry, logIt: (entry: LogEntry) => void) {
   if (entry.type === 'badge') return;
@@ -125,6 +151,7 @@ export function trackBadges(state: GameState, entry: LogEntry, logIt: (entry: Lo
     const b = badgesOf(player);
     const deeds = player.id === ('player' in entry ? entry.player : '') ? deedsOf(state, player, entry) : {};
     if (entry.type === 'won') deeds.games = 1;
+    if (player.id === ('player' in entry ? entry.player : '')) noteSeen(state, b, entry);
     addDeeds(b.deeds, deeds);
     // The hero's best level and fullest purse are read as they stand.
     addDeeds(b.deeds, { level: player.character.level, gold: player.character.gold });
@@ -141,7 +168,7 @@ export function trackBadges(state: GameState, entry: LogEntry, logIt: (entry: Lo
 export function badgeShare(player: PlayerState): BadgeShare | null {
   const b = player.badges;
   if (!b) return null;
-  return { deeds: b.deeds, got: b.got };
+  return { deeds: b.deeds, got: b.got, ...(b.seen ? { seen: b.seen } : {}) };
 }
 
 /**
@@ -157,7 +184,8 @@ export function withBadges(kept: HeroBadges | undefined, game: string, share: Ba
     past = addDeeds(past ?? {}, games[k]!);
     delete games[k];
   }
-  const next: HeroBadges = { earned, games, ...(past ? { past } : {}) };
+  const seen = share.seen || kept?.seen ? mergeSeen(kept?.seen, share.seen) : undefined;
+  const next: HeroBadges = { earned, games, ...(past ? { past } : {}), ...(seen ? { seen } : {}) };
   for (const id of [...share.got, ...badgesReached(deedTotals(next))]) if (!earned[id]) earned[id] = { at: now, game };
   return next;
 }

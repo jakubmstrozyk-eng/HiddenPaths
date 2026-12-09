@@ -11,6 +11,10 @@ import {
 import { useT } from './i18n';
 import { attrShort } from './logText';
 import { HeroArt } from './HeroArt';
+import { FoeArt } from './FoeArt';
+import { TerrainMotif } from './TerrainArt';
+import { TERRAIN_IDS } from '@hp/content';
+import type { Seen } from '@hp/engine';
 
 /**
  * The hero journal (Jacob, 2026-11-27): the campfire where an entry is written, and the book with every page.
@@ -243,12 +247,14 @@ export function Campfire({ game, me, leaving, onWrite, onSkip }: {
 /** Folded, the chronicle shows only this many of the newest entries or lines (Jacob, 2026-11-30: "2-3 ostatnie"). */
 const CHRONICLE_FOLDED = 3;
 
-type Tab = 'chronicle' | 'character' | 'people' | 'vow' | 'chapters';
+type Tab = 'chronicle' | 'character' | 'people' | 'seen' | 'vow' | 'chapters';
 
 /** The book: every page the hero has written, the character, people, the vows and the chapters. */
-export function JournalBook({ hero, summary, entries, inspiration, vows, gameVows, level, onClose, note, onWrite, campNote }: {
+export function JournalBook({ hero, summary, entries, inspiration, vows, gameVows, level, seen, onClose, note, onWrite, campNote }: {
   hero: { name: string; race: PlayerState['character']['race']; profession: PlayerState['character']['profession']; look?: PlayerState['character']['look'] };
   summary: JournalSummary; entries: JournalEntry[]; inspiration: number; vows: Vow[]; level: number;
+  /** Foes met and terrains entered, for the 'Odkryte' tab. */
+  seen?: Seen;
   /** Vows made in the game being played (none outside a game). */
   gameVows?: number;
   onClose: () => void; note?: string;
@@ -281,6 +287,7 @@ export function JournalBook({ hero, summary, entries, inspiration, vows, gameVow
     { id: 'chronicle', name: pl ? 'Kronika' : 'Chronicle' },
     { id: 'character', name: pl ? 'Charakter' : 'Character' },
     { id: 'people', name: pl ? 'Znajomi i wrogowie' : 'Friends and foes' },
+    { id: 'seen', name: pl ? 'Odkryte' : 'Discovered' },
     { id: 'vow', name: pl ? `Postanowienia ${vows.length}/${MAX_VOWS}` : `Vows ${vows.length}/${MAX_VOWS}` },
     { id: 'chapters', name: pl ? 'Rozdziały' : 'Chapters' },
   ];
@@ -368,6 +375,8 @@ export function JournalBook({ hero, summary, entries, inspiration, vows, gameVow
           ) : <p className="jr-muted">{pl ? 'Nikogo jeszcze nie zapisano. Postacie z kart wydarzeń trafią tutaj.' : 'Nobody yet. People from event cards will appear here.'}</p>
         )}
 
+        {tab === 'seen' && <SeenTab seen={seen} />}
+
         {tab === 'vow' && (
           <>
             {vows.map((vow) => {
@@ -416,5 +425,41 @@ export function JournalChip({ me, onOpen }: { me: PlayerState; onOpen: () => voi
       {j.open && <small className="jr-chip-camp">{pl ? 'wpis przy ognisku' : 'entry by the fire'}</small>}
       {!j.open && pending > 0 && <small>{pl ? `${pending} nowe` : `${pending} new`}</small>}
     </button>
+  );
+}
+
+/** The collection: every kind of foe and terrain as a slot, a silhouette until the hero has met or entered it (Jacob, 2026-12-09). */
+function SeenTab({ seen }: { seen?: Seen }) {
+  const { tx } = useT();
+  const foes = Object.values(ENEMIES);
+  const gotFoes = foes.filter((e) => seen?.foes.includes(e.id)).length;
+  const gotTerrains = TERRAIN_IDS.filter((t) => seen?.terrains.includes(t)).length;
+  return (
+    <div className="jr-seen">
+      <h4>{tx({ pl: 'Tereny', en: 'Terrains' })} {gotTerrains}/{TERRAIN_IDS.length}</h4>
+      <ul className="seen-grid">
+        {TERRAIN_IDS.map((id) => {
+          const got = !!seen?.terrains.includes(id);
+          return (
+            <li key={id} className={got ? 'got' : 'unseen'}>
+              <span className="seen-pic"><TerrainMotif terrain={id} /></span>
+              <small>{got ? tx(TERRAINS[id].name) : '???'}</small>
+            </li>
+          );
+        })}
+      </ul>
+      <h4>{tx({ pl: 'Wrogowie', en: 'Foes' })} {gotFoes}/{foes.length}</h4>
+      <ul className="seen-grid">
+        {foes.map((e) => {
+          const got = !!seen?.foes.includes(e.id);
+          return (
+            <li key={e.id} className={got ? 'got' : 'unseen'}>
+              <span className="seen-pic"><FoeArt enemy={e.id} size={44} /></span>
+              <small>{got ? tx(e.name) : '???'}</small>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

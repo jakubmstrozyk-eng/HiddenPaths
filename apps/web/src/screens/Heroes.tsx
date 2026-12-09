@@ -200,6 +200,7 @@ export function HeroesScreen({ store, onBack, onCreate, onWorld }: { store: Hero
             inspiration={reading.journal?.inspiration ?? 0}
             vows={heroVows(reading.journal)}
             level={reading.growth?.level ?? 1}
+            seen={reading.badges?.seen}
             onClose={() => setReading(null)}
           />
         )}
