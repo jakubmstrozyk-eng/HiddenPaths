@@ -9,6 +9,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/literata": "^5.3.1",
+    "@fontsource/alegreya": "^5.3.1",
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/metamorphous": "^5.3.1",
     "@hp/content": "workspace:*",
     "@hp/engine": "workspace:*",
     "motion": "^14.14.0",
