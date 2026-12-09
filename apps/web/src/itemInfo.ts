@@ -34,11 +34,13 @@ export function itemInfo(id: string, locale: Locale): string {
       if (item.ranged) bits.push(pl ? 'strzela z dystansu' : 'shoots from afar');
       if (item.reload) bits.push(pl ? '1 strzał na turę' : '1 shot a turn');
       if (item.penetrating) bits.push(pl ? 'przebijająca: kość obrażeń 3 lub mniej rzucasz ponownie' : 'penetrating: a damage die of 3 or less is thrown again');
+      if (item.bonuses?.length) bits.push(bonuses(item.bonuses, locale));
       return `${bits.join(', ')}.`;
     }
     case 'armour': {
       const where = item.covers.map((s) => (pl ? SLOT_PL[s] : s)).join(', ');
-      return pl ? `Pancerz ${item.value} na: ${where}. Odejmuje ${item.value} od obrażeń trafienia w to miejsce.` : `Armour ${item.value} on: ${where}. Takes ${item.value} off the damage of a hit there.`;
+      const extra = item.bonuses?.length ? ` ${bonuses(item.bonuses, locale)}${pl ? ', gdy założony.' : ' while worn.'}` : '';
+      return (pl ? `Pancerz ${item.value} na: ${where}. Odejmuje ${item.value} od obrażeń trafienia w to miejsce.` : `Armour ${item.value} on: ${where}. Takes ${item.value} off the damage of a hit there.`) + extra;
     }
     case 'shield':
       return pl ? `Tarcza: +${item.parry} do testu Walki przy parowaniu.` : `Shield: +${item.parry} to the Combat test when parrying.`;

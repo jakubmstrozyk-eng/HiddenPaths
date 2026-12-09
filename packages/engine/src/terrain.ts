@@ -168,7 +168,9 @@ export function activeTrinkets(actor: Pick<ActorState, 'inventory' | 'character'
 /** Bonuses from worn jewelry (and any carried non-trinket gear with bonuses) for a target, optionally against a kind of foe or a race. */
 export function itemBonus(actor: Pick<ActorState, 'inventory' | 'character'>, target: string, vs?: string): number {
   let sum = 0;
-  const ids = [...actor.inventory.items.filter((id) => ITEMS[id]?.kind !== 'trinket'), ...activeTrinkets(actor)];
+  // Worn and wielded gear gives its bonus, and so do worn trinkets; goods merely carried in the bag do not.
+  const eq = actor.character.equipment;
+  const ids = [eq.weapon, ...eq.armour, ...activeTrinkets(actor)];
   for (const id of ids) {
     const item = ITEMS[id];
     for (const b of item?.bonuses ?? []) {

@@ -138,7 +138,7 @@ export function shopStock(state: GameState, player: PlayerState): string[] {
   const place = placeOf(state, player);
   if (place !== 'village' && place !== 'city') return [];
   return Object.values(ITEMS)
-    .filter((i) => (i.kind === 'weapon' || i.kind === 'armour' || i.kind === 'shield' || i.kind === 'potion'))
+    .filter((i) => (i.kind === 'weapon' || i.kind === 'armour' || i.kind === 'shield' || i.kind === 'potion' || (i.kind === 'trinket' && !!i.slot && !!i.cityOnly)))
     .filter((i) => place === 'city' || (!i.rare && !i.cityOnly))
     .filter((i) => i.kind !== 'weapon' || !i.rare)
     .filter((i) => i.kind !== 'potion' || !i.crafted)
