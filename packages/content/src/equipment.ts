@@ -275,3 +275,6 @@ export const VAULT_RELICS: Record<string, string[]> = {
   tomb: ['stormMirror', 'wandererBoots'],
   rift: ['firstBloodBlade', 'thresholdPlate', 'wandererNecklace', 'memoryRing'],
 };
+
+/** Relics a hard notice-board quest may hand over, the first one the hero has not found (Jacob, 2026-12-09). */
+export const QUEST_RELICS = ['fortuneCoin', 'hunterBag', 'hunterEye', 'wandererBoots', 'memoryRing', 'wellChalice'];

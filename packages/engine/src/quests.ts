@@ -1,12 +1,12 @@
 import {
-  BOARD_SIZE, COMMON_ORES, HERB_IDS, ITEMS, MAX_QUESTS, QUEST_BY_ID, QUEST_TEMPLATES, QUIET_CARD, RARE_ORES,
+  BOARD_SIZE, COMMON_ORES, HERB_IDS, ITEMS, MAX_QUESTS, QUEST_BY_ID, QUEST_RELICS, QUEST_TEMPLATES, QUIET_CARD, RARE_ORES,
   isBountyCard, isDungeonCard, type HerbId, type MaterialId, type QuestGoods, type QuestTemplate,
 } from '@hp/content';
 import { DIFFICULTIES } from './config';
 import { EngineError } from './errors';
 import { insideMap, landAt, neighbours } from './mapgen';
 import { gainXp, log } from './progress';
-import { wearIfFree } from './gear';
+import { giveRelic, wearIfFree } from './gear';
 import { Rng, seedFromString } from './rng';
 import type { GameState, LogEntry, PlayerState } from './state';
 
@@ -174,6 +174,8 @@ export function handInQuest(state: GameState, player: PlayerState, uid: string) 
     log(state, { type: 'change', player: player.id, change: { what: 'item', item: reward.item, amount: 1 } });
     wearIfFree(state, player, reward.item);
   }
+  // A hard quest may also hand over a relic the hero has not found yet (Jacob, 2026-12-09).
+  if (t.hard) giveRelic(state, player, QUEST_RELICS);
   log(state, { type: 'quest', player: player.id, quest: quest.id, what: 'done', xp: reward.xp, gold: reward.gold, ...(reward.item ? { item: reward.item } : {}) });
 }
 
