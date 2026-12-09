@@ -40,6 +40,7 @@ export function gainedWords(gained: string[], locale: Locale): string[] {
 }
 
 export function cardName(id: string, locale: Locale): string {
+  if (id === 'perk-retry') return locale === 'pl' ? 'Moneta Szczęśliwego Trafu' : 'Lucky Strike Coin';
   if (id === 'inspiration' || id === 'inspired') return locale === 'pl' ? 'Natchnienie' : 'Inspiration';
   for (const prof of Object.values(PROFESSIONS)) {
     const card = prof.cards.find((c) => c.id === id);

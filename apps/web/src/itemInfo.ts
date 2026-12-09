@@ -14,7 +14,22 @@ import { bonusText } from './heroBuffs';
  * What an item does, in one short line (Jacob, 2026-11-29): shown beside its bold name on the
  * reward card after an event and beside the item in the bag. One place for every kind of item.
  */
+const PERK_TEXT: Record<string, { pl: string; en: string }> = {
+  retry: { pl: 'raz na grę powtarzasz nieudany test', en: 'once per game you may retry a failed test' },
+  headshot: { pl: 'pierwszy cios w każdej walce trafia w głowę', en: 'the first blow of every fight hits the head' },
+  huntFood: { pl: 'każde polowanie daje +1 jedzenia', en: 'every hunt gives +1 food' },
+  steady: { pl: 'zmęczenie przychodzi 6 akcji później', en: 'fatigue comes 6 actions later' },
+};
+
 export function itemInfo(id: string, locale: Locale): string {
+  const base = itemInfoBase(id, locale);
+  const perk = ITEMS[id]?.perk;
+  if (!perk) return base;
+  const text = PERK_TEXT[perk]![locale === 'pl' ? 'pl' : 'en'];
+  return `${base} ${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
+}
+
+function itemInfoBase(id: string, locale: Locale): string {
   const pl = locale === 'pl';
   const item = ITEMS[id];
   if (!item) {

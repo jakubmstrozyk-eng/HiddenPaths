@@ -16,6 +16,8 @@ export interface Seen {
   terrains: string[];
   /** The latest event cards drawn, oldest first: the next games draw them less often (Jacob, 2026-12-09). */
   events?: number[];
+  /** Relics the hero has found, so no vault gives the same one twice. */
+  uniques?: string[];
 }
 
 /** How many of the hero's latest event cards are remembered. */
@@ -35,7 +37,8 @@ function joinRecent(a: number[] = [], b: number[] = []): number[] {
 /** Two lists of seen things joined, without repeats. */
 export function mergeSeen(a: Seen | undefined, b: Seen | undefined): Seen {
   const events = joinRecent(a?.events, b?.events);
-  return { foes: [...new Set([...(a?.foes ?? []), ...(b?.foes ?? [])])], terrains: [...new Set([...(a?.terrains ?? []), ...(b?.terrains ?? [])])], ...(events.length ? { events } : {}) };
+  const uniques = [...new Set([...(a?.uniques ?? []), ...(b?.uniques ?? [])])];
+  return { ...(uniques.length ? { uniques } : {}), foes: [...new Set([...(a?.foes ?? []), ...(b?.foes ?? [])])], terrains: [...new Set([...(a?.terrains ?? []), ...(b?.terrains ?? [])])], ...(events.length ? { events } : {}) };
 }
 
 /** A badge on the hero: when and in which game it was earned. Kept by id so other players can be shown it later. */

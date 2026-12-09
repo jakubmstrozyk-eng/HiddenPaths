@@ -24,6 +24,8 @@ export type Outcome =
   | { do: 'permanent'; target: Attribute | 'maxVitality'; amount: number }
   | { do: 'skill'; skill: SkillId; amount: number }
   | { do: 'item'; item: string }
+  /** The first relic of a list the hero has not found yet; nothing when all are found. */
+  | { do: 'relic'; pool: string[] }
   | { do: 'randomItem'; rare?: boolean }
   /** Ores for the bag: rare ones (magma, gold, silver, diamond, gem) or common ones. */
   | { do: 'ores'; amount: number; rare?: boolean }

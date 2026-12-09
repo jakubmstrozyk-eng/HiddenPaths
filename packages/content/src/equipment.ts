@@ -26,7 +26,14 @@ interface BaseItem {
   /** Sold only in a city. */
   cityOnly?: boolean;
   bonuses?: ItemBonus[];
+  /** A one-of-a-kind relic: each hero finds it once, and it is never sold in a shop (Jacob, 2026-12-09). */
+  unique?: boolean;
+  /** The special effect of a relic, on top of its bonuses. */
+  perk?: Perk;
 }
+
+/** Once-per-game and lasting effects of the relics. */
+export type Perk = 'retry' | 'headshot' | 'huntFood' | 'steady';
 
 export interface WeaponItem extends BaseItem {
   kind: 'weapon';
@@ -154,6 +161,19 @@ const list: Item[] = [
   { id: 'fangAmulet', kind: 'trinket', slot: 'amulet', name: t('Amulet z kłów', 'Fang amulet'), sell: 12, buy: 6, rare: false, cityOnly: true, bonuses: [{ target: 'com', amount: 5, vs: 'beast' }] },
   { id: 'wandererTalisman', kind: 'trinket', slot: 'talisman', name: t('Talizman wędrowca', "Wanderer's talisman"), sell: 20, buy: 10, rare: false, cityOnly: true, bonuses: [{ target: 'all', amount: 3 }] },
   { id: 'fireStone', kind: 'trinket', slot: 'talisman', name: t('Kamień ognisty', 'Fire stone'), sell: 20, buy: 10, rare: false, cityOnly: true, bonuses: [{ target: 'str', amount: 5 }, { target: 'damage', amount: 2 }] },
+  // Relics (Jacob, 2026-12-09): one of a kind for each hero, found in the dungeon vaults, never sold.
+  weapon('firstBloodBlade', t('Ostrze Pierwszej Krwi', 'Blade of First Blood'), 1, 25, { rare: true, unique: true, bonuses: [{ target: 'damage', amount: 2 }] }),
+  weapon('silenceHammer', t('Młot Kowala Ciszy', "Silence Smith's Hammer"), 2, 25, { rare: true, unique: true, penetrating: true }),
+  { id: 'thresholdPlate', kind: 'armour', name: t('Napierśnik Strażnika Progu', "Threshold Guardian's Cuirass"), covers: ['torso'], value: 3, sell: 25, buy: 12, rare: true, unique: true, bonuses: [{ target: 'wil', amount: 10, vs: 'demon' }] },
+  { id: 'leszyHorns', kind: 'armour', name: t('Rogi Leszego', "Leszy's Horns"), covers: ['head'], value: 3, sell: 25, buy: 12, rare: true, unique: true, bonuses: [{ target: 'com', amount: 10, vs: 'beast' }] },
+  { id: 'wandererNecklace', kind: 'trinket', slot: 'amulet', name: t('Naszyjnik Wędrowca', "Wanderer's Necklace"), sell: 25, buy: 12, rare: true, unique: true, bonuses: [{ target: 'all', amount: 3 }] },
+  { id: 'memoryRing', kind: 'trinket', slot: 'ring', name: t('Pierścień Pamięci', 'Ring of Memory'), sell: 25, buy: 12, rare: true, unique: true, bonuses: [{ target: 'int', amount: 10 }, { target: 'wil', amount: 5 }] },
+  { id: 'wellChalice', kind: 'trinket', slot: 'talisman', name: t('Czara Źródła', "Spring's Chalice"), sell: 25, buy: 12, rare: true, unique: true, bonuses: [{ target: 'wil', amount: 15 }] },
+  { id: 'stormMirror', kind: 'trinket', slot: 'talisman', name: t('Zwierciadło Burzy', 'Storm Mirror'), sell: 25, buy: 12, rare: true, unique: true, bonuses: [{ target: 'all', amount: 10, vs: 'wraith' }] },
+  { id: 'fortuneCoin', kind: 'trinket', slot: 'talisman', name: t('Moneta Szczęśliwego Trafu', 'Coin of Fortune'), sell: 25, buy: 12, rare: true, unique: true, perk: 'retry' },
+  { id: 'hunterEye', kind: 'trinket', slot: 'amulet', name: t('Oko Łowcy', "Hunter's Eye"), sell: 25, buy: 12, rare: true, unique: true, perk: 'headshot' },
+  { id: 'hunterBag', kind: 'trinket', slot: 'talisman', name: t('Torba Myśliwego', "Hunter's Bag"), sell: 25, buy: 12, rare: true, unique: true, perk: 'huntFood' },
+  { id: 'wandererBoots', kind: 'armour', name: t('Buty Wiecznego Wędrowca', "Eternal Wanderer's Boots"), covers: ['legs'], value: 2, sell: 25, buy: 12, rare: true, unique: true, perk: 'steady' },
   // Quartermaster armour.
   armour('leather', 'head', 1, 5), armour('leather', 'arms', 1, 3), armour('leather', 'torso', 1, 5), armour('leather', 'legs', 1, 3),
   armour('iron', 'head', 3, 10), armour('iron', 'arms', 3, 5), armour('iron', 'torso', 3, 10), armour('iron', 'legs', 3, 5),
@@ -245,4 +265,13 @@ export const professionWeapon = (profession: string, weapon: string | undefined)
 export const jewelrySlot = (id: string): JewelrySlot | null => {
   const it = ITEMS[id];
   return it?.kind === 'trinket' ? it.slot ?? null : null;
+};
+
+/** The relics each kind of dungeon vault holds, in the order a hero finds them (Jacob, 2026-12-09). */
+export const VAULT_RELICS: Record<string, string[]> = {
+  mine: ['silenceHammer', 'fortuneCoin'],
+  nest: ['leszyHorns', 'hunterEye'],
+  crypt: ['wellChalice', 'hunterBag'],
+  tomb: ['stormMirror', 'wandererBoots'],
+  rift: ['firstBloodBlade', 'thresholdPlate', 'wandererNecklace', 'memoryRing'],
 };
