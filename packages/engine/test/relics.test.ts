@@ -37,3 +37,17 @@ describe('relics', () => {
     expect(itemBonus(p, 'com', 'human')).toBe(0);
   });
 });
+
+import { giveRelic } from '../src/gear';
+import { QUEST_RELICS } from '@hp/content';
+
+describe('relics from quests', () => {
+  it('are given one by one, never twice, and stop when the list is used up', () => {
+    const g = solo();
+    const p = g.players[0]!;
+    const got = QUEST_RELICS.map(() => giveRelic(g, p, QUEST_RELICS));
+    expect(new Set(got).size).toBe(QUEST_RELICS.length);
+    expect(giveRelic(g, p, QUEST_RELICS)).toBeUndefined();
+    expect(p.badges!.seen!.uniques).toHaveLength(QUEST_RELICS.length);
+  });
+});

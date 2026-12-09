@@ -79,3 +79,17 @@ function wearIfFreeQuiet(player: PlayerState, id: string): void {
   player.inventory.items.splice(player.inventory.items.indexOf(id), 1);
   eq.jewelry = [...(eq.jewelry ?? []), id];
 }
+
+
+/** Gives the first relic of the list this hero has not found yet; each relic is found once per hero for good. */
+export function giveRelic(state: GameState, player: PlayerState, pool: string[]): string | undefined {
+  const b = (player.badges ??= { base: {}, had: [], deeds: {}, got: [] });
+  const seen = (b.seen ??= { foes: [], terrains: [] });
+  const next = pool.find((id) => ITEMS[id] && !(seen.uniques ?? []).includes(id));
+  if (!next) return undefined;
+  (seen.uniques ??= []).push(next);
+  player.inventory.items.push(next);
+  log(state, { type: 'change', player: player.id, change: { what: 'item', item: next, amount: 1 } });
+  wearIfFree(state, player, next);
+  return next;
+}
