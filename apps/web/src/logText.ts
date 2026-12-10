@@ -1,4 +1,4 @@
-import { ATTRIBUTES, ENEMIES, HERBS, ITEMS, MATERIALS, MISSIONS, PROFESSIONS, QUEST_BY_ID, TERRAINS, type Attribute, type Locale, type Text } from '@hp/content';
+import { ATTRIBUTES, ENEMIES, HERBS, ITEMS, MATERIALS, MISSIONS, cardInfo, QUEST_BY_ID, TERRAINS, type Attribute, type Locale, type Text } from '@hp/content';
 import { SAFE_TERRAINS, type LogEntry } from '@hp/engine';
 import type { useT } from './i18n';
 import { illLoss, illWords } from './ills';
@@ -42,11 +42,7 @@ export function gainedWords(gained: string[], locale: Locale): string[] {
 export function cardName(id: string, locale: Locale): string {
   if (id === 'perk-retry') return locale === 'pl' ? 'Moneta Szczęśliwego Trafu' : 'Lucky Strike Coin';
   if (id === 'inspiration' || id === 'inspired') return locale === 'pl' ? 'Natchnienie' : 'Inspiration';
-  for (const prof of Object.values(PROFESSIONS)) {
-    const card = prof.cards.find((c) => c.id === id);
-    if (card) return card.name[locale];
-  }
-  return id;
+  return cardInfo(id)?.name[locale] ?? id;
 }
 
 export function foeName(uid: string, locale: Locale): string {
@@ -179,6 +175,8 @@ export function describe(e: LogEntry, { t, tx, locale }: T): string | null {
       return `${t('camp')}: +${e.healed} ${t('vitality').toLowerCase()}`;
     case 'firstMet':
       return `${pl ? 'Pierwsze spotkanie' : 'First meeting'}: ${ENEMIES[e.foe]?.name[locale] ?? e.foe} +${e.xp} ${t('xp')}`;
+    case 'gift':
+      return `${pl ? 'Nowy Dar' : 'A new Gift'}: ${cardName(e.card, locale)}`;
     case 'levelUp':
       return `${t('level')} ${e.level}!${e.cards?.length ? ` ${pl ? 'Nowe karty' : 'New cards'}: ${e.cards.map((c) => cardName(c, locale)).join(', ')}` : ''}`;
     case 'cardsKept':
@@ -422,6 +420,9 @@ function cardLine(card: string, e: { ok?: boolean; roll?: number; amount?: numbe
     case 'druid-nature-force': return `${name}: +20 ${pl ? 'S. na 2 rundy' : 'Str for 2 rounds'}${e.amount ? `, +${e.amount} ${pl ? 'Żyw.' : 'Vit'}` : ''}`;
     case 'runemaster-honour': return `${name}: ${pl ? 'test Walki dwa razy przez 2 rundy' : 'Combat tests thrown twice for 2 rounds'}`;
     case 'cavedelver-stone-skin': return `${name}: +5 ${pl ? 'pancerza na 3 rundy' : 'armour for 3 rounds'}${e.amount ? `, +${e.amount} ${pl ? 'Żyw.' : 'Vit'}` : ''}`;
+    case 'gift-breath': return `${name}: +${e.amount ?? 0} ${pl ? 'Żyw., zły stan znika' : 'Vit, an ill lifted'}`;
+    case 'gift-path': return `${name}: ${pl ? 'następny krok bez kosztu szybkości' : 'the next step costs no Speed'}`;
+    case 'gift-plenty': return `${name}: +${e.amount ?? 2} ${pl ? 'jedzenia' : 'food'}`;
     case 'warrior-banner': return `${name}: +10 ${pl ? 'S. i Walki, +2 Obr. do końca walki' : 'Str and Combat, +2 damage until the fight ends'}`;
     default: return name;
   }

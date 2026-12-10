@@ -59,6 +59,8 @@ const OVERRIDE: Record<string, Family> = {
   'cavedelver-helping-hand': 'boost', 'cavedelver-shadow': 'stealth', 'cavedelver-stone-skin': 'ward',
   'trapper-poison-arrow': 'poison', 'trapper-piercing-arrow': 'shot', 'trapper-volley': 'shot', 'wraith-pierce': 'shot', 'wraith-aim': 'vision', 'wraith-triple-shot': 'shot', 'wraith-headshot': 'shot',
   'wraith-lookout': 'vision',
+  // Gifts.
+  'gift-breath': 'heal', 'gift-path': 'travel', 'gift-plenty': 'food',
 };
 
 export function familyOf(card: string): Family {

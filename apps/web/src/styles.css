@@ -2490,3 +2490,10 @@ button, select, input[type='checkbox'] + span, .choice { touch-action: manipulat
 .hero-cards-list.locked li { opacity: 0.55; border-style: dashed; }
 .daily-note { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: #e8dcb8; }
 .daily-done .hero-card { opacity: 0.6; }
+
+/* Gifts (Jacob, 2026-12-10): the frame keeps its kind's colour, with a golden rim outside it. */
+.card-face.gift { outline: 2px solid #ffd66a; outline-offset: 3px; }
+.card-face.gift.large { outline-width: 3px; }
+.gift-reveal { width: min(calc(100vw - 24px), 300px); max-height: calc(100dvh - 32px); overflow-y: auto; }
+.gift-reveal .card-face.large { width: 230px; min-height: 0; padding: 16px 14px 14px; margin: 6px 0; }
+.hero-cards-list .gift-why { text-align: left; margin-top: 2px; font-style: italic; }

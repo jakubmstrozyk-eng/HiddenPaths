@@ -16,3 +16,4 @@ export * from './townEvents';
 export * from './quests';
 export * from './badges';
 export * from './world';
+export * from './gifts';

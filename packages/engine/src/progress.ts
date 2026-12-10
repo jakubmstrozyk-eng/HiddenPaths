@@ -8,6 +8,7 @@ import type { Rng } from './rng';
 import { OUTSIDE, type GameState, type LogEntry, type PlayerState } from './state';
 import { effectBonus, type WorldView } from './terrain';
 import { startSpeed } from './cardsHigh';
+import { trackGifts } from './gifts';
 import { depletedUntil, markVisit } from './tiles';
 
 export function log(state: GameState, entry: LogEntry) {
@@ -15,6 +16,7 @@ export function log(state: GameState, entry: LogEntry) {
   state.logSeq++;
   trackMissions(state, entry);
   trackBadges(state, entry, (e) => log(state, e));
+  trackGifts(state, entry, (e) => log(state, e));
 }
 
 export function worldView(state: GameState): WorldView {

@@ -2,7 +2,7 @@ import { CardArt, castCard } from './CardArt';
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'motion/react';
-import { PROFESSIONS, type ActionCard, type ProfessionId } from '@hp/content';
+import { cardInfo, GIFT_CARDS, PROFESSIONS, type ActionCard, type ProfessionId } from '@hp/content';
 import { CARDS_PER_GAME, isSpent, MAX_CARDS, onCooldown, spentInFight, usesLeft, type ActorState, type CombatState } from '@hp/engine';
 import { useT, type UiKey } from './i18n';
 import { Icon } from './Icons';
@@ -16,6 +16,8 @@ const MAP_PLAY = [
   'gourmet-groundwater', 'gourmet-recipe', 'gourmet-healthy', 'explorer-spyglass', 'explorer-bait', 'explorer-teleport', 'warrior-whetstone',
   'mystic-illusion', 'mystic-healing', 'mystic-voidling', 'guardian-sign', 'guardian-field', 'wraith-untouchable', 'druid-totem', 'druid-raven',
   'druid-nature-force', 'druid-shapeshift', 'druid-pack', 'runemaster-honour', 'runemaster-reflex', 'cavedelver-helping-hand', 'cavedelver-shadow', 'cavedelver-stone-skin',
+  // Gifts (Jacob, 2026-12-10).
+  'gift-breath', 'gift-path', 'gift-plenty',
 ];
 const FIGHT_PLAY = [
   'trapper-trap', 'warrior-heavy-swing', 'diver-blowpipe', 'cavedelver-whirling-axe', 'mystic-barrier', 'warrior-rations', 'wraith-leaves',
@@ -98,7 +100,8 @@ export function SkillHand({ profession, owned, actor, playable = [], onPlay, inF
   // The hand in order (Jacob, 2026-11-29): passive cards upright on the left, then the fight cards,
   // then the cards for both, and the cards for the map on the far right. In a fight the hand holds
   // only what matters there: the cards played in a fight and the passive ones that work in it.
-  const all = PROFESSIONS[profession].cards.filter((card) => owned.includes(card.id));
+  // The profession's cards and any Gift earned (a Gift is just one more card in the hand).
+  const all = [...PROFESSIONS[profession].cards.filter((card) => owned.includes(card.id)), ...GIFT_CARDS.filter((card) => owned.includes(card.id))];
   const cards = all
     .filter((c) => !inFight || FIGHT_PLAY.includes(c.id) || (isPassive(c.id) && !!c.combat))
     .sort((a, b) => ORDER[kindOf(a)] - ORDER[kindOf(b)]);
@@ -219,8 +222,8 @@ const longWord = (name: string) => Math.max(...name.split(/\s+/).map((w) => w.le
 function CardFace({ card, profession, uses, large = false }: { card: ActionCard; profession?: ProfessionId; uses?: string | null; large?: boolean }) {
   const { t, tx } = useT();
   return (
-    <div className={`card-face ${kindOf(card)} ${large ? 'large' : ''}`}>
-      <span className="card-level" title={`${t('level')} ${card.level}`}>{card.level}</span>
+    <div className={`card-face ${kindOf(card)} ${card.gift ? 'gift' : ''} ${large ? 'large' : ''}`}>
+      {!card.gift && <span className="card-level" title={`${t('level')} ${card.level}`}>{card.level}</span>}
       {/* In the hand the frame's colour tells the kind; the words are on the close-up only. */}
       {large && <span className="card-tags">
         {card.combat && <span className="card-tag">{t(MAP_PLAY.includes(card.id) ? 'combatAndMapCard' : 'combatCard')}</span>}
@@ -230,7 +233,8 @@ function CardFace({ card, profession, uses, large = false }: { card: ActionCard;
       {/* A long word gets a smaller font (--len), so the name fits the card and is never cut. */}
       <b className="card-name" style={{ '--len': longWord(tx(card.name)) } as React.CSSProperties}>{tx(card.name)}</b>
       {uses && <span className="card-uses">{uses}</span>}
-      {large && profession && <small className="card-prof">{tx(PROFESSIONS[profession].name)} · {t('level')} {card.level}</small>}
+      {large && profession && !card.gift && <small className="card-prof">{tx(PROFESSIONS[profession].name)} · {t('level')} {card.level}</small>}
+      {large && card.gift && <small className="card-prof">{tx({ pl: 'Dar', en: 'Gift' })}{card.why ? ` · ${tx(card.why)}` : ''}</small>}
       {large && <p className="card-text-face"><CardText card={card} /></p>}
     </div>
   );
@@ -258,7 +262,7 @@ export function KeepCards({ profession, held, fresh, start = false, onKeep }: { 
   const pool = [...held, ...fresh];
   const want = Math.min(MAX_CARDS, pool.length);
   const [keep, setKeep] = useState<string[]>(held.slice(0, want));
-  const cards = pool.map((id) => PROFESSIONS[profession].cards.find((c) => c.id === id)).filter((c): c is ActionCard => !!c);
+  const cards = pool.map((id) => cardInfo(id)).filter((c): c is ActionCard => !!c);
   const toggle = (id: string) => setKeep((k) => (k.includes(id) ? k.filter((x) => x !== id) : k.length < want ? [...k, id] : k));
   return (
     <div className="overlay keep-cards">
@@ -284,5 +288,23 @@ export function KeepCards({ profession, held, fresh, start = false, onKeep }: { 
         </button>
       </motion.article>
     </div>
+  );
+}
+
+/** A Gift just earned (Jacob, 2026-12-10): a surprise, like a badge, with the card itself and what it was for. */
+export function GiftReveal({ id, onDone }: { id: string; onDone: () => void }) {
+  const { tx } = useT();
+  const card = cardInfo(id);
+  if (!card) return null;
+  return (
+    <motion.div className="badge-reveal gift-reveal" role="dialog" aria-live="polite" onClick={onDone}
+      initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
+      <small>{tx({ pl: 'Nowy Dar! Uczysz się nowej mocy', en: 'A new Gift! You learn a new power' })}</small>
+      <motion.span initial={{ scale: 0.4, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 240, damping: 15 }}>
+        <CardFace card={card} large />
+      </motion.span>
+      {card.why && <p>{tx(card.why)}</p>}
+      <button className="primary small" onClick={(e) => { e.stopPropagation(); onDone(); }}>OK</button>
+    </motion.div>
   );
 }
