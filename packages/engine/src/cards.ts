@@ -18,7 +18,7 @@ import { BOND_NEEDED, type CombatEvent, type Foe } from './combat';
  */
 
 /** Cards with a fixed number of uses per game. */
-export const CARDS_PER_GAME: Record<string, number> = { 'warrior-rations': 3, 'wraith-leaves': 3, 'explorer-shrapnel': 2, 'cavedelver-dynamite': 2 };
+export const CARDS_PER_GAME: Record<string, number> = { 'warrior-rations': 3, 'wraith-leaves': 3, 'explorer-shrapnel': 2, 'cavedelver-dynamite': 2, 'gift-whisper': 1, 'gift-blessing': 1 };
 /** Cards that turn sideways when used and come back at the next camp. */
 export const CARDS_PER_CAMP = [
   'wraith-haste', 'elder-nature', 'elder-herb', 'runemaster-empower', 'mystic-levitate', 'wraith-mist',
@@ -69,7 +69,7 @@ const trapKey = (cell: number) => `trap:${cell}`;
  * Empowered Weapon are an ordinary action outside a fight too). Only quick ones that act on the hero: a buff for the
  * coming test or fight, or first aid. Crafting, scouting, traps and the like wait until the event is over.
  */
-export const EVENT_CARDS = ['elder-nature', 'warrior-rations', 'runemaster-empower', 'elder-herb', 'explorer-bandages', 'wraith-leaves'];
+export const EVENT_CARDS = ['elder-nature', 'warrior-rations', 'runemaster-empower', 'elder-herb', 'explorer-bandages', 'wraith-leaves', 'gift-blessing', 'gift-breath'];
 
 /** Cards the player can play outside a fight right now: on the map, or during an event (only EVENT_CARDS). */
 export function playableCards(state: GameState, player: PlayerState): string[] {
@@ -408,6 +408,8 @@ export function playCard(state: GameState, player: PlayerState, card: string, rn
     case 'gift-breath':
     case 'gift-path':
     case 'gift-plenty':
+    case 'gift-stone-eye':
+    case 'gift-blessing':
       playGift(state, player, card, (e) => log(state, e));
       break;
     default:

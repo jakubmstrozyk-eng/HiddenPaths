@@ -422,6 +422,8 @@ function cardLine(card: string, e: { ok?: boolean; roll?: number; amount?: numbe
     case 'cavedelver-stone-skin': return `${name}: +5 ${pl ? 'pancerza na 3 rundy' : 'armour for 3 rounds'}${e.amount ? `, +${e.amount} ${pl ? 'Żyw.' : 'Vit'}` : ''}`;
     case 'gift-breath': return `${name}: +${e.amount ?? 0} ${pl ? 'Żyw., zły stan znika' : 'Vit, an ill lifted'}`;
     case 'gift-path': return `${name}: ${pl ? 'następny krok bez kosztu szybkości' : 'the next step costs no Speed'}`;
+    case 'gift-stone-eye': return `${name}: ${pl ? `odsłonięte fragmenty: ${e.amount ?? 0}` : `fragments revealed: ${e.amount ?? 0}`}`;
+    case 'gift-blessing': return `${name}: +10 ${pl ? 'do wszystkich testów na 6 rund' : 'to every test for 6 rounds'}`;
     case 'gift-plenty': return `${name}: +${e.amount ?? 2} ${pl ? 'jedzenia' : 'food'}`;
     case 'warrior-banner': return `${name}: +10 ${pl ? 'S. i Walki, +2 Obr. do końca walki' : 'Str and Combat, +2 damage until the fight ends'}`;
     default: return name;

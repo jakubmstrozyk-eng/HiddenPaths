@@ -17,7 +17,7 @@ const MAP_PLAY = [
   'mystic-illusion', 'mystic-healing', 'mystic-voidling', 'guardian-sign', 'guardian-field', 'wraith-untouchable', 'druid-totem', 'druid-raven',
   'druid-nature-force', 'druid-shapeshift', 'druid-pack', 'runemaster-honour', 'runemaster-reflex', 'cavedelver-helping-hand', 'cavedelver-shadow', 'cavedelver-stone-skin',
   // Gifts (Jacob, 2026-12-10).
-  'gift-breath', 'gift-path', 'gift-plenty',
+  'gift-breath', 'gift-path', 'gift-plenty', 'gift-stone-eye', 'gift-blessing',
 ];
 const FIGHT_PLAY = [
   'trapper-trap', 'warrior-heavy-swing', 'diver-blowpipe', 'cavedelver-whirling-axe', 'mystic-barrier', 'warrior-rations', 'wraith-leaves',

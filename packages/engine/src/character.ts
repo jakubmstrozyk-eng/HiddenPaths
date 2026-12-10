@@ -32,6 +32,8 @@ export interface CharacterInput {
   badges?: import('./badges').HeroBadges;
   /** XP and gold earned in the fixed world since the last game, paid in when this game starts (Jacob, 2026-11-28). */
   purse?: { xp: number; gold: number };
+  /** Days (YYYYMMDD) of the Daily Games the hero finished lately, for the Blessing of the Day's streak. Read when the game starts. */
+  dailyDays?: number[];
 }
 
 /**

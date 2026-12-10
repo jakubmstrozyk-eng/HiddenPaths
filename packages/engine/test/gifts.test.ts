@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { GIFT_CARDS, isGift } from '@hp/content';
+import { GIFT_CARDS, VAULT_RELICS, isGift } from '@hp/content';
 import {
-  GIFTS_BUILT, PLENTY_ROUNDS, applyAction, cardPool, createGame, currentPlayer, legalActions, neighbours, playableCards, refreshCards, validateGrowth,
+  GIFTS_BUILT, PLENTY_ROUNDS, Rng, dailyConfig, dailyRunBefore, heroTest, payDaily, worldView, applyAction, cardPool, createGame, currentPlayer, legalActions, neighbours, playableCards, refreshCards, validateGrowth,
   type CharacterInput, type GameConfig, type GameState, type PlayerState,
 } from '../src';
 import { log } from '../src/progress';
@@ -120,5 +120,72 @@ describe('Gifts (Jacob, 2026-12-10)', () => {
 
   it('a carried Gift is a valid card of any profession', () => {
     expect(() => validateGrowth({ ...hero, growth: { level: 1, xp: 0, attributes: { str: 30, dex: 30, int: 30, wil: 30, cha: 30, com: 30 } as never, maxVitality: 10, stamina: 3, unspentPoints: 0, skills: {}, cards: ['gift-breath'] } })).not.toThrow();
+  });
+
+  it('a Stone game won without dying earns the Eye of the Stone; a death spoils it', () => {
+    const s = game();
+    const p = currentPlayer(s);
+    log(s, { type: 'won', player: p.id, mode: 'stone', xp: 0 });
+    expect(cardPool(p.character)).toContain('gift-stone-eye');
+    const d = game(undefined, 'gifts-died');
+    const q = currentPlayer(d);
+    q.counters.deaths = 1;
+    log(d, { type: 'won', player: q.id, mode: 'stone', xp: 0 });
+    expect(cardPool(q.character)).not.toContain('gift-stone-eye');
+  });
+
+  it('Eye of the Stone peeks at up to 3 fragments around, then rests until camp', () => {
+    let s = game('long');
+    const p = currentPlayer(s);
+    p.character.cards.push('gift-stone-eye');
+    const before = p.revealed.length;
+    s = applyAction(s, 'p1', { type: 'card', card: 'gift-stone-eye' });
+    const me = currentPlayer(s);
+    const seen = me.revealed.length - before;
+    expect(seen).toBeGreaterThan(0);
+    expect(seen).toBeLessThanOrEqual(3);
+    expect(playableCards(s, me)).not.toContain('gift-stone-eye');
+  });
+
+  it('the last vault relic found earns the Whisper of the Old Ones', () => {
+    const s = game();
+    const p = currentPlayer(s);
+    const all = [...new Set(Object.values(VAULT_RELICS).flat())];
+    p.badges = { base: {}, had: [], deeds: {}, got: [], seen: { foes: [], terrains: [], uniques: all } };
+    log(s, { type: 'change', player: p.id, change: { what: 'item', item: all[0]!, amount: 1 } });
+    expect(cardPool(p.character)).toContain('gift-whisper');
+  });
+
+  it('Whisper of the Old Ones turns one failed test into a pass, once a game', () => {
+    const s = game();
+    const p = currentPlayer(s);
+    p.character.cards.push('gift-whisper');
+    p.character.attributes.str = -500;
+    const rng = new Rng(7);
+    const first = heroTest(worldView(s), p, 'str', rng);
+    expect(first.success).toBe(true);
+    expect(first.rerolled).toBe('gift-whisper');
+    expect(heroTest(worldView(s), p, 'str', rng).success).toBe(false);
+  });
+
+  it('counts Daily Games finished day after day', () => {
+    expect(dailyRunBefore([20261204, 20261205, 20261206, 20261207, 20261208, 20261209], 20261210)).toBe(6);
+    expect(dailyRunBefore([20261208], 20261210)).toBe(0);
+    expect(dailyRunBefore([20261130, 20261201], 20261202)).toBe(2);
+  });
+
+  it('the 7th Daily Game in a row earns the Blessing of the Day, which gives +10 for 6 rounds once a game', () => {
+    const seed = 'daily-2026-12-10';
+    let s = onMap(createGame(seed, dailyConfig(seed), [{ id: 'p1', character: { ...hero, dailyDays: [20261204, 20261205, 20261206, 20261207, 20261208, 20261209] } }]));
+    const p = currentPlayer(s);
+    expect(p.counters.dailyRun).toBe(6);
+    payDaily(s, p);
+    expect(cardPool(p.character)).toContain('gift-blessing');
+    if (!p.character.cards.includes('gift-blessing')) p.character.cards.push('gift-blessing');
+    s = applyAction(s, 'p1', { type: 'card', card: 'gift-blessing' });
+    const me = currentPlayer(s);
+    expect(me.effects.find((e) => e.id === 'blessing')).toMatchObject({ amount: 10, untilRound: s.round + 6 });
+    refreshCards(me);
+    expect(playableCards(s, me)).not.toContain('gift-blessing');
   });
 });

@@ -1,6 +1,6 @@
 # Propozycja: uniwersalne karty umiejętności („Dary”)
 
-Status: **zatwierdzone przez Jacoba (2026-12-10), budowane etapami.** Etap 1 (zdobywanie, zapis, Oddech Świata, Cień Ścieżki, Dar Obfitości) gotowy; pozostałe 7 kart w kolejnych etapach (do tego czasu nie da się ich zdobyć).
+Status: **zatwierdzone przez Jacoba (2026-12-10), budowane etapami.** Etap 1 (zdobywanie, zapis, Oddech Świata, Cień Ścieżki, Dar Obfitości) i etap 2 (Oko Kamienia, Szept Starych, Błogosławieństwo Dnia) gotowe; 4 karty walki w etapie 3 (do tego czasu nie da się ich zdobyć).
 
 ## Założenia
 
@@ -21,7 +21,7 @@ Status: **zatwierdzone przez Jacoba (2026-12-10), budowane etapami.** Etap 1 (zd
 | 3 | **Oko Kamienia** | Pokazuje 3 sąsiednie, jeszcze nieodkryte fragmenty (jak podgląd, XP dopiero po wejściu) | Wygrana w trybie Kamienia bez śmierci | mapa | odnawia się po obozowisku |
 | 4 | **Gniew Burzy** | Zadaje 8 obrażeń wybranemu wrogowi i ogłusza go na 1 rundę | Pokonanie 25 wrogów w jednej grze | walka | odnawia się po obozowisku |
 | 5 | **Tarcza Wspomnień** | Pochłania następne 6 obrażeń (jak bufor) | Dokończona gra bez żadnego ciężkiego zranienia (Wt nigdy poniżej 30%) | walka | odnawia się po obozowisku |
-| 6 | **Szept Starych** | Wygrywa jeden test cechy za bohatera (automatyczny sukces, nie krytyczny) | Znalezione wszystkie 5 reliktów z lochów | bierna (aktywowana w teście) | raz na grę |
+| 6 | **Szept Starych** | Pierwszy nieudany test cechy w grze liczy się jako udany (automatycznie, jak Moneta Szczęśliwego Trafu; nie krytyczny) | Znalezione wszystkie 12 reliktów ze skarbców lochów | bierna (aktywowana w teście) | raz na grę |
 | 7 | **Dar Obfitości** | Zamienia 1 rację żywności w 3 racje | Przetrwanie 20 rund bez głodu w jednej grze | mapa | odnawia się po obozowisku |
 | 8 | **Echo Mistrza** | Powtarza ostatnio zagraną kartę profesji za darmo | Ukończona gra z 3 zakończonymi zadaniami z tablicy i bez ucieczki z walki | walka | odnawia się po obozowisku |
 | 9 | **Zew Dzikiej Gwiazdy** | Przywołuje na jedną walkę cień zwierzęcia: atakuje wroga za 3 obrażenia co rundę | 5 oswojonych towarzyszy w karierze | walka | odnawia się po obozowisku (raz między obozami) |
