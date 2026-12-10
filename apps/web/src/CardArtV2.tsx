@@ -18,7 +18,48 @@ const wood = (id: string) => (
   <linearGradient id={id} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#b07a42" /><stop offset="1" stopColor="#6a4220" /></linearGradient>
 );
 
+/** The golden halo behind every Gift (Jacob, 2026-12-10): a soft sun and four sparks, so a Gift reads as rare at a glance. */
+const giftHalo = (id: string) => (
+  <>
+    <defs><radialGradient id={id} cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#fff4c0" stopOpacity={0.9} /><stop offset="0.6" stopColor="#ffd66a" stopOpacity={0.35} /><stop offset="1" stopColor="#ffd66a" stopOpacity={0} /></radialGradient></defs>
+    <circle cx={32} cy={32} r={30} fill={`url(#${id})`} />
+    <path d="M8 10 l2 -4 l2 4 l-2 4 Z M54 8 l2 -4 l2 4 l-2 4 Z M6 52 l2 -4 l2 4 l-2 4 Z M54 54 l2 -4 l2 4 l-2 4 Z" fill="#ffe9a0" stroke="#c8901e" strokeWidth={0.8} />
+  </>
+);
+
 export const ART_V2: Record<string, ReactNode> = {
+  // ---- Gifts (Jacob, 2026-12-10) ----
+  'gift-breath': (
+    <>
+      {giftHalo('gb-h')}
+      <path d="M32 50 C16 40 12 30 18 22 C24 16 30 20 32 24 C34 20 40 16 46 22 C52 30 48 40 32 50 Z" fill="#ff7a8a" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M22 26 Q24 22 28 24" stroke="#ffd0d8" strokeWidth={2} fill="none" strokeLinecap="round" />
+      <path d="M6 36 Q18 30 26 38 Q34 46 46 40 Q56 34 60 40" stroke="#8ae0d0" strokeWidth={3} fill="none" strokeLinecap="round" />
+      <path d="M4 46 Q16 42 24 48 Q32 54 44 50" stroke="#bff4ea" strokeWidth={2} fill="none" strokeLinecap="round" opacity={0.8} />
+      <path d="M50 14 Q56 18 52 24 Q48 20 50 14 Z" fill="#7ae05a" stroke={O} strokeWidth={1.4} />
+    </>
+  ),
+  'gift-path': (
+    <>
+      {giftHalo('gp-h')}
+      <path d="M20 62 Q26 40 32 30 Q38 20 46 4 L54 4 Q46 22 42 32 Q36 46 34 62 Z" fill="#3a2e4a" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+      <path d="M26 60 Q32 42 38 30 Q44 18 50 6" stroke="#ffe9a0" strokeWidth={1.6} fill="none" strokeDasharray="3 4" />
+      {[[27, 52, -12], [35, 38, -20], [43, 22, -25]].map(([x, y, r], i) => (
+        <ellipse key={i} cx={x} cy={y} rx={3.4} ry={5.4} transform={`rotate(${r} ${x} ${y})`} fill="#ffd66a" stroke={O} strokeWidth={1.4} />
+      ))}
+      <path d="M10 20 Q14 16 18 20 M12 30 Q16 26 20 30" stroke="#9a8ac8" strokeWidth={2} fill="none" strokeLinecap="round" opacity={0.8} />
+    </>
+  ),
+  'gift-plenty': (
+    <>
+      {giftHalo('gpl-h')}
+      <defs><linearGradient id="gpl-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f2c070" /><stop offset="1" stopColor="#b06a2a" /></linearGradient></defs>
+      <path d="M8 46 Q8 30 22 30 Q30 24 42 28 Q58 30 56 46 Q56 54 46 54 H18 Q8 54 8 46 Z" fill="url(#gpl-b)" stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M20 34 L16 44 M30 31 L27 43 M40 31 L38 43 M50 35 L48 45" stroke="#7a4418" strokeWidth={2} strokeLinecap="round" />
+      <path d="M16 34 Q24 30 30 32" stroke="#ffe2a8" strokeWidth={2} fill="none" strokeLinecap="round" />
+      <text x={32} y={22} textAnchor="middle" fontSize={14} fontWeight={800} fill="#fff4c0" stroke={O} strokeWidth={1.2}>×3</text>
+    </>
+  ),
   'warrior-veteran': (
     <>
       <defs>{steel('wv-s')}{gold('wv-g')}</defs>

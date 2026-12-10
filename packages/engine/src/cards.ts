@@ -8,6 +8,7 @@ import type { Rng } from './rng';
 import type { GameState, Meal, PlayerState } from './state';
 import { heroTest, NATURE_BONUS, runesOf, setRune, type ActorState } from './terrain';
 import { HIGH_EVENT_CARDS, highMapCards, playHighCard, STEW_FOOD } from './cardsHigh';
+import { giftMapCards, playGift } from './gifts';
 import { BOND_NEEDED, type CombatEvent, type Foe } from './combat';
 
 /**
@@ -25,6 +26,8 @@ export const CARDS_PER_CAMP = [
   'trapper-dog', 'elder-beast-form', 'explorer-bait', 'warrior-banner', 'mystic-healing', 'guardian-sign', 'guardian-field',
   'druid-totem', 'druid-raven', 'druid-nature-force', 'druid-shapeshift', 'druid-pack', 'runemaster-honour', 'runemaster-rend',
   'cavedelver-flamethrower', 'cavedelver-stone-skin',
+  // Gifts (Jacob, 2026-12-10): all renew at camp but Whisper of the Old Ones and Blessing of the Day.
+  'gift-breath', 'gift-path', 'gift-plenty', 'gift-stone-eye', 'gift-storm', 'gift-shield', 'gift-echo', 'gift-star',
 ];
 /**
  * Cards used only while camping (Jacob, 2026-11-26), with their Stamina on top of the camp's. Jacob 2026-12-08 (restores the rule): a camp card
@@ -97,6 +100,7 @@ function mapCards(state: GameState, player: PlayerState): string[] {
   }
   if (affords('runemaster-safety-rune') && !runesOf(player.character.equipment).includes('safety')) out.push('runemaster-safety-rune');
   out.push(...highMapCards(state, player));
+  out.push(...giftMapCards(state, player));
   return out;
 }
 
@@ -400,6 +404,11 @@ export function playCard(state: GameState, player: PlayerState, card: string, rn
       player.staminaLeft -= MAP_STAMINA[card]!;
       setRune(player.character, 'safety');
       log(state, { type: 'card', player: player.id, card, ok: true, amount: 20 });
+      break;
+    case 'gift-breath':
+    case 'gift-path':
+    case 'gift-plenty':
+      playGift(state, player, card, (e) => log(state, e));
       break;
     default:
       playHighCard(state, player, card, rng, target);

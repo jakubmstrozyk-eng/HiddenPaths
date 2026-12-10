@@ -1,6 +1,6 @@
 # Propozycja: uniwersalne karty umiejętności („Dary”)
 
-Status: **propozycja, nic nie jest jeszcze zbudowane.** Czekam na Twoje wskazania, które karty wdrożyć.
+Status: **zatwierdzone przez Jacoba (2026-12-10), budowane etapami.** Etap 1 (zdobywanie, zapis, Oddech Świata, Cień Ścieżki, Dar Obfitości) gotowy; pozostałe 7 kart w kolejnych etapach (do tego czasu nie da się ich zdobyć).
 
 ## Założenia
 
@@ -16,7 +16,7 @@ Status: **propozycja, nic nie jest jeszcze zbudowane.** Czekam na Twoje wskazani
 
 | # | Nazwa | Efekt | Za co (osiągnięcie) | Rodzaj | Limit |
 |---|-------|-------|---------------------|--------|-------|
-| 1 | **Oddech Świata** | Leczy 4 Wt i zdejmuje jeden debuff trwający kilka rund | Ukończona gra na mapie „long” lub „epic” | mapa | odnawia się po obozowisku |
+| 1 | **Oddech Świata** | Przywraca 4 życia i zdejmuje jeden zły stan trwający kilka rund | Ukończona gra na mapie „long” lub „epic” | mapa | odnawia się po obozowisku |
 | 2 | **Cień Ścieżki** | Następny krok na mapie kosztuje 0 Prędkości, nawet z trudnego fragmentu | 7 Gier dnia ukończonych | mapa | odnawia się po obozowisku |
 | 3 | **Oko Kamienia** | Pokazuje 3 sąsiednie, jeszcze nieodkryte fragmenty (jak podgląd, XP dopiero po wejściu) | Wygrana w trybie Kamienia bez śmierci | mapa | odnawia się po obozowisku |
 | 4 | **Gniew Burzy** | Zadaje 8 obrażeń wybranemu wrogowi i ogłusza go na 1 rundę | Pokonanie 25 wrogów w jednej grze | walka | odnawia się po obozowisku |

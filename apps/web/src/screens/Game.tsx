@@ -2,9 +2,9 @@ import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState }
 import { gearOfEquipment } from '../heroGear';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { createPortal } from 'react-dom';
-import { ATTRIBUTES, isFemale, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, PROFESSIONS, QUIET_CARD, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
+import { ATTRIBUTES, isFemale, isGift, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, PROFESSIONS, QUIET_CARD, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
 import {
-  ACTION_COST, activeVows, applyAction, canWriteJournal, eventDueHere, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
+  ACTION_COST, activeVows, cardPool, applyAction, canWriteJournal, eventDueHere, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
   beastLair, explorationProgress, isDark, merchantStatus, modeProgress, landAt, modifierParts, fatigueMeter, fatigueActions, neighbours, questProgress, seenFragments, type ModifierPart, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
 } from '@hp/engine';
@@ -28,7 +28,7 @@ import { Journey } from '../Journey';
 import { LevelUpBanner } from '../LevelUp';
 import { Icon, type IconName } from '../Icons';
 import { ActionIcon, actionGlyph, type ActionGlyph } from '../ActionIcons';
-import { KeepCards, SkillHand } from '../SkillCards';
+import { GiftReveal, KeepCards, SkillHand } from '../SkillCards';
 import { Afflictions } from '../Afflictions';
 import { eventTestHeading, testOf } from '../outcomeText';
 
@@ -242,6 +242,15 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     const was = badgesShown.current;
     badgesShown.current = { player: me.id, count: got.length };
     if (was && was.player === me.id && got.length > was.count) setBadgeQueue((q) => [...q, ...got.slice(was.count)]);
+  }, [game.version, me.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Gifts (Jacob, 2026-12-10): a Gift earned in this game is revealed once, by surprise, in the same queue as badges.
+  const giftsShown = useRef<{ player: string; gifts: string[] } | null>(null);
+  useEffect(() => {
+    const gifts = cardPool(me.character).filter(isGift);
+    const was = giftsShown.current;
+    giftsShown.current = { player: me.id, gifts };
+    const fresh = was && was.player === me.id ? gifts.filter((g) => !was.gifts.includes(g)) : [];
+    if (fresh.length) setBadgeQueue((q) => [...q, ...fresh.map((g) => `gift:${g}`)]);
   }, [game.version, me.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // A new level gets its own short banner (Jacob, 2026-12-09).
   const levelSeen = useRef<{ player: string; level: number } | null>(null);
@@ -1192,7 +1201,9 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
       </AnimatePresence>
       <AnimatePresence>
         {badgeQueue[0] && !dice && !replay && !discovery && (
-          <BadgeReveal key={`badge-${badgeQueue[0]}`} id={badgeQueue[0]} onDone={() => setBadgeQueue((q) => q.slice(1))} />
+          badgeQueue[0].startsWith('gift:')
+            ? <GiftReveal key={badgeQueue[0]} id={badgeQueue[0].slice(5)} onDone={() => setBadgeQueue((q) => q.slice(1))} />
+            : <BadgeReveal key={`badge-${badgeQueue[0]}`} id={badgeQueue[0]} onDone={() => setBadgeQueue((q) => q.slice(1))} />
         )}
       </AnimatePresence>
       <AnimatePresence>

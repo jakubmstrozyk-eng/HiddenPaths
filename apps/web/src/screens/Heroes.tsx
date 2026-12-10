@@ -4,7 +4,7 @@ import { gearOfEquipment } from '../heroGear';
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  ATTRIBUTES, CLOTH_COLOURS, DEFAULT_DICE, DEFAULT_LOOK, DICE_STYLES, HAIR_COLOURS, LEGWEAR_COLOURS, LOOK_OPTIONS, isFemale, lookName, SKIN_TONES, MISSIONS, PROFESSIONS, RACES, ITEMS, STARTING_WEAPON,
+  ATTRIBUTES, GIFT_CARDS, CLOTH_COLOURS, DEFAULT_DICE, DEFAULT_LOOK, DICE_STYLES, HAIR_COLOURS, LEGWEAR_COLOURS, LOOK_OPTIONS, isFemale, lookName, SKIN_TONES, MISSIONS, PROFESSIONS, RACES, ITEMS, STARTING_WEAPON,
   type Attribute, type DiceLook, type HeroLook, type HeroSex, type ProfessionId, type RaceId,
 } from '@hp/content';
 import { professionWeapon } from '@hp/content';
@@ -172,19 +172,21 @@ function HeroCardsSheet({ hero, onClose }: { hero: Hero; onClose: () => void }) 
   const { tx } = useT();
   const level = hero.growth?.level ?? 1;
   const all = PROFESSIONS[hero.profession].cards;
-  const open = all.filter((c) => c.level <= level);
+  // Gifts stay hidden until earned (Jacob, 2026-12-10): an earned one simply joins the list, nothing hints at the rest.
+  const gifts = GIFT_CARDS.filter((c) => hero.growth?.cards.includes(c.id));
+  const open = [...all.filter((c) => c.level <= level), ...gifts];
   const ahead = all.filter((c) => c.level > level);
   const levels = [...new Set(ahead.map((c) => c.level))];
   const kind = (id: string) => isPassive(id) ? tx({ pl: 'pasywna', en: 'passive' }) : '';
   return (
     <HeroineContext.Provider value={isFemale(hero.look)}>
       <Sheet title={tx({ pl: `Karty: ${hero.name}`, en: `Cards: ${hero.name}` })} onClose={onClose}>
-        <h3>{tx({ pl: 'Dostępne', en: 'Available' })} · {open.length}/{all.length}</h3>
+        <h3>{tx({ pl: 'Dostępne', en: 'Available' })} · {open.length}/{all.length + gifts.length}</h3>
         <ul className="hero-cards-list">
           {open.map((c) => (
             <li key={c.id}>
               <CardArt card={c.id} size={44} />
-              <div><b>{tx(c.name)}</b> <small>{tx({ pl: 'poz.', en: 'lvl' })} {c.level}{kind(c.id) ? ` · ${kind(c.id)}` : ''}</small><p>{tx(c.summary)}</p></div>
+              <div><b>{tx(c.name)}</b> <small>{c.gift ? tx({ pl: 'Dar', en: 'Gift' }) : `${tx({ pl: 'poz.', en: 'lvl' })} ${c.level}`}{kind(c.id) ? ` · ${kind(c.id)}` : ''}</small><p>{tx(c.summary)}</p>{c.gift && c.why && <p className="muted small gift-why">{tx(c.why)}</p>}</div>
             </li>
           ))}
         </ul>

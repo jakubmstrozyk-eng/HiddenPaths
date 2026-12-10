@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ITEMS, PROFESSIONS, type Locale, type Text } from '@hp/content';
+import { ITEMS, cardInfo, type Locale, type Text } from '@hp/content';
 import { FOREVER, fatigueActions, fatiguePenalty, modifierParts, successChance, testModifier, worldView, type Condition, type GameState, type PlayerState } from '@hp/engine';
 import { attrName, outcomeText } from './outcomeText';
 import { useT } from './i18n';
@@ -40,13 +40,7 @@ const roundsLeft = (n: number, pl: boolean) => (pl ? `${n} ${n === 1 ? 'runda' :
 
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
-const cardTitle = (id: string, locale: Locale) => {
-  for (const p of Object.values(PROFESSIONS)) {
-    const c = p.cards.find((x) => x.id === id);
-    if (c) return c.name[locale];
-  }
-  return id;
-};
+const cardTitle = (id: string, locale: Locale) => cardInfo(id)?.name[locale] ?? id;
 
 /** Poison and bleeding as their pictures (a green or a red drop), the rest as their letter. */
 function affIcon(a: Affliction) {

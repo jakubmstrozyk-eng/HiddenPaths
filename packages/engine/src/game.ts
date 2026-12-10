@@ -150,7 +150,7 @@ export function moveCost(state: GameState, from: number, player?: PlayerState): 
 }
 
 /** Enough Speed and Stamina left for one more step from where the hero stands. */
-const canStep = (state: GameState, player: PlayerState) => moveCost(state, player.position, player) <= player.speedLeft && player.staminaLeft >= MOVE_STAMINA;
+const canStep = (state: GameState, player: PlayerState) => (player.counters.freeStep && !isOutside(player) ? 0 : moveCost(state, player.position, player)) <= player.speedLeft && player.staminaLeft >= MOVE_STAMINA;
 
 function canCamp(state: GameState, player: PlayerState): { ok: boolean; cost: number } {
   const terrain = landAt(state.map, player.position);
@@ -303,13 +303,16 @@ const flying = (state: GameState, player: PlayerState) => !!player.counters[`rav
 
 function step(state: GameState, player: PlayerState, to: number, rng: Rng) {
   const raven = flying(state, player);
-  const cost = raven ? 0 : moveCost(state, player.position, player);
+  // Shadow of the Path (a Gift): the next step costs no Speed.
+  const free = !!player.counters.freeStep && !isOutside(player);
+  const cost = raven || free ? 0 : moveCost(state, player.position, player);
   if (cost > player.speedLeft) throw new EngineError('move.noSpeed', 'Not enough Speed left.');
   if (!raven && player.staminaLeft < MOVE_STAMINA) throw new EngineError('move.noStamina', 'Not enough Stamina left.');
   if (raven) {
     delete player.counters[`raven@${state.round}`];
     player.staminaLeft += MOVE_STAMINA;
   }
+  if (free) delete player.counters.freeStep;
   player.crossedRiver = false;
   clearRetry(player);
   log(state, { type: 'moved', player: player.id, from: player.position, to, cost });

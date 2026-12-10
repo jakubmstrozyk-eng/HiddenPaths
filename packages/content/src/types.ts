@@ -42,6 +42,10 @@ export interface ActionCard {
   story?: Text;
   /** Used in or about fights; the app shows these cards more strongly. */
   combat?: boolean;
+  /** A universal Gift: any profession can earn it, only for a rare deed, and it stays hidden until earned (Jacob, 2026-12-10). */
+  gift?: boolean;
+  /** A Gift's deed, shown only once the hero has earned it. */
+  why?: Text;
 }
 
 export interface Profession {

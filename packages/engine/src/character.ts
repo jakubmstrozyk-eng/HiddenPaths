@@ -1,5 +1,5 @@
 import {
-  ATTRIBUTES, DICE_BOXES, DICE_ENGRAVINGS, DICE_FINISHES, DICE_STYLE_IDS, ITEMS, LOOK_COLOURS, LOOK_OPTIONS, MISSIONS, GAME_MISSIONS, PROFESSIONS, RACES, STARTING_KIT, professionWeapon,
+  ATTRIBUTES, DICE_BOXES, DICE_ENGRAVINGS, DICE_FINISHES, DICE_STYLE_IDS, ITEMS, LOOK_COLOURS, LOOK_OPTIONS, MISSIONS, GAME_MISSIONS, PROFESSIONS, RACES, STARTING_KIT, professionWeapon, isGift,
   type Attributes, type DiceLook, type HeroLook, type ProfessionId, type RaceId, type SkillId,
 } from '@hp/content';
 import { EngineError } from './errors';
@@ -283,6 +283,7 @@ export function validateGrowth(input: CharacterInput): void {
   const own = PROFESSIONS[input.profession]?.cards ?? [];
   if (!Array.isArray(g.cards) || new Set(g.cards).size !== g.cards.length) throw bad('Unknown cards.');
   for (const id of g.cards) {
+    if (isGift(id)) continue;
     const card = own.find((c) => c.id === id);
     if (!card || card.level > g.level) throw bad(`${id} is not a card this hero can own.`);
   }
