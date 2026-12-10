@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SCENE_STORIES } from '../../content/src/world-stories';
-import { QUEST_GOLD, QUEST_XP, RACES, WORLD_LOCATIONS, WORLD_QUESTS, WORLD_ROADS, WORLD_SCENES, WORLD_TERRITORIES, territoryLocations } from '@hp/content';
+import { QUEST_GOLD, QUEST_XP, RACES, WORLD_EVENTS, WORLD_LOCATIONS, WORLD_QUESTS, WORLD_ROADS, WORLD_SCENES, WORLD_TERRITORIES, territoryLocations } from '@hp/content';
 import { applyWorld, createGame, heroCharacter, knowsLocation, landAfterGame, newWorld, sceneChoices, worldRoads, type HeroWorld } from '../src/index';
 
 const attrs = { ...RACES.humans.attributes };
@@ -137,5 +137,16 @@ describe('fixed world', () => {
       if (scene.stages.start!.options[0]!.test) expect(story.fail, id).toBeTruthy();
     }
     expect(Object.keys(SCENE_STORIES).length).toBeGreaterThanOrEqual(16);
+  });
+
+  it('every scene and road event has a written story, with no placeholder line or shouting', () => {
+    const all = (o: unknown): string[] => (typeof o === 'string' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(all) : []);
+    for (const scene of Object.values(WORLD_SCENES)) for (const x of all(scene)) expect(x, scene.id).not.toMatch(/Tu pojawi|goes here|!/);
+    for (const e of WORLD_EVENTS) {
+      for (const x of all(e)) expect(x, e.id).not.toMatch(/Tu pojawi|goes here|!/);
+      const tested = e.options.find((o) => o.test)!;
+      expect(tested.success.text.pl.length + tested.failure!.text.pl.length, e.id).toBeGreaterThan(60);
+    }
+    expect(WORLD_EVENTS.length).toBeGreaterThanOrEqual(10);
   });
 });
