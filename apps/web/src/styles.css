@@ -2488,3 +2488,5 @@ button, select, input[type='checkbox'] + span, .choice { touch-action: manipulat
 .hero-cards-list p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
 .hero-cards-list small { color: var(--muted); }
 .hero-cards-list.locked li { opacity: 0.55; border-style: dashed; }
+.daily-note { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: #e8dcb8; }
+.daily-done .hero-card { opacity: 0.6; }

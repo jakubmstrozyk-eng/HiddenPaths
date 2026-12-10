@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { EngineError, applyWorld, chooseTitle, heroCharacter, heroFits, validateHero, worldAttributes, worldOf, type CharacterInput, type Hero, type HeroWorld, type NewHero, type WorldAction } from '@hp/engine';
+import { EngineError, applyWorld, dailyDone, isDailySeed, chooseTitle, heroCharacter, heroFits, validateHero, worldAttributes, worldOf, type CharacterInput, type Hero, type HeroWorld, type NewHero, type WorldAction } from '@hp/engine';
 import type { User } from './auth';
 import type { Db } from './db';
 import { ApiError } from './games';
@@ -81,9 +81,11 @@ export class Heroes {
   }
 
   /** The character a player's hero brings into a game, refused when the hero is made for the other mode. */
-  async character(user: User, heroId: string, missions: string[], multiplayer: boolean): Promise<CharacterInput> {
+  async character(user: User, heroId: string, missions: string[], multiplayer: boolean, seed?: string): Promise<CharacterInput> {
     const hero = (await this.list(user)).find((h) => h.id === heroId);
     if (!hero) throw new ApiError(404, 'hero.missing', 'No such hero.');
+    // A hero finishes each day's Daily Game once (Jacob, 2026-12-10).
+    if (seed && isDailySeed(seed) && dailyDone(hero.career, seed)) throw new ApiError(409, 'hero.dailyDone', 'This hero has already finished today\'s Daily Game.');
     if (!heroFits(hero, multiplayer)) {
       throw new ApiError(422, 'hero.mode', multiplayer ? 'A single-player hero cannot play multiplayer.' : 'A multiplayer hero cannot play single player.');
     }

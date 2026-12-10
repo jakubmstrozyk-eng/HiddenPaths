@@ -10,7 +10,7 @@ import type { Text } from './types';
 export type DeedId =
   | 'fights' | 'foes' | 'games' | 'wins' | 'stone' | 'hunts' | 'fish' | 'herbs' | 'forage' | 'ores' | 'fragments'
   | 'deaths' | 'hungry' | 'rooms' | 'vaults' | 'quests' | 'camps' | 'entries' | 'puzzles' | 'talks' | 'crits'
-  | 'fumbles' | 'trades' | 'tamed' | 'missions' | 'gold' | 'level';
+  | 'fumbles' | 'trades' | 'tamed' | 'missions' | 'gold' | 'level' | 'dailies';
 
 export const MAX_DEEDS: ReadonlySet<DeedId> = new Set<DeedId>(['gold', 'level']);
 
@@ -46,6 +46,8 @@ export const BADGES: Badge[] = [
   b('wanderer', 'games', 5, 2, 'boot', 'Wędrowiec', 'Wanderer', 'Za ukończenie 5 rozgrywek.', 'For finishing 5 games.'),
   b('trail-veteran', 'games', 20, 3, 'boot', 'Weteran szlaków', 'Trail Veteran', 'Za ukończenie 20 rozgrywek.', 'For finishing 20 games.'),
   b('victor', 'wins', 1, 2, 'laurel', 'Zwycięzca', 'Victor', 'Za pierwsze zwycięstwo w grze.', 'For the first game won.'),
+  b('daily-first', 'dailies', 1, 2, 'star', 'Zdobywca dnia', 'Winner of the Day', 'Za ukończenie Gry dnia.', 'For finishing a Daily Game.'),
+  b('daily-week', 'dailies', 7, 3, 'crown', 'Wierny dniowi', 'Faithful to the Day', 'Za ukończenie 7 Gier dnia.', 'For finishing 7 Daily Games.'),
   b('champion', 'wins', 10, 3, 'crown', 'Czempion', 'Champion', 'Za 10 zwycięstw.', 'For 10 games won.'),
   b('stone-keeper', 'stone', 1, 2, 'gem', 'Strażnik Kamienia', 'Keeper of the Stone', 'Za oddanie Kamienia Początku na zamku.', 'For handing the Stone of Beginnings to a castle.'),
   b('tracker', 'hunts', 15, 1, 'deerSkull', 'Tropiciel', 'Tracker', 'Za 15 udanych polowań.', 'For 15 successful hunts.'),

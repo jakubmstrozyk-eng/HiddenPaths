@@ -1,3 +1,4 @@
+import { isDailySeed } from './daily';
 import { BADGES, MAX_DEEDS, type DeedId } from '@hp/content';
 import { landAt } from './mapgen';
 import type { GameState, LogEntry, PlayerState } from './state';
@@ -147,6 +148,7 @@ function deedsOf(state: GameState, player: PlayerState, entry: LogEntry): Deeds 
     case 'won':
       add('wins');
       if (entry.mode === 'stone') add('stone');
+      if (isDailySeed(state.seed)) add('dailies');
       break;
     default: break;
   }

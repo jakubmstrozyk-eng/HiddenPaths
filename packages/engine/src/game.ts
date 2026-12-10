@@ -1,3 +1,4 @@
+import { isDailySeed, payDaily } from './daily';
 import { ATTRIBUTES, ITEMS, QUIET_CARD, TERRAINS, bookReading, jewelrySlot } from '@hp/content';
 import { ensureJewelry, removeJewelry, wearJewelry } from './gear';
 import { cardPool, createCharacter, keepCards, spendPoints } from './character';
@@ -806,6 +807,7 @@ function afterAction(state: GameState, player: PlayerState) {
     state.winner = player.id;
     log(state, { type: 'won', player: player.id, mode: state.config.winMode, xp });
     payUnscathed(state);
+    if (isDailySeed(state.seed)) payDaily(state, player);
   }
 }
 

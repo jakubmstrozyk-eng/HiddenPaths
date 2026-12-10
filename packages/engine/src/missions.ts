@@ -113,6 +113,8 @@ export interface GameCareer {
   bestAttribute: number;
   rune: boolean;
   level: number;
+  /** This game was a Daily Game and the hero finished it (Jacob, 2026-12-10). */
+  daily?: number;
 }
 
 export function careerOf(player: PlayerState): GameCareer {
@@ -123,6 +125,7 @@ export function careerOf(player: PlayerState): GameCareer {
     bestAttribute: Math.max(0, ...Object.values(c.attributes)),
     rune: !!c.equipment.rune || !!player.counters[key('master')],
     level: c.level,
+    ...(player.counters.dailyWon ? { daily: player.counters.dailyWon } : {}),
   };
 }
 

@@ -4,6 +4,7 @@ import type { Locale, Text } from '@hp/content';
 const UI = {
   tagline: { pl: 'Świat zapadł się w mroku. Twoje kroki odsłaniają go na nowo', en: 'The world has sunk into darkness. Your steps reveal it anew' },
   newGame: { pl: 'Nowa gra', en: 'New game' },
+  daily: { pl: 'Gra dnia', en: 'Daily Game' },
   continue: { pl: 'Kontynuuj', en: 'Continue' },
   multiplayer: { pl: 'Gra wieloosobowa', en: 'Multiplayer' },
   settings: { pl: 'Ustawienia', en: 'Settings' },
