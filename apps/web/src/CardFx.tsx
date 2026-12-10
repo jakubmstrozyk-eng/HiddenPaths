@@ -60,7 +60,7 @@ const OVERRIDE: Record<string, Family> = {
   'trapper-poison-arrow': 'poison', 'trapper-piercing-arrow': 'shot', 'trapper-volley': 'shot', 'wraith-pierce': 'shot', 'wraith-aim': 'vision', 'wraith-triple-shot': 'shot', 'wraith-headshot': 'shot',
   'wraith-lookout': 'vision',
   // Gifts.
-  'gift-breath': 'heal', 'gift-path': 'travel', 'gift-plenty': 'food', 'gift-stone-eye': 'vision', 'gift-whisper': 'mind', 'gift-blessing': 'boost',
+  'gift-breath': 'heal', 'gift-path': 'travel', 'gift-plenty': 'food', 'gift-stone-eye': 'vision', 'gift-whisper': 'mind', 'gift-blessing': 'boost', 'gift-storm': 'flash', 'gift-shield': 'ward', 'gift-echo': 'mind', 'gift-star': 'beast',
 };
 
 export function familyOf(card: string): Family {

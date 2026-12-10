@@ -10,12 +10,20 @@ import type { GameState, LogEntry, PlayerState } from './state';
  * They join the hero's cards like any other and count toward the 5 a game. Only the Gifts listed here can be
  * earned yet: a Gift is added to this list once its effect is built, so no hero ever holds a card that does nothing.
  */
-export const GIFTS_BUILT = ['gift-breath', 'gift-path', 'gift-plenty', 'gift-stone-eye', 'gift-whisper', 'gift-blessing'];
+export const GIFTS_BUILT = ['gift-breath', 'gift-path', 'gift-plenty', 'gift-stone-eye', 'gift-whisper', 'gift-blessing', 'gift-storm', 'gift-shield', 'gift-echo', 'gift-star'];
 
 /** Rounds of one game without going hungry that earn the Gift of Plenty. */
 export const PLENTY_ROUNDS = 20;
 /** Daily Games finished that earn the Shadow of the Path. */
 export const PATH_DAILIES = 7;
+/** Foes defeated in one game that earn the Wrath of the Storm. */
+export const STORM_FOES = 25;
+/** Notice-board quests done in a won game (with no flight from a fight) that earn the Echo of the Master. */
+export const ECHO_QUESTS = 3;
+/** Beasts tamed over the hero's games that earn the Call of the Wild Star. */
+export const STAR_TAMED = 5;
+/** The Shield of Memories: Vitality must never fall below this share of the maximum in the game. */
+export const SHIELD_LOW = 0.3;
 /** Map sizes that count as a large map for the Breath of the World. */
 const LARGE: string[] = ['long', 'epic'];
 
@@ -42,7 +50,13 @@ function earned(state: GameState, player: PlayerState, entry: LogEntry): string[
     if (isDailySeed(state.seed) && (b?.base.dailies ?? 0) + (b?.deeds.dailies ?? 0) >= PATH_DAILIES) out.push('gift-path');
     // A Stone game won without dying once.
     if (entry.mode === 'stone' && !player.counters.deaths) out.push('gift-stone-eye');
+    // A game won with Vitality never under 30% (and never dead).
+    if (!player.counters.lowLife && !player.counters.deaths) out.push('gift-shield');
+    // A game won with 3 notice-board quests done and no flight from any fight.
+    if ((b?.deeds.quests ?? 0) >= ECHO_QUESTS && !player.counters.fledFight) out.push('gift-echo');
   }
+  if ((b?.deeds.foes ?? 0) >= STORM_FOES) out.push('gift-storm');
+  if ((b?.base.tamed ?? 0) + (b?.deeds.tamed ?? 0) >= STAR_TAMED) out.push('gift-star');
   // Every relic of the dungeon vaults found (the Blessing of the Day is given by the Daily Game's reward itself).
   if (entry.type === 'change' && entry.player === player.id && entry.change.what === 'item' && entry.change.amount > 0 && VAULT_ALL.every((id) => b?.seen?.uniques?.includes(id))) {
     out.push('gift-whisper');
@@ -58,6 +72,10 @@ export function trackGifts(state: GameState, entry: LogEntry, logIt: (e: LogEntr
   if (entry.type === 'gift' || entry.type === 'badge' || !('player' in entry)) return;
   const player = state.players.find((p) => p.id === entry.player);
   if (!player) return;
+  // What the Shield of Memories and the Echo of the Master look back on, noted as the game goes.
+  const c = player.character;
+  if (c.vitality < c.maxVitality * SHIELD_LOW) player.counters.lowLife = 1;
+  if (entry.type === 'combatEnded' && entry.result === 'fled') player.counters.fledFight = 1;
   for (const id of earned(state, player, entry)) grantGift(state, player, id, logIt);
 }
 

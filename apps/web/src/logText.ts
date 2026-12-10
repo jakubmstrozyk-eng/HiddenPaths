@@ -356,6 +356,10 @@ export function statusWords(what: string, amount: number | undefined, locale: Lo
     summoned: ['przybywa na pomoc', 'comes to help'], wall: [`ściana tarcz zatrzyma ${n} ciosy`, `the wall will stop ${n} blows`], walled: ['tarcze blokują cios', 'the shields stop the blow'],
     unarmed: ['włócznia tkwi we wrogu', 'the spear is in the foe'], pickedUp: ['podnosisz włócznię', 'you pick the spear up'],
     double: ['sobowtór staje obok ciebie', 'your double stands beside you'], fizzle: ['nic z tego', 'nothing comes of it'],
+    storm: [`piorun: −${n} Żyw. i traci następny ruch`, `lightning: −${n} Vitality and it loses its next move`],
+    memory: [`tarcza wspomnień pochłonie ${n} obrażeń`, `a shield of memories will take ${n} damage`], memoryHit: [`tarcza pochłania ${n} obrażeń`, `the shield takes ${n} damage`],
+    echo: ['echo mistrza: powtarzasz ostatnią kartę', 'echo of the master: you repeat your last card'],
+    star: ['cień zwierzęcia staje przy tobie', 'a beast\'s shade stands beside you'], starHit: [`cień gryzie: −${n} Żyw.`, `the shade bites: −${n} Vitality`],
     buff: ['działa', 'takes hold'], healed: [`+${n} Żyw., dolegliwości znikają`, `+${n} Vitality, ailments gone`], dodged: ['unik!', 'dodged!'], hit: ['trafienie', 'a hit'],
   };
   const w = words[what];

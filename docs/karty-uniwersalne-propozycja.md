@@ -1,6 +1,6 @@
 # Propozycja: uniwersalne karty umiejętności („Dary”)
 
-Status: **zatwierdzone przez Jacoba (2026-12-10), budowane etapami.** Etap 1 (zdobywanie, zapis, Oddech Świata, Cień Ścieżki, Dar Obfitości) i etap 2 (Oko Kamienia, Szept Starych, Błogosławieństwo Dnia) gotowe; 4 karty walki w etapie 3 (do tego czasu nie da się ich zdobyć).
+Status: **zatwierdzone przez Jacoba (2026-12-10) i zbudowane w 3 etapach** (PR #183, #184 i etap 3 z kartami walki). Wszystkie 10 Darów da się zdobyć.
 
 ## Założenia
 

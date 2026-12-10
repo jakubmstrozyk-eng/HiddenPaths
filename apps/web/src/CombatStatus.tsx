@@ -164,6 +164,12 @@ export function heroStatuses(game: GameState, me: PlayerState, combat: CombatSta
   if (combat.wall) {
     out.push({ key: 'wall', icon: '▥', tone: 'buff', mark: 'barrier', name: cardName('guardian-shield-wall', locale), short: pl ? `zatrzyma jeszcze ${combat.wall} ciosy` : `stops ${combat.wall} more blows`, effect: pl ? `Tarcze zatrzymają jeszcze ${combat.wall} celne ciosy.` : `The shields will stop ${combat.wall} more blows.`, duration: pl ? 'aż zatrzymają 3 ciosy' : 'until they stop 3 blows' });
   }
+  if (combat.memoryShield) {
+    out.push({ key: 'memory', icon: '◈', tone: 'buff', mark: 'barrier', name: cardName('gift-shield', locale), short: pl ? `pochłonie jeszcze ${combat.memoryShield} obr.` : `takes ${combat.memoryShield} more damage`, effect: pl ? `Tarcza pochłonie jeszcze ${combat.memoryShield} obrażeń.` : `The shield will take ${combat.memoryShield} more damage.`, duration: pl ? 'aż pochłonie 6 obrażeń' : 'until it has taken 6 damage' });
+  }
+  if (combat.starShade) {
+    out.push({ key: 'star', icon: '✶', tone: 'buff', name: cardName('gift-star', locale), short: pl ? '3 obr. wrogowi co rundę' : '3 damage to a foe each round', effect: pl ? 'Cień zwierzęcia co rundę gryzie wroga za 3 obrażenia, zawsze trafia.' : 'The beast\'s shade bites a foe for 3 damage every round, never missing.', duration: thisFight });
+  }
   if (combat.unarmed) {
     out.push({ key: 'unarmed', icon: '⚔', tone: 'debuff', name: pl ? 'Bez włóczni' : 'No spear', short: pl ? 'następny atak: podniesienie' : 'next attack picks it up', effect: pl ? 'Włócznia tkwi we wrogu: następny atak to podniesienie jej.' : 'The spear is in the foe: your next attack picks it up.', duration: pl ? 'następny atak' : 'your next attack' });
   }

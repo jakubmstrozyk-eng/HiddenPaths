@@ -60,6 +60,8 @@ const INSTANT = [
   // Levels 5 to 9: calls, buffs and moves where only the foes throw.
   'trapper-dog', 'elder-mistral', 'elder-beast-form', 'diver-toxin', 'explorer-flashbang', 'warrior-banner', 'guardian-sign', 'guardian-field', 'guardian-shield-wall',
   'druid-totem', 'druid-raven', 'druid-nature-force', 'druid-shapeshift', 'runemaster-honour', 'cavedelver-stone-skin', 'wraith-untouchable',
+  // Gifts: no throw of the hero's own (the Storm and the Echo go at the chosen foe).
+  'gift-storm', 'gift-shield', 'gift-echo', 'gift-star',
 ];
 /** Combat penalty (or bonus) of the attacking cards, shown on the shield before the throw. */
 const CARD_HIT: Record<string, number> = {
@@ -447,7 +449,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   }, [land]);
   const onFoe = land && ['poison', 'trap', 'flash', 'mind', 'fire', 'quake'].includes(land.family);
   const playCard = (card: string) => {
-    if (INSTANT.includes(card)) makeMove({ move: 'card', card, ...(card === 'warrior-strategist' ? { target: (chosen ?? alive[0])?.uid } : {}) });
+    if (INSTANT.includes(card)) makeMove({ move: 'card', card, ...(['warrior-strategist', 'gift-storm', 'gift-echo'].includes(card) ? { target: (chosen ?? alive[0])?.uid } : {}) });
     else openPrompt({ card });
   };
   const promptCard = typeof prompt === 'object' && prompt && 'card' in prompt ? prompt.card : undefined;
