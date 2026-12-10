@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SCENE_STORIES } from '../../content/src/world-stories';
 import { QUEST_GOLD, QUEST_XP, RACES, WORLD_LOCATIONS, WORLD_QUESTS, WORLD_ROADS, WORLD_SCENES, WORLD_TERRITORIES, territoryLocations } from '@hp/content';
 import { applyWorld, createGame, heroCharacter, knowsLocation, landAfterGame, newWorld, sceneChoices, worldRoads, type HeroWorld } from '../src/index';
 
@@ -120,5 +121,21 @@ describe('fixed world', () => {
     while (w.territory === 'keepers' && game < 50) w = landAfterGame(start, `g${game++}`, 'h');
     expect(w.territory).not.toBe('keepers');
     for (const l of territoryLocations(w.territory)) expect(knowsLocation(w, l.id)).toBe(l.id === w.location);
+  });
+
+  it('written scene stories have both languages, a drawing key, no placeholder line and no shouting', () => {
+    for (const [id, story] of Object.entries(SCENE_STORIES)) {
+      const scene = WORLD_SCENES[id]!;
+      expect(scene, id).toBeTruthy();
+      const texts = [story.text, story.pass, ...(story.fail ? [story.fail] : []), ...(story.act ? [story.act] : [])];
+      for (const x of texts) {
+        expect(x.pl.length, id).toBeGreaterThan(3);
+        expect(x.en.length, id).toBeGreaterThan(3);
+        expect(x.pl + x.en, id).not.toMatch(/Tu pojawi|goes here|!/);
+      }
+      expect(story.pic, id).toBeTruthy();
+      if (scene.stages.start!.options[0]!.test) expect(story.fail, id).toBeTruthy();
+    }
+    expect(Object.keys(SCENE_STORIES).length).toBeGreaterThanOrEqual(16);
   });
 });
