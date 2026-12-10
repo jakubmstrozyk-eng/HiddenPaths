@@ -83,6 +83,42 @@ export const ART_V2: Record<string, ReactNode> = {
       <text x={32} y={35} textAnchor="middle" fontSize={11} fontWeight={800} fill="#7a4a00">+10</text>
     </>
   ),
+  'gift-storm': (
+    <>
+      {giftHalo('gs-h')}
+      <path d="M10 24 Q8 12 20 12 Q24 4 34 6 Q44 4 48 12 Q58 12 56 24 Z" fill="#5a6488" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M16 18 Q24 14 30 16" stroke="#9aa8d0" strokeWidth={2} fill="none" strokeLinecap="round" />
+      <path d="M34 24 L24 40 L32 40 L26 60 L44 34 L35 34 L42 24 Z" fill="#ffe24a" stroke={O} strokeWidth={2} strokeLinejoin="round" />
+      <path d="M33 28 L28 37" stroke="#fff" strokeWidth={1.6} strokeLinecap="round" />
+    </>
+  ),
+  'gift-shield': (
+    <>
+      {giftHalo('gsh-h')}
+      <defs><linearGradient id="gsh-s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d8ecff" /><stop offset="1" stopColor="#6a8ac8" /></linearGradient></defs>
+      <path d="M32 6 L54 14 Q54 40 32 58 Q10 40 10 14 Z" fill="url(#gsh-s)" fillOpacity={0.85} stroke={O} strokeWidth={2.4} strokeLinejoin="round" />
+      <path d="M20 20 Q26 26 22 34 M32 16 Q36 26 30 32 Q26 38 32 46 M44 20 Q38 28 42 36" stroke="#fff6d0" strokeWidth={1.8} fill="none" strokeLinecap="round" opacity={0.9} />
+      <circle cx={22} cy={34} r={1.8} fill="#ffe9a0" /><circle cx={32} cy={46} r={1.8} fill="#ffe9a0" /><circle cx={42} cy={36} r={1.8} fill="#ffe9a0" />
+    </>
+  ),
+  'gift-echo': (
+    <>
+      {giftHalo('ge-h')}
+      <path d="M18 50 Q10 40 14 30 L22 14 Q26 10 28 16 L26 28 L36 12 Q40 8 42 14 L36 30 L44 20 Q48 16 50 22 L42 40 Q38 52 28 54 Z" fill="#e8b888" stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M12 26 Q6 32 12 40 M8 20 Q-1 32 8 46" stroke="#ffd66a" strokeWidth={2} fill="none" strokeLinecap="round" opacity={0.9} />
+      <path d="M52 30 Q58 36 52 44 M56 24 Q65 36 56 50" stroke="#ffd66a" strokeWidth={2} fill="none" strokeLinecap="round" opacity={0.9} />
+    </>
+  ),
+  'gift-star': (
+    <>
+      {giftHalo('gst-h')}
+      <path d="M12 46 Q14 30 26 26 L30 14 L36 24 Q50 24 54 38 Q56 48 46 52 L20 54 Q12 54 12 46 Z" fill="#4a4a7a" fillOpacity={0.85} stroke={O} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M30 14 L26 6 L34 12" fill="#4a4a7a" stroke={O} strokeWidth={1.8} strokeLinejoin="round" />
+      <circle cx={42} cy={36} r={2.4} fill="#bfefff" />
+      <path d="M50 8 l2.5 5 l5.5 .8 l-4 3.8 l1 5.4 l-5 -2.6 l-5 2.6 l1 -5.4 l-4 -3.8 l5.5 -.8 Z" fill="#fff4c0" stroke="#c8901e" strokeWidth={1.2} strokeLinejoin="round" />
+      <path d="M18 46 Q24 42 30 46" stroke="#8a8ac8" strokeWidth={1.6} fill="none" strokeLinecap="round" />
+    </>
+  ),
   'gift-plenty': (
     <>
       {giftHalo('gpl-h')}

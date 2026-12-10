@@ -29,6 +29,8 @@ const FIGHT_PLAY = [
   'mystic-void-bolt', 'mystic-illusion', 'mystic-healing', 'mystic-double', 'mystic-chasm', 'guardian-sign', 'guardian-field', 'guardian-claw', 'guardian-shield-wall', 'guardian-spear',
   'wraith-pierce', 'wraith-aim', 'wraith-untouchable', 'wraith-triple-shot', 'wraith-headshot', 'druid-totem', 'druid-raven', 'druid-nature-force', 'druid-forest-lord', 'druid-shapeshift',
   'runemaster-honour', 'runemaster-hammer', 'runemaster-rend', 'cavedelver-dynamite', 'cavedelver-flamethrower', 'cavedelver-stone-skin',
+  // Gifts (Jacob, 2026-12-10).
+  'gift-storm', 'gift-shield', 'gift-echo', 'gift-star',
 ];
 /** Cards used through another button: at camp, when preparing food, in a city, or not yet in the game. */
 const ELSEWHERE: Record<string, 'later' | 'camp' | 'cook' | 'city' | 'town'> = {

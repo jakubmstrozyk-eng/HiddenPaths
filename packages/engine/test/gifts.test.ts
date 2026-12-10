@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GIFT_CARDS, VAULT_RELICS, isGift } from '@hp/content';
 import {
-  GIFTS_BUILT, PLENTY_ROUNDS, Rng, dailyConfig, dailyRunBefore, heroTest, payDaily, worldView, applyAction, cardPool, createGame, currentPlayer, legalActions, neighbours, playableCards, refreshCards, validateGrowth,
+  GIFTS_BUILT, PLENTY_ROUNDS, Rng, STORM_DAMAGE, MEMORY_SHIELD, STAR_DAMAGE, combatMoves, combatTurn, startCombat, dailyConfig, dailyRunBefore, heroTest, payDaily, worldView, applyAction, cardPool, createGame, currentPlayer, legalActions, neighbours, playableCards, refreshCards, validateGrowth,
   type CharacterInput, type GameConfig, type GameState, type PlayerState,
 } from '../src';
 import { log } from '../src/progress';
@@ -26,17 +26,18 @@ describe('Gifts (Jacob, 2026-12-10)', () => {
     const s = game('long');
     const p = currentPlayer(s);
     won(s, p);
+    const breaths = () => s.log.filter((e) => e.type === 'gift' && e.card === 'gift-breath').length;
     expect(cardPool(p.character)).toContain('gift-breath');
-    expect(s.log.filter((e) => e.type === 'gift')).toHaveLength(1);
+    expect(breaths()).toBe(1);
     won(s, p);
-    expect(s.log.filter((e) => e.type === 'gift')).toHaveLength(1);
+    expect(breaths()).toBe(1);
   });
 
   it('a small map earns nothing', () => {
     const s = game('short');
     const p = currentPlayer(s);
     won(s, p);
-    expect(cardPool(p.character).some(isGift)).toBe(false);
+    expect(cardPool(p.character)).not.toContain('gift-breath');
   });
 
   it('the 7th Daily Game finished earns the Shadow of the Path', () => {
@@ -187,5 +188,92 @@ describe('Gifts (Jacob, 2026-12-10)', () => {
     expect(me.effects.find((e) => e.id === 'blessing')).toMatchObject({ amount: 10, untilRound: s.round + 6 });
     refreshCards(me);
     expect(playableCards(s, me)).not.toContain('gift-blessing');
+  });
+
+  describe('in a fight', () => {
+    const fighter = () => {
+      const s = game();
+      const p = currentPlayer(s);
+      p.character.vitality = p.character.maxVitality = 40;
+      return { s, p };
+    };
+
+    it('Wrath of the Storm deals 8 past armour, stuns, and rests until camp', () => {
+      const { s, p } = fighter();
+      p.character.cards.push('gift-storm');
+      const combat = startCombat(worldView(s), ['bear']);
+      const before = combat.foes[0]!.vitality;
+      const { events } = combatTurn(worldView(s), p, combat, { move: 'card', card: 'gift-storm', target: 'bear-1' }, new Rng(3));
+      expect(events.some((e) => e.type === 'status' && e.what === 'storm' && e.amount === STORM_DAMAGE)).toBe(true);
+      expect(before - combat.foes[0]!.vitality).toBeGreaterThanOrEqual(STORM_DAMAGE);
+      expect(combatMoves(p, combat).some((m) => m.move === 'card' && m.card === 'gift-storm')).toBe(false);
+    });
+
+    it('Shield of Memories takes the next 6 damage', () => {
+      for (let seed = 1; seed < 60; seed++) {
+        const { s, p } = fighter();
+        p.character.cards.push('gift-shield');
+        const combat = startCombat(worldView(s), ['bear']);
+        const { events } = combatTurn(worldView(s), p, combat, { move: 'card', card: 'gift-shield' }, new Rng(seed));
+        const took = events.filter((e) => e.type === 'status' && e.what === 'memoryHit').reduce((n, e) => n + ((e as { amount?: number }).amount ?? 0), 0);
+        if (!took) continue;
+        expect(took + (combat.memoryShield ?? 0)).toBe(MEMORY_SHIELD);
+        return;
+      }
+      throw new Error('the bear never landed a blow');
+    });
+
+    it('Call of the Wild Star bites a foe for 3 every round', () => {
+      const { s, p } = fighter();
+      p.character.cards.push('gift-star');
+      const combat = startCombat(worldView(s), ['bear']);
+      combatTurn(worldView(s), p, combat, { move: 'card', card: 'gift-star' }, new Rng(4));
+      expect(combat.starShade).toBe(true);
+      const { events } = combatTurn(worldView(s), p, combat, { move: 'parry' }, new Rng(5));
+      expect(events.some((e) => e.type === 'status' && e.what === 'starHit' && e.amount === STAR_DAMAGE)).toBe(true);
+    });
+
+    it('Echo of the Master repeats the last profession card without spending its use', () => {
+      const s = onMap(createGame('echo', cfg(), [{ id: 'p1', character: { name: 'A', race: 'humans', profession: 'warrior', bonus: { com: 10 }, missions: ['hunter'] } }]));
+      const p = currentPlayer(s);
+      p.character.vitality = p.character.maxVitality = 60;
+      p.character.cards.push('gift-echo');
+      const combat = startCombat(worldView(s), ['bear']);
+      expect(combatMoves(p, combat).some((m) => m.move === 'card' && m.card === 'gift-echo')).toBe(false);
+      combatTurn(worldView(s), p, combat, { move: 'card', card: 'warrior-rations' }, new Rng(2));
+      const left = p.counters['spent:warrior-rations'];
+      expect(combat.lastCard?.card).toBe('warrior-rations');
+      const { events } = combatTurn(worldView(s), p, combat, { move: 'card', card: 'gift-echo' }, new Rng(3));
+      expect(events.some((e) => e.type === 'status' && e.what === 'echo')).toBe(true);
+      expect(p.counters['spent:warrior-rations']).toBe(left);
+      expect(p.counters['used:gift-echo']).toBe(1);
+    });
+  });
+
+  it('25 foes in one game earn the Wrath of the Storm; 5 tamed beasts the Call of the Wild Star', () => {
+    const s = game();
+    const p = currentPlayer(s);
+    p.badges = { base: { tamed: 4 }, had: [], deeds: { foes: 24 }, got: [] };
+    log(s, { type: 'combat', player: p.id, event: { type: 'foeDown', uid: 'wolf-1', enemy: 'wolf' } });
+    expect(cardPool(p.character)).toContain('gift-storm');
+    log(s, { type: 'companion', player: p.id, uid: 'pet-wolf-1', tame: true, bond: 3 } as never);
+    expect(cardPool(p.character)).toContain('gift-star');
+  });
+
+  it('a won game with life never under 30% earns the Shield; with 3 quests and no flight the Echo', () => {
+    const s = game();
+    const p = currentPlayer(s);
+    p.badges = { base: {}, had: [], deeds: { quests: 3 }, got: [] };
+    won(s, p);
+    expect(cardPool(p.character)).toEqual(expect.arrayContaining(['gift-shield', 'gift-echo']));
+    const low = game(undefined, 'gifts-low');
+    const q = currentPlayer(low);
+    q.badges = { base: {}, had: [], deeds: { quests: 3 }, got: [] };
+    q.character.vitality = 1;
+    log(low, { type: 'combatEnded', player: q.id, result: 'fled', xp: 0 });
+    q.character.vitality = q.character.maxVitality;
+    won(low, q);
+    expect(cardPool(q.character)).not.toContain('gift-shield');
+    expect(cardPool(q.character)).not.toContain('gift-echo');
   });
 });

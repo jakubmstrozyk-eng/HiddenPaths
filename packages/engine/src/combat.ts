@@ -1,5 +1,5 @@
 import {
-  ENEMIES, HIT_LOCATIONS, ITEMS,
+  ENEMIES, HIT_LOCATIONS, ITEMS, isGift,
   type ArmourSlot, type Attribute, type Enemy, type Outcome, type WeaponItem,
 } from '@hp/content';
 import { DIFFICULTIES } from './config';
@@ -128,6 +128,13 @@ export interface CombatState {
   wet?: boolean;
   /** Hits the hero took on each spot of the body this fight: the 2nd on a spot deals +2, the 3rd and later x2. */
   scars?: Scars;
+  // Gifts (Jacob, 2026-12-10).
+  /** The last profession card the hero played in this fight, for Echo of the Master. */
+  lastCard?: { card: string; target?: string };
+  /** Shield of Memories: damage it still takes before it is gone. */
+  memoryShield?: number;
+  /** Call of the Wild Star: the beast's shade strikes a foe every round until the fight ends. */
+  starShade?: boolean;
   /**
    * People of the event fighting on the hero's side (Jacob, 2026-12-04: the caravan's guard, the young Sunborn):
    * they stand under the hero, strike the hero's target on their own and may be struck. They leave with the fight.
@@ -256,7 +263,8 @@ export const FIGHT_ILLS = ['poison', 'rot', 'burn'];
 export type CardStatus =
   | 'asleep' | 'sleeping' | 'woke' | 'dazed' | 'spiced' | 'gash' | 'shattered' | 'burning' | 'burnedOut' | 'burnedDown'
   | 'fled' | 'void' | 'fell' | 'stays' | 'gale' | 'venom' | 'rising' | 'bloodlust' | 'summoned' | 'wall' | 'walled'
-  | 'unarmed' | 'pickedUp' | 'double' | 'fizzle' | 'buff' | 'healed' | 'dodged' | 'hit';
+  | 'unarmed' | 'pickedUp' | 'double' | 'fizzle' | 'buff' | 'healed' | 'dodged' | 'hit'
+  | 'storm' | 'memory' | 'memoryHit' | 'echo' | 'star' | 'starHit';
 
 export type CombatResult = 'ongoing' | 'won' | 'lost' | 'fled' | 'hidden' | 'enthralled';
 
@@ -374,6 +382,12 @@ export function combatMoves(actor: ActorState, combat: CombatState): CombatMove[
   if (cards.includes('wraith-mist') && !isSpent(actor, 'wraith-mist')) moves.push({ move: 'card', card: 'wraith-mist' });
   if (cards.includes('cavedelver-blind') && !combat.blindUsed && alive.length) moves.push({ move: 'card', card: 'cavedelver-blind' });
   if (target) moves.push(...highCardMoves(actor, combat, target.target));
+  // Gifts, renewed at camp.
+  const gift = (card: string) => cards.includes(card) && !isSpent(actor, card);
+  if (gift('gift-storm') && target) moves.push({ move: 'card', card: 'gift-storm', target: target.target });
+  if (gift('gift-shield') && !combat.memoryShield) moves.push({ move: 'card', card: 'gift-shield' });
+  if (gift('gift-star') && !combat.starShade && alive.length) moves.push({ move: 'card', card: 'gift-star' });
+  if (gift('gift-echo') && combat.lastCard && target) moves.push({ move: 'card', card: 'gift-echo', target: combat.lastCard.target && alive.some((f) => f.uid === combat.lastCard!.target) ? combat.lastCard.target : target.target });
   return moves;
 }
 
@@ -399,6 +413,12 @@ export const boundCompanions = (actor: Pick<ActorState, 'companions'>) => (actor
 /** Lord of the Forest: a beast of at most 20 Vitality, while the Druid has room for it. */
 export const canRule = (actor: Pick<ActorState, 'companions' | 'character'>, foe: Foe) =>
   ENEMIES[foe.enemy]!.kind === 'beast' && foe.vitality <= MASTER_MAX_VITALITY && boundCompanions(actor) < maxCompanions(actor);
+/** Gifts in a fight: Wrath of the Storm's damage, the Shield of Memories, the Wild Star's shade. */
+export const STORM_DAMAGE = 8;
+export const MEMORY_SHIELD = 6;
+export const STAR_DAMAGE = 3;
+/** Cards Echo of the Master does not repeat: they need a foe that fits them (a beast to tame, a blade to knock away). */
+const NO_ECHO = ['druid-companion', 'explorer-disarm', 'elder-beast-master', 'druid-forest-lord'];
 /** Beheading: a foe of at most this much Vitality dies at one blow. */
 export const BEHEAD_MAX = 20;
 /** Headshot: the Vitality the shot takes. */
@@ -855,6 +875,25 @@ export function combatTurn(
       case 'trapper-piercing-arrow':
         if (target) swing(target, { bonus: 4, pierce: true, card });
         break;
+      case 'gift-storm':
+        // Wrath of the Storm: lightning that always lands, 8 damage past armour, and the foe loses its next move.
+        actor.counters[`used:${card}`] = 1;
+        if (!target) break;
+        target.vitality -= STORM_DAMAGE;
+        target.stunned = true;
+        events.push({ type: 'status', uid: target.uid, card, what: 'storm', amount: STORM_DAMAGE });
+        if (target.vitality <= 0) events.push({ type: 'foeDown', uid: target.uid, enemy: target.enemy });
+        break;
+      case 'gift-shield':
+        actor.counters[`used:${card}`] = 1;
+        combat.memoryShield = MEMORY_SHIELD;
+        events.push({ type: 'status', uid: HERO, card, what: 'memory', amount: MEMORY_SHIELD });
+        break;
+      case 'gift-star':
+        actor.counters[`used:${card}`] = 1;
+        combat.starShade = true;
+        events.push({ type: 'status', uid: HERO, card, what: 'star' });
+        break;
       case 'trapper-volley':
         used(card);
         shots(5, -10);
@@ -1137,187 +1176,208 @@ export function combatTurn(
         if (weapon.reload) combat.reloading = true;
         break;
       }
-      case 'card':
-        switch (move.card) {
-          case 'warrior-heavy-swing': {
-            // Heavy Swing: Combat -10, damage +4, on every blow of the move.
-            const swings = attacksPerTurn(actor);
-            for (let i = 0; i < swings; i++) {
-              const target = targetOf(move.target);
-              if (!target) break;
-              swing(target, { mod: -10, bonus: 4, card: move.card });
+      case 'card': {
+        /** One card played as the move; Echo of the Master (a Gift) plays the last one again through here. */
+        const playCardMove = (move: Extract<CombatMove, { move: 'card' }>) => {
+            switch (move.card) {
+              case 'warrior-heavy-swing': {
+                // Heavy Swing: Combat -10, damage +4, on every blow of the move.
+                const swings = attacksPerTurn(actor);
+                for (let i = 0; i < swings; i++) {
+                  const target = targetOf(move.target);
+                  if (!target) break;
+                  swing(target, { mod: -10, bonus: 4, card: move.card });
+                }
+                break;
+              }
+              case 'trapper-poison-arrow': {
+                // Poisoned Arrow: a bow or crossbow shot that poisons on a hit; 2 a fight (Jacob, 2026-11-26).
+                combat.arrows = (combat.arrows ?? 0) + 1;
+                const target = targetOf(move.target);
+                if (target) swing(target, { poison: true, card: move.card });
+                break;
+              }
+              case 'diver-blowpipe': {
+                // Blowpipe: one poisoned dart (S-2); a hit poisons the foe.
+                const target = targetOf(move.target);
+                if (target) swing(target, { power: -2, poison: true, card: move.card });
+                break;
+              }
+              case 'cavedelver-whirling-axe':
+                // Whirling Axe: a separate Combat test against each foe, up to 3; each may dodge with Dexterity.
+                for (const target of alive().slice(0, 3)) swing(target, { dodge: true, card: move.card });
+                break;
+              case 'explorer-disarm': {
+                // Disarm: a plain blow; a foe it hits tests Dexterity or loses its weapon.
+                const target = targetOf(move.target);
+                if (!target || !canDisarm(target)) throw new EngineError('combat.target', 'That foe cannot be disarmed.');
+                if (swing(target, { card: move.card }) && target.vitality > 0) {
+                  const result = test(rng, ENEMIES[target.enemy]!.dex);
+                  if (!result.success) target.disarmed = true;
+                  events.push({ type: 'disarm', uid: target.uid, result, kept: result.success });
+                }
+                break;
+              }
+              case 'druid-companion': {
+                // Companion: a Charisma test tames a weak beast; it leaves the fight and follows the Druid.
+                const target = targetOf(move.target);
+                if (!target || !canTame(actor, target)) throw new EngineError('combat.target', 'That beast cannot be tamed.');
+                const result = ht('cha', focus);
+                events.push({ type: 'tame', uid: target.uid, result });
+                if (result.success) {
+                  const n = (actor.counters.tamed ?? 0) + 1;
+                  actor.counters.tamed = n;
+                  (actor.companions ??= []).push({
+                    uid: `pet-${target.enemy}-${n}`,
+                    enemy: target.enemy, vitality: target.vitality, maxVitality: target.maxVitality, bond: 1, tame: false,
+                  });
+                  target.tamed = true;
+                  target.vitality = 0;
+                }
+                break;
+              }
+              case 'guardian-stance':
+                combat.stances = stancesTaken(combat) + 1;
+                delete combat.stanceUsed;
+                events.push({ type: 'stance' });
+                break;
+              case 'elder-herb':
+                events.push({ type: 'card', card: move.card, amount: healingHerb(actor) });
+                break;
+              case 'explorer-bandages':
+                events.push({ type: 'card', card: move.card, amount: bandage(actor) });
+                break;
+              case 'runemaster-empower':
+                empower(world.round, actor);
+                events.push({ type: 'card', card: move.card, amount: 2 });
+                break;
+              case 'mystic-barrier': {
+                const result = ht('int', focus + magicBonus(world, actor));
+                if (result.success) combat.barrier = true;
+                events.push({ type: 'barrier', result });
+                break;
+              }
+              case 'trapper-trap':
+                // Setting a trap in a fight takes the hero's whole round; it springs when the next one starts.
+                combat.trap = true;
+                events.push({ type: 'card', card: move.card });
+                break;
+              case 'warrior-rations':
+                eatRations(world.round, actor);
+                events.push({ type: 'card', card: move.card });
+                break;
+              case 'wraith-leaves':
+                events.push({ type: 'card', card: move.card, amount: useLeaves(actor) });
+                break;
+              case 'diver-fillet': {
+                // Filleting: one hard blow (−10) that opens a deep wound.
+                const target = targetOf(move.target);
+                if (target) swing(target, { mod: -10, wound: true, card: move.card });
+                break;
+              }
+              case 'druid-fangs': {
+                // Fangs: a very hard bite (−20) of power S−1; it makes the foe bleed and may tear it open.
+                const target = targetOf(move.target);
+                if (target) swing(target, { mod: -20, power: -1, tear: true, card: move.card });
+                break;
+              }
+              case 'elder-beast-master': {
+                const target = targetOf(move.target);
+                if (!target || !canMaster(actor, target)) throw new EngineError('combat.target', 'That beast cannot be mastered.');
+                const step = target.controlled ?? 0;
+                const result = ht('cha', focus + MASTER_STEPS[step]!);
+                if (!result.success) {
+                  delete target.controlled;
+                  delete target.held;
+                  events.push({ type: 'master', uid: target.uid, result, step: step + 1 });
+                  break;
+                }
+                target.controlled = step + 1;
+                const companion = target.controlled >= MASTER_STEPS.length;
+                events.push({ type: 'master', uid: target.uid, result, step: step + 1, ...(companion ? { companion } : {}) });
+                if (companion) {
+                  const n = (actor.counters.tamed ?? 0) + 1;
+                  actor.counters.tamed = n;
+                  (actor.companions ??= []).push({
+                    uid: `pet-${target.enemy}-${n}`, enemy: target.enemy, vitality: target.vitality, maxVitality: target.maxVitality, bond: BOND_NEEDED, tame: true,
+                  });
+                  target.tamed = true;
+                  target.vitality = 0;
+                } else target.held = true;
+                break;
+              }
+              case 'diver-camouflage': {
+                // Camouflage: the Diver hides; any foe that passes an Intelligence test spots them.
+                const hero = ht('dex', focus);
+                const foes = alive().map((f) => ({ uid: f.uid, result: test(rng, ENEMIES[f.enemy]!.int) }));
+                hidden = hero.success && foes.every((f) => !f.result.success);
+                events.push({ type: 'hide', hero, foes, hidden });
+                break;
+              }
+              case 'explorer-smoke': {
+                // Smoke Bomb: the flight is one plain Dexterity test, no foe rolls against it.
+                const hero = ht('dex', focus + vigilance);
+                fled = hero.success;
+                events.push({ type: 'flee', success: fled, hero, card: move.card });
+                break;
+              }
+              case 'warrior-strategist': {
+                // Strategist: a round spent studying one foe; then +10 Combat against every foe of its kind.
+                combat.studied = true;
+                const studied = targetOf(move.target);
+                if (studied) combat.studiedKind = studied.enemy;
+                events.push({ type: 'card', card: move.card, amount: 10 });
+                break;
+              }
+              case 'mystic-vines': {
+                const target = targetOf(move.target);
+                if (!target) break;
+                const result = ht('int', focus);
+                if (result.success) target.vined = true;
+                events.push({ type: 'vines', uid: target.uid, by: 'hero', result, bound: result.success });
+                break;
+              }
+              case 'wraith-mist':
+                actor.counters['used:wraith-mist'] = 1;
+                combat.mist = combat.turn;
+                events.push({ type: 'card', card: move.card });
+                break;
+              default:
+                highCard(move.card, move.target);
+                break;
+              case 'cavedelver-blind': {
+                // Blinding Light: every foe that fails a Dexterity test is blind until it has struck once more. Once a fight.
+                combat.blindUsed = true;
+                const foes = alive().map((f) => ({ uid: f.uid, result: test(rng, ENEMIES[f.enemy]!.dex, foeMod(f, 'dex')) }));
+                for (const { uid, result } of foes) {
+                  if (result.success) continue;
+                  const foe = combat.foes.find((f) => f.uid === uid)!;
+                  foe.blindUntil = acted.has(uid) ? combat.turn + 1 : combat.turn;
+                }
+                events.push({ type: 'blind', foes });
+                break;
+              }
             }
-            break;
+        };
+        if (move.card === 'gift-echo') {
+          // Echo of the Master: the last profession card of this fight once more, for free (no use, Stamina or fight limit spent).
+          actor.counters['used:gift-echo'] = 1;
+          const last = combat.lastCard!;
+          const keep = { spent: actor.counters[`spent:${last.card}`], used: actor.counters[`used:${last.card}`], once: [...(combat.once ?? [])], stamina: actor.staminaLeft };
+          events.push({ type: 'status', uid: HERO, card: 'gift-echo', what: 'echo' });
+          playCardMove({ move: 'card', card: last.card, target: move.target ?? last.target });
+          for (const [key, value] of [[`spent:${last.card}`, keep.spent], [`used:${last.card}`, keep.used]] as const) {
+            if (value === undefined) delete actor.counters[key];
+            else actor.counters[key] = value;
           }
-          case 'trapper-poison-arrow': {
-            // Poisoned Arrow: a bow or crossbow shot that poisons on a hit; 2 a fight (Jacob, 2026-11-26).
-            combat.arrows = (combat.arrows ?? 0) + 1;
-            const target = targetOf(move.target);
-            if (target) swing(target, { poison: true, card: move.card });
-            break;
-          }
-          case 'diver-blowpipe': {
-            // Blowpipe: one poisoned dart (S-2); a hit poisons the foe.
-            const target = targetOf(move.target);
-            if (target) swing(target, { power: -2, poison: true, card: move.card });
-            break;
-          }
-          case 'cavedelver-whirling-axe':
-            // Whirling Axe: a separate Combat test against each foe, up to 3; each may dodge with Dexterity.
-            for (const target of alive().slice(0, 3)) swing(target, { dodge: true, card: move.card });
-            break;
-          case 'explorer-disarm': {
-            // Disarm: a plain blow; a foe it hits tests Dexterity or loses its weapon.
-            const target = targetOf(move.target);
-            if (!target || !canDisarm(target)) throw new EngineError('combat.target', 'That foe cannot be disarmed.');
-            if (swing(target, { card: move.card }) && target.vitality > 0) {
-              const result = test(rng, ENEMIES[target.enemy]!.dex);
-              if (!result.success) target.disarmed = true;
-              events.push({ type: 'disarm', uid: target.uid, result, kept: result.success });
-            }
-            break;
-          }
-          case 'druid-companion': {
-            // Companion: a Charisma test tames a weak beast; it leaves the fight and follows the Druid.
-            const target = targetOf(move.target);
-            if (!target || !canTame(actor, target)) throw new EngineError('combat.target', 'That beast cannot be tamed.');
-            const result = ht('cha', focus);
-            events.push({ type: 'tame', uid: target.uid, result });
-            if (result.success) {
-              const n = (actor.counters.tamed ?? 0) + 1;
-              actor.counters.tamed = n;
-              (actor.companions ??= []).push({
-                uid: `pet-${target.enemy}-${n}`,
-                enemy: target.enemy, vitality: target.vitality, maxVitality: target.maxVitality, bond: 1, tame: false,
-              });
-              target.tamed = true;
-              target.vitality = 0;
-            }
-            break;
-          }
-          case 'guardian-stance':
-            combat.stances = stancesTaken(combat) + 1;
-            delete combat.stanceUsed;
-            events.push({ type: 'stance' });
-            break;
-          case 'elder-herb':
-            events.push({ type: 'card', card: move.card, amount: healingHerb(actor) });
-            break;
-          case 'explorer-bandages':
-            events.push({ type: 'card', card: move.card, amount: bandage(actor) });
-            break;
-          case 'runemaster-empower':
-            empower(world.round, actor);
-            events.push({ type: 'card', card: move.card, amount: 2 });
-            break;
-          case 'mystic-barrier': {
-            const result = ht('int', focus + magicBonus(world, actor));
-            if (result.success) combat.barrier = true;
-            events.push({ type: 'barrier', result });
-            break;
-          }
-          case 'trapper-trap':
-            // Setting a trap in a fight takes the hero's whole round; it springs when the next one starts.
-            combat.trap = true;
-            events.push({ type: 'card', card: move.card });
-            break;
-          case 'warrior-rations':
-            eatRations(world.round, actor);
-            events.push({ type: 'card', card: move.card });
-            break;
-          case 'wraith-leaves':
-            events.push({ type: 'card', card: move.card, amount: useLeaves(actor) });
-            break;
-          case 'diver-fillet': {
-            // Filleting: one hard blow (−10) that opens a deep wound.
-            const target = targetOf(move.target);
-            if (target) swing(target, { mod: -10, wound: true, card: move.card });
-            break;
-          }
-          case 'druid-fangs': {
-            // Fangs: a very hard bite (−20) of power S−1; it makes the foe bleed and may tear it open.
-            const target = targetOf(move.target);
-            if (target) swing(target, { mod: -20, power: -1, tear: true, card: move.card });
-            break;
-          }
-          case 'elder-beast-master': {
-            const target = targetOf(move.target);
-            if (!target || !canMaster(actor, target)) throw new EngineError('combat.target', 'That beast cannot be mastered.');
-            const step = target.controlled ?? 0;
-            const result = ht('cha', focus + MASTER_STEPS[step]!);
-            if (!result.success) {
-              delete target.controlled;
-              delete target.held;
-              events.push({ type: 'master', uid: target.uid, result, step: step + 1 });
-              break;
-            }
-            target.controlled = step + 1;
-            const companion = target.controlled >= MASTER_STEPS.length;
-            events.push({ type: 'master', uid: target.uid, result, step: step + 1, ...(companion ? { companion } : {}) });
-            if (companion) {
-              const n = (actor.counters.tamed ?? 0) + 1;
-              actor.counters.tamed = n;
-              (actor.companions ??= []).push({
-                uid: `pet-${target.enemy}-${n}`, enemy: target.enemy, vitality: target.vitality, maxVitality: target.maxVitality, bond: BOND_NEEDED, tame: true,
-              });
-              target.tamed = true;
-              target.vitality = 0;
-            } else target.held = true;
-            break;
-          }
-          case 'diver-camouflage': {
-            // Camouflage: the Diver hides; any foe that passes an Intelligence test spots them.
-            const hero = ht('dex', focus);
-            const foes = alive().map((f) => ({ uid: f.uid, result: test(rng, ENEMIES[f.enemy]!.int) }));
-            hidden = hero.success && foes.every((f) => !f.result.success);
-            events.push({ type: 'hide', hero, foes, hidden });
-            break;
-          }
-          case 'explorer-smoke': {
-            // Smoke Bomb: the flight is one plain Dexterity test, no foe rolls against it.
-            const hero = ht('dex', focus + vigilance);
-            fled = hero.success;
-            events.push({ type: 'flee', success: fled, hero, card: move.card });
-            break;
-          }
-          case 'warrior-strategist': {
-            // Strategist: a round spent studying one foe; then +10 Combat against every foe of its kind.
-            combat.studied = true;
-            const studied = targetOf(move.target);
-            if (studied) combat.studiedKind = studied.enemy;
-            events.push({ type: 'card', card: move.card, amount: 10 });
-            break;
-          }
-          case 'mystic-vines': {
-            const target = targetOf(move.target);
-            if (!target) break;
-            const result = ht('int', focus);
-            if (result.success) target.vined = true;
-            events.push({ type: 'vines', uid: target.uid, by: 'hero', result, bound: result.success });
-            break;
-          }
-          case 'wraith-mist':
-            actor.counters['used:wraith-mist'] = 1;
-            combat.mist = combat.turn;
-            events.push({ type: 'card', card: move.card });
-            break;
-          default:
-            highCard(move.card, move.target);
-            break;
-          case 'cavedelver-blind': {
-            // Blinding Light: every foe that fails a Dexterity test is blind until it has struck once more. Once a fight.
-            combat.blindUsed = true;
-            const foes = alive().map((f) => ({ uid: f.uid, result: test(rng, ENEMIES[f.enemy]!.dex, foeMod(f, 'dex')) }));
-            for (const { uid, result } of foes) {
-              if (result.success) continue;
-              const foe = combat.foes.find((f) => f.uid === uid)!;
-              foe.blindUntil = acted.has(uid) ? combat.turn + 1 : combat.turn;
-            }
-            events.push({ type: 'blind', foes });
-            break;
-          }
+          combat.once = keep.once;
+          actor.staminaLeft = keep.stamina;
+        } else {
+          playCardMove(move);
+          if (!isGift(move.card) && !NO_ECHO.includes(move.card)) combat.lastCard = { card: move.card, ...(move.target ? { target: move.target } : {}) };
         }
         break;
+      }
     }
   };
 
@@ -1450,6 +1510,14 @@ export function combatTurn(
     }
     const scar = scarHit(combat.scars ??= {}, strikeSpot(spot), damage);
     damage = scar.damage;
+    // Shield of Memories (a Gift): takes the damage until its 6 points are used up.
+    if (combat.memoryShield && damage > 0) {
+      const taken = Math.min(combat.memoryShield, damage);
+      combat.memoryShield -= taken;
+      damage -= taken;
+      scar.damage = damage;
+      events.push({ type: 'status', uid: HERO, card: 'gift-shield', what: 'memoryHit', amount: taken });
+    }
     actor.character.vitality -= damage;
     events.push({ type: 'strike', by: foe.uid, target: HERO, result, ...spot, ...scar, damage, damageRoll, armour: armour[location], strength, ...(barrier ? { barrier, halved: true } : {}) });
     // Toxin: a foe that strikes the Diver's skin hand to hand takes the poison too.
@@ -1530,6 +1598,15 @@ export function combatTurn(
       const target = targetOf(move.move === 'attack' || move.move === 'card' ? move.target : undefined);
       if (!target) return;
       beastStrike(pet.uid, ENEMIES[pet.enemy]!, target, pet.bonus ?? 0);
+    }
+    // Call of the Wild Star (a Gift): the shade bites a foe every round, 3 damage, never missing.
+    if (combat.starShade && !fled) {
+      const target = targetOf(move.move === 'attack' || move.move === 'card' ? move.target : undefined);
+      if (target) {
+        target.vitality -= STAR_DAMAGE;
+        events.push({ type: 'status', uid: target.uid, card: 'gift-star', what: 'starHit', amount: STAR_DAMAGE });
+        if (target.vitality <= 0) events.push({ type: 'foeDown', uid: target.uid, enemy: target.enemy });
+      }
     }
     // Double: the Mystic's double strikes beside them with the same skill.
     if (doubleOn() && !fled) {
