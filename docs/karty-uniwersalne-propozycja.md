@@ -7,9 +7,9 @@ Status: **propozycja, nic nie jest jeszcze zbudowane.** Czekam na Twoje wskazani
 - Karty są dla **każdego bohatera, bez względu na profesję**. Wyglądają jak „nowa magia, której nauczył się gracz”.
 - **Bardzo rzadkie**: jedna karta za jedno wyjątkowe osiągnięcie, zdobywana raz na bohatera na zawsze (jak relikty: pamiętane w `seen`, nie wypadają drugi raz).
 - Dostają ją tylko za rzeczy trudne: ukończona duża mapa, seria Gier dnia, wygrana bez śmierci itp. Zwykła gra ich nie da.
-- Zajmują **osobny, 12. slot** na ręce (nie wypierają kart profesji) i mają własną ramkę (złota obwódka), ale poza tym podlegają tym samym zasadom co karty: fioletowa/szara/czerwona ramka według rodzaju (bierna, walka, mapa), kolejność bierne → walka → mapa.
+- Dary to **kolejne karty w kolekcji bohatera**: leżą razem z kartami profesji i **nie mają osobnego slotu**. Obowiązuje je ten sam **limit 5 kart umiejętności na grę** (przed grą gracz wybiera, które karty bierze, Dar konkuruje więc o miejsce z kartami profesji). Ramka zależy od rodzaju (bierna szara, walka czerwona, mapa), a Dar ma dodatkowo złotą obwódkę; kolejność w ręce bez zmian: bierne → walka → mapa.
+- Gracz ogląda je w zakładce **Bohaterowie → wybrany bohater → Karty**, w osobnej sekcji „Dary” pod kartami profesji (z opisem „za co” po zdobyciu).
 - Limity jak dotychczas: efekty walki „raz na walkę”, bufy i przywołania odnawiają się przy obozie, brak nowych debuffów od Kamienia. Każda karta ma dodatkowo **limit „raz na grę”** (karta mapy) lub **raz na walkę** (karta walki), żeby nie psuć równowagi.
-- Maksymalnie **3 Dary na bohatera** w ręce naraz (reszta w kolekcji), aby nie rozdmuchać bohatera.
 - Karty nie dają XP (nie ruszają limitów XP), tylko pomagają w grze.
 
 ## 10 pomysłów
@@ -37,5 +37,4 @@ Status: **propozycja, nic nie jest jeszcze zbudowane.** Czekam na Twoje wskazani
 ## Pytania do Ciebie
 
 1. Które z 10 kart budujemy? (Proponuję pierwsze 4: 1, 3, 4, 5 — po jednej z każdego rodzaju i różnym trudnym osiągnięciu.)
-2. Maksymalnie 3 Dary naraz w ręce — ok, czy inaczej?
-3. Czy Dar ma być zawsze „raz na grę”, czy niektóre mogą odnawiać się przy obozie?
+2. Czy Dar ma być zawsze „raz na grę”, czy niektóre mogą odnawiać się przy obozie?
