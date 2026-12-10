@@ -1,4 +1,5 @@
 import type { Attribute, RaceId, Text } from './types';
+import { SCENE_STORIES } from './world-stories';
 
 /**
  * The fixed world (Jacob, 2026-11-28): outside the dark matter lie six territories, one for each race. Each holds
@@ -70,6 +71,8 @@ export interface WorldScene {
   title: Text;
   /** The scene's picture, drawn over its location's backdrop. */
   art: SceneArt;
+  /** A drawing made for this scene alone (a key of the web app's MOTIF table); without it the kind's figure is drawn. */
+  pic?: string;
   /** The stages of the scene; every scene starts at 'start'. */
   stages: Record<string, SceneStage>;
 }
@@ -404,18 +407,20 @@ function sceneReward(id: string): { xp?: number; gold?: number } {
 
 function placeholderScene(id: string, [kind, tPl, tEn, xPl, xEn]: SceneRow): WorldScene {
   const leave: SceneOption = { label: t('Odejdź', 'Leave'), success: { text: t('Odchodzisz. Możesz tu jeszcze wrócić.', 'You walk away. You can come back.'), next: 'start' } };
+  const story = SCENE_STORIES[id];
+  const stay = story?.act ?? t('Zostań chwilę', 'Stay a while');
   const options: SceneOption[] = kind === 'rest'
-    ? [{ label: t('Zostań chwilę', 'Stay a while'), success: { text: join(t('Chwila spokoju zostaje z tobą.', 'The quiet moment stays with you.'), PLACEHOLDER), renown: 1 } }]
+    ? [{ label: stay, success: { text: story?.pass ?? join(t('Chwila spokoju zostaje z tobą.', 'The quiet moment stays with you.'), PLACEHOLDER), renown: 1 } }]
     : [
         {
-          label: KIND[kind].act,
-          test: { attr: KIND[kind].attr, what: KIND[kind].what },
-          success: { text: join(t('Udało się.', 'You succeed.'), PLACEHOLDER), renown: 2, ...sceneReward(id) },
-          failure: { text: join(t('Nie poszło zgodnie z planem, ale coś z tego wynosisz.', 'It did not go as hoped, but you learn something.'), PLACEHOLDER), renown: 1 },
+          label: story?.act ?? KIND[kind].act,
+          test: { attr: KIND[kind].attr, what: story?.what ?? KIND[kind].what },
+          success: { text: story?.pass ?? join(t('Udało się.', 'You succeed.'), PLACEHOLDER), renown: 2, ...sceneReward(id) },
+          failure: { text: story?.fail ?? join(t('Nie poszło zgodnie z planem, ale coś z tego wynosisz.', 'It did not go as hoped, but you learn something.'), PLACEHOLDER), renown: 1 },
         },
         leave,
       ];
-  return { id, title: t(tPl, tEn), art: kind, stages: { start: { text: join(t(xPl, xEn), PLACEHOLDER), options } } };
+  return { id, title: t(tPl, tEn), art: kind, ...(story ? { pic: story.pic } : {}), stages: { start: { text: story?.text ?? join(t(xPl, xEn), PLACEHOLDER), options } } };
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -426,6 +431,8 @@ type QuestRow = {
   id: string; item: Text; title: Text;
   giver: string; ask: Text; waiting: Text; thanks: Text;
   finder: string; found: Text;
+  /** Drawings made for the two scenes (keys of the web app's MOTIF table). */
+  giverPic?: string; finderPic?: string;
 };
 
 const QUEST_ROWS: QuestRow[] = [
@@ -434,13 +441,15 @@ const QUEST_ROWS: QuestRow[] = [
     giver: 'myrmids-stilts-0', ask: t('Babka Ilma zgubiła perłowy naszyjnik. Mówi, że kupiec karawany wymienił go za sól daleko na stepie.', 'Grandmother Ilma lost her pearl necklace. She says a caravan trader swapped it for salt far on the steppe.'),
     waiting: t('Babka Ilma patrzy z nadzieją na twoje dłonie.', 'Grandmother Ilma looks hopefully at your hands.'),
     thanks: t('Babka Ilma płacze ze szczęścia i opowiada całej rodzinie o twoim czynie.', 'Grandmother Ilma weeps with joy and tells the whole family what you did.'),
-    finder: 'nomads-steppe-2', found: t('Kupiec karawany oddaje ci perłowy naszyjnik za dobre słowo.', 'The caravan trader gives you the pearl necklace for a kind word.'),
+    finder: 'nomads-steppe-2', found: t('Karawana tkwi w jednym miejscu od rana. Kupiec przysięga, że jedzie na wschód, choć koła wozów zataczają koło. Gdy wskazujesz mu kierunek, oddaje ci w podzięce perłowy naszyjnik, który kiedyś wymienił za sól. Nie pamięta już, od kogo.', 'The caravan has stood in one place since morning. The trader swears he is heading east, though the wagon wheels run in a circle. When you point him the way he gives you a pearl necklace he once swapped for salt. He no longer remembers from whom.'),
+    finderPic: 'caravan',
   },
   {
     id: 'bow', item: t('Sosnowy łuk przodka', 'Ancestor\'s pine bow'), title: t('Łuk przodka', 'The ancestor\'s bow'),
-    giver: 'nomads-pines-2', ask: t('Łuczarz stracił łuk swojego dziadka. Ostatnio widziano go w kuźni Krzemiennych.', 'The bowyer lost his grandfather\'s bow. It was last seen in a Flintborn forge.'),
-    waiting: t('Łuczarz pyta, czy wiesz już coś o łuku.', 'The bowyer asks if you have news of the bow.'),
-    thanks: t('Łuczarz napina łuk i pierwszy raz od lat się uśmiecha.', 'The bowyer strings the bow and smiles for the first time in years.'),
+    giver: 'nomads-pines-2', giverPic: 'bowyer',
+    ask: t('Mistrz łuków chodzi od sosny do sosny i opukuje pnie, ale żadna nie brzmi jak trzeba. Łuk jego dziadka zniknął z kołka w wieczór, gdy las zamilkł. Ostatnio widziano go w kuźni Krzemiennych i łuczarz prosi, byś go odnalazł.', 'The master bowyer goes from pine to pine, tapping the trunks, and none rings true. His grandfather\'s bow vanished from its peg the evening the forest fell silent. It was last seen in a Flintborn forge, and he asks you to find it.'),
+    waiting: t('Łuczarz pyta, czy wiesz coś o łuku, nie odrywając dłoni od pnia.', 'The bowyer asks whether you have word of the bow, his palm never leaving the trunk.'),
+    thanks: t('Łuczarz napina cięciwę, a las po raz pierwszy od tygodni odpowiada cichym brzmieniem. Uśmiecha się, jakby ktoś zdjął mu z ramion zimę.', 'The bowyer draws the string, and for the first time in weeks the forest answers with a low note. He smiles as if someone had lifted winter from his shoulders.'),
     finder: 'flintborn-forge-2', found: t('Wśród rzeczy do naprawy leży stary sosnowy łuk. Kowalka oddaje go bez słowa.', 'An old pine bow lies among the things to mend. The smith hands it over.'),
   },
   {
@@ -479,7 +488,7 @@ export const QUEST_GOLD = 8;
 
 function questScenes(q: QuestRow, giverTitle: Text, finderTitle: Text): [WorldScene, WorldScene] {
   const giver: WorldScene = {
-    id: q.giver, title: giverTitle, art: 'quest',
+    id: q.giver, title: giverTitle, art: 'quest', ...(q.giverPic ? { pic: q.giverPic } : {}),
     stages: {
       start: {
         text: q.ask,
@@ -498,7 +507,7 @@ function questScenes(q: QuestRow, giverTitle: Text, finderTitle: Text): [WorldSc
     },
   };
   const finder: WorldScene = {
-    id: q.finder, title: finderTitle, art: 'item',
+    id: q.finder, title: finderTitle, art: 'item', ...(q.finderPic ? { pic: q.finderPic } : {}),
     stages: { start: { text: q.found, options: [{ label: t(`Weź: ${q.item.pl}`, `Take: ${q.item.en}`), success: { text: t(`${q.item.pl} trafia do twojej sakwy.`, `${q.item.en} goes into your satchel.`), gives: q.id, renown: 1 } }] } },
   };
   return [giver, finder];
