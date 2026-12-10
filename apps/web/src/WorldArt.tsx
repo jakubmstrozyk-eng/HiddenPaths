@@ -3,10 +3,11 @@ import { WORLD_LOCATIONS, WORLD_SCENES, type SceneArt } from '@hp/content';
 import { Atmosphere as Air, Backdrop as Sky, type Landmark as Land, type Motif } from './world-art/backdrop';
 import { HORIZON as H2, seedOf as seedKey } from './world-art/kit';
 import { LANDMARKS as NOMAD_LANDMARKS, MOTIFS as NOMAD_MOTIFS } from './world-art/nomads';
+import { LANDMARKS as MYRMID_LANDMARKS, MOTIFS as MYRMID_MOTIFS } from './world-art/myrmids';
 
 /** Places and scenes already drawn in the art-print style (Jacob 2026-12-10), land by land. */
-const NEW_LANDMARKS: Record<string, Land> = { ...NOMAD_LANDMARKS };
-const NEW_MOTIFS: Record<string, Motif> = { ...NOMAD_MOTIFS };
+const NEW_LANDMARKS: Record<string, Land> = { ...NOMAD_LANDMARKS, ...MYRMID_LANDMARKS };
+const NEW_MOTIFS: Record<string, Motif> = { ...NOMAD_MOTIFS, ...MYRMID_MOTIFS };
 
 /**
  * Pictures of the fixed world (Jacob, 2026-11-29): a simple flat picture above each location's scenes and one for

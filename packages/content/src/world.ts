@@ -438,9 +438,10 @@ type QuestRow = {
 const QUEST_ROWS: QuestRow[] = [
   {
     id: 'necklace', item: t('Perłowy naszyjnik', 'Pearl necklace'), title: t('Naszyjnik babki Ilmy', 'Grandmother Ilma\'s necklace'),
-    giver: 'myrmids-stilts-0', ask: t('Babka Ilma zgubiła perłowy naszyjnik. Mówi, że kupiec karawany wymienił go za sól daleko na stepie.', 'Grandmother Ilma lost her pearl necklace. She says a caravan trader swapped it for salt far on the steppe.'),
-    waiting: t('Babka Ilma patrzy z nadzieją na twoje dłonie.', 'Grandmother Ilma looks hopefully at your hands.'),
-    thanks: t('Babka Ilma płacze ze szczęścia i opowiada całej rodzinie o twoim czynie.', 'Grandmother Ilma weeps with joy and tells the whole family what you did.'),
+    giver: 'myrmids-stilts-0', giverPic: 'family',
+    ask: t('Cała rodzina zaprasza cię do stołu, ale jest przy nim o jedno nakrycie za dużo i nikt go nie sprząta. Babka Ilma wspomina zgubiony perłowy naszyjnik: podobno kupiec karawany wymienił go za sól daleko na stepie, choć ona przysięga, że nigdy nie zeszła z palów.', 'The whole family invites you to the table, but one place too many is laid and no one clears it. Grandmother Ilma speaks of her lost pearl necklace: a caravan trader supposedly swapped it for salt far on the steppe, though she swears she never left the stilts.'),
+    waiting: t('Babka Ilma patrzy na twoje dłonie, zanim spojrzy ci w oczy.', 'Grandmother Ilma looks at your hands before she looks you in the eye.'),
+    thanks: t('Babka Ilma zakłada naszyjnik i pierwszy raz od miesięcy siada przy pustym nakryciu. Mówi, że teraz już wie, dla kogo było.', 'Grandmother Ilma puts on the necklace and, for the first time in months, sits at the empty place. She says she knows now whom it was for.'),
     finder: 'nomads-steppe-2', found: t('Karawana tkwi w jednym miejscu od rana. Kupiec przysięga, że jedzie na wschód, choć koła wozów zataczają koło. Gdy wskazujesz mu kierunek, oddaje ci w podzięce perłowy naszyjnik, który kiedyś wymienił za sól. Nie pamięta już, od kogo.', 'The caravan has stood in one place since morning. The trader swears he is heading east, though the wagon wheels run in a circle. When you point him the way he gives you a pearl necklace he once swapped for salt. He no longer remembers from whom.'),
     finderPic: 'caravan',
   },
@@ -464,7 +465,7 @@ const QUEST_ROWS: QuestRow[] = [
     giver: 'sunborn-sun-2', ask: t('Arcykapłanka mówi, że skarabeusz spoczywa w zatopionej świątyni Myrmidów.', 'The high priestess says the scarab rests in the Myrmids\' sunken temple.'),
     waiting: t('Arcykapłanka czeka w milczeniu przy pustym ołtarzu.', 'The high priestess waits in silence by the empty altar.'),
     thanks: t('Skarabeusz wraca na ołtarz, a świątynia rozbrzmiewa śpiewem.', 'The scarab returns to the altar and the temple rings with song.'),
-    finder: 'myrmids-temple-0', found: t('W mozaice brakuje kamienia, a obok leży złoty skarabeusz.', 'A stone is missing from the mosaic and a golden scarab lies beside it.'),
+    finder: 'myrmids-temple-0', finderPic: 'mosaic', found: t('Mozaika opowiada o czasach przed pęknięciem: sześć ludów wokół jednego ognia. Ktoś wyłupał kamień w miejscu ognia, a pod ścianą leży złoty skarabeusz, jakby upuszczony w pośpiechu.', 'The mosaic tells of the time before the Rift: six peoples around one fire. Someone has prised out the stone where the fire was, and by the wall lies a golden scarab, as if dropped in haste.'),
   },
   {
     id: 'seed', item: t('Nasiono Świętego Drzewa', 'Seed of the Sacred Tree'), title: t('Zaginione nasiono', 'The lost seed'),

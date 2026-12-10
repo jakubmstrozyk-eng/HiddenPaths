@@ -199,10 +199,12 @@ function Water({ b, id, seed }: { b: Back; id: string; seed: number }) {
     <>
       <rect y={HORIZON} width={W} height={H - HORIZON} fill={`url(#${id}-ground)`} />
       <path d={`M${lx - 7} ${HORIZON} L${lx + 7} ${HORIZON} L${lx + 20} 64 L${lx - 20} 64 Z`} fill={glow} opacity={0.14} />
-      {Array.from({ length: 9 }, (_, i) => {
-        const y = HORIZON + 1.2 + i * i * 0.22 + i * 0.6;
-        const w = 1.2 + i * 0.9;
-        return <path key={i} d={`M${lx - w - r() * 2} ${y.toFixed(1)} l${(w * 0.8).toFixed(1)} 0 M${lx + r() * 2} ${y.toFixed(1)} l${(w * 0.9).toFixed(1)} 0`} stroke={mix(glow, '#ffffff', 0.4)} strokeWidth={0.4 + i * 0.05} strokeLinecap="round" opacity={0.75 - i * 0.05} />;
+      {Array.from({ length: 7 }, (_, i) => {
+        const y = HORIZON + 1 + i * i * 0.3 + i * 0.9;
+        const spread = 2 + i * 1.6;
+        const x = lx + (r() - 0.5) * spread * 2;
+        const w = 1 + i * 0.5 + r() * 1.5;
+        return <path key={i} d={`M${(x - w / 2).toFixed(1)} ${y.toFixed(1)} l${w.toFixed(1)} 0`} stroke={mix(glow, '#ffffff', 0.4)} strokeWidth={0.35 + i * 0.05} strokeLinecap="round" opacity={0.7 - i * 0.07} />;
       })}
       {Array.from({ length: 16 }, (_, i) => {
         const y = HORIZON + 2 + r() * 16;
