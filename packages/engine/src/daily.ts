@@ -21,15 +21,16 @@ export const dailyDone = (career: Record<string, { daily?: number }> | undefined
   Object.values(career ?? {}).some((c) => c.daily === dailyDay(seed));
 
 /** Gold, XP and (while any is left to find) a relic for the first finish of a day's game. */
-export const DAILY_GOLD = 60;
+/** Gold scales with the hero's level: 10 at level 1, 2 more per level (Jacob, 2026-12-10: 60 was far too much). */
+export const dailyGold = (level: number): number => 8 + 2 * Math.max(1, level);
 export const DAILY_XP = 60;
 /** What a hero gets instead of a relic once it has found them all. */
-export const DAILY_GOLD_NO_RELIC = 100;
+export const dailyGoldNoRelic = (level: number): number => 2 * dailyGold(level);
 
-/** Medium map, normal difficulty, a different way to win each day (all heroes get the same). */
+/** Medium map, hard difficulty (danger rings, 1.5x XP), a different way to win each day (all heroes get the same). */
 export function dailyConfig(seed: string): GameConfig {
   const mode = WIN_MODES[seedFromString(seed) % WIN_MODES.length]!;
-  return { size: 'medium', difficulty: 'normal', winMode: mode, multiplayer: false };
+  return { size: 'medium', difficulty: 'hard', winMode: mode, multiplayer: false };
 }
 
 /** Relics that can come from a Daily Game: every unique one, starting from a different one each day. */
@@ -44,7 +45,8 @@ export function payDaily(state: GameState, player: PlayerState): void {
   if (player.counters.dailyWon) return;
   player.counters.dailyWon = dailyDay(state.seed);
   const relic = giveRelic(state, player, dailyRelicPool(state.seed));
-  const gold = relic ? DAILY_GOLD : DAILY_GOLD_NO_RELIC;
+  const level = player.character.level;
+  const gold = relic ? dailyGold(level) : dailyGoldNoRelic(level);
   player.character.gold += gold;
   log(state, { type: 'change', player: player.id, change: { what: 'gold', amount: gold } });
   gainXp(state, player, DAILY_XP);

@@ -10,7 +10,7 @@ import {
 import { professionWeapon } from '@hp/content';
 import {
   BONUS_POINTS, LEVEL_XP, earnedTitles, wornTitle, MISSIONS_KEPT, Rng, careerProgress, heroVows, summarize, drawMissionChoices, missionGoal, type SizePreset, heroFits, seedFromString, validateHero, type Hero,
-  DAILY_GOLD, DAILY_XP, dailyDone,
+  dailyGold, DAILY_XP, dailyDone,
 } from '@hp/engine';
 import { heroGamesInPlay, HERO_GAMES } from '../saves';
 import { DieFace, diceStyle } from '../DiceFace';
@@ -349,8 +349,8 @@ export function HeroPickScreen({ store, multiplayer, size, heroId, daily = false
           </p>
           <p className="daily-note">
             {locale === 'pl'
-              ? `Mapa jest dziś taka sama dla wszystkich graczy. Każdy bohater może ją ukończyć raz. Nagroda za zwycięstwo: rzadka pamiątka (relikt), ${DAILY_GOLD} złota i ${DAILY_XP} PD, a także odznaka.`
-              : `Today's map is the same for every player. Each hero can finish it once. Reward for winning: a rare relic, ${DAILY_GOLD} gold, ${DAILY_XP} XP and a badge.`}
+              ? `Mapa jest dziś taka sama dla wszystkich graczy. Każdy bohater może ją ukończyć raz. Nagroda za zwycięstwo: rzadka pamiątka (relikt), ${hero ? dailyGold(hero.growth?.level ?? 1) : 10} złota i ${DAILY_XP} PD, a także odznaka.`
+              : `Today's map is the same for every player. Each hero can finish it once. Reward for winning: a rare relic, ${hero ? dailyGold(hero.growth?.level ?? 1) : 10} gold, ${DAILY_XP} XP and a badge.`}
           </p>
         </div>
       )}
