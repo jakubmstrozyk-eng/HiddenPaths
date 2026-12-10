@@ -455,9 +455,10 @@ const QUEST_ROWS: QuestRow[] = [
   },
   {
     id: 'bird', item: t('Mechaniczny ptak', 'Clockwork bird'), title: t('Ptak, który odleciał', 'The bird that flew away'),
-    giver: 'humans-quarter-2', ask: t('Mechaniczny ptak wynalazczyni odleciał na zachód, nad lasy Opiekunów.', 'The inventor\'s clockwork bird flew west, over the Keepers\' forests.'),
-    waiting: t('Wynalazczyni dłubie w pustej klatce.', 'The inventor tinkers with the empty cage.'),
-    thanks: t('Ptak śpiewa w klatce, a wynalazczyni obiecuje nazwać po tobie następny wynalazek.', 'The bird sings in its cage and the inventor promises to name her next invention after you.'),
+    giver: 'humans-quarter-2', giverPic: 'bird',
+    ask: t('Wynalazczyni rozpacza nad pustą klatką. Jej mechaniczny ptak sam nauczył się otwierać zamek i odleciał na zachód, nad lasy Opiekunów, jakby coś go wołało.', 'The inventor despairs over an empty cage. Her clockwork bird taught itself to open the lock and flew west, over the Keepers\' forests, as if something were calling it.'),
+    waiting: t('Wynalazczyni dłubie w pustej klatce i nasłuchuje, czy nie usłyszy znajomego tykania.', 'The inventor tinkers with the empty cage, listening for a familiar ticking.'),
+    thanks: t('Ptak wraca do klatki i natychmiast odwraca łebek na zachód. Wynalazczyni obiecuje nazwać po tobie następny wynalazek, ale najpierw zakłada na zamek drugi zatrzask.', 'The bird returns to its cage and at once turns its head west. The inventor promises to name her next invention after you, but first she fits a second latch to the lock.'),
     finder: 'keepers-wilds-1', found: t('W gałęziach zaplątał się mechaniczny ptak. Zdejmujesz go ostrożnie.', 'A clockwork bird is tangled in the branches. You take it down carefully.'),
   },
   {
@@ -479,7 +480,7 @@ const QUEST_ROWS: QuestRow[] = [
     giver: 'flintborn-feast-1', ask: t('Rodowy kufel trafił do lombardu w Stolicy Ludzi. Gospodarz nie wybaczy tego nigdy.', 'The family tankard ended up in a pawnshop in the Humans\' Capital. The host will never forgive it.'),
     waiting: t('Gospodarz siedzi ponuro przy pustym stole.', 'The host sits gloomily at an empty table.'),
     thanks: t('Hala wybucha wiwatami. Twoje imię trafia do pieśni biesiadnej.', 'The hall erupts in cheers. Your name enters the feast song.'),
-    finder: 'humans-capital-2', found: t('Na półce lombardu stoi kamienny kufel z runami. Lombardzista oddaje go za opowieść.', 'A runed stone tankard stands on the shelf. The pawnbroker gives it up for a story.'),
+    finder: 'humans-capital-2', finderPic: 'pawn', found: t('Na półkach lombardu leżą rzeczy z całego świata, każda z karteczką, a na każdej ten sam dopisek: nie odebrano. Wśród nich stoi kamienny kufel z runami. Lombardzista oddaje go za opowieść, byle ktoś go wreszcie zabrał.', 'The pawnshop shelves hold things from all over the world, each with a tag, and every tag bears the same note: unclaimed. Among them stands a runed stone tankard. The pawnbroker gives it up for a story, if only someone will finally take it.'),
   },
 ];
 

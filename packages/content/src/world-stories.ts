@@ -1,5 +1,6 @@
 import type { Text } from './types';
 import { MYRMID_STORIES } from './stories/myrmids';
+import { HUMAN_STORIES } from './stories/humans';
 
 /**
  * Written stories of the fixed world's scenes, in the crime-and-dread tone of docs/styl-opowiesci.md: short, one
@@ -269,4 +270,4 @@ export const NOMAD_STORIES: Record<string, SceneStory> = {
   },
 };
 
-export const SCENE_STORIES: Record<string, SceneStory> = { ...NOMAD_STORIES, ...MYRMID_STORIES };
+export const SCENE_STORIES: Record<string, SceneStory> = { ...NOMAD_STORIES, ...MYRMID_STORIES, ...HUMAN_STORIES };
