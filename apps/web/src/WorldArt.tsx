@@ -6,10 +6,11 @@ import { LANDMARKS as NOMAD_LANDMARKS, MOTIFS as NOMAD_MOTIFS } from './world-ar
 import { LANDMARKS as MYRMID_LANDMARKS, MOTIFS as MYRMID_MOTIFS } from './world-art/myrmids';
 import { LANDMARKS as HUMAN_LANDMARKS, MOTIFS as HUMAN_MOTIFS } from './world-art/humans';
 import { LANDMARKS as SUNBORN_LANDMARKS, MOTIFS as SUNBORN_MOTIFS } from './world-art/sunborn';
+import { LANDMARKS as KEEPER_LANDMARKS, MOTIFS as KEEPER_MOTIFS } from './world-art/keepers';
 
 /** Places and scenes already drawn in the art-print style (Jacob 2026-12-10), land by land. */
-const NEW_LANDMARKS: Record<string, Land> = { ...NOMAD_LANDMARKS, ...MYRMID_LANDMARKS, ...HUMAN_LANDMARKS, ...SUNBORN_LANDMARKS };
-const NEW_MOTIFS: Record<string, Motif> = { ...NOMAD_MOTIFS, ...MYRMID_MOTIFS, ...HUMAN_MOTIFS, ...SUNBORN_MOTIFS };
+const NEW_LANDMARKS: Record<string, Land> = { ...NOMAD_LANDMARKS, ...MYRMID_LANDMARKS, ...HUMAN_LANDMARKS, ...SUNBORN_LANDMARKS, ...KEEPER_LANDMARKS };
+const NEW_MOTIFS: Record<string, Motif> = { ...NOMAD_MOTIFS, ...MYRMID_MOTIFS, ...HUMAN_MOTIFS, ...SUNBORN_MOTIFS, ...KEEPER_MOTIFS };
 
 /**
  * Pictures of the fixed world (Jacob, 2026-11-29): a simple flat picture above each location's scenes and one for

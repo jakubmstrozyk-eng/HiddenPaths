@@ -459,7 +459,7 @@ const QUEST_ROWS: QuestRow[] = [
     ask: t('Wynalazczyni rozpacza nad pustą klatką. Jej mechaniczny ptak sam nauczył się otwierać zamek i odleciał na zachód, nad lasy Opiekunów, jakby coś go wołało.', 'The inventor despairs over an empty cage. Her clockwork bird taught itself to open the lock and flew west, over the Keepers\' forests, as if something were calling it.'),
     waiting: t('Wynalazczyni dłubie w pustej klatce i nasłuchuje, czy nie usłyszy znajomego tykania.', 'The inventor tinkers with the empty cage, listening for a familiar ticking.'),
     thanks: t('Ptak wraca do klatki i natychmiast odwraca łebek na zachód. Wynalazczyni obiecuje nazwać po tobie następny wynalazek, ale najpierw zakłada na zamek drugi zatrzask.', 'The bird returns to its cage and at once turns its head west. The inventor promises to name her next invention after you, but first she fits a second latch to the lock.'),
-    finder: 'keepers-wilds-1', found: t('W gałęziach zaplątał się mechaniczny ptak. Zdejmujesz go ostrożnie.', 'A clockwork bird is tangled in the branches. You take it down carefully.'),
+    finder: 'keepers-wilds-1', finderPic: 'birdtree', found: t('Wysoko w gałęziach błyszczy metal. Zaplątał się tam mechaniczny ptak, wciąż tykający, z łebkiem zwróconym na zachód, jakby czegoś nasłuchiwał. Zdejmujesz go ostrożnie.', 'Metal glints high in the branches. A clockwork bird is tangled there, still ticking, its head turned west as if listening for something. You take it down carefully.'),
   },
   {
     id: 'scarab', item: t('Święty skarabeusz', 'Holy scarab'), title: t('Święty skarabeusz', 'The holy scarab'),
@@ -471,9 +471,10 @@ const QUEST_ROWS: QuestRow[] = [
   },
   {
     id: 'seed', item: t('Nasiono Świętego Drzewa', 'Seed of the Sacred Tree'), title: t('Zaginione nasiono', 'The lost seed'),
-    giver: 'keepers-tree-1', ask: t('Nasiono Świętego Drzewa zabrali uczeni Słonecznych, by badać jego moc.', 'Sunborn scholars took the Sacred Tree\'s seed to study its power.'),
-    waiting: t('Strażnik nasion nie odchodzi od gałęzi.', 'The seed warden will not leave the branch.'),
-    thanks: t('Nasiono wraca na gałąź i drzewo rozbłyska światłem.', 'The seed returns to the branch and the tree glows.'),
+    giver: 'keepers-tree-1', giverPic: 'seedwarden',
+    ask: t('Opiekun pilnuje gałęzi, z której zniknęło nasiono. Mówi, że Drzewo rodzi jedno nasiono na sto lat i że bez niego zaczyna zapominać. Nasiono zabrali uczeni Słonecznych, by badać jego moc, i nigdy go nie oddali.', 'A Keeper guards the branch whose seed has vanished. The Tree, he says, bears one seed a century, and without it it begins to forget. Sunborn scholars took the seed to study its power and never returned it.'),
+    waiting: t('Strażnik nasion nie odchodzi od gałęzi. Liczy liście, które spadły od twojej ostatniej wizyty.', 'The seed warden will not leave the branch. He counts the leaves that have fallen since your last visit.'),
+    thanks: t('Nasiono wraca na gałąź i Drzewo rozbłyska słabym światłem. Strażnik po raz pierwszy od miesięcy siada i mówi, że Drzewo znów pamięta twoje imię.', 'The seed returns to the branch and the Tree glows faintly. For the first time in months the warden sits down, and says the Tree remembers your name again.'),
     finder: 'sunborn-observatory-0', finderPic: 'telescope', found: t('Uczeni patrzą przez wielkie lunety w ciemną materię i zapisują każdą zmianę. Ciemność rośnie, a oni nie umieją powiedzieć dlaczego. Pod jedną z lunet leży zielone, ciepłe nasiono, wzięte do badań i zapomniane, gdy ciemność zajęła wszystkie notatki.', 'The scholars watch the dark matter through great telescopes and record every change. The darkness is growing and they cannot say why. Under one telescope lies a warm green seed, taken for study and forgotten once the darkness filled every notebook.'),
   },
   {
