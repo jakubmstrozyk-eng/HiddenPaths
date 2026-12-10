@@ -8,7 +8,7 @@ Status: **propozycja, nic nie jest jeszcze zbudowane.** Czekam na Twoje wskazani
 - **Bardzo rzadkie**: jedna karta za jedno wyjątkowe osiągnięcie, zdobywana raz na bohatera na zawsze (jak relikty: pamiętane w `seen`, nie wypadają drugi raz).
 - Dostają ją tylko za rzeczy trudne: ukończona duża mapa, seria Gier dnia, wygrana bez śmierci itp. Zwykła gra ich nie da.
 - Dary to **kolejne karty w kolekcji bohatera**: leżą razem z kartami profesji i **nie mają osobnego slotu**. Obowiązuje je ten sam **limit 5 kart umiejętności na grę** (przed grą gracz wybiera, które karty bierze, Dar konkuruje więc o miejsce z kartami profesji). Ramka zależy od rodzaju (bierna szara, walka czerwona, mapa), a Dar ma dodatkowo złotą obwódkę; kolejność w ręce bez zmian: bierne → walka → mapa.
-- Gracz ogląda je w zakładce **Bohaterowie → wybrany bohater → Karty**, w osobnej sekcji „Dary” pod kartami profesji (z opisem „za co” po zdobyciu).
+- **Dary są ukryte do zdobycia**: w zakładce Bohaterowie → bohater → Karty nie ma żadnej sekcji „Dary”, pustych miejsc ani wzmianki, że takie karty istnieją. Po zdobyciu karta pojawia się zwyczajnie na liście kart bohatera, razem z kartami profesji, a „za co” widać dopiero na jej szczegółach.
 - Limity jak dotychczas: efekty walki „raz na walkę”, bufy i przywołania odnawiają się przy obozie, brak nowych debuffów od Kamienia. Każda karta ma dodatkowo **limit „raz na grę”** (karta mapy) lub **raz na walkę** (karta walki), żeby nie psuć równowagi.
 - Karty nie dają XP (nie ruszają limitów XP), tylko pomagają w grze.
 
