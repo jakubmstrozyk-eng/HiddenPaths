@@ -20,7 +20,7 @@ Status: **propozycja, nic nie jest jeszcze zbudowane.** Czekam na Twoje wskazani
 | 2 | **Cień Ścieżki** | Następny krok na mapie kosztuje 0 Prędkości, nawet z trudnego fragmentu | 7 Gier dnia ukończonych | mapa | raz na grę |
 | 3 | **Oko Kamienia** | Pokazuje 3 sąsiednie, jeszcze nieodkryte fragmenty (jak podgląd, XP dopiero po wejściu) | Wygrana w trybie Kamienia bez śmierci | mapa | raz na grę |
 | 4 | **Gniew Burzy** | Zadaje 8 obrażeń wybranemu wrogowi i ogłusza go na 1 rundę | Pokonanie 25 wrogów w jednej grze | walka | raz na walkę |
-| 5 | **Tarcza Wspomnień** | Pochłania następne 6 obrażeń (jak bufor) | Dokończona gra bez żadnego ciężkiego zranienia (Wt nigdy poniżej 30%) | walka | raz na walkę |
+| 5 | **Tarcza Wspomnień** | Pochłania następne 6 obrażeń (jak bufor) | Dokończona gra bez żadnego ciężkiego zranienia (Wt nigdy poniżej 30%) | walka | odnawia się po obozowisku |
 | 6 | **Szept Starych** | Wygrywa jeden test cechy za bohatera (automatyczny sukces, nie krytyczny) | Znalezione wszystkie 5 reliktów z lochów | bierna (aktywowana w teście) | raz na grę |
 | 7 | **Dar Obfitości** | Zamienia 1 rację żywności w 3 racje | Przetrwanie 20 rund bez głodu w jednej grze | mapa | odnawia się po obozowisku |
 | 8 | **Echo Mistrza** | Powtarza ostatnio zagraną kartę profesji za darmo | Ukończona gra z 3 zakończonymi zadaniami z tablicy i bez ucieczki z walki | walka | odnawia się po obozowisku |
