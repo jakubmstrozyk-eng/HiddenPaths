@@ -10,7 +10,7 @@ import {
 import { professionWeapon } from '@hp/content';
 import {
   BONUS_POINTS, LEVEL_XP, earnedTitles, wornTitle, MISSIONS_KEPT, Rng, careerProgress, heroVows, summarize, drawMissionChoices, missionGoal, type SizePreset, heroFits, seedFromString, validateHero, type Hero,
-  dailyGold, DAILY_XP, dailyDone,
+  dailyGold, dailyXp, dailyConfig, dailyDone,
 } from '@hp/engine';
 import { heroGamesInPlay, HERO_GAMES } from '../saves';
 import { DieFace, diceStyle } from '../DiceFace';
@@ -292,6 +292,7 @@ export function HeroPickScreen({ store, multiplayer, size, heroId, daily = false
   const hero = fitting.find((h) => h.id === picked) ?? (fitting.length === 1 ? fitting[0] : undefined);
   const randomSeed = useMemo(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, []);
   const seed = daily ? dailySeed() : randomSeed;
+  const dayConfig = useMemo(() => dailyConfig(seed), [seed]);
   const doneToday = !!hero && daily && dailyDone(hero.career, seed);
   const streak = useMemo(() => streakInfo(), []);
   const offered = useMemo(() => drawMissionChoices(new Rng(seedFromString(`${seed}:missions`))), [seed]);
@@ -349,8 +350,8 @@ export function HeroPickScreen({ store, multiplayer, size, heroId, daily = false
           </p>
           <p className="daily-note">
             {locale === 'pl'
-              ? `Mapa jest dziś taka sama dla wszystkich graczy. Każdy bohater może ją ukończyć raz. Nagroda za zwycięstwo: rzadka pamiątka (relikt), ${hero ? dailyGold(hero.growth?.level ?? 1) : 10} złota i ${DAILY_XP} PD, a także odznaka.`
-              : `Today's map is the same for every player. Each hero can finish it once. Reward for winning: a rare relic, ${hero ? dailyGold(hero.growth?.level ?? 1) : 10} gold, ${DAILY_XP} XP and a badge.`}
+              ? `Mapa jest dziś taka sama dla wszystkich graczy. Każdy bohater może ją ukończyć raz. Nagroda za zwycięstwo (PD zależą od trudności i wielkości dnia): rzadka pamiątka (relikt), ${hero ? dailyGold(hero.growth?.level ?? 1) : 10} złota i ${dailyXp(dayConfig)} PD, a także odznaka.`
+              : `Today's map is the same for every player. Each hero can finish it once. Reward for winning: a rare relic, ${hero ? dailyGold(hero.growth?.level ?? 1) : 10} gold, ${dailyXp(dayConfig)} XP and a badge.`}
           </p>
         </div>
       )}

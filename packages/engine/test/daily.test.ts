@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyGold, DAILY_XP, createGame, dailyConfig, dailyDay, dailyDone, dailyRelicPool, isDailySeed, payDaily } from '../src';
+import { dailyGold, dailyXp, createGame, dailyConfig, dailyDay, dailyDone, dailyRelicPool, isDailySeed, payDaily } from '../src';
 
 describe('Daily Game', () => {
   it('knows its seeds, day and fixed setup', () => {
@@ -8,6 +8,13 @@ describe('Daily Game', () => {
     expect(dailyDay('daily-2026-12-10')).toBe(20261210);
     expect(dailyConfig('daily-2026-12-10')).toEqual(dailyConfig('daily-2026-12-10'));
     expect(dailyConfig('daily-2026-12-10').multiplayer).toBe(false);
+  });
+  it('varies the day and never drops below normal difficulty', () => {
+    const ds = new Set<string>();
+    for (let d = 1; d <= 60; d++) { const c = dailyConfig(`daily-2026-12-${d}`); ds.add(c.difficulty); expect(c.difficulty).not.toBe('easy'); }
+    expect(ds.size).toBeGreaterThan(1);
+    expect(dailyXp({ size: 'medium', difficulty: 'normal', winMode: 'stone', multiplayer: false })).toBe(60);
+    expect(dailyXp({ size: 'medium', difficulty: 'hard', winMode: 'stone', multiplayer: false })).toBe(90);
   });
   it('remembers a finished day per hero', () => {
     expect(dailyDone({ x: { daily: 20261210 } }, 'daily-2026-12-10')).toBe(true);
@@ -22,7 +29,7 @@ describe('Daily Game', () => {
     const xp = p.character.xp;
     payDaily(state, p);
     expect(p.character.gold).toBe(gold + reward);
-    expect(p.character.xp).toBeGreaterThanOrEqual(xp + DAILY_XP);
+    expect(p.character.xp).toBeGreaterThanOrEqual(xp + dailyXp(state.config));
     const relic = dailyRelicPool(state.seed).find((id) => p.inventory.items.includes(id) || JSON.stringify(p.character.equipment).includes(id));
     expect(relic).toBeTruthy();
     payDaily(state, p);
