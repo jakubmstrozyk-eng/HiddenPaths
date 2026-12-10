@@ -7,7 +7,7 @@ import {
   ATTRIBUTES, GIFT_CARDS, CLOTH_COLOURS, DEFAULT_DICE, DEFAULT_LOOK, DICE_STYLES, HAIR_COLOURS, LEGWEAR_COLOURS, LOOK_OPTIONS, isFemale, lookName, SKIN_TONES, MISSIONS, PROFESSIONS, RACES, ITEMS, STARTING_WEAPON,
   type Attribute, type DiceLook, type HeroLook, type HeroSex, type ProfessionId, type RaceId,
 } from '@hp/content';
-import { professionWeapon } from '@hp/content';
+import { professionWeapon, ACC_OPTIONS, ACCESSORIES, ACCENT_COLOURS, EYE_COLOURS, FACE_MARKS, FACE_OPTIONS, MARK_COLOURS } from '@hp/content';
 import {
   BONUS_POINTS, LEVEL_XP, earnedTitles, wornTitle, MISSIONS_KEPT, Rng, careerProgress, heroVows, summarize, drawMissionChoices, missionGoal, type SizePreset, heroFits, seedFromString, validateHero, type Hero,
   dailyGold, dailyXp, dailyConfig, dailyDone,
@@ -437,7 +437,7 @@ function Parchment({ onDone }: { onDone: () => void }) {
 
 const PART_KEY = { head: 'lookHead', torso: 'lookTorso', legs: 'lookLegs' } as const;
 
-type ColourKey = 'skin' | 'hair' | 'cloth' | 'legwear';
+type ColourKey = 'skin' | 'hair' | 'cloth' | 'legwear' | 'mark' | 'accent' | 'eye';
 /** The look with this colour, or without it (back to the race's own) when it is the race's own. */
 function withColour(look: HeroLook, key: ColourKey, colour: string | null): HeroLook {
   const { [key]: _drop, ...rest } = look;
@@ -647,6 +647,32 @@ function CreateHero({ store, mode: presetMode, multiAllowed, onBack, onSaved, on
                       <div className="look-tint">
                         <small>{tx(colour.label)}</small>
                         <Swatches colours={list} base={colour.colour} value={look[key]} onPick={(c) => setLook(withColour(look, key, c))} label={tx(colour.label)} />
+                      </div>
+                    )}
+                  </LookPart>
+                );
+              })}
+              <h3>{tx({ pl: 'Twarz i dodatki', en: 'Face and extras' })}</h3>
+              <LookPart label={tx({ pl: 'Oczy', en: 'Eyes' })}>
+                <Swatches colours={EYE_COLOURS} base={RACE_DEFAULTS[race].eye} value={look.eye} onPick={(c) => setLook(withColour(look, 'eye', c))} label={tx({ pl: 'Kolor oczu', en: 'Eye colour' })} />
+              </LookPart>
+              {([
+                { key: 'face', label: { pl: 'Znak na twarzy', en: 'Face mark' }, list: FACE_MARKS, count: FACE_OPTIONS, colourKey: 'mark', colours: MARK_COLOURS, colourLabel: { pl: 'Kolor barwy lub runy', en: 'Paint or rune colour' } },
+                { key: 'acc', label: { pl: 'Dodatek', en: 'Extra' }, list: ACCESSORIES, count: ACC_OPTIONS, colourKey: 'accent', colours: ACCENT_COLOURS, colourLabel: { pl: 'Kolor dodatku', en: 'Extra colour' } },
+              ] as const).map((o) => {
+                const at = look[o.key] ?? 0;
+                const def = o.list[at]!.colour;
+                return (
+                  <LookPart key={o.key} label={tx(o.label)}>
+                    <div className="look-cycle">
+                      <button aria-label={`← ${tx(o.label)}`} onClick={() => setLook({ ...look, [o.key]: (at + o.count - 1) % o.count })}>‹</button>
+                      <b>{tx(o.list[at]!.name)} <small className="look-count">{at + 1}/{o.count}</small></b>
+                      <button aria-label={`→ ${tx(o.label)}`} onClick={() => setLook({ ...look, [o.key]: (at + 1) % o.count })}>›</button>
+                    </div>
+                    {def && (
+                      <div className="look-tint">
+                        <small>{tx(o.colourLabel)}</small>
+                        <Swatches colours={[...o.colours]} base={def} value={look[o.colourKey]} onPick={(c) => setLook(withColour(look, o.colourKey, c))} label={tx(o.colourLabel)} />
                       </div>
                     )}
                   </LookPart>

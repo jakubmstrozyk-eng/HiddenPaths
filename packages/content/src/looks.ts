@@ -13,11 +13,47 @@ export interface HeroLook {
   cloth?: string;
   /** Trousers, kilt or leg wraps. */
   legwear?: string;
+  /** A mark on the face (scar, eye patch, war paint, freckles, rune): index into FACE_MARKS; 0 or none = clean face. */
+  face?: number;
+  /** Colour of the paint or rune where the chosen mark has one. */
+  mark?: string;
+  /** Something worn over the clothes (scarf, cape, bandolier, pack, fur mantle): index into ACCESSORIES. */
+  acc?: number;
+  /** Colour of the accessory where it has one. */
+  accent?: string;
+  /** Eye colour. */
+  eye?: string;
 }
 export type HeroSex = 'm' | 'f';
 export const isFemale = (look?: { sex?: HeroSex } | null) => look?.sex === 'f';
 export const LOOK_OPTIONS = 5;
-export const LOOK_COLOURS = ['skin', 'hair', 'cloth', 'legwear'] as const;
+export const LOOK_COLOURS = ['skin', 'hair', 'cloth', 'legwear', 'mark', 'accent', 'eye'] as const;
+
+/** Face marks every race can wear. `colour` is the default colour of paint or rune (none: the mark has no colour to pick). */
+export const FACE_MARKS: { name: Text; colour?: string }[] = [
+  { name: { pl: 'Czysta twarz', en: 'Clean face' } },
+  { name: { pl: 'Blizna przez oko', en: 'Scar across the eye' } },
+  { name: { pl: 'Opaska na oku', en: 'Eye patch' } },
+  { name: { pl: 'Barwy wojenne', en: 'War paint' }, colour: '#c0392b' },
+  { name: { pl: 'Piegi', en: 'Freckles' } },
+  { name: { pl: 'Świecąca runa', en: 'Glowing rune' }, colour: '#7af0ff' },
+];
+/** Worn things drawn over the clothes. `colour` is the default colour of the cloth or fur (none: nothing to pick). */
+export const ACCESSORIES: { name: Text; colour?: string }[] = [
+  { name: { pl: 'Brak', en: 'None' } },
+  { name: { pl: 'Szalik', en: 'Scarf' }, colour: '#b8402f' },
+  { name: { pl: 'Peleryna', en: 'Cape' }, colour: '#6a2a3a' },
+  { name: { pl: 'Pas z sakwami', en: 'Pouch bandolier' } },
+  { name: { pl: 'Plecak ze zwiniętym kocem', en: 'Pack and bedroll' } },
+  { name: { pl: 'Futrzany kołnierz', en: 'Fur mantle' }, colour: '#a89880' },
+];
+export const FACE_OPTIONS = FACE_MARKS.length;
+export const ACC_OPTIONS = ACCESSORIES.length;
+/** Colours for war paint, runes and the eyes. */
+export const MARK_COLOURS = ['#c0392b', '#7af0ff', '#e8e8f0', '#e2b23a', '#b080ff', '#3a6ad0', '#4a9a3a', '#1a1410'];
+export const EYE_COLOURS = ['#17141d', '#3a6ad0', '#4a9a3a', '#c98a1a', '#b03a2a', '#b080ff', '#7af0ff', '#e8e8f0'];
+/** Colours for scarves, capes and fur. */
+export const ACCENT_COLOURS = ['#b8402f', '#6a2a3a', '#2f5d7c', '#3f6b3a', '#d8b040', '#5a3a7a', '#3a3a48', '#e8e0d0', '#a89880', '#5a3a1a'];
 
 /** Skin tones offered for each race: the first is the race's own. */
 export const SKIN_TONES: Record<RaceId, string[]> = {

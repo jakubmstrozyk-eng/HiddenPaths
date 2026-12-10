@@ -27,13 +27,35 @@ const ln = (d: string, w = 1, c = INK, o?: number) => <path d={d} fill="none" st
 const MIRROR = 'translate(48 0) scale(-1 1)';
 /** A part on the viewer's left, then the same part mirrored on the right. */
 const both = (part: ReactNode) => <>{part}<g transform={MIRROR}>{part}</g></>;
+/** A small string hash, so equal shapes share a clip id. */
+const hash = (d: string) => { let h = 0; for (let i = 0; i < d.length; i++) h = (h * 31 + d.charCodeAt(i)) | 0; return Math.abs(h).toString(36); };
+/**
+ * A part lit from the top left: its light colour with a darker crescent on the lower right, then
+ * the outline. Flat shapes only, no gradients or filters (docs/styl-grafiki.md), so it stays cheap on phones.
+ */
+const lit = (d: string, fill: string, dark: string, dx = -1.4, dy = -1, stroke: typeof S = S) => {
+  const id = `fl-${hash(d)}`;
+  return (
+    <>
+      <clipPath id={id}><path d={d} /></clipPath>
+      <path d={d} fill={dark} />
+      <g clipPath={`url(#${id})`}><path d={d} fill={fill} transform={`translate(${dx} ${dy})`} /></g>
+      <path d={d} fill="none" {...stroke} />
+    </>
+  );
+};
+const darker = (hex: string, by = 0.3) => {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v: number) => Math.round(v * (1 - by)).toString(16).padStart(2, '0');
+  return `#${f(n >> 16)}${f((n >> 8) & 255)}${f(n & 255)}`;
+};
 const dot = (x: number, y: number, r: number, fill: string) => <circle cx={x} cy={y} r={r} fill={fill} />;
 
 /** Two plain legs with boots, for upright foes. */
 const legs = (cloth: string, boot: string) => (
   <>
-    <path d="M16,36 L23,36 L22.5,44 L15.5,44 Z M25,36 L32,36 L32.5,44 L25.5,44 Z" fill={cloth} {...S} />
-    <path d="M15.3,42.5 L22.7,42.5 L22.7,47.5 L13,47.5 Q13,44.5 15.3,42.5 Z M25.3,42.5 L32.7,42.5 Q35,44.5 35,47.5 L25.3,47.5 Z" fill={boot} {...S} />
+    {lit('M16,36 L23,36 L22.5,44 L15.5,44 Z', cloth, darker(cloth), -1.1, -0.4)}{lit('M25,36 L32,36 L32.5,44 L25.5,44 Z', cloth, darker(cloth), -1.1, -0.4)}
+    {lit('M15.3,42.5 L22.7,42.5 L22.7,47.5 L13,47.5 Q13,44.5 15.3,42.5 Z', boot, darker(boot), -1, -0.5)}{lit('M25.3,42.5 L32.7,42.5 Q35,44.5 35,47.5 L25.3,47.5 Z', boot, darker(boot), -1, -0.5)}
   </>
 );
 /** Two hanging arms with hands at the ends, for upright foes. */
@@ -57,8 +79,22 @@ const babaJaga = () => {
       {ln('M41,47.5 L41.6,32 Q40,22 42,12 Q43,7.5 41,5', 2.6, WOOD)}
       <path d="M39.4,3.4 Q41.5,1 43.6,3.2 Q44,6 41.6,6.8 Q39,6.3 39.4,3.4 Z" fill={WOOD} {...T} />
       {ln('M44,1.2 L46.6,3.6 L44.8,4.6 L47.4,7.6', 0.9, '#ffe066')}
+      {/* A tiny skull and two crow feathers dangle from the staff's loop. */}
+      {ln('M40,6.8 L39.2,12 M42.6,6.2 L43.6,11', 0.6, '#3a2a1a')}
+      <path d="M37.8,12 Q37.8,10.4 39.4,10.4 Q41,10.4 41,12 Q41,13.6 39.4,14 Q37.8,13.6 37.8,12 Z" fill="#e6dcc6" {...T} strokeWidth={0.6} />
+      {dot(38.7, 12, 0.4, INK)}{dot(40.1, 12, 0.4, INK)}
+      <path d="M43.6,11 Q45.2,13.2 44.2,15.8 Q43,14 43.6,11 Z" fill="#1a1626" {...T} strokeWidth={0.5} />
+      {/* Moss and a split in the wood. */}
+      {ln('M41.4,26 Q42.6,25 42.8,26.4 M40.8,19 Q42,18 42.2,19.4', 0.8, '#6b9a4a')}
       {/* Long ragged robe down to the ground. */}
-      <path d="M15,20 Q24,17 33,20 L36.5,44 L33.5,46.8 L30.5,44.8 L27.3,47.2 L24,45 L20.7,47.2 L17.5,44.8 L14.5,46.8 L11.5,44 Z" fill={robe} {...S} />
+      {lit('M15,20 Q24,17 33,20 L36.5,44 L33.5,46.8 L30.5,44.8 L27.3,47.2 L24,45 L20.7,47.2 L17.5,44.8 L14.5,46.8 L11.5,44 Z', robe, darker(robe, 0.35), -2.2, -0.8)}
+      {/* Patches, mud on the hem and charms of bone and herbs hanging from the belt. */}
+      <path d="M26,35.5 L30.6,35 L30.2,39.6 L26.4,39.2 Z" fill="#6a4a3e" {...T} strokeWidth={0.7} />
+      {ln('M26.8,36.2 L29.8,36.6 M26.8,38.2 L29.6,38.6', 0.4, '#d8c8a8')}
+      {ln('M18.4,43.6 Q20,45 21.6,43.6 M28,44 Q29.5,45.2 31,43.8', 0.6, '#2c2238', 0.8)}
+      {ln('M17.5,31.4 L17,35', 0.7, '#b08a4a')}
+      <path d="M16,35 Q17,34.2 18,35 L17.8,37.4 L16.2,37.4 Z" fill="#e6dcc6" {...T} strokeWidth={0.6} />
+      {ln('M32.4,31 L33,34.6 M33,34.6 l-1.2,1.6 M33,34.6 l1.2,1.8 M33,34.6 l0,2', 0.6, '#6b9a4a')}
       {ln('M15.6,30.5 Q24,32.6 32.4,30.5', 1.2, '#b08a4a')}
       {ln('M20,33 L19,36.5 M21.4,33.2 L21.6,37', 0.9, '#b08a4a')}
       {/* Bony arms: one hanging, one gripping the staff. */}
@@ -74,7 +110,9 @@ const babaJaga = () => {
       {ln('M18,11.5 Q16.4,16 17.4,20.5 M30.6,11.5 Q32.6,16 31.4,20.5', 1.3, '#d0d0c6')}
       {/* An old, wrinkled face with a hooked nose and one bright eye. */}
       <path d="M19.2,17.8 Q18.6,10.6 24.6,10.1 Q30,10.6 29.6,17.4 Q27.4,21.2 24.2,21.2 Q20.6,21 19.2,17.8 Z" fill={skin} {...S} strokeWidth={1} />
-      {dot(22, 13.8, 1, '#ffe066')}
+      <circle cx="22" cy="13.8" r="2.4" fill="#ffe066" opacity="0.28" />
+      {dot(22, 13.8, 1.05, '#ffe066')}{dot(21.7, 13.5, 0.3, '#fff')}
+      {dot(21.4, 18.4, 0.45, '#8a7a5a')}
       {ln('M25.6,13.6 L28,13.1', 0.9)}
       {ln('M20.2,12.3 L23.3,12.9', 0.7)}
       <path d="M24.6,13.4 Q27.4,16 27.4,17.8 Q25.8,18 24.7,16.6" fill={skin} stroke={INK} strokeWidth={0.8} strokeLinejoin="round" />
@@ -92,22 +130,31 @@ const bandit = () => {
       {/* Sword raised in the right hand. */}
       <path d="M37.4,33.6 L43.8,12.6 L45.8,12.8 L45.4,14.8 L39.6,34.6 Z" fill={METAL} {...T} />
       {ln('M43.9,13.6 L39.3,32.6', 0.6, '#ffffff', 0.7)}
-      <path d="M13,21 Q24,18 35,21 L34,37 L14,37 Z" fill="#6b4a2e" {...S} />
+      {lit('M13,21 Q24,18 35,21 L34,37 L14,37 Z', '#6b4a2e', '#3f2a18', -2, -1)}
+      {ln('M15,23 Q14.4,29 15.6,34', 0.7, '#8a6240', 0.8)}
+      {/* A knife and a coin purse on the belt. */}
+      <path d="M16.4,33.4 L18.4,33.4 L17.9,38.6 L17,38.6 Z" fill={METAL} {...T} strokeWidth={0.7} />
+      <rect x="16" y="32.4" width="3" height="1.8" rx="0.6" fill="#2e2219" {...T} strokeWidth={0.6} />
+      <path d="M28.4,35 Q31.6,34 32.4,37.6 Q30.2,39.6 28,37.6 Z" fill="#8a6a3a" {...T} strokeWidth={0.7} />
+      {ln('M29,35.2 L31.8,35.4', 0.6, '#2e2219')}
       {ln('M24,21.5 L24,32 M22.6,23.5 L25.4,24.4 M22.6,26.5 L25.4,27.4 M22.6,29.5 L25.4,30.4', 0.7)}
       {ln('M14.3,33.4 L33.7,33.4', 2.4, '#2e2219')}
       <rect x="22.3" y="32" width="3.4" height="2.8" fill={GOLD} {...T} />
       {arms('#7a5a3a', skin)}
       {ln('M35.4,33 L41.6,35.6', 2, '#3a2a20')}
       {/* Dark cowl, red cloth over the mouth and a scowl. */}
-      <path d="M13.6,15 Q13.4,2.4 24,2.2 Q34.6,2.4 34.4,15 L35.4,22.4 Q24,24.4 12.6,22.4 Z" fill="#3a3c34" {...S} />
-      <circle cx="24" cy="13" r="6.4" fill={skin} {...S} strokeWidth={1.1} />
+      {lit('M13.6,15 Q13.4,2.4 24,2.2 Q34.6,2.4 34.4,15 L35.4,22.4 Q24,24.4 12.6,22.4 Z', '#4a4d42', '#2a2c26', -2, -1)}
+      {ln('M14.6,16 Q14.4,6 21,3.6', 0.8, '#6a6e5e', 0.8)}
+      {lit('M17.6,13 a6.4,6.4 0 1,0 12.8,0 a6.4,6.4 0 1,0 -12.8,0', skin, darker(skin, 0.3), -1.3, -0.8, { ...S, strokeWidth: 1.1 })}
+      {ln('M18.2,14.4 L19.6,14.9 M29.8,14.4 L28.4,14.9 M19.2,15.8 l1,0.4 M28.8,15.8 l-1,0.4', 0.5, darker(skin, 0.5), 0.9)}
       <path d="M17.4,13.8 L30.6,13.8 Q30.4,19.6 24,21 Q17.6,19.6 17.4,13.8 Z" fill="#9a2a22" {...S} strokeWidth={1.1} />
       {ln('M20,16.4 Q24,17.8 28,16.4', 0.6, '#5e1610')}
       <path d="M28,20 L32,24 L29,23.6 Z" fill="#9a2a22" {...T} />
       {dot(21.6, 11.6, 0.95, INK)}
       {dot(26.4, 11.6, 0.95, INK)}
       {ln('M19.8,9.8 L23,10.6 M28.2,9.8 L25,10.6', 0.9)}
-      {ln('M27.6,8.6 L29.6,11.6', 0.6, '#9a5a3a')}
+      {ln('M27.4,8.2 L29.8,12', 0.8, '#9a4a3a')}{ln('M27.9,9.2 l1.2,-0.5 M28.6,10.4 l1.2,-0.5', 0.5, '#9a4a3a')}
+      {dot(21.2, 11.3, 0.3, '#fff')}{dot(26, 11.3, 0.3, '#fff')}
     </>
   );
 };
@@ -503,7 +550,10 @@ const koscej = () => {
       {/* Bony legs under a ragged robe. */}
       <path d="M16,36 L23,36 L22.6,47.6 L15.6,47.6 Z M25,36 L32,36 L32.4,47.6 L25.4,47.6 Z" fill={bone} {...S} />
       {ln('M16.6,41 L22.4,41 M25.6,41 L31.4,41', 0.8, boneD)}
-      <path d="M12,21 Q24,17.6 36,21 L38,38 L33,36 L31,41 L27,36 L24,40 L21,36 L17,41 L15,36 L10,38 Z" fill={robe} {...S} />
+      {/* A torn cape that trails behind him in the draught of the crypt. */}
+      <path d="M12,21 Q8,32 6.4,44 L10,42 L11.4,46.4 L14.6,40 Z" fill="#2a1c38" {...S} strokeWidth={1.1} />
+      {lit('M12,21 Q24,17.6 36,21 L38,38 L33,36 L31,41 L27,36 L24,40 L21,36 L17,41 L15,36 L10,38 Z', robe, darker(robe, 0.4), -2.2, -0.8)}
+      {ln('M12.6,24 Q11.6,31 11,36', 0.7, '#6a4a8a', 0.8)}
       {/* A plate of black iron on the chest (torso 2). */}
       <path d="M15,22.4 L33,22.4 L32,32 Q24,34.4 16,32 Z" fill="#4a4a5c" {...S} strokeWidth={1.1} />
       {ln('M24,22.6 L24,33 M16,27 Q24,29.6 32,27', 0.7, '#2a2a36')}
@@ -511,13 +561,18 @@ const koscej = () => {
       {both(<path d="M7.6,33.4 L5.6,37.4 M9,34 L8,38 M10.4,34.2 L10.4,38" fill="none" stroke={INK} strokeWidth={1} strokeLinecap="round" />)}
       <circle cx="41" cy="30" r="2.4" fill={bone} {...S} strokeWidth={1} />
       {/* A skull face with burning eyes under a spiked iron crown (head 2). */}
-      <path d="M16.6,11 Q16.6,4 24,4 Q31.4,4 31.4,11 Q31.4,17.4 24,20.6 Q16.6,17.4 16.6,11 Z" fill={bone} {...S} />
+      {lit('M16.6,11 Q16.6,4 24,4 Q31.4,4 31.4,11 Q31.4,17.4 24,20.6 Q16.6,17.4 16.6,11 Z', bone, boneD, -1.6, -1)}
+      {ln('M28.6,6 L27,9.4 L28.4,11.6', 0.6, boneD)}
+      <circle cx="20.8" cy="11.6" r="2.7" fill="#7af0ff" opacity="0.22" /><circle cx="27.2" cy="11.6" r="2.7" fill="#7af0ff" opacity="0.22" />
       <path d="M19,10 L22.6,10 L22.4,13 L19.2,13 Z M25.4,10 L29,10 L28.8,13 L25.6,13 Z" fill="#1a1a22" />
       {dot(20.8, 11.6, 0.9, '#7af0ff')}{dot(27.2, 11.6, 0.9, '#7af0ff')}
       <path d="M23,14.4 L24,16 L25,14.4 Z" fill={INK} />
       {ln('M20.4,17.6 L27.6,17.6 M21.6,17 L21.6,19.2 M24,17 L24,19.6 M26.4,17 L26.4,19.2', 0.7, INK)}
       <path d="M15.6,8 L16.4,1 L19.6,5 L22,0 L24,4.6 L26,0 L28.4,5 L31.6,1 L32.4,8 Z" fill="#4a4a5c" {...S} strokeWidth={1.1} />
       {ln('M16,6.6 L32,6.6', 1.2, GOLD)}
+      <path d="M23,6 L24,4.6 L25,6 L24,7.4 Z" fill="#c0392b" stroke={INK} strokeWidth="0.5" />
+      {/* Cold soul-fire licking up from the sceptre. */}
+      <path d="M41,8.4 Q39.2,6.4 40.6,4 Q41,5.6 42.4,4.2 Q43.4,6.4 41,8.4 Z" fill="#7af0ff" opacity="0.55" />
     </>
   );
 };
@@ -642,8 +697,13 @@ const wolf = () => {
       {/* Bushy tail. */}
       <path d="M43,15 Q49,18 47.4,28 Q46,31 44.6,27 Q44.6,21 40.6,18 Z" fill={fur} {...S} />
       {fourLegs(fur, '#5a5e66')}
-      <path d="M12,16 Q22,10 36,12 Q45,13 45,20 Q45,28 38,31 L16,32 Q10,30 10,23 Z" fill={fur} {...S} />
+      {/* Raised hackles along the spine. */}
+      <path d="M13,16 L15,11 L17,14.4 L19.6,9.6 L21.8,13 L24.6,8.8 L27,12.4 L30,8.6 L32,12 L35,9.6 L36.6,12.6 L40,11.4 Q44,12.4 45,18 Z" fill={darker(fur, 0.15)} {...S} />
+      {lit('M12,16 Q22,10 36,12 Q45,13 45,20 Q45,28 38,31 L16,32 Q10,30 10,23 Z', fur, darker(fur, 0.32), -2.6, -1.4)}
+      {ln('M13.4,15.6 Q22,10.6 35,12.6', 0.9, light, 0.8)}
       <path d="M16,28 Q26,33 36,29 L36,31.4 L16.6,32 Z" fill={light} />
+      {ln('M20,22 L23,24 M26,21 L29,23.4 M32,22 L35,24.6 M38,19 L41,21.4 M16,24 L18.6,26', 0.7, '#5a5e66', 0.9)}
+      {ln('M44.6,13 Q46.4,16 44.4,20', 0.6, '#5a5e66', 0.7)}
       {ln('M18,15 L20,18 M24,13 L25.6,16.4 M30,13 L31,16.6', 0.8, '#5a5e66')}
       {/* Head with pricked ears, a yellow eye and bared fangs. */}
       <path d="M8,6 L9.6,0.6 L12.6,6 Z M12.6,6 L15,1 L16.4,7.4 Z" fill={fur} {...S} strokeWidth={1.1} />
@@ -651,7 +711,10 @@ const wolf = () => {
       <path d="M1,15.4 L7,16.4 L6,18.2 L2.4,17.4 Z" fill={light} />
       <path d="M0.6,13.4 L2.6,12.6 L2.8,14.4 Z" fill={INK} />
       <path d="M2.4,16 L3,17.6 L3.6,16.2 M5,16.4 L5.6,18 L6.2,16.6" fill="#fff" stroke={INK} strokeWidth={0.4} />
+      <circle cx="9" cy="10.4" r="2.4" fill="#ffd040" opacity="0.14" />
       <path d="M7.4,9.8 L10.6,9.4 L9.4,11.2 Z" fill="#ffd040" {...T} />
+      {ln('M2.8,17.6 Q2.6,20 3.4,21', 0.6, '#9ad0e8', 0.9)}
+      {ln('M9,6.4 L12,5.2 M12,13 L14.4,14.6 M11,15 L13.6,15.8', 0.7, '#5a5e66', 0.9)}
     </>
   );
 };
@@ -875,6 +938,7 @@ export function FoeArt({ enemy, kind, size = 48 }: { enemy?: string; kind?: Enem
   const draw = (enemy && PORTRAIT[enemy]) || KIND_ART[kind ?? (enemy ? ENEMIES[enemy]?.kind : undefined) ?? 'thug'];
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className="foe-art" overflow="visible">
+      <ellipse cx="24" cy={fourLegged(enemy, kind ?? (enemy ? ENEMIES[enemy]?.kind : undefined) ?? 'thug') ? 45 : 47.2} rx={fourLegged(enemy, kind ?? (enemy ? ENEMIES[enemy]?.kind : undefined) ?? 'thug') ? 21 : 14} ry="2" fill={INK} opacity="0.24" />
       {draw()}
     </svg>
   );
