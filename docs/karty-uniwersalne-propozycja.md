@@ -24,7 +24,7 @@ Status: **propozycja, nic nie jest jeszcze zbudowane.** Czekam na Twoje wskazani
 | 6 | **Szept Starych** | Wygrywa jeden test cechy za bohatera (automatyczny sukces, nie krytyczny) | Znalezione wszystkie 5 reliktów z lochów | bierna (aktywowana w teście) | raz na grę |
 | 7 | **Dar Obfitości** | Zamienia 1 rację żywności w 3 racje | Przetrwanie 20 rund bez głodu w jednej grze | mapa | raz na grę |
 | 8 | **Echo Mistrza** | Powtarza ostatnio zagraną kartę profesji za darmo | Ukończona gra z 3 zakończonymi zadaniami z tablicy i bez ucieczki z walki | walka | raz na walkę |
-| 9 | **Zew Dzikiej Gwiazdy** | Przywołuje na jedną walkę cień zwierzęcia: atakuje wroga za 3 obrażenia co rundę | 5 oswojonych towarzyszy w karierze | walka | raz na walkę, odnawia się przy obozie |
+| 9 | **Zew Dzikiej Gwiazdy** | Przywołuje na jedną walkę cień zwierzęcia: atakuje wroga za 3 obrażenia co rundę | 5 oswojonych towarzyszy w karierze | walka | odnawia się po obozowisku (raz między obozami) |
 | 10 | **Błogosławieństwo Dnia** | +10 do wszystkich testów na 6 rund | Passa 7 dni z rzędu w Grze dnia | bierna (bufor z widocznym czasem) | raz na grę |
 
 ## Jak to wpisze się w grę
