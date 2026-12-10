@@ -281,6 +281,11 @@ export function heroTest(world: WorldView, actor: ActorState, attribute: Attribu
     actor.counters['perk:retry'] = 1;
     result = { ...test(rng, value, modifier), rerolled: 'perk-retry', first: result.roll };
   }
+  // Whisper of the Old Ones (a Gift): once a game a test still failed counts as passed, never as a critical.
+  if (!result.success && cards.includes('gift-whisper') && !actor.counters['spent:gift-whisper']) {
+    actor.counters['spent:gift-whisper'] = 1;
+    result = { ...result, success: true, margin: 0, rerolled: 'gift-whisper', first: result.roll };
+  }
   return result;
 }
 

@@ -1,4 +1,4 @@
-import { isDailySeed, payDaily } from './daily';
+import { dailyDay, dailyRunBefore, isDailySeed, payDaily } from './daily';
 import { ATTRIBUTES, ITEMS, QUIET_CARD, TERRAINS, bookReading, jewelrySlot } from '@hp/content';
 import { ensureJewelry, removeJewelry, wearJewelry } from './gear';
 import { cardPool, createCharacter, keepCards, spendPoints } from './character';
@@ -96,6 +96,11 @@ export function createGame(seed: string, config: GameConfig, newPlayers: NewPlay
     const clamp = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(PURSE_MAX, Math.floor(n))) : 0);
     player.character.gold += clamp(purse.gold);
     if (clamp(purse.xp)) gainXp(state, player, clamp(purse.xp));
+  });
+  // The Daily Games finished on the days just before this one, for the Blessing of the Day (a Gift).
+  if (isDailySeed(seed)) newPlayers.forEach((np, i) => {
+    const run = dailyRunBefore(np.character.dailyDays, dailyDay(seed));
+    if (run) state.players[i]!.counters.dailyRun = run;
   });
   return state;
 }

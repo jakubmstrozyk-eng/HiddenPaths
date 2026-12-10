@@ -1,6 +1,8 @@
-import { GIFT_BY_ID } from '@hp/content';
+import { GIFT_BY_ID, VAULT_RELICS } from '@hp/content';
 import { cardPool, MAX_CARDS } from './character';
 import { isDailySeed } from './daily';
+import { reveal } from './progress';
+import { spyTargets } from './cardsHigh';
 import type { GameState, LogEntry, PlayerState } from './state';
 
 /**
@@ -8,7 +10,7 @@ import type { GameState, LogEntry, PlayerState } from './state';
  * They join the hero's cards like any other and count toward the 5 a game. Only the Gifts listed here can be
  * earned yet: a Gift is added to this list once its effect is built, so no hero ever holds a card that does nothing.
  */
-export const GIFTS_BUILT = ['gift-breath', 'gift-path', 'gift-plenty'];
+export const GIFTS_BUILT = ['gift-breath', 'gift-path', 'gift-plenty', 'gift-stone-eye', 'gift-whisper', 'gift-blessing'];
 
 /** Rounds of one game without going hungry that earn the Gift of Plenty. */
 export const PLENTY_ROUNDS = 20;
@@ -16,6 +18,9 @@ export const PLENTY_ROUNDS = 20;
 export const PATH_DAILIES = 7;
 /** Map sizes that count as a large map for the Breath of the World. */
 const LARGE: string[] = ['long', 'epic'];
+
+/** Every relic the dungeon vaults hold. */
+const VAULT_ALL = [...new Set(Object.values(VAULT_RELICS).flat())];
 
 const owns = (player: PlayerState, id: string) => cardPool(player.character).includes(id);
 
@@ -35,6 +40,12 @@ function earned(state: GameState, player: PlayerState, entry: LogEntry): string[
   if (entry.type === 'won' && entry.player === player.id) {
     if (LARGE.includes(state.config.size)) out.push('gift-breath');
     if (isDailySeed(state.seed) && (b?.base.dailies ?? 0) + (b?.deeds.dailies ?? 0) >= PATH_DAILIES) out.push('gift-path');
+    // A Stone game won without dying once.
+    if (entry.mode === 'stone' && !player.counters.deaths) out.push('gift-stone-eye');
+  }
+  // Every relic of the dungeon vaults found (the Blessing of the Day is given by the Daily Game's reward itself).
+  if (entry.type === 'change' && entry.player === player.id && entry.change.what === 'item' && entry.change.amount > 0 && VAULT_ALL.every((id) => b?.seen?.uniques?.includes(id))) {
+    out.push('gift-whisper');
   }
   if (entry.type === 'turnEnded' && entry.player === player.id && state.round > PLENTY_ROUNDS && !b?.deeds.hungry) {
     out.push('gift-plenty');
@@ -60,7 +71,14 @@ export const BREATH_HEAL = 4;
 export const PLENTY_FROM_ONE = 3;
 
 /** Gifts played on the map, renewed at camp (they lie sideways once used). */
-export const GIFT_MAP_CARDS = ['gift-breath', 'gift-path', 'gift-plenty'];
+export const GIFT_MAP_CARDS = ['gift-breath', 'gift-path', 'gift-plenty', 'gift-stone-eye', 'gift-blessing'];
+/** Fragments the Eye of the Stone reveals. */
+export const STONE_EYE_CELLS = 3;
+/** Blessing of the Day: +10 to every test for 6 rounds, once a game. */
+export const BLESSING_BONUS = 10;
+export const BLESSING_ROUNDS = 6;
+/** Whisper of the Old Ones: once a game a failed attribute test counts as passed (not a critical). */
+export const WHISPER = 'gift-whisper';
 
 const ready = (player: PlayerState, id: string) => player.character.cards.includes(id) && !player.counters[`used:${id}`];
 
@@ -81,12 +99,16 @@ export function giftMapCards(state: GameState, player: PlayerState): string[] {
   if (ready(player, 'gift-breath') && (c.vitality < c.maxVitality || worstIll(state, player))) out.push('gift-breath');
   if (ready(player, 'gift-path') && !player.counters.freeStep) out.push('gift-path');
   if (ready(player, 'gift-plenty') && c.food >= 1) out.push('gift-plenty');
+  if (ready(player, 'gift-stone-eye') && spyTargets(state, player).length) out.push('gift-stone-eye');
+  if (c.cards.includes('gift-blessing') && !player.counters['spent:gift-blessing']) out.push('gift-blessing');
   return out;
 }
 
 /** Plays a Gift on the map. The caller has checked it is playable. */
 export function playGift(state: GameState, player: PlayerState, card: string, logIt: (e: LogEntry) => void): void {
-  player.counters[`used:${card}`] = 1;
+  // Most Gifts rest until camp; the Blessing is spent for the whole game.
+  if (card === 'gift-blessing') player.counters['spent:gift-blessing'] = 1;
+  else player.counters[`used:${card}`] = 1;
   const c = player.character;
   switch (card) {
     case 'gift-breath': {
@@ -105,6 +127,17 @@ export function playGift(state: GameState, player: PlayerState, card: string, lo
     case 'gift-plenty':
       c.food += PLENTY_FROM_ONE - 1;
       logIt({ type: 'card', player: player.id, card, ok: true, amount: PLENTY_FROM_ONE - 1 });
+      break;
+    case 'gift-stone-eye': {
+      // Like a peek: the fragments draw no events and pay their XP only when the hero steps there.
+      let seen = 0;
+      for (const cell of spyTargets(state, player).slice(0, STONE_EYE_CELLS)) if (reveal(state, player, cell, undefined, { peek: true })) seen++;
+      logIt({ type: 'card', player: player.id, card, ok: true, amount: seen });
+      break;
+    }
+    case 'gift-blessing':
+      player.effects.push({ id: 'blessing', attribute: 'all', amount: BLESSING_BONUS, untilRound: state.round + BLESSING_ROUNDS });
+      logIt({ type: 'card', player: player.id, card, ok: true, amount: BLESSING_BONUS });
       break;
   }
 }

@@ -3,6 +3,7 @@ import { DIFFICULTIES, WIN_MODES, type Difficulty, type GameConfig, type SizePre
 import { seedFromString } from './rng';
 import { giveRelic } from './gear';
 import { gainXp, log } from './progress';
+import { GIFTS_BUILT, grantGift } from './gifts';
 import type { GameState, PlayerState } from './state';
 
 /**
@@ -19,6 +20,20 @@ export const dailyDay = (seed: string): number => Number(seed.slice(DAILY_PREFIX
 /** Whether a hero's career already holds a finished Daily Game for this seed. */
 export const dailyDone = (career: Record<string, { daily?: number }> | undefined, seed: string): boolean =>
   Object.values(career ?? {}).some((c) => c.daily === dailyDay(seed));
+
+/** A YYYYMMDD day as a count of days, to tell whether two days follow each other. */
+const dayNumber = (day: number): number => Date.UTC(Math.floor(day / 10000), Math.floor(day / 100) % 100 - 1, day % 100) / 86_400_000;
+
+/** How many Daily Games in a row the hero finished on the days right before `day` (0 when not yesterday). */
+export function dailyRunBefore(days: number[] | undefined, day: number): number {
+  const set = new Set((days ?? []).filter((d) => Number.isInteger(d)).map(dayNumber));
+  let n = 0;
+  for (let d = dayNumber(day) - 1; set.has(d); d--) n++;
+  return n;
+}
+
+/** Daily Games finished day after day that earn the Blessing of the Day (a Gift). */
+export const BLESSING_STREAK = 7;
 
 /** Gold, XP and (while any is left to find) a relic for the first finish of a day's game. */
 /** Gold scales with the hero's level: 10 at level 1, 2 more per level (Jacob, 2026-12-10: 60 was far too much). */
@@ -68,4 +83,6 @@ export function payDaily(state: GameState, player: PlayerState): void {
   const xp = dailyXp(state.config);
   gainXp(state, player, xp);
   log(state, { type: 'change', player: player.id, change: { what: 'xp', amount: xp } });
+  // Seven days in a row: the Blessing of the Day.
+  if ((player.counters.dailyRun ?? 0) + 1 >= BLESSING_STREAK && GIFTS_BUILT.includes('gift-blessing')) grantGift(state, player, 'gift-blessing', (e) => log(state, e));
 }

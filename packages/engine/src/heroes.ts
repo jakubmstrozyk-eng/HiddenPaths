@@ -75,7 +75,8 @@ export function validateHero(input: NewHero): NewHero {
 }
 
 /** The character a hero brings into a new game, with the missions chosen for it. */
-export function heroCharacter(hero: Pick<Hero, 'name' | 'race' | 'profession' | 'bonus' | 'look' | 'dice' | 'growth' | 'journal' | 'badges' | 'world'> & { id?: string }, missions: string[]): CharacterInput {
+export function heroCharacter(hero: Pick<Hero, 'name' | 'race' | 'profession' | 'bonus' | 'look' | 'dice' | 'growth' | 'journal' | 'badges' | 'world'> & Partial<Pick<Hero, 'career'>> & { id?: string }, missions: string[]): CharacterInput {
+  const dailyDays = [...new Set(Object.values(hero.career ?? {}).map((c) => c.daily).filter((d): d is number => typeof d === 'number'))].sort((a, b) => a - b).slice(-14);
   if (missions.length !== MISSIONS_KEPT) throw new EngineError('character.missions', `Keep exactly ${MISSIONS_KEPT} missions.`);
   return {
     name: hero.name, race: hero.race, profession: hero.profession, bonus: { ...hero.bonus }, missions: [...missions], look: { ...hero.look }, dice: { ...hero.dice },
@@ -84,6 +85,7 @@ export function heroCharacter(hero: Pick<Hero, 'name' | 'race' | 'profession' | 
     ...(hero.journal ? { journal: structuredClone(hero.journal) } : {}),
     ...(hero.badges ? { badges: structuredClone(hero.badges) } : {}),
     ...(hero.world?.purse && (hero.world.purse.xp || hero.world.purse.gold) ? { purse: { ...hero.world.purse } } : {}),
+    ...(dailyDays.length ? { dailyDays } : {}),
   };
 }
 
