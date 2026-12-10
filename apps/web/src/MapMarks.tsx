@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
  */
 
 const INK = '#2a2620';
-const ln = { stroke: INK, strokeWidth: 1.1, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
+const ln = { stroke: INK, strokeOpacity: 0.7, strokeWidth: 0.7, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 
 const yurt = (x: number, y: number, s = 1, c = '#f0e6cc') => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -266,8 +266,8 @@ export function MapMark({ art, x, y, s }: { art: string; x: number; y: number; s
   if (!draw || DRAWN_ON_LAND.has(art)) return null;
   return (
     <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(2)})`} pointerEvents="none">
-      <ellipse cx="0" cy="-9" rx="21" ry="16" fill="#fffbe6" opacity="0.38" />
-      <ellipse cx="0" cy="1" rx="15" ry="3" fill="#000" opacity="0.18" />
+      <ellipse cx="0" cy="-9" rx="21" ry="16" fill="#fffbe6" opacity="0.16" />
+      <ellipse cx="2" cy="1" rx="15" ry="3" fill="#1a140c" opacity="0.22" />
       {draw()}
     </g>
   );
