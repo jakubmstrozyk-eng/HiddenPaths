@@ -2472,3 +2472,19 @@ button, select, input[type='checkbox'] + span, .choice { touch-action: manipulat
   .daily-toggle input { width: 22px; height: 22px; }
 }
 .daily-row { margin: 10px 0 4px; }
+
+/* Hero card tidy-up (Jacob, 2026-12-10). */
+.hero-card-avatar { flex-direction: column; gap: 4px; height: auto; min-height: 116px; padding-bottom: 4px; }
+.hero-card.compact .hero-card-avatar { height: 60px; }
+.hero-card-body > b { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.hero-card-body > b .hero-card-sub { font-family: Inter, system-ui, sans-serif; font-weight: 500; font-size: 12px; color: var(--muted); }
+.hero-card:not(.compact) .hero-card-body > b { font-size: 22px; }
+.hero-card.compact .hero-card-body > b .hero-card-sub { display: block; width: 100%; }
+.hero-dice { margin-top: 0; }
+.hero-trash { padding-inline: 12px; }
+.hero-cards-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.hero-cards-list li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); }
+.hero-cards-list li > svg { flex: none; }
+.hero-cards-list p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.hero-cards-list small { color: var(--muted); }
+.hero-cards-list.locked li { opacity: 0.55; border-style: dashed; }
