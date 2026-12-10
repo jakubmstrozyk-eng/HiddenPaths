@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
-import type { Action, CharacterInput, GameConfig, NewHero, WorldAction } from '@hp/engine';
+import { dailyConfig, isDailySeed, type Action, type CharacterInput, type GameConfig, type NewHero, type WorldAction } from '@hp/engine';
 import { logout, startLogin, userForSession, validEmail, verifyLogin, type Mailer, type User } from './auth';
 import type { Db } from './db';
 import { ApiError, Games, type TurnNotifier } from './games';
@@ -110,9 +110,14 @@ export async function buildApp(opts: AppOptions) {
   app.get('/api/games', async (req) => ({ games: await games.list(signedIn(req)) }));
   app.post<{ Body: { config: GameConfig; character?: CharacterInput; heroId?: string; missions?: string[]; seed?: string; maxPlayers?: number } }>('/api/games', async (req, reply) => {
     const user = signedIn(req);
-    const { config, seed, maxPlayers } = req.body ?? ({} as never);
+    const { seed, maxPlayers } = req.body ?? ({} as never);
+    // The Daily Game has one fixed setup and is for a single hero.
+    const daily = !!seed && isDailySeed(seed);
+    if (daily && req.body?.config?.multiplayer) throw new ApiError(422, 'daily.solo', 'The Daily Game is single player.');
+    if (daily && !req.body?.heroId) throw new ApiError(422, 'daily.hero', 'The Daily Game needs one of your heroes.');
+    const config = daily ? dailyConfig(seed) : req.body?.config;
     const character = req.body?.heroId
-      ? await heroes.character(user, req.body.heroId, req.body.missions ?? [], !!config?.multiplayer)
+      ? await heroes.character(user, req.body.heroId, req.body.missions ?? [], !!config?.multiplayer, seed)
       : noPurse(req.body?.character!);
     const created = config?.multiplayer
       ? await games.createLobby(user, config, character, maxPlayers ?? 2)

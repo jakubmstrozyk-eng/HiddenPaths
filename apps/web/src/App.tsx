@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
 import type { Locale } from '@hp/content';
-import { badgeShare, careerOf, createGame, growthOf, heroCharacter, journalShare, type GameConfig, type GameState, type Hero } from '@hp/engine';
+import { dailyConfig, badgeShare, careerOf, createGame, growthOf, heroCharacter, journalShare, type GameConfig, type GameState, type Hero } from '@hp/engine';
 import { api, getSession, serverAvailable, setSession, type Me } from './api';
 import { DarkMatter } from './DarkMatter';
 import { InkFx } from './InkFx';
 import { LocaleContext, useT, type UiKey } from './i18n';
 import { SetupScreen } from './screens/Setup';
 import { CreateHeroScreen, HeroPickScreen, HeroesScreen } from './screens/Heroes';
+import { dailySeed } from './streak';
 import { deviceHeroes, landDeviceHero, spendDevicePurse, recordDeviceCareer, serverHeroes } from './heroStore';
 import { WorldScreen } from './screens/World';
 import { GameScreen } from './screens/Game';
@@ -20,7 +21,7 @@ import { AccountScreen, GamesScreen, MultiplayerScreen, OnlineGame, SignInScreen
 type Screen =
   | { name: 'menu' }
   | { name: 'setup'; multi: boolean; heroId?: string }
-  | { name: 'pick'; config: GameConfig; maxPlayers: number; joinCode?: string; heroId?: string }
+  | { name: 'pick'; config: GameConfig; maxPlayers: number; joinCode?: string; heroId?: string; daily?: boolean }
   | { name: 'heroes' }
   | { name: 'world'; heroId: string }
   | { name: 'createHero'; mode?: 'solo' | 'multi'; then?: Screen }
@@ -201,6 +202,7 @@ export function App() {
                 onMulti={() => go({ name: 'multi' })}
                 onAccount={() => go({ name: 'account' })}
                 onHeroes={() => go({ name: 'heroes' })}
+                onDaily={() => go({ name: 'pick', config: dailyConfig(dailySeed()), maxPlayers: 1, daily: true })}
                 onSettings={() => setScreen({ name: 'settings' })}
               />
             )}
@@ -225,7 +227,8 @@ export function App() {
                   multiplayer={screen.config.multiplayer}
                   size={screen.config.size}
                   heroId={screen.heroId}
-                  onBack={() => setScreen(screen.joinCode ? { name: 'multi', code: screen.joinCode } : { name: 'setup', multi: screen.config.multiplayer })}
+                  daily={screen.daily}
+                  onBack={() => setScreen(screen.daily ? { name: 'menu' } : screen.joinCode ? { name: 'multi', code: screen.joinCode } : { name: 'setup', multi: screen.config.multiplayer })}
                   onCreate={() => setScreen({ name: 'createHero', mode: screen.config.multiplayer ? 'multi' : 'solo', then: screen })}
                   onStart={(hero, missions, seed) => startGame(screen.config, screen.maxPlayers, screen.joinCode, hero, missions, seed)}
                 />
@@ -367,7 +370,7 @@ function Opened({ tile, children }: { tile?: UiKey; children: React.ReactNode })
   );
 }
 
-function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onAccount, onHeroes, onSettings }: {
+function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onAccount, onHeroes, onDaily, onSettings }: {
   online: boolean | null;
   me: Me | null;
   hasSave: boolean;
@@ -376,6 +379,7 @@ function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onAccount, 
   onMulti: () => void;
   onAccount: () => void;
   onHeroes: () => void;
+  onDaily: () => void;
   onSettings: () => void;
 }) {
   const { t } = useT();
@@ -383,6 +387,7 @@ function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onAccount, 
   const tiles: { key: UiKey; onClick?: () => void; note?: string }[] = online
     ? [
         { key: 'newGame', onClick: onNew },
+        { key: 'daily', onClick: onDaily },
         { key: 'continue', onClick: onContinue, note: t('yourGames') },
         { key: 'multiplayer', onClick: onMulti },
         { key: 'heroes', onClick: onHeroes },
@@ -390,6 +395,7 @@ function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onAccount, 
       ]
     : [
         { key: 'newGame', onClick: checking ? undefined : onNew },
+        { key: 'daily', onClick: checking ? undefined : onDaily },
         { key: 'continue', onClick: hasSave && !checking ? onContinue : undefined, note: hasSave ? undefined : t('noGames') },
         { key: 'multiplayer', note: checking ? t('loading') : t('needsServer') },
         { key: 'heroes', onClick: checking ? undefined : onHeroes },

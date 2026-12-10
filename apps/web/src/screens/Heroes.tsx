@@ -10,6 +10,7 @@ import {
 import { professionWeapon } from '@hp/content';
 import {
   BONUS_POINTS, LEVEL_XP, earnedTitles, wornTitle, MISSIONS_KEPT, Rng, careerProgress, heroVows, summarize, drawMissionChoices, missionGoal, type SizePreset, heroFits, seedFromString, validateHero, type Hero,
+  DAILY_GOLD, DAILY_XP, dailyDone,
 } from '@hp/engine';
 import { heroGamesInPlay, HERO_GAMES } from '../saves';
 import { DieFace, diceStyle } from '../DiceFace';
@@ -270,10 +271,12 @@ export function HeroesScreen({ store, onBack, onCreate, onWorld }: { store: Hero
 /* Choosing a hero for a new game                                                              */
 /* ------------------------------------------------------------------------------------------ */
 
-export function HeroPickScreen({ store, multiplayer, size, heroId, onBack, onCreate, onStart }: {
+export function HeroPickScreen({ store, multiplayer, size, heroId, daily = false, onBack, onCreate, onStart }: {
   store: HeroStore;
   /** A hero to have picked already (the one just created). */
   heroId?: string;
+  /** The Daily Game: today's fixed map, once per hero (Jacob, 2026-12-10). */
+  daily?: boolean;
   multiplayer: boolean;
   /** Game goals ask for more on a bigger map. */
   size: SizePreset;
@@ -287,9 +290,9 @@ export function HeroPickScreen({ store, multiplayer, size, heroId, onBack, onCre
   const fitting = (heroes ?? []).filter((h) => heroFits(h, multiplayer));
   const [picked, setPicked] = useState<string | null>(heroId ?? null);
   const hero = fitting.find((h) => h.id === picked) ?? (fitting.length === 1 ? fitting[0] : undefined);
-  const [daily, setDaily] = useState(false);
   const randomSeed = useMemo(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, []);
   const seed = daily ? dailySeed() : randomSeed;
+  const doneToday = !!hero && daily && dailyDone(hero.career, seed);
   const streak = useMemo(() => streakInfo(), []);
   const offered = useMemo(() => drawMissionChoices(new Rng(seedFromString(`${seed}:missions`))), [seed]);
   const [missions, setMissions] = useState<string[]>([]);
@@ -328,9 +331,14 @@ export function HeroPickScreen({ store, multiplayer, size, heroId, onBack, onCre
         </div>
       )}
       <div className="hero-list">
-        {fitting.map((h) => <HeroCard key={h.id} hero={h} compact active={hero?.id === h.id} onClick={() => setPicked(h.id)} />)}
+        {fitting.map((h) => (
+          <div key={h.id} className={daily && dailyDone(h.career, seed) ? 'daily-done' : undefined}>
+            <HeroCard hero={h} compact active={hero?.id === h.id} onClick={() => setPicked(h.id)} />
+            {daily && dailyDone(h.career, seed) && <p className="muted small">✓ {locale === 'pl' ? 'Dzisiejsza Gra dnia ukończona' : "Today's Daily Game finished"}</p>}
+          </div>
+        ))}
       </div>
-      {fitting.length > 0 && !multiplayer && (
+      {fitting.length > 0 && daily && (
         <div className="daily-row">
           <p className="muted small">
             {streak.away >= 3
@@ -339,10 +347,11 @@ export function HeroPickScreen({ store, multiplayer, size, heroId, onBack, onCre
                 ? (locale === 'pl' ? `Passa: ${streak.days} dni z rzędu.` : `Streak: ${streak.days} days in a row.`)
                 : ''}
           </p>
-          <label className="daily-toggle">
-            <input type="checkbox" checked={daily} onChange={(e) => setDaily(e.target.checked)} />
-            {locale === 'pl' ? ' Mapa dnia: ta sama dla wszystkich graczy dzisiaj' : ' Daily map: the same for every player today'}
-          </label>
+          <p className="daily-note">
+            {locale === 'pl'
+              ? `Mapa jest dziś taka sama dla wszystkich graczy. Każdy bohater może ją ukończyć raz. Nagroda za zwycięstwo: rzadka pamiątka (relikt), ${DAILY_GOLD} złota i ${DAILY_XP} PD, a także odznaka.`
+              : `Today's map is the same for every player. Each hero can finish it once. Reward for winning: a rare relic, ${DAILY_GOLD} gold, ${DAILY_XP} XP and a badge.`}
+          </p>
         </div>
       )}
       {fitting.length > 0 && (
@@ -366,10 +375,11 @@ export function HeroPickScreen({ store, multiplayer, size, heroId, onBack, onCre
       )}
 
       {full && hero && <p className="error">{locale === 'pl' ? `${hero.name} gra już w ${HERO_GAMES} grach. Dokończ lub usuń jedną z nich.` : `${hero.name} is already in ${HERO_GAMES} games. Finish or delete one first.`}</p>}
+      {doneToday && hero && <p className="error">{locale === 'pl' ? `${hero.name} ma już za sobą dzisiejszą Grę dnia. Wybierz innego bohatera albo wróć jutro.` : `${hero.name} has already finished today's Daily Game. Pick another hero or come back tomorrow.`}</p>}
       {error && <p className="error">{error}</p>}
       <div className="actions">
         <BackArrow onClick={onBack} />
-        <button className="primary embark" disabled={!hero || full || missions.length !== MISSIONS_KEPT || busy} onClick={start}>{t('embark')}</button>
+        <button className="primary embark" disabled={!hero || full || doneToday || missions.length !== MISSIONS_KEPT || busy} onClick={start}>{t('embark')}</button>
       </div>
     </div>
   );
