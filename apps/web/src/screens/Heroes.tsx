@@ -22,6 +22,9 @@ import { WorldMap } from '../WorldMap';
 import { Choice } from './Setup';
 import { JournalBook } from '../Journal';
 import { BadgeRow } from '../Badges';
+import { Sheet } from './Sheets';
+import { CardArt } from '../CardArt';
+import { isPassive } from '../SkillCards';
 
 /** Each attribute in a sentence or two, for new players (Jacob, 2026-11-27). */
 const ATTR_HINTS: Record<(typeof ATTRIBUTES)[number], { pl: string; en: string }> = {
@@ -64,18 +67,20 @@ function HeroCardBody({ hero, active, onClick, compact, children }: HeroCardProp
   const inPlay = heroGamesInPlay(hero.id);
   return (
     <div className={`hero-card ${compact ? 'compact' : ''} ${active ? 'active' : ''} ${onClick ? 'pickable' : ''}`} onClick={onClick} role={onClick ? 'button' : undefined} aria-pressed={onClick ? !!active : undefined}>
-      <div className="hero-card-avatar"><HeroArt race={hero.race} profession={hero.profession} look={hero.look} size={compact ? 52 : 108} gear={hero.growth?.equipment ? gearOfEquipment({ ...hero.growth.equipment, weapon: professionWeapon(hero.profession, hero.growth.equipment.weapon) }) : undefined} /></div>
+      <div className="hero-card-avatar"><HeroArt race={hero.race} profession={hero.profession} look={hero.look} size={compact ? 52 : 108} gear={hero.growth?.equipment ? gearOfEquipment({ ...hero.growth.equipment, weapon: professionWeapon(hero.profession, hero.growth.equipment.weapon) }) : undefined} />
+        {!compact && (
+          <span className="hero-dice">
+            {(['d6', 'd10', 'd100'] as const).map((k) => <DieFace key={k} kind={k} value={k === 'd6' ? 6 : 7} style={diceStyle(hero.dice[k])} size={22} />)}
+          </span>
+        )}
+      </div>
       <div className="hero-card-body">
-        <b>{hero.name}</b>
-        <small>{tx(RACES[hero.race].name)} · {tx(PROFESSIONS[hero.profession].name)}</small>
+        <b>{hero.name} <small className="hero-card-sub">{tx(RACES[hero.race].name)} · {tx(PROFESSIONS[hero.profession].name)}</small></b>
         <HeroLevel hero={hero} />
         {inPlay > 0 && <small>{tx({ pl: 'Gry w toku', en: 'Games in play' })}: {inPlay}/{HERO_GAMES}</small>}
         {!compact && (
           <>
             <span className={`mode-badge ${hero.mode}`}>{hero.mode === 'solo' ? t('heroSolo') : t('heroMulti')}</span>
-            <span className="hero-dice">
-              {(['d6', 'd10', 'd100'] as const).map((k) => <DieFace key={k} kind={k} value={k === 'd6' ? 6 : 7} style={diceStyle(hero.dice[k])} size={22} />)}
-            </span>
             <CareerBadges hero={hero} />
             <NextGoal hero={hero} />
           </>
@@ -153,11 +158,59 @@ function TitlePicker({ hero, store, onChanged }: { hero: Hero; store: HeroStore;
   );
 }
 
+function TrashIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+    </svg>
+  );
+}
+
+/** The hero's skill cards: those open at their level, then a teaser of the ones still ahead (Jacob, 2026-12-10). */
+function HeroCardsSheet({ hero, onClose }: { hero: Hero; onClose: () => void }) {
+  const { tx } = useT();
+  const level = hero.growth?.level ?? 1;
+  const all = PROFESSIONS[hero.profession].cards;
+  const open = all.filter((c) => c.level <= level);
+  const ahead = all.filter((c) => c.level > level);
+  const levels = [...new Set(ahead.map((c) => c.level))];
+  const kind = (id: string) => isPassive(id) ? tx({ pl: 'pasywna', en: 'passive' }) : '';
+  return (
+    <HeroineContext.Provider value={isFemale(hero.look)}>
+      <Sheet title={tx({ pl: `Karty: ${hero.name}`, en: `Cards: ${hero.name}` })} onClose={onClose}>
+        <h3>{tx({ pl: 'Dostępne', en: 'Available' })} · {open.length}/{all.length}</h3>
+        <ul className="hero-cards-list">
+          {open.map((c) => (
+            <li key={c.id}>
+              <CardArt card={c.id} size={44} />
+              <div><b>{tx(c.name)}</b> <small>{tx({ pl: 'poz.', en: 'lvl' })} {c.level}{kind(c.id) ? ` · ${kind(c.id)}` : ''}</small><p>{tx(c.summary)}</p></div>
+            </li>
+          ))}
+        </ul>
+        {levels.map((lv) => (
+          <div key={lv}>
+            <h3>{tx({ pl: `Na poziomie ${lv}`, en: `At level ${lv}` })}</h3>
+            <ul className="hero-cards-list locked">
+              {ahead.filter((c) => c.level === lv).map((c) => (
+                <li key={c.id}>
+                  <CardArt card={c.id} size={44} />
+                  <div><b>{tx(c.name)}</b><p>{tx(c.summary)}</p></div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </Sheet>
+    </HeroineContext.Provider>
+  );
+}
+
 export function HeroesScreen({ store, onBack, onCreate, onWorld }: { store: HeroStore; onBack: () => void; onCreate: () => void; onWorld: (hero: Hero) => void }) {
   const { t, tx } = useT();
   const { heroes, error, reload } = useHeroes(store);
   const [sure, setSure] = useState<string | null>(null);
   const [reading, setReading] = useState<Hero | null>(null);
+  const [cards, setCards] = useState<Hero | null>(null);
   return (
     <div className="panel">
       <h2>{t('heroes')}</h2>
@@ -172,10 +225,12 @@ export function HeroesScreen({ store, onBack, onCreate, onWorld }: { store: Hero
         {heroes?.map((h) => (
           <HeroCard key={h.id} hero={h}>
             <TitlePicker hero={h} store={store} onChanged={reload} />
-            <button className="primary small" onClick={() => onWorld(h)}>🗺 {tx({ pl: 'Świat', en: 'World' })}</button>
-            <button className="ghost small" onClick={() => setReading(h)}>📖 {tx({ pl: 'Dziennik', en: 'Journal' })}{h.journal?.entries.length ? ` (${h.journal.entries.length})` : ''}</button>
+            <button className="ghost small" onClick={() => onWorld(h)}>🗺 {tx({ pl: 'Świat', en: 'World' })}</button>
+            <button className="ghost small" onClick={() => setReading(h)}>📖 {tx({ pl: 'Dziennik', en: 'Journal' })}</button>
+            <button className="ghost small" onClick={() => setCards(h)}>🃏 {tx({ pl: 'Karty', en: 'Cards' })}</button>
             <button
-              className={`ghost small ${sure === h.id ? 'danger' : ''}`}
+              className={`ghost small hero-trash ${sure === h.id ? 'danger' : ''}`}
+              aria-label={t('deleteHero')} title={t('deleteHero')}
               onClick={async () => {
                 if (sure !== h.id) return setSure(h.id);
                 await store.remove(h.id);
@@ -183,7 +238,7 @@ export function HeroesScreen({ store, onBack, onCreate, onWorld }: { store: Hero
                 reload();
               }}
             >
-              {sure === h.id ? t('deleteSure') : t('deleteHero')}
+              {sure === h.id ? t('deleteSure') : <TrashIcon />}
             </button>
           </HeroCard>
         ))}
@@ -192,6 +247,7 @@ export function HeroesScreen({ store, onBack, onCreate, onWorld }: { store: Hero
         <BackArrow onClick={onBack} />
       </div>
       <AnimatePresence>
+        {cards && <HeroCardsSheet key="cards" hero={cards} onClose={() => setCards(null)} />}
         {reading && (
           <JournalBook
             key="journal"
