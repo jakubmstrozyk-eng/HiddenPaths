@@ -463,9 +463,10 @@ const QUEST_ROWS: QuestRow[] = [
   },
   {
     id: 'scarab', item: t('Święty skarabeusz', 'Holy scarab'), title: t('Święty skarabeusz', 'The holy scarab'),
-    giver: 'sunborn-sun-2', ask: t('Arcykapłanka mówi, że skarabeusz spoczywa w zatopionej świątyni Myrmidów.', 'The high priestess says the scarab rests in the Myrmids\' sunken temple.'),
-    waiting: t('Arcykapłanka czeka w milczeniu przy pustym ołtarzu.', 'The high priestess waits in silence by the empty altar.'),
-    thanks: t('Skarabeusz wraca na ołtarz, a świątynia rozbrzmiewa śpiewem.', 'The scarab returns to the altar and the temple rings with song.'),
+    giver: 'sunborn-sun-2', giverPic: 'priestess',
+    ask: t('Arcykapłanka czuwa przy pustym ołtarzu. Święty skarabeusz, który co rano budził słońce, zniknął, a od tamtej pory świt przychodzi coraz później. Mówi, że skarabeusz spoczywa teraz w zatopionej świątyni Myrmidów, choć nie wie, kto go tam zaniósł.', 'The high priestess keeps vigil by an empty altar. The holy scarab that woke the sun each morning is gone, and since then dawn comes later and later. She says the scarab now rests in the Myrmids\' sunken temple, though she does not know who carried it there.'),
+    waiting: t('Arcykapłanka czeka w milczeniu przy pustym ołtarzu i liczy minuty spóźnionego świtu.', 'The high priestess waits in silence by the empty altar, counting the minutes of a late dawn.'),
+    thanks: t('Skarabeusz wraca na ołtarz i następnego ranka słońce wschodzi o czasie. Świątynia rozbrzmiewa śpiewem, a arcykapłanka po raz pierwszy od tygodni zasypia.', 'The scarab returns to the altar and next morning the sun rises on time. The temple rings with song, and for the first time in weeks the high priestess sleeps.'),
     finder: 'myrmids-temple-0', finderPic: 'mosaic', found: t('Mozaika opowiada o czasach przed pęknięciem: sześć ludów wokół jednego ognia. Ktoś wyłupał kamień w miejscu ognia, a pod ścianą leży złoty skarabeusz, jakby upuszczony w pośpiechu.', 'The mosaic tells of the time before the Rift: six peoples around one fire. Someone has prised out the stone where the fire was, and by the wall lies a golden scarab, as if dropped in haste.'),
   },
   {
@@ -473,7 +474,7 @@ const QUEST_ROWS: QuestRow[] = [
     giver: 'keepers-tree-1', ask: t('Nasiono Świętego Drzewa zabrali uczeni Słonecznych, by badać jego moc.', 'Sunborn scholars took the Sacred Tree\'s seed to study its power.'),
     waiting: t('Strażnik nasion nie odchodzi od gałęzi.', 'The seed warden will not leave the branch.'),
     thanks: t('Nasiono wraca na gałąź i drzewo rozbłyska światłem.', 'The seed returns to the branch and the tree glows.'),
-    finder: 'sunborn-observatory-0', found: t('Pod jedną z lunet leży zielone, ciepłe nasiono.', 'A warm green seed lies beneath a telescope.'),
+    finder: 'sunborn-observatory-0', finderPic: 'telescope', found: t('Uczeni patrzą przez wielkie lunety w ciemną materię i zapisują każdą zmianę. Ciemność rośnie, a oni nie umieją powiedzieć dlaczego. Pod jedną z lunet leży zielone, ciepłe nasiono, wzięte do badań i zapomniane, gdy ciemność zajęła wszystkie notatki.', 'The scholars watch the dark matter through great telescopes and record every change. The darkness is growing and they cannot say why. Under one telescope lies a warm green seed, taken for study and forgotten once the darkness filled every notebook.'),
   },
   {
     id: 'tankard', item: t('Kufel Przodka', 'Ancestor\'s Tankard'), title: t('Kufel Przodka', 'The Ancestor\'s Tankard'),
