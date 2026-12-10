@@ -451,7 +451,7 @@ const QUEST_ROWS: QuestRow[] = [
     ask: t('Mistrz łuków chodzi od sosny do sosny i opukuje pnie, ale żadna nie brzmi jak trzeba. Łuk jego dziadka zniknął z kołka w wieczór, gdy las zamilkł. Ostatnio widziano go w kuźni Krzemiennych i łuczarz prosi, byś go odnalazł.', 'The master bowyer goes from pine to pine, tapping the trunks, and none rings true. His grandfather\'s bow vanished from its peg the evening the forest fell silent. It was last seen in a Flintborn forge, and he asks you to find it.'),
     waiting: t('Łuczarz pyta, czy wiesz coś o łuku, nie odrywając dłoni od pnia.', 'The bowyer asks whether you have word of the bow, his palm never leaving the trunk.'),
     thanks: t('Łuczarz napina cięciwę, a las po raz pierwszy od tygodni odpowiada cichym brzmieniem. Uśmiecha się, jakby ktoś zdjął mu z ramion zimę.', 'The bowyer draws the string, and for the first time in weeks the forest answers with a low note. He smiles as if someone had lifted winter from his shoulders.'),
-    finder: 'flintborn-forge-2', found: t('Wśród rzeczy do naprawy leży stary sosnowy łuk. Kowalka oddaje go bez słowa.', 'An old pine bow lies among the things to mend. The smith hands it over.'),
+    finder: 'flintborn-forge-2', finderPic: 'smith', found: t('Kowalka ma na stole przedmioty do naprawy z całego świata. Nikt ich nie przyniósł: pojawiają się rano na stole, jakby same szukały pomocy. Wśród nich leży stary sosnowy łuk, a kowalka oddaje go bez słowa, z ulgą.', 'The smith\'s table holds things to mend from all over the world. No one brought them: they appear on the table each morning, as if seeking help on their own. Among them lies an old pine bow, and the smith hands it over without a word, relieved.'),
   },
   {
     id: 'bird', item: t('Mechaniczny ptak', 'Clockwork bird'), title: t('Ptak, który odleciał', 'The bird that flew away'),
@@ -479,9 +479,9 @@ const QUEST_ROWS: QuestRow[] = [
   },
   {
     id: 'tankard', item: t('Kufel Przodka', 'Ancestor\'s Tankard'), title: t('Kufel Przodka', 'The Ancestor\'s Tankard'),
-    giver: 'flintborn-feast-1', ask: t('Rodowy kufel trafił do lombardu w Stolicy Ludzi. Gospodarz nie wybaczy tego nigdy.', 'The family tankard ended up in a pawnshop in the Humans\' Capital. The host will never forgive it.'),
-    waiting: t('Gospodarz siedzi ponuro przy pustym stole.', 'The host sits gloomily at an empty table.'),
-    thanks: t('Hala wybucha wiwatami. Twoje imię trafia do pieśni biesiadnej.', 'The hall erupts in cheers. Your name enters the feast song.'),
+    giver: 'flintborn-feast-1', giverPic: 'host', ask: t('Gospodarz hali nie może świętować bez rodowego kufla. Kufel zniknął w noc, gdy po raz pierwszy zgasł ogień w kuźni, a teraz stoi podobno w lombardzie w Stolicy Ludzi. Nikt nie wie, kto go tam zaniósł, a gospodarz przysięga, że kufel sam by nie odszedł.', 'The hall\'s host cannot feast without the family tankard. It vanished the night the forge fire first went out, and now, they say, it stands in a pawnshop in the Humans\' Capital. No one knows who carried it there, and the host swears the tankard would never have left on its own.'),
+    waiting: t('Gospodarz siedzi przy pustym stole i nalewa piwo do zwykłego kubka. Nie pije, tylko patrzy, jak piana opada.', 'The host sits at an empty table pouring ale into a plain cup. He does not drink, only watches the foam settle.'),
+    thanks: t('Kufel wraca na stół i hala wybucha wiwatami. Gospodarz pije pierwszy łyk i nagle milknie: piwo smakuje tak jak przed pęknięciem. Twoje imię trafia do pieśni biesiadnej.', 'The tankard returns to the table and the hall erupts in cheers. The host takes the first sip and suddenly falls silent: the ale tastes as it did before the Rift. Your name enters the feast song.'),
     finder: 'humans-capital-2', finderPic: 'pawn', found: t('Na półkach lombardu leżą rzeczy z całego świata, każda z karteczką, a na każdej ten sam dopisek: nie odebrano. Wśród nich stoi kamienny kufel z runami. Lombardzista oddaje go za opowieść, byle ktoś go wreszcie zabrał.', 'The pawnshop shelves hold things from all over the world, each with a tag, and every tag bears the same note: unclaimed. Among them stands a runed stone tankard. The pawnbroker gives it up for a story, if only someone will finally take it.'),
   },
 ];
