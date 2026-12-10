@@ -38,14 +38,14 @@ export const EVENTS: EventCard[] = [
   {
     id: 1, hostile: true,
     title: t('Posłaniec z zaświatów', 'Messenger from beyond'),
-    text: t('Widzisz przed sobą niewyraźną humanoidalną postać, która unosi się w powietrzu i zawodzi tę samą melodię. Jeśli ją powtórzysz, duch się uspokoi i zdradzi sekret okolicy.', 'A blurred, human-like shape floats in the air before you, wailing the same tune. Sing it back and the ghost will calm down and tell you a secret of the land.'),
+    text: t('Nad ścieżką unosi się niewyraźna postać i zawodzi wciąż tę samą melodię, jakby próbowała sobie coś przypomnieć. Dośpiewaj ją, a duch się uspokoi i zdradzi sekret okolicy.', 'A blurred shape hangs over the path, wailing the same tune again and again, as if trying to remember something. Finish the song and the ghost will calm and tell you a secret of the land.'),
     steps: { start: { options: [
       opt(t('Powtarzam melodię (SW: wolniejsza melodia)', 'Sing the tune back (Wil: a slower tune)'), [{ do: 'puzzle', puzzle: {
         kind: 'sequence', theme: 'ghost', stat: 'wil', length: 4,
         byScore: [GHOST_FIGHT, GHOST_FIGHT, GHOST_FIGHT, GHOST_FIGHT, [{ do: 'peek' }, { do: 'xp', amount: 1 }, { do: 'gold', amount: 2 }]],
       } }]),
       opt(t('Opieram się zawodzeniu (SW +10)', 'Resist the wailing (Wil +10)'), [{
-        do: 'test', passText: t('Nie dajesz się zawodzeniu. Rozwścieczony duch przybiera postać olbrzymiego pająka i rzuca się na Ciebie!', 'You do not give in to the wailing. The furious ghost takes the shape of a giant spider and leaps at you!'), failText: t('Zawodzenie wdziera Ci się do głowy, a Siła Woli nie wystarcza, by je zagłuszyć. Opuszczają Cię siły, a myśli się plączą.', 'The wailing gets into your head and your will is not enough to shut it out. You stagger away dazed and weak.'), attribute: 'wil', modifier: 10,
+        do: 'test', passText: t('Nie ulegasz zawodzeniu. Zjawa wyje z wściekłości, jej kształt pęcznieje i zmienia się w olbrzymiego pająka!', 'You do not give in to the wailing. The ghost howls in fury, its shape swells and becomes a giant spider!'), failText: t('Melodia wsącza się w Ciebie i przez chwilę nie pamiętasz własnego imienia. Odzyskujesz je, ale myśli wciąż się plączą, a siły ubywa.', 'The tune seeps into you and for a moment you cannot recall your own name. You find it again, but your thoughts stay tangled and your strength drains.'), attribute: 'wil', modifier: 10,
         fail: [{ do: 'effect', target: 'all', amount: -10, rounds: 2 }, { do: 'effect', target: 'stamina', amount: -1, rounds: 2 }],
         pass: GHOST_FIGHT,
       }]),
@@ -54,7 +54,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 2, hostile: false,
     title: t('Mędrzec', 'The sage'),
-    text: t('Na swojej drodze spotykasz mędrca Opiekuna. Za drobną ofiarę oferuje Ci swoje nauki.', 'You meet a Keeper sage on the road. For a small offering he will teach you.'),
+    text: t('Mędrzec Opiekun siedzi przy drodze i zapisuje coś w grubej księdze. Mówi, że spisuje rzeczy, które świat już zapomniał. Za drobną ofiarę podzieli się tym, co jeszcze pamięta.', 'A Keeper sage sits by the road, writing in a thick ledger. He says he records what the world has already forgotten. For a small offering he will share what he still remembers.'),
     steps: { start: { options: [
       opt(t('Daję 1 zł.', 'Give 1 gold'), [{ do: 'ifRace', race: 'keepers', then: [{ do: 'permanent', target: 'int', amount: 10 }], else: [{ do: 'permanent', target: 'int', amount: 5 }] }], { gold: 1 }),
       opt(t('Daję 3 pożywienia', 'Give 3 food'), [{ do: 'ifRace', race: 'keepers', then: [{ do: 'permanent', target: 'int', amount: 10 }], else: [{ do: 'permanent', target: 'int', amount: 5 }] }], { food: 3 }),
@@ -68,19 +68,19 @@ export const EVENTS: EventCard[] = [
   {
     id: 3, hostile: true,
     title: t('Wataha wilków', 'Wolf pack'),
-    text: t('Na swojej drodze spotykasz watahę wilków. Bestie są wyraźnie wygłodniałe. Szykuj się do walki!', 'A pack of wolves blocks your way, plainly starving. Get ready to fight!'),
+    text: t('Wilki idą za Tobą od dawna, bezszelestnie. Są wychudzone, a ich oczy mówią, że coś wygnało je z lasu. Teraz Ty jesteś najbliższym posiłkiem. Szykuj się do walki!', 'The wolves have followed you for a long time, without a sound. They are gaunt, and their eyes say something drove them from the forest. Now you are the nearest meal. Get ready to fight!'),
     steps: fightOnly(['wolf', 'wolf', 'wolf']),
   },
   {
     id: 4, hostile: true,
     title: t('Mistral', 'Mistral'),
-    text: t('Wiatr nagle nabiera prędkości i mocy. Świat ciemnieje, a wszystko co żywe szuka schronienia.', 'The wind suddenly gains speed and power. The world darkens and every living thing takes cover.'),
-    steps: single([{ do: 'test', passText: t('Zapierasz się nogami i przeczekujesz wichurę bez szwanku.', 'You dig your heels in and wait out the gale unharmed.'), failText: t('Wicher jest silniejszy od Ciebie: przewraca Cię i ciska o ziemię. Długo łapiesz oddech.', 'The wind is stronger than you: it knocks you down and throws you to the ground. You fight for breath.'), attribute: 'str', fail: [{ do: 'vitality', amount: -6 }, { do: 'effect', target: 'stamina', amount: -1, rounds: 2 }] }], t('Stawiam czoła wichrowi (S)', 'Brace against the wind (Str)')),
+    text: t('Wiatr wzbiera znikąd, bez chmur i bez ostrzeżenia. Niesie szary, zimny pył, który nie pochodzi z tej ziemi. Wszystko, co żywe, szuka schronienia.', 'The wind swells from nowhere, with no clouds and no warning. It carries a grey, cold dust that is not from this land. Every living thing takes cover.'),
+    steps: single([{ do: 'test', passText: t('Zapierasz się nogami i przeczekujesz wichurę. Gdy cichnie, szary pył osiada i znika, jakby nigdy go tu nie było.', 'You dig your heels in and wait out the gale. When it dies down, the grey dust settles and vanishes as if it was never here.'), failText: t('Wicher jest silniejszy: przewraca Cię i ciska o ziemię. Długo łapiesz oddech, a w ustach czujesz zimny, szary pył.', 'The wind is stronger: it knocks you down and hurls you to the ground. You fight for breath with a cold, grey dust in your mouth.'), attribute: 'str', fail: [{ do: 'vitality', amount: -6 }, { do: 'effect', target: 'stamina', amount: -1, rounds: 2 }] }], t('Stawiam czoła wichrowi (S)', 'Brace against the wind (Str)')),
   },
   {
     id: 5, hostile: false,
     title: t('Zagadka satyra', "The satyr's riddle"),
-    text: t('Sędziwy satyr przeciąga się na kamieniu i proponuje grę: odgadnij jego zagadkę, zanim przesypie się klepsydra, a otrzymasz błogosławieństwo szczęścia. Pomyłka kosztuje 1 zł.', 'An ancient satyr stretches on a rock and offers a game: solve his riddle before the hourglass runs out and earn a blessing of luck. A wrong answer costs 1 gold.'),
+    text: t('Sędziwy satyr przeciąga się na kamieniu. Obok stoi klepsydra, w której piasek płynie w górę. „Odgadnij zagadkę, nim się przesypie, a dostaniesz błogosławieństwo szczęścia. Mało już pamiętam i nic nie chcę stracić.” Pomyłka kosztuje 1 zł.', 'An ancient satyr stretches on a rock. Beside him stands an hourglass whose sand flows upward. "Solve my riddle before it runs out and you earn a blessing of luck. I remember little now and want to lose nothing." A wrong answer costs 1 gold.'),
     steps: { start: { options: [
       opt(t('Przyjmuję wyzwanie', 'Take the challenge'), [{ do: 'puzzle', puzzle: {
         kind: 'riddle', helper: { attribute: 'int' }, stat: 'int', seconds: 45, fastSeconds: 20,
@@ -92,16 +92,16 @@ export const EVENTS: EventCard[] = [
   {
     id: 6, hostile: false,
     title: t('Zaginiony kwiat Nomadów', 'Lost flower of the Nomads'),
-    text: t('Niedaleko dostrzegasz przepiękny brunatny kwiat.', 'Not far away you notice a beautiful russet flower.'),
+    text: t('Wśród szarej trawy rośnie jeden brunatny kwiat, jedyna żywa barwa w okolicy. Wygląda, jakby ktoś zasadził go tu celowo.', 'Among the grey grass grows one russet flower, the only living colour around. It looks as if someone planted it here on purpose.'),
     steps: single([{
-      do: 'test', passText: t('Rozpoznajesz kwiat z opowieści Nomadów i zrywasz go ostrożnie u nasady. Jego zapach dodaje Ci lekkości i sił.', 'You know the flower from the Nomads\' tales and pick it carefully at the stem. Its scent makes you light and strong.'), failText: t('Nie wiesz, jak obchodzić się z tym kwiatem: zrywasz go zbyt gwałtownie, płatki opadają i zostaje Ci w dłoni zwiędła łodyga. Zabrakło wiedzy, by go rozpoznać.', 'You do not know how to handle this flower: you tear it too roughly, the petals fall and a withered stem is all you hold. You did not know enough to recognise it.'), attribute: 'int', raceBonus: { race: 'nomads', amount: 10 },
+      do: 'test', passText: t('Rozpoznajesz kwiat z opowieści Nomadów i zrywasz go ostrożnie u nasady. Jego zapach dodaje Ci lekkości i sił.', 'You know the flower from the Nomads\' tales and pick it carefully at the stem. Its scent makes you light and strong.'), failText: t('Nie wiesz, jak go zerwać: płatki sypią Ci się w palce i zostaje zwiędła łodyga. Trawa wokół szarzeje o ton bardziej.', 'You do not know how to pick it: the petals crumble in your fingers and a withered stem is all that is left. The grass around greys a shade further.'), attribute: 'int', raceBonus: { race: 'nomads', amount: 10 },
       pass: [{ do: 'effect', target: 'dex', amount: 10, rounds: 2 }, { do: 'effect', target: 'speed', amount: 1, rounds: 2 }, { do: 'vitality', amount: 2 }],
     }], t('Zrywam kwiat (Int)', 'Pick the flower (Int)')),
   },
   {
     id: 7, hostile: true,
     title: t('Ciemna materia', 'Dark matter'),
-    text: t('Ciemna materia świata zaczyna się kurczyć na Twoich oczach. Pola wokół zapadają się w ciemność jedno po drugim. Dobiegnij do stabilnego brzegu!', 'The dark matter of the world shrinks before your eyes. The ground around you falls into darkness square by square. Reach the stable edge!'),
+    text: t('Krawędź świata drży. Pola wokół zapadają się w ciemność jedno po drugim, bez dźwięku, jakby ktoś gasił je jak świece. Biegnij do stabilnego brzegu!', 'The edge of the world trembles. The ground around you falls into darkness square by square, without a sound, like candles being snuffed. Run for the stable edge!'),
     steps: single([{ do: 'loseSpeed' }, { do: 'puzzle', puzzle: {
       kind: 'escape', theme: 'void', stat: 'dex',
       win: [{ do: 'move', direction: 'forward', distance: 1 }],
@@ -111,7 +111,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 8, hostile: false,
     title: t('Pomocna dłoń', 'A helping hand'),
-    text: t('Młoda Słoneczna walczy zaciekle z biesiątkami, pomniejszymi sługami ciemności. Pomożesz jej?', 'A young Sunborn is fighting biesiatka, lesser servants of the darkness. Will you help her?'),
+    text: t('Młoda Słoneczna odpiera biesiątka, drobne sługi ciemności. Na jej płaszczu błyszczy ślad po drodze w mrok, którą też obrała. Pomożesz jej?', 'A young Sunborn fends off biesiatka, lesser servants of the darkness. Her cloak bears the mark of the same dark road you walk. Will you help her?'),
     steps: { start: { options: [
       opt(t('Pomagam', 'Help her'), [{ do: 'fight', enemies: ['biesiatko', 'biesiatko'], allies: ['sunbornHeroine'], onWin: [{ do: 'item', item: 'sunMedallion' }] }]),
       leave,
@@ -120,7 +120,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 9, hostile: false,
     title: t('Portal', 'Portal'),
-    text: t('Widzisz ciemną plamę czarnej materii, która wygląda jak kałuża. Na jej brzegu świecą runy: ułożone we właściwej kolejności wybiorą cel podróży.', 'A dark patch of black matter lies before you like a puddle. Runes glow on its rim: set in the right order, they choose where it takes you.'),
+    text: t('Na ziemi leży czarna plama, gładka jak kałuża, a nie odbija nieba. Na jej brzegu żarzą się runy: ułożone we właściwej kolejności wybiorą cel podróży.', 'A black patch lies on the ground, smooth as a puddle, yet it reflects no sky. Runes glow on its rim: set in the right order, they choose where it leads.'),
     steps: { start: { options: [
       opt(t('Układam runy na brzegu (zamek, Int: dodatkowa próba)', 'Set the runes on the rim (lock, Int: an extra try)'), [{ do: 'puzzle', puzzle: {
         kind: 'lock', helper: { attribute: 'int' }, stat: 'int', length: 3, symbols: 5, tries: 4,
@@ -129,7 +129,7 @@ export const EVENTS: EventCard[] = [
       opt(t('Dotykam materii', 'Touch the matter'), [{ do: 'move', direction: 'forward', distance: 'd10' }]),
       leave,
     ] }, aim: {
-      text: t('Tafla się wygładza i pokazuje okolicę jak w lustrze. Wskaż, dokąd chcesz trafić.', 'The surface smooths out and shows the land like a mirror. Point to where you want to go.'),
+      text: t('Tafla wygładza się i pokazuje okolicę jak w lustrze, także miejsca, które jeszcze nie rozsypały się w nicość. Wskaż, dokąd chcesz trafić.', 'The surface smooths out and shows the land like a mirror, including the places not yet crumbled into nothing. Point to where you want to go.'),
       options: [
         opt(t('3 pola przed siebie', '3 squares ahead'), [{ do: 'move', direction: 'forward', distance: 3 }]),
         opt(t('6 pól przed siebie', '6 squares ahead'), [{ do: 'move', direction: 'forward', distance: 6 }]),
@@ -141,13 +141,13 @@ export const EVENTS: EventCard[] = [
   {
     id: 10, hostile: true,
     title: t('Nawałnica', 'Tempest'),
-    text: t('Atakuje Cię gwałtowna nawałnica. Wiatr, błyskawice i ulewa zdają się nie mieć końca.', 'A violent tempest breaks over you. Wind, lightning and rain seem endless.'),
+    text: t('Niebo czernieje, jakby ktoś zarzucił na nie koc. Błyskawice biją bez grzmotu, a ulewa spada bokiem i nie chce się skończyć.', 'The sky blackens as if someone threw a blanket over it. Lightning strikes without thunder and rain falls sideways, with no end in sight.'),
     steps: single([{ do: 'test', passText: t('Kulisz się pod skałą i wytrzymujesz nawałnicę do końca.', 'You huddle under a rock and sit out the whole tempest.'), failText: t('Ulewa i wiatr są silniejsze od Ciebie. Woda leje się po Tobie strugami, a wiatr obija Tobą o skały.', 'Rain and wind are stronger than you. Soaked through and battered, you can barely go on.'), attribute: 'str', fail: [{ do: 'vitality', amount: -4 }, { do: 'effect', target: 'stamina', amount: -1, rounds: 1 }, { do: 'effect', target: 'all', amount: -10, rounds: 1 }] }], t('Przetrwam (S)', 'Endure it (Str)')),
   },
   {
     id: 11, hostile: true,
     title: t('Lawina', 'Landslide'),
-    text: t('Teren okazuje się niestabilny. Nagle ucieka Ci grunt spod nóg. Złap się półek skalnych, gdy przelatują obok!', 'The ground is unstable. Suddenly it slides from under your feet. Grab the rock ledges as they rush past!'),
+    text: t('Ziemia osuwa się Ci spod stóp, jakby coś pod nią ściągało ją w dół. Chwyć się półek skalnych, zanim przelecą obok!', 'The ground slides from under your feet as if something beneath is pulling it down. Grab the rock ledges before they rush past!'),
     steps: single([{ do: 'puzzle', puzzle: {
       kind: 'climb', theme: 'ledge', stat: 'dex', strikes: 2,
       byScore: [[{ do: 'halfVitality' }, { do: 'stuck', rounds: 1 }], [{ do: 'vitality', amount: -3 }], [{ do: 'xp', amount: 1 }]],
@@ -156,7 +156,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 12, hostile: false,
     title: t('Karawana', 'The caravan'),
-    text: t('Na horyzoncie grupa bandytów napada na małą karawanę. Co robisz?', 'On the horizon, bandits are attacking a small caravan. What do you do?'),
+    text: t('Na horyzoncie bandyci napadają na małą karawanę. Kupcy uciekali z dalekiego miasta i wieźli wszystko, co z niego zostało. Co robisz?', 'On the horizon bandits attack a small caravan. The merchants fled a distant city and carry all that is left of it. What do you do?'),
     steps: { start: { options: [
       opt(t('Pomagam karawanie', 'Help the caravan'), [{ do: 'fight', enemies: ['bandit', 'bandit', 'bandit'], allies: ['caravanGuard'], onWin: [{ do: 'gold', amount: 2 }, { do: 'item', item: 'protectiveAmulet' }, { do: 'xp', amount: 1 }] }]),
       opt(t('Pomagam bandytom', 'Help the bandits'), [{ do: 'fight', enemies: ['caravanDriver', 'caravanGuard'], allies: ['bandit', 'bandit'], onWin: [{ do: 'gold', amount: 2 }] }]),
@@ -166,7 +166,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 13, hostile: false,
     title: t('Magiczny staw', 'The magic pond'),
-    text: t('Kilka kroków dalej błyszczy mały staw o dziwnym czarnym kolorze. Twoje odbicie nie jest do końca Tobą: znajdź trzy różnice, zanim tafla zmętnieje.', 'A few steps away glimmers a small pond of a strange black colour. Your reflection in it is not quite you: find the three differences before the water clouds over.'),
+    text: t('Mały staw ma czarną jak smoła toń. Twoje odbicie nie jest do końca Tobą: stoi pół kroku za blisko. Znajdź trzy różnice, zanim tafla zmętnieje.', 'A small pond lies black as pitch. Your reflection is not quite you: it stands half a step too close. Find the three differences before the water clouds over.'),
     steps: { start: { options: [
       opt(t('Wpatruję się w odbicie (różnice, Int: więcej czasu)', 'Gaze at the reflection (differences, Int: more time)'), [{ do: 'puzzle', puzzle: {
         kind: 'differences', helper: { attribute: 'wil' }, stat: 'int', seconds: 25,
@@ -188,7 +188,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 14, hostile: false,
     title: t('Powidoki', 'Afterimages'),
-    text: t('Niedaleko majaczy sylwetka młodej niewiasty. Nagle znika za jednym z trzech drzew, a drzewa zaczynają się przesuwać.', 'Nearby you glimpse the shape of a young woman. Suddenly she vanishes behind one of three trees, and the trees begin to move.'),
+    text: t('Między drzewami majaczy sylwetka młodej niewiasty, która nie zostawia śladów w mchu. Nagle znika za jednym z trzech drzew, a drzewa zaczynają się przesuwać.', 'Between the trees looms the shape of a young woman who leaves no prints in the moss. Suddenly she vanishes behind one of three trees, and the trees begin to move.'),
     steps: { start: { options: [
       opt(t('Śledzę ją między drzewami (Zr: wolniej się przesuwają)', 'Follow her between the trees (Dex: they move slower)'), [{ do: 'puzzle', puzzle: {
         kind: 'cups', theme: 'trees', stat: 'dex',
@@ -196,7 +196,7 @@ export const EVENTS: EventCard[] = [
         lose: [{ do: 'fight', enemies: ['kikimora'], onWin: [{ do: 'randomItem', rare: true }] }],
       } }]),
       opt(t('Zatrzymuję się (SW +10)', 'Stand still (Wil +10)'), [{
-        do: 'test', passText: t('Stoisz nieruchomo, aż drzewa się zatrzymują. Zjawa rozwiewa się: to był tylko omam.', 'You stand still until the trees stop. The figure fades: it was only an illusion.'), failText: t('Wzrok sam podąża za zjawą i umysł ugina się pod omamem. Długo nie możesz zebrać myśli.', 'Your eyes follow the figure on their own and your mind gives way to the illusion. It takes long to gather your thoughts.'), attribute: 'wil', modifier: 10,
+        do: 'test', passText: t('Stoisz nieruchomo, aż drzewa się zatrzymują. Zjawa rozwiewa się: to był tylko omam. Ale kto go tu zostawił?', 'You stand still until the trees stop. The figure fades: only an illusion. But who left it here?'), failText: t('Wzrok sam podąża za zjawą i umysł ugina się pod omamem. Długo nie możesz zebrać myśli.', 'Your eyes follow the figure on their own and your mind gives way to the illusion. It takes long to gather your thoughts.'), attribute: 'wil', modifier: 10,
         fail: [{ do: 'effect', target: 'wil', amount: -10, rounds: 3 }, { do: 'effect', target: 'int', amount: -10, rounds: 3 }, { do: 'effect', target: 'cha', amount: -10, rounds: 3 }],
       }]),
       leave,
@@ -205,7 +205,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 15, hostile: false,
     title: t('Wędrowny kupiec', 'The wandering merchant'),
-    text: t('Wędrowny kupiec przez przypadek przekroczył granice materii. Za 3 porcje prowiantu oferuje Ci wzmocnione buty skórzane (pancerz 2 na nogi).', 'A wandering merchant has strayed past the edge of the matter. For 3 food he offers you reinforced leather boots (armour 2 on the legs).'),
+    text: t('Kupiec wygląda, jakby wpadł tu przez szczelinę w świecie: na płaszczu ma rosę z innej pory roku. Za 3 porcje prowiantu oferuje Ci wzmocnione buty skórzane (pancerz 2 na nogi).', 'The merchant looks as if he fell through a crack in the world: his cloak carries dew from another season. For 3 food he offers you reinforced leather boots (armour 2 on the legs).'),
     steps: {
       start: { options: [
         opt(t('Dzielę się prowiantem (3)', 'Share 3 food'), [{ do: 'item', item: 'reinforcedBoots' }], { food: 3 }),
@@ -223,7 +223,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 16, hostile: false,
     title: t('Owoc życia', 'Fruit of life'),
-    text: t('Na szczycie stromego wzniesienia rośnie olbrzymie drzewo o złotych liściach i szkarłatnych owocach.', 'On top of a steep rise grows a huge tree with golden leaves and crimson fruit.'),
+    text: t('Na szczycie stromego wzniesienia rośnie drzewo o złotych liściach i szkarłatnych owocach. Wokół niego trawa jest zielona, a reszta okolicy szara. Co je karmi?', 'On top of a steep rise grows a tree with golden leaves and crimson fruit. Around it the grass is green, while the rest of the land is grey. What feeds it?'),
     steps: {
       start: { options: [
         opt(t('Wspinam się chwyt po chwycie', 'Climb hold by hold'), [{ do: 'puzzle', puzzle: {
@@ -249,7 +249,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 17, hostile: false,
     title: t('Posąg spragniony wiedzy', 'The statue hungry for knowledge'),
-    text: t('Przy drodze stoi posąg zamyślonego starca. Napis głosi: „wiedza jest moim pokarmem”. Gdy podchodzisz, kamienne oczy otwierają się i zadają Ci trzy pytania o ten świat.', 'By the road stands a statue of a thoughtful old man. The plaque says: "knowledge is my food". As you come closer, its stone eyes open and ask you three questions about this world.'),
+    text: t('Przy drodze stoi posąg zamyślonego starca. Napis głosi: „wiedza jest moim pokarmem”, a niżej ktoś dopisał: „bo nic innego nie zostało”. Kamienne oczy otwierają się i zadają Ci trzy pytania o ten świat.', 'By the road stands a statue of a thoughtful old man. The plaque says: "knowledge is my food", and below someone scratched: "for nothing else is left". Its stone eyes open and ask you three questions about this world.'),
     steps: { start: { options: [
       opt(t('Odpowiadam posągowi', 'Answer the statue'), [{ do: 'puzzle', puzzle: {
         kind: 'quiz', helper: { attribute: 'int' }, stat: 'int', questions: 3, seconds: 15,
@@ -261,10 +261,10 @@ export const EVENTS: EventCard[] = [
   {
     id: 18, hostile: false,
     title: t('Sarkofag', 'Sarcophagus'),
-    text: t('Potykasz się o coś twardego wystającego z ziemi. To wieko sarkofagu.', 'You trip over something hard sticking out of the ground. It is the lid of a sarcophagus.'),
+    text: t('Potykasz się o wieko sarkofagu wystające z ziemi. Ktoś porysował je od spodu: raz, drugi, dziesiąty. Od środka.', 'You trip over a sarcophagus lid sticking out of the ground. Someone scratched it from below: once, twice, a dozen times. From the inside.'),
     steps: {
       open: {
-        text: t('Wieko zsuwa się z hukiem. W środku warstwy bandaży, a pod nimi coś połyskuje. Im głębiej sięgniesz, tym więcej znajdziesz, ale gdzieś czai się klątwa. Jeśli ją obudzisz, stracisz łup, a strzyga wstanie.', 'The lid slides off with a crash. Inside are layers of wrappings, and something glints below. The deeper you reach the more you find, but a curse lurks somewhere. Wake it and you lose the loot as the strzyga rises.'),
+        text: t('Wieko zsuwa się z hukiem. Ciała nie ma, są tylko warstwy bandaży, a pod nimi coś połyskuje. Im głębiej sięgniesz, tym więcej znajdziesz, ale gdzieś czai się klątwa. Obudź ją, a stracisz łup i wstanie strzyga.', 'The lid slides off with a crash. There is no body, only layers of wrappings with something glinting below. The deeper you reach the more you find, but a curse lurks somewhere. Wake it and you lose the loot as the strzyga rises.'),
         options: [opt(t('Sięgam do środka', 'Reach inside'), [{ do: 'puzzle', puzzle: {
           kind: 'dig', theme: 'tomb', helper: { attribute: 'str' }, stat: 'int', layers: 5, curses: 1,
           bottom: [{ do: 'item', item: 'pharaohAmulet' }],
@@ -292,7 +292,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 19, hostile: false,
     title: t('Szczęśliwa moneta', 'The lucky coin'),
-    text: t('Myrmid kładzie na pniu trzy karty i pokazuje Ci Królową. „Znajdź ją po tasowaniu albo spróbuj mnie oszukać, a dostaniesz moją szczęśliwą monetę. Stawka: 1 zł.”', 'A Myrmid lays three cards on a stump and shows you the Queen. "Find her after the shuffle, or try to fool me, and my lucky coin is yours. The stake is 1 gold."'),
+    text: t('Myrmid tasuje trzy karty na pniu. Poza nimi nie ma przy sobie nic: mówi, że resztę zabrał mu świat. „Znajdź Królową albo spróbuj mnie oszukać, a dostaniesz szczęśliwą monetę. Stawka: 1 zł.”', 'A Myrmid shuffles three cards on a stump. He owns nothing else: the world took the rest, he says. "Find the Queen or try to fool me and my lucky coin is yours. The stake is 1 gold."'),
     steps: { start: { options: [
       opt(t('Gram uczciwie: śledzę Królową', 'Play fair: follow the Queen'), [{ do: 'puzzle', puzzle: {
         kind: 'cups', helper: { attribute: 'dex' }, stat: 'dex', win: [{ do: 'item', item: 'luckyCoin' }], lose: [{ do: 'gold', amount: -1 }],
@@ -308,7 +308,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 20, hostile: true,
     title: t('Pułapka', 'Ambush'),
-    text: t('W ziemię przed Tobą wbija się strzała. Głos z ukrycia woła: rzuć broń i nie ruszaj się!', 'An arrow thuds into the ground before you. A hidden voice calls: drop your weapon and stand still!'),
+    text: t('W ziemię przed Tobą wbija się strzała. Głos z ukrycia, drżący i zmęczony, woła: rzuć broń i nie ruszaj się! Ci ludzie czegoś się boją.', 'An arrow thuds into the ground before you. A hidden voice, shaking and weary, calls: drop your weapon and stand still! These people are afraid of something.'),
     steps: { start: { options: [
       opt(t('Rzucam broń', 'Drop my weapon'), [{ do: 'loseAll' }, { do: 'stuck', rounds: 1 }]),
       opt(t('Uciekam (Zr -10, potem Zr)', 'Run (Dex -10, then Dex)'), [{
@@ -322,26 +322,26 @@ export const EVENTS: EventCard[] = [
   {
     id: 21, hostile: true,
     title: t('Licho', 'Licho'),
-    text: t('Przed Tobą pojawia się Licho, jednooki zwiastun nieszczęścia. Szykuj się do walki!', 'Licho, the one-eyed herald of misfortune, appears before you. Get ready to fight!'),
+    text: t('Z mgły wynurza się Licho, jednooki zwiastun nieszczęścia. Patrzy na Ciebie tak, jakby już wiedział, jak to się skończy. Szykuj się do walki!', 'Licho, the one-eyed herald of misfortune, steps out of the mist. It looks at you as if it already knows how this ends. Get ready to fight!'),
     steps: fightOnly(['licho']),
   },
   {
     id: 22, hostile: false,
     title: t('Księga I', 'Book I'),
-    text: t('Wśród wraków karawany kupieckiej znajdujesz zdobioną księgę: Księgę Wiedzy Rycerskiej. Czytaj ją raz na rundę: każda lektura to słowo do odszyfrowania z rozsypanych liter. 3 udane lektury dają +5 do Walki.', 'Among the wrecks of a merchant caravan you dig out an ornate book: the Book of Knightly Lore. Read it once a round: each reading is a word to decode from scattered letters. 3 good readings give +5 Combat.'),
+    text: t('Wśród wraków karawany leży zdobiona księga, jedyna rzecz, której rabusie nie ruszyli. To Księga Wiedzy Rycerskiej. Czytaj ją raz na rundę: każda lektura to słowo do odszyfrowania z rozsypanych liter. 3 udane lektury dają +5 do Walki.', 'Among the wrecks of a caravan lies an ornate book, the one thing the robbers left alone. It is the Book of Knightly Lore. Read it once a round: each reading is a word to decode from scattered letters. 3 good readings give +5 Combat.'),
     steps: single([{ do: 'item', item: 'bookKnight' }], t('Zabieram księgę', 'Take the book')),
   },
   {
     id: 23, hostile: false, terrains: ['cave'],
     title: t('Jaskinia', 'The cave'),
-    text: t('Dostrzegasz w oddali wejście do jaskini.', 'In the distance you spot the mouth of a cave.'),
+    text: t('W oddali widać wejście do jaskini. Z jej wnętrza wieje ciepłe powietrze, jakby coś tam oddychało.', 'In the distance you see the mouth of a cave. Warm air drifts out of it, as if something breathes inside.'),
     steps: { start: { options: [
       opt(t('Wchodzę', 'Go in'), [{ do: 'roll', die: 10, table: [
         { upTo: 2, then: [{ do: 'fightRandom' }] },
         { upTo: 4, then: [{ do: 'camp' }] },
         { upTo: 6, then: [] },
         { upTo: 8, then: [{ do: 'camp' }, { do: 'test', passText: t('Zręcznie schodzisz po śliskich skałach do kępy rzadkich ziół.', 'You climb nimbly down the slippery rocks to a patch of rare herbs.'), failText: t('Skały są zbyt śliskie, by zejść do ziół. Rezygnujesz i odpoczywasz.', 'The rocks are too slippery to reach the herbs. You give up and rest.'), attribute: 'dex', pass: [{ do: 'herbs', amount: 2 }] }] },
-        { upTo: 10, then: [{ do: 'camp' }, { do: 'test', passText: t('W ciemności rozpoznajesz znaki dawnych mieszkańców i trafiasz na ich skrytkę.', 'In the dark you read the marks of the old dwellers and find their hiding place.'), failText: t('Błądzisz po korytarzach, ale nie rozumiesz znaków na ścianach. Odpoczywasz i wychodzisz z pustymi rękami.', 'You wander the tunnels but cannot read the marks on the walls. You rest and leave empty-handed.'), attribute: 'int', pass: [{ do: 'randomItem' }, { do: 'gold', amount: 5 }] }] },
+        { upTo: 10, then: [{ do: 'camp' }, { do: 'test', passText: t('W ciemności rozpoznajesz znaki dawnych mieszkańców i trafiasz na ich skrytkę. Zostawili ją w pośpiechu.', 'In the dark you read the marks of the old dwellers and find their hiding place. They left it in a hurry.'), failText: t('Znaki na ścianach powtarzają się, ale nie umiesz ich odczytać. Ktoś próbował je zeskrobać. Odpoczywasz i wychodzisz z pustymi rękami.', 'The marks on the walls repeat, but you cannot read them. Someone tried to scrape them off. You rest and leave empty-handed.'), attribute: 'int', pass: [{ do: 'randomItem' }, { do: 'gold', amount: 5 }] }] },
       ] }]),
       leave,
     ] } },
@@ -349,7 +349,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 24, hostile: true,
     title: t('Śpiew czarownicy', "The witch's song"),
-    text: t('Nagle słyszysz głęboki, przejmujący kobiecy śpiew. Nuć kontrmelodię: każdy dobry ton osłabia urok.', "Suddenly you hear a deep, haunting woman's song. Hum a counter-tune: every right note weakens the spell."),
+    text: t('Z mgły dobiega głęboki, przejmujący śpiew kobiety, a w nim Twoje imię. Nuć kontrmelodię: każdy dobry ton osłabia urok.', 'From the mist comes a deep, haunting woman\'s song, and in it your name. Hum a counter-tune: every right note weakens the spell.'),
     steps: single([{ do: 'puzzle', puzzle: {
       kind: 'sequence', theme: 'witch', stat: 'wil', length: 5,
       byScore: [WITCH_SPELL, WITCH_SPELL, WITCH_SPELL, [{ do: 'stuck', rounds: 1 }], [{ do: 'stuck', rounds: 1 }], WITCH_FIGHT],
@@ -358,7 +358,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 25, hostile: false,
     title: t('Banda', 'The band'),
-    text: t('Widzisz blask ognia i słyszysz głosy rozmów.', 'You see firelight and hear voices talking.'),
+    text: t('Widzisz blask ogniska i słyszysz ściszone głosy. Ktoś siedzi tu tak, jakby od dawna nie spał.', 'You see firelight and hear hushed voices. Whoever sits there looks like they have not slept in a long time.'),
     steps: {
       start: { options: [
         opt(t('Zakradam się (Zr)', 'Sneak closer (Dex)'), [{ do: 'test', passText: t('Bezszelestnie podchodzisz do samego ogniska.', 'You creep right up to the fire without a sound.'), failText: t('Pod Twoją stopą trzaska gałąź. Ktoś przy ognisku zrywa się na nogi.', 'A twig snaps under your foot. Someone at the fire jumps up.'), attribute: 'dex', pass: [{ do: 'goto', step: 'camp' }], fail: [{ do: 'goto', step: 'spotted' }] }]),
@@ -366,21 +366,21 @@ export const EVENTS: EventCard[] = [
         leave,
       ] },
       camp: {
-        text: t('Pięciu Nomadów pije i rozmawia przy ognisku, nad którym smaży się dziczyzna.', 'Five Nomads drink and talk by a fire with game roasting over it.'),
+        text: t('Pięciu Nomadów siedzi przy ognisku, nad którym smaży się dziczyzna. Rozmawiają o drogach, które zniknęły z map.', 'Five Nomads sit by a fire with game roasting over it. They talk about roads that vanished from the maps.'),
         options: [
           opt(t('Zagaduję (Ch)', 'Talk to them (Cha)'), [{ do: 'test', passText: t('Nomadzi śmieją się z Twojej opowieści i zapraszają Cię do ognia.', 'The Nomads laugh at your story and invite you to the fire.'), failText: t('Twoje słowa brzmią podejrzanie i Nomadzi sięgają po łuki.', 'Your words sound suspicious and the Nomads reach for their bows.'), attribute: 'cha', raceBonus: { race: 'nomads', amount: 10 }, pass: [{ do: 'camp' }, { do: 'food', amount: 1 }, { do: 'effect', target: 'all', amount: 5, rounds: 1 }, { do: 'goto', step: 'learn' }], fail: [{ do: 'goto', step: 'spotted' }] }]),
           leave,
         ],
       },
       spotted: {
-        text: t('Nomadzi celują do Ciebie z łuków i nie chcą Ci zaufać.', 'The Nomads aim their bows at you and will not trust you.'),
+        text: t('Nomadzi celują do Ciebie z łuków. W ostatnich dniach zbyt wielu obcych okazało się czymś gorszym, niż się wydawało.', 'The Nomads aim their bows at you. In recent days too many strangers have proved worse than they seemed.'),
         options: [
           opt(FIGHT, [{ do: 'fight', enemies: ['nomadWarrior', 'nomadWarrior', 'nomadWarrior', 'nomadWarrior', 'nomadWarrior'], onWin: [{ do: 'gold', amount: 10 }, { do: 'item', item: 'longBow' }, { do: 'food', amount: 5 }] }]),
           opt(t('Odchodzę', 'Back away'), []),
         ],
       },
       learn: {
-        text: t('Dołączasz do ogniska. Możesz spróbować nauczyć się czegoś od Nomadów.', 'You join the fire. You could try to learn something from the Nomads.'),
+        text: t('Dołączasz do ogniska. Możesz spróbować nauczyć się czegoś od Nomadów, którzy widzieli więcej dróg niż ktokolwiek.', 'You join the fire. You could try to learn something from the Nomads, who have seen more roads than anyone.'),
         options: [opt(t('Słucham opowieści łowców (Ch)', 'Listen to the hunters (Cha)'), [{ do: 'test', passText: t('Łowcy chętnie dzielą się z Tobą sekretami tropienia.', 'The hunters gladly share their tracking secrets with you.'), failText: t('Łowcy szybko tracą ochotę na rozmowę z obcym i milkną.', 'The hunters soon lose interest in talking to a stranger and fall silent.'), attribute: 'cha', pass: [{ do: 'skill', skill: 'hunt', amount: 5 }] }]), opt(GO, [])],
       },
     },
@@ -388,22 +388,22 @@ export const EVENTS: EventCard[] = [
   {
     id: 26, hostile: false,
     title: t('Księga II', 'Book II'),
-    text: t('Pod korzeniami starego drzewa znajdujesz Księgę Magii Kuglarskiej. Czytaj ją raz na rundę: każda lektura to słowo do odszyfrowania z rozsypanych liter. 3 udane lektury dają +5 do Siły Woli i Charyzmy.', 'Under the roots of an old tree you find the Book of Juggler\'s Magic. Read it once a round: each reading is a word to decode from scattered letters. 3 good readings give +5 Willpower and Charisma.'),
+    text: t('Pod korzeniami starego drzewa leży Księga Magii Kuglarskiej, owinięta w tłuszczoną skórę, jakby ktoś miał po nią wrócić. Czytaj ją raz na rundę: każda lektura to słowo do odszyfrowania z rozsypanych liter. 3 udane lektury dają +5 do Siły Woli i Charyzmy.', 'Under the roots of an old tree lies the Book of Juggler\'s Magic, wrapped in oiled leather as if someone meant to come back for it. Read it once a round: each reading is a word to decode from scattered letters. 3 good readings give +5 Willpower and Charisma.'),
     steps: single([{ do: 'item', item: 'bookJuggler' }], t('Zabieram księgę', 'Take the book')),
   },
   {
     id: 27, hostile: true,
     title: t('Koszmar', 'Nightmare'),
-    text: t('We śnie nawiedza Cię bardzo realny koszmar, który kończy się Twoją śmiercią.', 'In your sleep a vivid nightmare haunts you, and it ends with your death.'),
+    text: t('We śnie widzisz wędrowca, który wygląda jak Ty. Idzie w ciemność i nie wraca. Sen kończy się Twoją śmiercią.', 'In your sleep you see a wanderer who looks like you. They walk into the dark and do not return. The dream ends with your death.'),
     steps: single([{
-      do: 'test', passText: t('Siłą woli wyrywasz się ze snu, zanim koszmar się dokona.', 'By force of will you tear yourself out of the dream before it ends.'), failText: t('Nie potrafisz się obudzić i koszmar dobiega końca. Budzisz się z lękiem, który nie chce odejść.', 'You cannot wake and the nightmare plays out. You wake with a fear that will not leave.'), attribute: 'wil',
+      do: 'test', passText: t('Siłą woli wyrywasz się ze snu, zanim ciemność zamknie się nad Tobą.', 'By force of will you tear yourself out of the dream before the dark closes over you.'), failText: t('Nie potrafisz się obudzić i koszmar dobiega końca. Budzisz się z lękiem, który nie chce odejść.', 'You cannot wake and the nightmare plays out. You wake with a fear that will not leave.'), attribute: 'wil',
       fail: [{ do: 'effect', target: 'all', amount: -10, rounds: 1 }, { do: 'condition', id: 'nightmare', name: t('Koszmar', 'Nightmare'), test: 'wil', each: [{ do: 'effect', target: 'all', amount: -10, rounds: 1 }] }],
     }], t('Budzę się (SW)', 'Wake up (Wil)')),
   },
   {
     id: 28, hostile: true,
     title: t('Zaraza', 'Plague'),
-    text: t('Wkraczasz na teren starożytnych katakumb. Powietrze jest ciężkie od zarazy.', 'You walk into the remains of ancient catacombs. The air is heavy with plague.'),
+    text: t('Wkraczasz w ruiny katakumb. Na ścianach widnieją setki odcisków dłoni, wszystkie na tej samej wysokości. Powietrze jest ciężkie od zarazy.', 'You walk into the ruins of catacombs. Hundreds of handprints cover the walls, all at the same height. The air is heavy with plague.'),
     steps: single([{
       do: 'test', passText: t('Twój organizm jest silny i zaraza Cię omija.', 'Your body is strong and the plague passes you by.'), failText: t('Organizm nie daje rady: zaraza wnika w Twoje ciało.', 'Your body cannot fight it: the plague gets into you.'), attribute: 'str',
       fail: [{ do: 'vitality', amount: -4 }, { do: 'effect', target: 'stamina', amount: -1, rounds: 1 }, { do: 'condition', id: 'plague', name: t('Zaraza', 'Plague'), test: 'str', each: [{ do: 'vitality', amount: -4 }, { do: 'effect', target: 'stamina', amount: -1, rounds: 1 }] }],
@@ -412,7 +412,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 29, hostile: false,
     title: t('Runiczny kowal', 'The runic smith'),
-    text: t('Skałogrzmot w stroju kowala oferuje nałożenie runy na Twoją broń za 6 zł., ale najpierw pyta, jaki jest Twój cel w życiu.', 'A Flintborn in a smith\'s apron offers to set a rune on your weapon for 6 gold, but first he asks about your purpose in life.'),
+    text: t('Skałogrzmot w kowalskim fartuchu oferuje nałożenie runy na Twoją broń za 6 zł. Najpierw pyta, po co idziesz w ciemność, bo coraz mniej ludzi wraca z odpowiedzią.', 'A Flintborn in a smith\'s apron offers to set a rune on your weapon for 6 gold. First he asks why you walk into the dark, for fewer and fewer come back with an answer.'),
     steps: {
       start: { options: [
         opt(t('„Chronić swoich bliskich”', '"To protect the ones I love"'), [{ do: 'goto', step: 'forge' }]),
@@ -450,13 +450,13 @@ export const EVENTS: EventCard[] = [
   {
     id: 30, hostile: true,
     title: t('Leszy', 'Leshy'),
-    text: t('Drogę zastępuje Ci pół-człowiek, pół-byk. W jego oczach widzisz zwierzęcy szał. Przygotuj się do walki!', 'A half-man, half-bull bars your way, wild fury in its eyes. Get ready to fight!'),
+    text: t('Drogę zastępuje Ci Leszy, pół-człowiek, pół-byk, z gałęziami zamiast rogów. Strażnik lasu, który stracił las: w jego oczach został sam szał. Szykuj się do walki!', 'Leshy bars your way, half man, half bull, with branches for horns. A guardian who lost his forest: only fury is left in his eyes. Get ready to fight!'),
     steps: fightOnly(['leszy'], [{ do: 'item', item: 'minotaurAxe' }]),
   },
   {
     id: 31, hostile: false,
     title: t('Rozpadająca się chata', 'The crumbling hut'),
-    text: t('Przed Tobą stoi stary, rozpadający się budynek. Wygląda jak zamieszkana szopa.', 'Before you stands an old, crumbling building. It looks like a lived-in shed.'),
+    text: t('Przed Tobą stoi rozpadająca się chata. W oknie pali się światło, ale kurz na progu leży nietknięty od lat.', 'A crumbling hut stands before you. A light burns in the window, but the dust on the threshold has lain untouched for years.'),
     steps: { start: { options: [
       opt(t('Przeszukuję półkę po półce (Int: słyszysz trzeszczenie stropu)', 'Search shelf by shelf (Int: you hear the roof creak)'), [{ do: 'puzzle', puzzle: {
         kind: 'dig', theme: 'hut', helper: { attribute: 'dex' }, stat: 'int', layers: 5, curses: 1,
@@ -469,7 +469,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 33, hostile: false, terrains: ['mountains'],
     title: t('Dolina nieskończoności', 'Valley of infinity'),
-    text: t('Lądujesz w górskiej dolinie o bujnej roślinności. Na środku wodospad wpada do niewielkiego zbiornika.', 'You come down into a lush mountain valley. In its middle a waterfall pours into a small pool.'),
+    text: t('Dolina jest bujna i cicha, jakby rozpad świata ominął ją szerokim łukiem. Wodospad wpada do niewielkiego zbiornika. Warto się zastanowić, dlaczego akurat to miejsce przetrwało.', 'The valley is lush and quiet, as if the unravelling of the world passed it by. A waterfall pours into a small pool. It is worth wondering why this place of all places survived.'),
     steps: { start: { options: [
       opt(t('Rozbijam obóz', 'Make camp'), [{ do: 'camp' }, { do: 'effect', target: 'all', amount: 10, rounds: 1 }]),
       opt(t('Zbieram prowiant (1 Wt.)', 'Gather food (1 Stamina)'), [{ do: 'effect', target: 'stamina', amount: -1, rounds: 1 }, { do: 'food', amount: 2 }]),
@@ -479,7 +479,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 34, hostile: false,
     title: t('Opuszczona wieża', 'The abandoned tower'),
-    text: t('Przed Tobą stara, opuszczona kamienna wieża warowna. Na szczycie podobno wciąż stoi zamknięty skarbiec.', 'Before you stands an old, abandoned stone watchtower. They say a locked vault still stands at the top.'),
+    text: t('Przed Tobą stoi opuszczona kamienna wieża. W oknach nie ma szkła, ale też nie czuć w nich wiatru. Na szczycie podobno stoi zamknięty skarbiec.', 'An abandoned stone tower stands before you. The windows hold no glass, yet no wind comes through them. They say a locked vault stands at the top.'),
     steps: { start: { options: [
       opt(t('Wchodzę na szczyt (Zr +10)', 'Climb to the top (Dex +10)'), [{
         do: 'test', passText: t('Zwinnie wspinasz się po kruszących się schodach. Ze szczytu widzisz całą okolicę.', 'You climb the crumbling stairs nimbly. From the top you see the whole land around.'), failText: t('Stopień kruszy się pod nogą i spadasz kilka pięter w dół.', 'A step crumbles under your foot and you fall several floors.'), attribute: 'dex', modifier: 10,
@@ -488,7 +488,7 @@ export const EVENTS: EventCard[] = [
       }]),
       leave,
     ] }, top: {
-      text: t('Z góry widzisz całą okolicę. Obok stoją okute drzwi skarbca z zamkiem z sześciu run.', 'From the top you see the whole land around. Beside you stands the iron-bound vault door with a lock of six runes.'),
+      text: t('Ze szczytu widzisz całą okolicę i pustki między jej fragmentami. Obok stoją okute drzwi skarbca z zamkiem z sześciu run.', 'From the top you see the whole land and the voids between its fragments. Beside you stands the iron-bound vault door with a lock of six runes.'),
       options: [
         opt(t('Łamię szyfr skarbca (zamek, Int: dodatkowa próba)', 'Crack the vault (lock, Int: an extra try)'), [{ do: 'puzzle', puzzle: {
           kind: 'lock', helper: { attribute: 'int' }, stat: 'int', length: 3, symbols: 6, tries: 5,
@@ -502,7 +502,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 35, hostile: true,
     title: t('Inferno', 'Inferno'),
-    text: t('Teren wokół Ciebie zaczyna gwałtownie płonąć, a ogień rozlewa się z pola na pole. Uciekaj do bezpiecznego brzegu! Każde zetknięcie z płomieniem kosztuje 2 Żyw.', 'The land around you bursts into flames and the fire spreads from square to square. Run for the safe edge! Every touch of the flames costs 2 Vit.'),
+    text: t('Płomienie biegną po ziemi bez dymu i bez drewna: pożerają samą materię świata. Uciekaj do bezpiecznego brzegu! Każde zetknięcie z ogniem kosztuje 2 Żyw.', 'Flames race across the ground with no smoke and no fuel: they eat the very matter of the world. Run for the safe edge! Every touch of the flames costs 2 Vit.'),
     steps: single([{ do: 'loseSpeed' }, { do: 'puzzle', puzzle: {
       kind: 'escape', theme: 'fire', stat: 'dex',
       win: [], lose: [{ do: 'vitality', amount: -4 }], burn: [{ do: 'vitality', amount: -2 }],
@@ -511,7 +511,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 36, hostile: false, terrains: ['fields'],
     title: t('Kamień skupienia', 'The focus stone'),
-    text: t('Na środku dzikiej polany stoi idealnie gładki, płaski kamień.', 'In the middle of a wild meadow lies a perfectly smooth, flat stone.'),
+    text: t('Na środku polany leży idealnie gładki kamień. Trawa rośnie wokół niego w ciasny krąg, jakby ktoś siadał tu przez lata i myślał.', 'In the middle of a meadow lies a perfectly smooth stone. The grass grows around it in a tight ring, as if someone sat here for years, thinking.'),
     steps: { start: { options: [
       opt(t('Medytuję (Int: szersza strefa skupienia)', 'Meditate (Int: a wider zone of focus)'), [{ do: 'puzzle', puzzle: {
         kind: 'hold', stat: 'int', seconds: 10,
@@ -523,7 +523,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 37, hostile: false,
     title: t('Siłowanie na rękę', 'Arm wrestling'),
-    text: t('Skałogrzmot siedzący na pniu proponuje siłowanie na rękę o tajemniczą nagrodę. Przegrany płaci 2 zł.', 'A Flintborn on a tree stump offers an arm-wrestling match for a mystery prize. The loser pays 2 gold.'),
+    text: t('Skałogrzmot siedzący na pniu proponuje siłowanie na rękę o tajemniczą nagrodę. Mówi, że wygrywał z każdym, ale ostatnio nikt nie przychodzi. Przegrany płaci 2 zł.', 'A Flintborn on a stump offers an arm-wrestling match for a mystery prize. He says he beat everyone, but lately no one comes. The loser pays 2 gold.'),
     steps: { start: { options: [
       opt(t('Siłuję się (S: przewaga na starcie i mocniejszy chwyt)', 'Wrestle (Str: a head start and a stronger grip)'), [{ do: 'puzzle', puzzle: {
         kind: 'tug', stat: 'str', win: [{ do: 'item', item: 'bookStonemason' }], lose: [{ do: 'gold', amount: -2 }],
@@ -534,7 +534,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 38, hostile: false, terrains: ['cave'],
     title: t('Niedostępna jaskinia', 'The sealed cave'),
-    text: t('Jeden olbrzymi kamień w skalnym masywie wygląda nienaturalnie. Obok w skale wyryto pięć run, a pod nimi trzy puste wgłębienia. Może coś zasłania?', 'One huge boulder in the rock face looks out of place. Beside it five runes are carved in the rock, with three empty hollows below. Is it hiding something?'),
+    text: t('Jeden olbrzymi kamień w skale wygląda nienaturalnie: ktoś go tu zatoczył. Obok wyryto pięć run, a pod nimi trzy puste wgłębienia. Co chciano ukryć?', 'One huge boulder in the rock looks out of place: someone rolled it here. Beside it five runes are carved, with three empty hollows below. What was meant to stay hidden?'),
     steps: {
       start: { options: [
         opt(t('Przesuwam kamień (S -20)', 'Push the boulder (Str -20)'), [{ do: 'test', passText: t('Głaz z jękiem przesuwa się w bok.', 'The boulder groans and slides aside.'), failText: t('Napierasz, ale głaz jest dla Ciebie zbyt ciężki.', 'You push, but the boulder is too heavy for you.'), attribute: 'str', modifier: -20, pass: [{ do: 'goto', step: 'treasure' }], fail: [{ do: 'goto', step: 'again' }] }]),
@@ -548,7 +548,7 @@ export const EVENTS: EventCard[] = [
         opt(t('Jeszcze raz (S -30)', 'Again (Str -30)'), [{ do: 'test', passText: t('Ostatkiem sił przesuwasz głaz!', 'With the last of your strength you move the boulder!'), failText: t('Głaz nie ruszył się ani o palec. Odchodzisz z niczym.', 'The boulder did not move an inch. You leave with nothing.'), attribute: 'str', modifier: -30, pass: [{ do: 'goto', step: 'treasure' }] }]),
         leave,
       ] },
-      treasure: { text: t('Za kamieniem kryje się skarb!', 'Behind the boulder lies a treasure!'), options: [
+      treasure: { text: t('Za kamieniem kryje się skarb, zostawiony przez kogoś, kto liczył, że wróci!', 'Behind the boulder lies a treasure, left by someone who hoped to return!'), options: [
         opt(t('Zabieram wszystko', 'Take it all'), [{ do: 'gold', amount: 10 }, { do: 'item', item: 'chainmail' }, { do: 'item', item: 'healingElixir' }]),
       ] },
     },
@@ -556,19 +556,19 @@ export const EVENTS: EventCard[] = [
   {
     id: 39, hostile: true,
     title: t('Złośliwe skrzaty', 'Spiteful skrzaty'),
-    text: t('Wpada na Ciebie grupa małych, włochatych skrzatów, które piszczą i biegają dookoła.', 'A band of small, hairy skrzaty burst upon you, squealing and running in circles.'),
+    text: t('Drobne, włochate skrzaty wpadają na Ciebie z piskiem, jakby uciekały przed czymś, czego nie widzisz. Krążą dookoła i szarpią Cię za płaszcz.', 'Small, hairy skrzaty burst upon you squealing, as if fleeing something you cannot see. They run circles around you and tug at your cloak.'),
     steps: single([{ do: 'test', passText: t('Krzyczysz groźnie, a skrzaty rozbiegają się z piskiem.', 'You roar at them and the skrzaty scatter squealing.'), failText: t('Skrzaty śmieją się z Twoich gróźb i rzucają się na Ciebie całą gromadą.', 'The imps laugh at your threats and pounce on you all at once.'), attribute: 'cha', fail: [{ do: 'fight', enemies: ['skrzat', 'skrzat', 'skrzat', 'skrzat', 'skrzat', 'skrzat'] }] }], t('Straszę je (Ch)', 'Scare them off (Cha)')),
   },
   {
     id: 40, hostile: true,
     title: t('Wilkołaki na tropie', 'Werewolves on the trail'),
-    text: t('Atakuje Cię dwóch wilkołaków o rozjarzonych ślepiach i długich kłach.', 'Two werewolves with glowing eyes and long fangs attack you.'),
+    text: t('Dwa wilkołaki o rozjarzonych ślepiach idą po Twoich śladach. Idą tak, jakby wiedziały, dokąd zmierzasz.', 'Two werewolves with glowing eyes follow your tracks. They walk as if they know where you are headed.'),
     steps: fightOnly(['wilkolak', 'wilkolak'], [{ do: 'randomItem' }, { do: 'gold', amount: 4 }]),
   },
   {
     id: 42, hostile: true,
     title: t('Przepaść', 'The chasm'),
-    text: t('Przed Tobą ogromny uskok szerokości 10 metrów. Nie przejdziesz prosto.', 'A huge rift 10 metres wide opens before you. You cannot go straight on.'),
+    text: t('Przed Tobą uskok szerokości dziesięciu metrów, zbyt równy, by powstał sam. Krawędzie są ostre jak cięcie nożem. Prosto nie przejdziesz.', 'A rift ten metres wide opens before you, too even to be natural. Its edges are sharp as a knife cut. You cannot go straight on.'),
     steps: { start: { options: [
       opt(t('Skaczę: rozbieg, wybicie, lądowanie (Zr: szersza strefa)', 'Jump: run-up, take-off, landing (Dex: a wider zone)'), [{ do: 'puzzle', puzzle: {
         kind: 'climb', theme: 'leap', stat: 'dex', strikes: 3,
@@ -580,7 +580,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 44, hostile: true,
     title: t('Niestabilny teren', 'Unstable ground'),
-    text: t('Ziemia zaczyna się chybotać i po chwili cały fragment się przemieszcza.', 'The ground starts to sway and then the whole fragment drifts away.'),
+    text: t('Ziemia zaczyna się chybotać i po chwili cały fragment dryfuje, jakby świat próbował Cię przestawić w inne miejsce.', 'The ground begins to sway and the whole fragment drifts, as if the world were trying to move you elsewhere.'),
     steps: single([{ do: 'roll', die: 10, table: [
       { upTo: 2, then: [{ do: 'move', direction: 'left', distance: 'd6half' }] },
       { upTo: 5, then: [{ do: 'move', direction: 'forward', distance: 'd6half' }] },
@@ -591,13 +591,13 @@ export const EVENTS: EventCard[] = [
   {
     id: 45, hostile: true,
     title: t('Bies', 'The Bies'),
-    text: t('Z bliska dochodzi ryk. Z mroku wyskakuje kudłaty, rogaty Bies, pół człowiek, pół kozioł!', 'A roar sounds close by. A shaggy, horned Bies leaps out of the dark, half man, half goat!'),
+    text: t('Z mroku dochodzi ryk, a potem wyskakuje Bies, kudłaty i rogaty, pół człowiek, pół kozioł. Jest wygłodzony i wystraszony, więc tym groźniejszy!', 'A roar sounds from the dark, then a shaggy, horned Bies leaps out, half man, half goat. It is starved and frightened, and so all the more dangerous!'),
     steps: fightOnly(['bies'], [{ do: 'item', item: 'beastFur' }]),
   },
   {
     id: 46, hostile: true,
     title: t('Jadowity wąż', 'Venomous snake'),
-    text: t('Atakuje Cię groźnie wyglądający jadowity wąż.', 'A deadly-looking venomous snake strikes at you.'),
+    text: t('Wąż wysuwa się z szarej trawy, długi i błyszczący, wcale nie płochliwy. Atakuje!', 'A snake slides out of the grey grass, long and glistening, not shy at all. It strikes!'),
     steps: single([{
       do: 'test', passText: t('Odskakujesz w ostatniej chwili i kły zamykają się w powietrzu.', 'You leap aside at the last moment and the fangs snap shut on air.'), failText: t('Wąż był szybszy: kły wbijają Ci się w łydkę.', 'The snake was faster: its fangs sink into your leg.'), attribute: 'dex',
       fail: [{ do: 'vitality', amount: -3 }, { do: 'test', passText: t('Twój organizm zwalcza jad.', 'Your body fights off the venom.'), failText: t('Jad rozchodzi się po ciele i słabniesz.', 'The venom spreads through you and you weaken.'), attribute: 'str', modifier: -10, fail: [{ do: 'effect', target: 'all', amount: -15, rounds: 2 }, { do: 'effect', target: 'stamina', amount: -1, rounds: 1 }] }],
@@ -606,7 +606,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 47, hostile: false,
     title: t('Opiekun', 'The keeper'),
-    text: t('Opiekun niesie pęk ziół i leśnych owoców. Za 2 zł. sprzeda Ci 2 losowe zioła.', 'A Keeper carries a bundle of herbs and forest fruit. For 2 gold he will sell you 2 random herbs.'),
+    text: t('Opiekun niesie pęk ziół i leśnych owoców. Zbiera tylko rośliny, które jeszcze rosną: nie wie, na jak długo. Za 2 zł. sprzeda Ci 2 losowe zioła.', 'A Keeper carries a bundle of herbs and forest fruit. He gathers only what still grows: he does not know for how long. For 2 gold he will sell you 2 random herbs.'),
     steps: { start: { options: [
       opt(t('Kupuję zioła (2 zł.)', 'Buy herbs (2 gold)'), [{ do: 'herbs', amount: 2 }], { gold: 2 }),
       opt(t('Proszę o naukę (Ogł -10)', 'Ask him to teach me (Cha -10)'), [{ do: 'ifRace', race: 'keepers',
@@ -633,7 +633,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 48, hostile: true,
     title: t('Zastawiona pułapka', 'Trapped ground'),
-    text: t('Teren przed Tobą jest usiany pułapkami. Gdy słońce wychodzi zza chmur, na moment widać błysk ostrzy w trawie.', 'The ground ahead is riddled with traps. When the sun comes out, blades glint in the grass for a moment.'),
+    text: t('Ktoś gęsto usiał teren pułapkami, starannie, jakby czekał na kogoś konkretnego. Gdy słońce wychodzi zza chmur, w trawie błyskają ostrza.', 'Someone has riddled the ground with traps, carefully, as if waiting for someone in particular. When the sun comes out, blades glint in the grass.'),
     steps: { start: { options: [
       opt(t('Wypatruję pułapek i przechodzę', 'Spot the traps and cross'), [{ do: 'puzzle', puzzle: {
         kind: 'traps', helper: { attribute: 'dex' }, stat: 'dex', traps: 6,
@@ -647,13 +647,13 @@ export const EVENTS: EventCard[] = [
   {
     id: 49, hostile: true,
     title: t('Żmij', 'The Zmij'),
-    text: t('Z nieba opada kreatura: lew, człowiek i skrzydlaty nietoperz w jednym. Nie masz dokąd uciec!', 'A creature drops from the sky: lion, man and winged bat in one. There is nowhere to run!'),
+    text: t('Z nieba opada kreatura: lew, człowiek i skrzydlaty nietoperz w jednym, zlepiona z odłamków kilku stworzeń. Nie masz dokąd uciec!', 'A creature drops from the sky: lion, man and winged bat in one, stitched from the shards of several beasts. There is nowhere to run!'),
     steps: fightOnly(['zmij'], [{ do: 'permanent', target: 'com', amount: 5 }]),
   },
   {
     id: 50, hostile: false,
     title: t('Ruletka', 'Roulette'),
-    text: t('Przed Tobą 3 skrzynie. Tylko jedna kryje skarb, jedna jest pusta, a jedna wybucha. Na każdej wyryto napis, ale tylko jeden z nich mówi prawdę. Otworzysz jedną, reszta zniknie.', 'Three chests stand before you. One holds treasure, one is empty and one explodes. Each bears an inscription, but only one of them tells the truth. Open one and the rest vanish.'),
+    text: t('Trzy skrzynie stoją pośrodku ścieżki, jakby ktoś je tu zostawił specjalnie dla Ciebie. Jedna kryje skarb, jedna jest pusta, jedna wybucha. Na każdej wyryto napis, ale tylko jeden mówi prawdę. Otworzysz jedną, reszta zniknie.', 'Three chests stand in the middle of the path as if left here just for you. One holds treasure, one is empty, one explodes. Each bears an inscription, but only one tells the truth. Open one and the rest vanish.'),
     steps: { start: { options: [
       opt(t('Czytam napisy', 'Read the inscriptions'), [{ do: 'puzzle', puzzle: {
         kind: 'chests', helper: { attribute: 'int', modifier: -10 },
@@ -667,7 +667,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 51, hostile: true,
     title: t('Złodziejaszek', 'The pickpocket'),
-    text: t('Zwinny skrzat wyskakuje z krzaków, przetrząsa Twój plecak i coś z niego wyciąga. Pokazuje Ci go z bezczelnym uśmiechem: powiedz, czego brakuje, a ze wstydu odda zgubę.', 'A nimble skrzat jumps out of the bushes, rummages through your pack and pulls something out. He shows you the pack with a cheeky grin: say what is missing and he will give it back in shame.'),
+    text: t('Zwinny skrzat wyskakuje z krzaków, przetrząsa Twój plecak i coś z niego wyciąga. Chowa to za plecami z bezczelnym uśmiechem: powiedz, czego brakuje, a ze wstydu odda zgubę.', 'A nimble skrzat jumps out of the bushes, rummages through your pack and pulls something out. He hides it behind his back with a cheeky grin: say what is missing and he will give it back in shame.'),
     steps: { start: { options: [
       opt(t('Mówię, czego brakuje (Int: dłużej widzisz plecak)', 'Say what is missing (Int: a longer look at the pack)'), [{ do: 'puzzle', puzzle: {
         kind: 'missing', stat: 'int', win: [{ do: 'xp', amount: 1 }, { do: 'gold', amount: 2 }], lose: [],
@@ -678,7 +678,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 52, hostile: false, terrains: ['river', 'lake', 'mountains', 'cave'],
     title: t('Most z kości', 'The bone bridge'),
-    text: t('Nad przepaścią wisi most z kości. Między kośćmi ktoś zatknął monety, a po drugiej stronie błyszczy skrzynia. Każdy krok przybliża Cię do skarbu, ale któreś przęsło jest kruche.', 'A bridge of bones hangs over the gorge. Someone wedged coins between the bones, and a chest glints on the far side. Every step takes you nearer the treasure, but one of the spans is brittle.'),
+    text: t('Nad przepaścią wisi most z kości. Między nimi tkwią monety, a po drugiej stronie błyszczy skrzynia. Ktoś zbudował to jako przynętę albo ostrzeżenie. Któreś przęsło jest kruche.', 'A bridge of bones hangs over the gorge. Coins are wedged between the bones, and a chest glints on the far side. Someone built it as bait or as a warning. One of the spans is brittle.'),
     steps: { start: { options: [
       opt(t('Idę po kościach (Zr: słyszysz trzask kruchego przęsła)', 'Walk the bones (Dex: you hear the brittle span crack)'), [{ do: 'puzzle', puzzle: {
         kind: 'dig', theme: 'bridge', helper: { attribute: 'str' }, stat: 'dex', layers: 5, curses: 1,
@@ -692,7 +692,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 53, hostile: false,
     title: t('Wędrowny bard', 'The wandering bard'),
-    text: t('Przy drodze siedzi bard z lutnią. Zaprasza Cię do duetu: zagra frazę, a Ty ją powtórz. Z każdą nutą gra szybciej.', 'A bard with a lute sits by the road. He invites you to a duet: he plays a phrase and you play it back. With every note he plays faster.'),
+    text: t('Przy drodze siedzi bard z lutnią i gra pieśń, której nikt nie dokończył. Zaprasza Cię do duetu: zagra frazę, a Ty ją powtórz. Z każdą nutą gra szybciej.', 'A bard with a lute sits by the road playing a song no one ever finished. He invites you to a duet: he plays a phrase and you play it back. With every note he plays faster.'),
     steps: { start: { options: [
       opt(t('Gram z nim duet (Ch: wolniejsze tempo)', 'Play a duet (Cha: a slower tempo)'), [{ do: 'puzzle', puzzle: {
         kind: 'sequence', theme: 'lute', stat: 'cha', length: 6, speedUp: true,
@@ -706,7 +706,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 54, hostile: false,
     title: t('Waga Opiekuna', "The keeper's scales"),
-    text: t('Stary Opiekun kładzie przed Tobą sześć monet i wagę szalkową. Jedna moneta jest fałszywa i odrobinę cięższa. Znajdź ją w dwóch ważeniach, a odda Ci coś cennego.', 'An old Keeper sets six coins and a pair of scales before you. One coin is false and a little heavier. Find it in two weighings and he will give you something precious.'),
+    text: t('Stary Opiekun kładzie przed Tobą sześć monet i wagę. Jedna jest fałszywa i odrobinę cięższa. „Ktoś podmienił już wiele rzeczy w tym świecie”, mruczy. Znajdź ją w dwóch ważeniach, a odda Ci coś cennego.', 'An old Keeper sets six coins and a pair of scales before you. One is false and a little heavier. "Someone has already swapped many things in this world," he mutters. Find it in two weighings and he will give you something precious.'),
     steps: { start: { options: [
       opt(t('Ważę monety (1 zł, Int 40+: trzecie ważenie)', 'Weigh the coins (1 gold, Int 40+: a third weighing)'), [{ do: 'puzzle', puzzle: {
         kind: 'scale', stat: 'int', coins: 6, weighings: 2, win: [{ do: 'randomItem', rare: true }], lose: [],
@@ -717,7 +717,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 55, hostile: false, terrains: ['fields', 'mountains', 'desert', 'lake'],
     title: t('Gwiazdozbiór', 'The constellation'),
-    text: t('Noc jest wyjątkowo jasna. Na niebie na chwilę rozbłyska znak Twojej rasy, a potem blednie wśród innych gwiazd. Wskaż jego gwiazdy, a niebo pokaże Ci drogę.', 'The night is unusually clear. The sign of your people flares in the sky for a moment, then fades among the other stars. Point out its stars and the sky will show you the way.'),
+    text: t('Noc jest niezwykle jasna. Na niebie na chwilę rozbłyska znak Twojego ludu, a potem blednie wśród gwiazd, których wczoraj tu nie było. Wskaż jego gwiazdy, a niebo pokaże Ci drogę.', 'The night is unusually clear. The sign of your people flares in the sky for a moment, then fades among stars that were not there yesterday. Point out its stars and the sky will show you the way.'),
     steps: { start: { options: [
       opt(t('Odczytuję gwiazdy (Int: znak blednie wolniej)', 'Read the stars (Int: the sign fades slower)'), [{ do: 'puzzle', puzzle: {
         kind: 'stars', stat: 'int',
@@ -729,7 +729,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 56, hostile: false,
     title: t('Kości Nomady', "The Nomad's dice"),
-    text: t('Nomada przy ognisku potrząsa kubkiem z dwiema kośćmi. Rzuca, zerka i mówi, ile wyrzucił, ale nie zawsze mówi prawdę. Wierzysz mu czy krzyczysz „kłamiesz!”? Trzy rundy, wygrywasz od dwóch trafień.', 'A Nomad by the fire shakes a cup with two dice. He throws, peeks and says what he rolled, but not always truly. Do you believe him or shout "liar!"? Three rounds; two right calls win.'),
+    text: t('Nomada przy ognisku potrząsa kubkiem z dwiema kośćmi. Rzuca, zerka i mówi, ile wyrzucił, ale nie zawsze mówi prawdę, a jego spojrzenie zdradza, że wie więcej, niż mówi. Wierzysz mu czy krzyczysz „kłamiesz!”? Trzy rundy, wygrywasz od dwóch trafień.', 'A Nomad by the fire shakes a cup with two dice. He throws, peeks and says what he rolled, but not always truly, and his eyes say he knows more than he tells. Do you believe him or shout "liar!"? Three rounds; two right calls win.'),
     steps: { start: { options: [
       opt(t('Gram o 1 zł (Ch: zdradza go mina)', 'Play for 1 gold (Cha: his face gives him away)'), [{ do: 'puzzle', puzzle: {
         kind: 'bluff', stat: 'cha', rounds: 3,
@@ -745,7 +745,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 57, hostile: false, terrains: ['forest', 'river', 'lake', 'cave'],
     title: t('Świetliki', 'Fireflies'),
-    text: t('Zmierzch zapada, a wokół Ciebie zapalają się setki świetlików. Złapane do słoika rozjaśnią każdą ciemność.', 'Dusk falls and hundreds of fireflies light up around you. Caught in a jar, they will brighten any darkness.'),
+    text: t('Zmierzch zapada, a wokół zapalają się setki świetlików. Tylko one nie boją się ciemności. Złapane do słoika rozjaśnią każdy mrok.', 'Dusk falls and hundreds of fireflies light up around you. They alone do not fear the dark. Caught in a jar, they will brighten any gloom.'),
     steps: { start: { options: [
       opt(t('Łapię świetliki (Zr: dłużej świecą)', 'Catch fireflies (Dex: they glow longer)'), [{ do: 'puzzle', puzzle: {
         kind: 'catch', stat: 'dex', seconds: 10, per: 4,
@@ -759,7 +759,7 @@ export const EVENTS: EventCard[] = [
   {
     id: 58, hostile: false,
     title: t('Przesuwana mozaika', 'The sliding mosaic'),
-    text: t('W ruinach kaplicy znajdujesz fresk z kamiennych płytek, które dają się przesuwać. Ktoś je pomieszał. Ułożony obraz podobno odsłania runę.', 'In the ruins of a chapel you find a fresco of stone tiles that slide. Someone has jumbled them. They say the finished picture reveals a rune.'),
+    text: t('W ruinach kaplicy leży fresk z kamiennych płytek, które dają się przesuwać. Ktoś pomieszał je w pośpiechu. Ułożony obraz podobno odsłania runę, a może i to, kto zbudował tę kaplicę.', 'In the ruins of a chapel lies a fresco of stone tiles that slide. Someone jumbled them in a hurry. They say the finished picture reveals a rune, and perhaps who built the chapel.'),
     steps: { start: { options: [
       opt(t('Układam fresk (Int: mniej pomieszany)', 'Restore the fresco (Int: less jumbled)'), [{ do: 'puzzle', puzzle: {
         kind: 'slider', helper: { attribute: 'int' }, stat: 'int', seconds: 90, win: [{ do: 'rune' }, { do: 'xp', amount: 1 }], lose: [],
