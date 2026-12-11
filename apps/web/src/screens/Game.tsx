@@ -8,7 +8,7 @@ import {
   ACTION_COST, activeVows, cardPool, applyAction, canWriteJournal, eventDueHere, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
   beastLair, explorationProgress, isDark, merchantStatus, modeProgress, landAt, modifierParts, fatigueMeter, fatigueActions, neighbours, questProgress, seenFragments, type ModifierPart, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
-  haveMet,
+  visibleTo,
 } from '@hp/engine';
 import { Discovery } from '../Discovery';
 import { TerrainArt, TerrainMotif } from '../TerrainArt';
@@ -136,8 +136,10 @@ function usePhone(): boolean {
   return phone;
 }
 
-function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, deadline, canSave = false, worldKey, onWorld, chat, onSay }: {
+function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, deadline, canSave = false, worldKey, onWorld, chat, onSay, nakama = [] }: {
   game: GameState;
+  /** Other players who are the player's Nakama: seen on the map wherever they are, with their route. */
+  nakama?: string[];
   /** In-game chat between heroes on one fragment (server games only). */
   chat?: ChatLine[];
   onSay?: (body: string) => Promise<void>;
@@ -838,8 +840,13 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
                 </button>
               );
             })}
-            {/* Other heroes stay hidden until they have stood on one fragment with this one (Jacob, 2026-12-11). */}
-            {others.filter((p) => !isOutside(p) && haveMet(game, me.id, p.id)).map((p) => (
+            {/* Other heroes are seen only on the same fragment, or anywhere when they are Nakama, with their route (Jacob, 2026-12-11). */}
+            {others.filter((p) => nakama.includes(p.id) && (p.trail?.length ?? 0) > 1).map((p) => (
+              <svg key={`trail-${p.id}`} className="nakama-trail" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
+                <polyline points={p.trail!.map((c) => `${(c % width) + 0.5},${Math.floor(c / width) + 0.5}`).join(' ')} />
+              </svg>
+            ))}
+            {others.filter((p) => !isOutside(p) && visibleTo(game, me.id, p.id, nakama)).map((p) => (
               <motion.div
                 key={p.id}
                 className="hero other"

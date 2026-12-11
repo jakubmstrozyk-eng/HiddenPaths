@@ -205,11 +205,16 @@ export class Games {
     if (!players.some((p) => p.user_id === user.id)) throw new ApiError(403, 'game.notPlayer', 'You are not in this game.');
     const [invite] = game.status === 'lobby' ? await this.db.query<{ code: string }>(`select code from invites where game_id = $1`, [gameId]) : [];
     const chat = await this.chat(user.id, gameId);
+    // Nakama in this game stay visible on the map, with their route (Jacob, 2026-12-11).
+    const nakama = (await this.db.query<{ other: string }>(
+      `select case when n.a = $1 then n.b else n.a end as other from nakama n
+        where n.status = 'accepted' and (n.a = $1 or n.b = $1)`, [user.id])).map((r) => r.other).filter((id) => players.some((p) => p.user_id === id));
     return {
       id: game.id, mode: game.mode, status: game.status, config: game.config, maxPlayers: game.max_players,
       host: game.created_by, deadline: game.turn_deadline_at, invite: invite?.code ?? null, state: game.state,
       players: players.map((p) => ({ userId: p.user_id, name: p.display_name, seat: p.seat, status: p.status, hero: p.character.name, race: p.character.race })),
       chat,
+      nakama,
     };
   }
 

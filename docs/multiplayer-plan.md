@@ -125,7 +125,12 @@ Etap 2 nie dotyka silnika, więc może iść zaraz po etapie 1. Etapy 3-5 zmieni
 
 ## 11. Stan etapu 3: spotkanie na fragmencie (zrobione)
 
-- Silnik `packages/engine/src/meeting.ts`: `state.met` zapamiętuje, kto stał już z kim na jednym fragmencie. Do tego czasu innych bohaterów nie widać na mapie, potem już tak (do zmiany jednym warunkiem, jeśli mają znikać po rozejściu).
+- Widoczność (Jacob, 2026-12-11): innego bohatera widać na mapie tylko, gdy stoi z Tobą na fragmencie, albo zawsze, jeśli jest Twoim Nakama. `state.met` dodatkowo zapamiętuje, kto się już spotkał.
 - Wymiana: akcja `offer` (w swojej turze, na wspólnym fragmencie: złoto, jedzenie, przedmioty, surowce, zioła w obie strony) i `answerOffer` (druga osoba w swojej turze przyjmuje albo odrzuca). Oferta jest widoczna od razu, wygasa, gdy ktoś zejdzie z fragmentu, nowsza zastępuje starszą, a przy przyjęciu obie strony muszą nadal mieć towar.
 - Czat w grze: `POST /api/games/:id/chat` działa tylko, gdy ktoś stoi z Tobą na fragmencie, i słyszą go tylko ci, którzy tam są. Działa też poza Twoją turą; w Twojej turze aplikacja dociąga sam czat co 8 s.
 - Aplikacja: panel „Na tym fragmencie” nad akcjami: kto tu jest, oferty z przyciskami, czat i formularz wymiany.
+
+## 12. Stan etapu 4: wspólna podróż (zrobione)
+
+- „Ruszamy wspólnie, potem każdy idzie sam, ale widzimy trasę Nakama”: każdy bohater w grze wieloosobowej ma `trail`, czyli ostatnie 12 fragmentów trasy. Na mapie Nakama w tej samej grze jest zawsze widoczny, a jego trasa to cienka zielona przerywana linia. Ruch dalej jest osobny w swojej turze.
+- Serwer dodaje do widoku gry listę `nakama`: graczy tej gry, którzy są Twoimi Nakama.

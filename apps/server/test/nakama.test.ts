@@ -112,6 +112,8 @@ describe('nakama', () => {
     expect(msg).toMatchObject({ kind: 'invite', body: code, gameId: id });
     expect(mails.some((m) => m.to === 'bor@x.io' && m.subject.includes('Ala') && m.text.includes(`join=${code}`))).toBe(true);
     expect((await bor.req('POST', `/api/invites/${code}/join`, { character: hero('B') })).statusCode).toBe(200);
+    // In the game they see each other as Nakama.
+    expect((await ala.req('GET', `/api/games/${id}`)).json().nakama).toEqual([bor.id]);
     // Only a game still waiting for players, and only one you are in.
     expect((await bor.req('POST', `/api/nakama/${ala.id}/invite`, { gameId: 'nope' })).statusCode).toBe(404);
   });

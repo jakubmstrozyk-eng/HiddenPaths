@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, createGame, currentPlayer, haveMet, legalActions, neighbours, timeoutTurn, type GameState } from '../src/index';
+import { applyAction, createGame, currentPlayer, haveMet, legalActions, neighbours, timeoutTurn, TRAIL_LENGTH, visibleTo, type GameState } from '../src/index';
 import { onMap } from './helpers';
 
 const config = { size: 'short', difficulty: 'normal', winMode: 'exploration', multiplayer: true } as const;
@@ -92,5 +92,27 @@ describe('meetings and trades between heroes', () => {
     s = pass(s);
     s.players.find((p) => p.id === first)!.character.gold = 1;
     expect(() => applyAction(s, second, { type: 'answerOffer', offer: 1, accept: true })).toThrow(/no longer/);
+  });
+
+  it('others are seen only on the same fragment, or anywhere when they are Nakama', () => {
+    const apart = game(false);
+    expect(visibleTo(apart.g, apart.first, apart.second)).toBe(false);
+    expect(visibleTo(apart.g, apart.first, apart.second, [apart.second])).toBe(true);
+    const near = game(true);
+    expect(visibleTo(near.g, near.first, near.second)).toBe(true);
+  });
+
+  it('each hero keeps a short route for a Nakama to follow', () => {
+    let { g } = game(false);
+    for (let i = 0; i < TRAIL_LENGTH + 5; i++) {
+      const me = currentPlayer(g);
+      me.position = (i * 3) % g.map.cells.length;
+      g = applyAction(g, me.id, { type: 'endTurn' });
+    }
+    for (const p of g.players.filter((x) => x.position >= 0)) {
+      expect(p.trail!.length).toBeLessThanOrEqual(TRAIL_LENGTH);
+      expect(p.trail!.at(-1)).toBe(p.position);
+      expect(p.trail!.every((c, i) => i === 0 || c !== p.trail![i - 1])).toBe(true);
+    }
   });
 });

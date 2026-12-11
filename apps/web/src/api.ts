@@ -81,6 +81,8 @@ export interface GameView {
   invite: string | null;
   state: GameState | null;
   players: { userId: string; name: string; seat: number; status: string; hero: string; race: string }[];
+  /** Other players in this game who are the player's Nakama: always visible on the map. */
+  nakama?: string[];
   /** In-game chat the player wrote or heard (heroes on one fragment). */
   chat?: { id: string; from: string; to: string[]; cell: number; round: number; body: string; at: string }[];
 }
