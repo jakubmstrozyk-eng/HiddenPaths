@@ -630,7 +630,10 @@ export function FixedWorldMap({ world, view, onTerritory, onLocation }: {
   const k = box.w / W;
   const roads: [string, string][] = [];
   for (const [a, list] of Object.entries(WORLD_ROADS)) for (const b of list) if (a < b && seen.has(a) && seen.has(b)) roads.push([a, b]);
-  const shown = [...seen].filter((id) => found.has(WORLD_LOCATIONS[id]!.territory) || near.has(id));
+  // Brought close, a land shows only its own places, never a neighbour's (Jacob, 2026-12-11). Only the places of the
+  // land the hero stands in can be touched; the other lands are seen from above and nothing more.
+  const shown = [...seen].filter((id) => (found.has(WORLD_LOCATIONS[id]!.territory) || near.has(id)) && (!close || WORLD_LOCATIONS[id]!.territory === view));
+  const touchable = (id: string) => WORLD_LOCATIONS[id]!.territory === world.territory;
   const markS = 2.6 * k;
   // A place not reached yet is only a '?' pin: no drawing, no name (Jacob, 2026-11-29).
   const marked = (id: string) => close && knowsLocation(world, id) && found.has(WORLD_LOCATIONS[id]!.territory) && !DRAWN_ON_LAND.has(WORLD_LOCATIONS[id]!.art);
@@ -729,7 +732,7 @@ export function FixedWorldMap({ world, view, onTerritory, onLocation }: {
         const r = (here ? 12 : 9) * Math.max(k, 0.55);
         const label = labels.get(id);
         return (
-          <g key={id} className={`fw-loc ${here ? 'here' : ''} ${near.has(id) ? 'near' : ''} ${known ? '' : 'unknown'}`} onClick={() => onLocation(id)}>
+          <g key={id} className={`fw-loc ${here ? 'here' : ''} ${near.has(id) ? 'near' : ''} ${known ? '' : 'unknown'}`} onClick={touchable(id) ? () => onLocation(id) : undefined} style={touchable(id) ? undefined : { pointerEvents: 'none' }}>
             <circle cx={p.x} cy={p.y - 10 * k} r={r * 2.6} fill="transparent" />
             {here && <circle cx={p.x} cy={p.y} r={r * 1.9} className="fw-here-ring" strokeWidth={2 * k} />}
             <circle cx={p.x} cy={p.y} r={r} className="dot" strokeWidth={2.4 * Math.max(k, 0.5)} />
