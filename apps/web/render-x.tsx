@@ -1,0 +1,10 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { newWorld } from '@hp/engine';
+import { FixedWorldMap } from './src/WorldMap';
+const w = { ...newWorld('myrmids'), territories: ['myrmids'] as any };
+const noop = () => {};
+const css = readFileSync('src/styles.css', 'utf8');
+const page = renderToStaticMarkup(<div style={{width:700}}><FixedWorldMap world={w} view="myrmids" onTerritory={noop} onLocation={noop} /><FixedWorldMap world={w} view="world" onTerritory={noop} onLocation={noop} /></div>);
+writeFileSync(process.argv[2], `<html><head><style>${css}</style></head><body style="background:#111">${page}</body></html>`);

@@ -94,7 +94,7 @@ export function WorldScreen({ store, heroId, onBack, onDarkMatter }: {
         world={w}
         view={shownView}
         onTerritory={(r) => setView(w.territories.includes(r) ? r : shownView)}
-        onLocation={(id) => (worldRoads(w).includes(id) ? act({ type: 'move', to: id }) : id === w.location ? undefined : setView(WORLD_LOCATIONS[id]!.territory))}
+        onLocation={(id) => (worldRoads(w).includes(id) ? act({ type: 'move', to: id }) : undefined)}
       />
       {error && <p className="error">{error}</p>}
 

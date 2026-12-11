@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SCENE_STORIES } from '../../content/src/world-stories';
 import { QUEST_GOLD, QUEST_XP, RACES, WORLD_EVENTS, WORLD_LOCATIONS, WORLD_QUESTS, WORLD_ROADS, WORLD_SCENES, WORLD_TERRITORIES, territoryLocations } from '@hp/content';
-import { applyWorld, createGame, heroCharacter, knowsLocation, landAfterGame, newWorld, sceneChoices, worldRoads, type HeroWorld } from '../src/index';
+import { applyWorld, landingOf, createGame, heroCharacter, knowsLocation, landAfterGame, newWorld, sceneChoices, worldRoads, type HeroWorld } from '../src/index';
 
 const attrs = { ...RACES.humans.attributes };
 
@@ -24,6 +24,23 @@ describe('fixed world', () => {
       while (queue.length) for (const to of WORLD_ROADS[queue.shift()!]!) if (!seen.has(to)) (seen.add(to), queue.push(to));
       expect(seen.size).toBe(6);
     }
+  });
+
+  it('every location can be landed on and, from wherever the hero stands, walked to by roads of its own land', () => {
+    const landed = new Set<string>();
+    for (let i = 0; i < 2000; i++) landed.add(landingOf(`game-${i}`, `hero-${i % 5}`).location);
+    expect([...landed].sort()).toEqual(Object.keys(WORLD_LOCATIONS).sort());
+    for (const from of Object.values(WORLD_LOCATIONS)) {
+      const seen = new Set([from.id]);
+      const queue = [from.id];
+      while (queue.length) for (const to of WORLD_ROADS[queue.shift()!]!) if (!seen.has(to)) (seen.add(to), queue.push(to));
+      expect([...seen].sort()).toEqual(territoryLocations(from.territory).map((l) => l.id).sort());
+    }
+  });
+
+  it('a hero cannot walk to a place of another land, even a land it has found', () => {
+    const w: HeroWorld = { ...newWorld('humans', 'x'), territories: ['humans', 'myrmids'] };
+    for (const l of territoryLocations('myrmids')) expect(() => applyWorld(w, attrs, { type: 'move', to: l.id })).toThrow();
   });
 
   it('starts at home with every home location known and no scene done', () => {
