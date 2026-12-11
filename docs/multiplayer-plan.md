@@ -1,0 +1,79 @@
+# Multiplayer: plan niezależny od hosta
+
+Stan na 2026-12-11. Dokument do decyzji: co mamy, w którą stronę iść, co da się zrobić bez wybranego hostingu.
+
+## 1. Co multiplayer już ma (sprawdzone w kodzie)
+
+Multiplayer **już działa** jako gra asynchroniczna na turach. Serwerowe testy (16) przechodzą lokalnie na bazie w pamięci.
+
+| Element | Gdzie | Jak działa |
+| --- | --- | --- |
+| Lobby i zaproszenia | `apps/server/src/games.ts` | 2-4 graczy, kod 6 znaków lub link `/?join=KOD`, ważny 7 dni; gospodarz startuje grę |
+| Tury | `games.ts`, silnik `game.ts` | wszyscy na jednej mapie, gracze ruszają się po kolei; tylko gracz, którego jest kolej, może grać |
+| Limit czasu | `sweepDeadlines()` | tura trwa 12 h, potem kończy się sama; po 3 przegapionych turach gracz jest pomijany po 1 minucie |
+| Powiadomienia | `app.ts` (`TurnNotifier`) | e-mail „Twoja kolej” (Resend albo log w konsoli) |
+| Nagroda za szybki ruch | `QUICK_REWARDS` | +3 PD za ruch w 1 h, +1 PD w 3 h, raz na rundę |
+| Zgodność stanu | `act()` | numer wersji przy każdej akcji: podwójne albo spóźnione kliknięcie jest odrzucane |
+| Historia | tabela `actions` | każda akcja z logiem, więc grę da się odtworzyć |
+| Bohaterowie | `heroes.ts` | trzymani na serwerze; kariera, dziennik, odznaki i świat zapisują się po każdej akcji; max 3 otwarte gry |
+| Klient | `apps/web/src/screens/Online.tsx` | logowanie linkiem z e-maila, lista gier, lobby, odświeżanie co 8 s, gdy karta jest widoczna |
+
+Ograniczenia, które widać dziś:
+
+- Jest tylko **wyścig**: wygrywa pierwszy, który spełni cel, reszta dostaje miejsce 2. Nie widzę w kodzie wspólnych walk, handlu ani pomocy między graczami.
+- Bohater jest albo „solo”, albo „multi” (`heroFits`), nigdy oba naraz.
+- Gra dnia jest tylko dla jednego gracza i nie ma porównania wyników z innymi.
+- Odliczanie tur działa w procesie serwera (`setInterval` co minutę). Na hostingu, który usypia serwer, tura przeterminowana w nocy zamknie się dopiero przy pierwszej wizycie.
+- Brak powiadomień push; jest tylko e-mail i odświeżanie co 8 s.
+
+## 2. Tryby multi, które mają sens w tej grze
+
+Gra jest na telefon, tury są długie, a bohater to trwała postać RPG. Dlatego pasują tryby **asynchroniczne**, a nie gra na żywo.
+
+1. **Wyścig (jest)**: dopracować, np. podsumowanie dla przegranych z ich postępem, czytelny znak „Twoja kolej” na liście gier.
+2. **Wspólna Gra dnia z rankingiem**: wszyscy grają tę samą mapę z tego samego ziarna, każdy osobno (nadal jedna gra dziennie na bohatera). Po skończeniu widać tabelę: ile rund, ile PD, czy przeżył. Najtańsze do zbudowania: silnik już jest deterministyczny, potrzebny tylko wynik i jedna tabela w bazie. Zero czekania na innych.
+3. **Współpraca (co-op)**: 2-3 bohaterów na jednej mapie ze wspólnym celem, wszyscy wygrywają albo przegrywają razem. Najbardziej „RPG”, ale wymaga zmian w silniku: wspólne zwycięstwo, walka obok siebie na jednym fragmencie (mamy już sojuszników NPC w walce, więc jest od czego zacząć), przekazywanie przedmiotów.
+4. **Rankingi i sezony**: tabela poziomów, odznak, serii Gry dnia. Wynika z danych, które już zbieramy; to dodatek do 2. i 3.
+5. **Gra na żywo (WebSocket)**: nie polecam na teraz. Cięższa dla telefonu, droższa w utrzymaniu i wymaga, żeby gracze byli jednocześnie.
+
+## 3. Architektura niezależna od hosta
+
+Zasada: cała logika gry i serwera nie wie, gdzie działa. Host podłączamy przez małe interfejsy.
+
+- **Silnik deterministyczny**: `applyAction(stan, gracz, akcja)` zwraca nowy stan, losowość jest w stanie (`state.rng`), w silniku nie ma `Math.random` ani zegara (sprawdzone). Dodać test-strażnika: gra odtworzona z ziarna i listy akcji daje identyczny stan.
+- **Serwer jako autorytet**: klient wysyła tylko akcje, serwer liczy wynik. Klient nie może sobie „dorzucić” rzutu. To już tak działa.
+- **Magazyn za interfejsem**: `Db` ma dziś dwa sterowniki: Postgres (produkcja) i PGlite (testy i lokalnie). Każdy hosting z Postgresem pasuje bez zmian w kodzie.
+- **Poczta za interfejsem**: `Mailer` (Resend albo konsola). Tak samo można dodać push.
+- **Zegar tur za interfejsem (nowe)**: obok `setInterval` dodać chroniony endpoint `POST /api/cron/sweep`, który może wywołać dowolny zewnętrzny cron. Wtedy uśpiony serwer nie spóźnia tur.
+- **Transport za interfejsem (nowe, po stronie klienta)**: `GameChannel` z metodą „daj znać, gdy gra się zmieni”. Dziś implementacja = odpytywanie co 8 s. Później można podmienić na SSE albo WebSocket bez ruszania ekranów.
+
+## 4. Co zbudujemy i sprawdzimy lokalnie, bez hosta
+
+- `pnpm dev:server` uruchamia serwer z bazą w pamięci; linki logowania pojawiają się w konsoli. Dwa okna przeglądarki (zwykłe i prywatne) = dwóch graczy.
+- Testy serwera na PGlite (już są, 16 testów).
+- Nowy skrypt `pnpm multi:local`: dwa boty grają całą grę multi przez prawdziwe API (zaproszenie, tury, limit czasu ze sztucznym zegarem). Wyłapie błędy, zanim zobaczą je ludzie.
+- Test odtworzenia gry z ziarna i akcji.
+- Wszystkie nowe tryby (ranking Gry dnia, co-op) da się w całości zbudować i przetestować w ten sam sposób.
+
+## 5. Opcje hostingu (ceny sprawdzone 2026-12-11)
+
+| Opcja | Koszt | Plusy | Minusy |
+| --- | --- | --- | --- |
+| **A. Render + Neon + Resend** (repo ma już `render.yaml`) | 0 zł na start; bez usypiania: Render 7 USD/mies. | gotowe, jedno kliknięcie „Blueprint”; Neon za darmo: 1 GB, 100 h obliczeń/mies., dane nie wygasają | darmowy Render usypia się po 15 min, budzi ok. 1 min; nie używać darmowej bazy Render (wygasa po 30 dniach) |
+| **B. Własny serwer VPS (Hetzner)** | ok. 6 EUR/mies. netto (CX23: 2 vCPU, 4 GB) | zawsze włączony, Node i Postgres na jednej maszynie, najtańszy stały koszt | sami dbamy o aktualizacje, kopie zapasowe i HTTPS; najtańsze plany bywają chwilowo niedostępne |
+| **C. Cloudflare Workers + Durable Objects** | 0 USD w darmowym planie, płatny od 5 USD/mies. | jedna „szuflada” na grę, tanie WebSockety, szybko na całym świecie | trzeba przepisać warstwę serwera (Fastify i Postgres na Workers i SQLite); silnik zostaje bez zmian; mocniej wiąże z jednym dostawcą |
+
+Rekomendacja: **A** na start (zero kosztów, już przygotowane), z zegarem tur wołanym z zewnątrz. Dzięki interfejsom przejście na **B** to zmiana konfiguracji, nie kodu. **C** ma sens dopiero, gdy zechcemy gry na żywo.
+
+Źródła: [Render cennik](https://render.com/pricing), [Render darmowy plan](https://render.com/docs/free), [Neon darmowy plan](https://neon.com/docs/introduction/free-plan), [Hetzner](https://www.hetzner.com/cloud/cost-optimized), [Cloudflare Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing).
+
+## 6. Pierwszy mały etap (propozycja)
+
+**Etap 1: „Multiplayer gotowy na dowolny host”**, bez zmian w rozgrywce:
+
+1. Test-strażnik: odtworzenie gry z ziarna i listy akcji = ten sam stan.
+2. `POST /api/cron/sweep` z sekretnym kluczem (dla zewnętrznego crona), `setInterval` zostaje.
+3. `GameChannel` w kliencie (odpytywanie jak dziś, ale za interfejsem).
+4. `pnpm multi:local`: dwa boty grają pełną grę multi przez API.
+
+Potem pierwszy tryb do wyboru: wspólna Gra dnia z rankingiem, współpraca albo dopracowanie wyścigu.
