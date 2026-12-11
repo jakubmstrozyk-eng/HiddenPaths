@@ -67,13 +67,41 @@ Rekomendacja: **A** na start (zero kosztów, już przygotowane), z zegarem tur w
 
 Źródła: [Render cennik](https://render.com/pricing), [Render darmowy plan](https://render.com/docs/free), [Neon darmowy plan](https://neon.com/docs/introduction/free-plan), [Hetzner](https://www.hetzner.com/cloud/cost-optimized), [Cloudflare Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing).
 
-## 6. Pierwszy mały etap (propozycja)
+## 6. Wymagania Jacoba (2026-12-11)
 
-**Etap 1: „Multiplayer gotowy na dowolny host”**, bez zmian w rozgrywce:
+Wybrany pierwszy tryb: **współpraca (co-op)**.
 
-1. Test-strażnik: odtworzenie gry z ziarna i listy akcji = ten sam stan.
-2. `POST /api/cron/sweep` z sekretnym kluczem (dla zewnętrznego crona), `setInterval` zostaje.
-3. `GameChannel` w kliencie (odpytywanie jak dziś, ale za interfejsem).
-4. `pnpm multi:local`: dwa boty grają pełną grę multi przez API.
+1. **Ruch na zmianę, 12 h na turę** liczone od chwili, gdy poprzedni gracz zakończył turę. Zgodne z repo: `save()` ustawia termin na 12 h od zakończenia tury poprzednika. Nic do zmiany.
+2. **Spotkanie na tym samym fragmencie**:
+   - czat między graczami,
+   - wymiana przedmiotów (i złota),
+   - wspólna podróż: widzę, gdzie przeszedł mój towarzysz.
+3. **Nakama** (zaprzyjaźnieni gracze), osobna kategoria w menu, poza zakładką multiplayer:
+   - dodanie gracza jako Nakama,
+   - wiadomości do Nakama,
+   - czy jest aktywny (ostatnio widziany),
+   - podstawowe dane: imię, bohaterowie i ich poziomy, w ilu grach teraz uczestniczy,
+   - propozycja wspólnej nowej gry (zaproszenie bez przepisywania kodu).
 
-Potem pierwszy tryb do wyboru: wspólna Gra dnia z rankingiem, współpraca albo dopracowanie wyścigu.
+## 7. Etapy
+
+Każdy etap to osobny PR, budowany i testowany lokalnie (serwer z bazą w pamięci, dwa okna przeglądarki, boty).
+
+| Etap | Co | Silnik | Serwer | Klient |
+| --- | --- | --- | --- | --- |
+| **1. Gotowość na host** | test odtworzenia gry, `POST /api/cron/sweep`, `GameChannel`, `pnpm multi:local` | test | endpoint | interfejs |
+| **2. Nakama** | zaproszenie do Nakama i akceptacja, lista z aktywnością, poziomami i liczbą gier, wiadomości, „zaproponuj wspólną grę” (tworzy lobby i wysyła zaproszenie w aplikacji + e-mail) | bez zmian | tabele `nakama`, `messages`, `last_seen` | nowa zakładka Nakama w menu |
+| **3. Spotkanie: czat i wymiana** | czat w grze między graczami na jednym fragmencie, oferta wymiany przedmiotów i złota, przyjęcie oferty przez drugiego gracza | akcje `offer` / `acceptOffer` | wiadomości w grze | panel „Na tym fragmencie” |
+| **4. Wspólna podróż** | dołączenie do towarzysza na fragmencie, na mapie widać jego trasę i ostatni ruch | stan „drużyna” | bez zmian | trasa towarzysza na mapie |
+| **5. Tryb co-op** | wspólny cel i wspólne zwycięstwo, walka obok siebie na jednym fragmencie | cel drużyny, walka kilku bohaterów | bez zmian | ekran walki z sojusznikiem |
+
+Etap 2 nie dotyka silnika, więc może iść zaraz po etapie 1. Etapy 3-5 zmieniają zasady, dlatego najpierw potrzebne są odpowiedzi na pytania niżej.
+
+## 8. Pytania do Jacoba (przed etapem 3)
+
+1. **Wymiana w trybie tur**: gracz A proponuje wymianę w swojej turze, gracz B przyjmuje albo odrzuca w swojej (oferta czeka). Pasuje? Czy oboje muszą wciąż stać na tym samym fragmencie w chwili przyjęcia?
+2. **Czat w grze**: dostępny tylko, gdy stoicie na tym samym fragmencie, czy od pierwszego spotkania już do końca gry?
+3. **Wspólna podróż**: każdy dalej rusza się w swojej turze, a tylko widzi trasę towarzysza? Czy jeden prowadzi i drugi idzie automatycznie za nim?
+4. **Widoczność**: czy graczy, z którymi nie podróżuję, widać na mapie, czy tylko towarzyszy?
+5. **Nakama**: dodanie wymaga zgody drugiej strony (jak zaproszenie do znajomych)? Zakładam, że tak.
+6. **Co-op**: wszyscy wygrywają razem po spełnieniu jednego celu i dzielą nagrodę PD, czy każdy dostaje pełną?
