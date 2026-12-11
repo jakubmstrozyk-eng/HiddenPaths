@@ -58,3 +58,22 @@ describe('camp as the first action on a new fragment (Jacob, 2026-12-11)', () =>
     expect(currentPlayer(moved).campAfter ?? null).toBeNull();
   });
 });
+
+describe('ending the turn as the first action on a new fragment (Jacob, 2026-12-11)', () => {
+  it('the card is drawn, then the turn ends by itself', () => {
+    const state = campNew();
+    const drawn = applyAction(state, 'p1', { type: 'endTurn' });
+    const me = currentPlayer(drawn);
+    expect(me.pendingEvent || me.combat).toBeTruthy();
+    expect(me.campAfter?.action.type).toBe('endTurn');
+    if (me.pendingEvent) {
+      const done = applyAction(drawn, 'p1', { type: 'event', option: 0 });
+      const d = currentPlayer(done);
+      if (!d.pendingEvent && !d.combat && d.campAfter) {
+        const ended = applyAction(done, 'p1', d.campAfter.action);
+        expect(currentPlayer(ended).campAfter ?? null).toBeNull();
+        expect(ended.round > done.round || ended.version > done.version).toBe(true);
+      }
+    }
+  });
+});
