@@ -312,7 +312,12 @@ export class Games {
       `insert into rewards (game_id, user_id, round, kind, value) values ($1, $2, $3, $4, $5) on conflict do nothing returning kind`,
       [game.id, userId, game.state!.round, reward.kind, reward.xp],
     );
-    return row ? grantXp(state, userId, reward.xp) : state;
+    if (!row) return state;
+    const next = grantXp(state, userId, reward.xp);
+    // Kept with the actions, so the game can be rebuilt exactly from its seed and this list (see replay.ts).
+    await tx.query(`insert into actions (game_id, seq, user_id, round, action, log) values ($1, $2, $3, $4, $5, $6)`,
+      [game.id, next.version, userId, game.state!.round, { type: 'reward', kind: reward.kind, xp: reward.xp }, newEntries(state, next)]);
+    return next;
   }
 
   private async save(tx: Db, game: GameRow, state: GameState, turnPassed: boolean) {

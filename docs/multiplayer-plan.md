@@ -97,11 +97,20 @@ Każdy etap to osobny PR, budowany i testowany lokalnie (serwer z bazą w pamię
 
 Etap 2 nie dotyka silnika, więc może iść zaraz po etapie 1. Etapy 3-5 zmieniają zasady, dlatego najpierw potrzebne są odpowiedzi na pytania niżej.
 
-## 8. Pytania do Jacoba (przed etapem 3)
+## 8. Zasady ustalone z Jacobem (2026-12-11)
 
-1. **Wymiana w trybie tur**: gracz A proponuje wymianę w swojej turze, gracz B przyjmuje albo odrzuca w swojej (oferta czeka). Pasuje? Czy oboje muszą wciąż stać na tym samym fragmencie w chwili przyjęcia?
-2. **Czat w grze**: dostępny tylko, gdy stoicie na tym samym fragmencie, czy od pierwszego spotkania już do końca gry?
-3. **Wspólna podróż**: każdy dalej rusza się w swojej turze, a tylko widzi trasę towarzysza? Czy jeden prowadzi i drugi idzie automatycznie za nim?
-4. **Widoczność**: czy graczy, z którymi nie podróżuję, widać na mapie, czy tylko towarzyszy?
-5. **Nakama**: dodanie wymaga zgody drugiej strony (jak zaproszenie do znajomych)? Zakładam, że tak.
-6. **Co-op**: wszyscy wygrywają razem po spełnieniu jednego celu i dzielą nagrodę PD, czy każdy dostaje pełną?
+1. **Wymiana**: tylko gdy oboje stoją na tym samym fragmencie. Wiadomość albo propozycję wymiany drugi gracz widzi od razu, bez czekania na swoją turę, ale odpowiada (przyjmuje, odrzuca, wykonuje ruch) dopiero w swojej turze. Jeśli ktoś zejdzie z fragmentu, oferta przepada.
+2. **Czat w grze**: tylko gdy gracze stoją na tym samym fragmencie. Poza grą pisze się tylko z Nakama.
+3. **Wspólna podróż**: ruszamy razem z jednego fragmentu, potem każdy idzie sam, ale widzi trasę swojego Nakama.
+4. **Widoczność**: innych graczy nie widać na mapie, dopóki nie spotkamy się na tym samym fragmencie. Dziś klient pokazuje wszystkich, więc to do zmiany w etapie 3.
+5. **Nakama**: dodanie wymaga zgody drugiej osoby.
+6. **Co-op**: nagroda PD za wspólne zwycięstwo jest dzielona między graczy.
+7. **Zużycie zasobów jest wspólne**: udane polowanie gracza 1 w lesie blokuje polowanie tam wszystkim na 3 rundy. Sprawdzone: silnik już tak działa (`state.depleted` jest jedno na całą grę, po fragmencie i akcji).
+
+## 9. Stan etapu 1 (zrobione)
+
+- `packages/engine/test/replay.test.ts`: gra dwóch botów odtworzona z ziarna i akcji jest identyczna.
+- `apps/server/src/replay.ts`: odtworzenie zapisanej gry z bazy; nagrody za szybki ruch zapisują się teraz jako kroki w tabeli `actions`, więc odtworzenie jest dokładne.
+- `POST /api/cron/sweep` z nagłówkiem `x-cron-secret` (zmienna `CRON_SECRET`); bez sekretu endpoint jest wyłączony.
+- `apps/web/src/gameChannel.ts`: ekrany tylko „obserwują” grę; dziś odpytywanie co 8 s i od razu po powrocie do karty.
+- `pnpm multi:local [gry] [--players=N]`: boty grają pełne gry multi przez prawdziwe API na serwerze w pamięci (zaproszenie, tury, limit czasu przez cron) i sprawdzają odtworzenie.

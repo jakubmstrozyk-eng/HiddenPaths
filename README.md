@@ -18,6 +18,7 @@ pnpm install
 pnpm test        # engine and server tests (server tests use in-memory Postgres)
 pnpm dev:server  # game server on http://localhost:8787 (in-memory database, sign-in links printed to the log)
 pnpm dev         # web app on http://localhost:5173, sending /api to the server
+pnpm multi:local # bots play whole multiplayer games through the real API, then each game is replayed from its actions
 ```
 
 Without a server the web app still plays solo games on the device. Set `DATABASE_URL` to use a real Postgres.
@@ -32,6 +33,7 @@ Without a server the web app still plays solo games on the device. Set `DATABASE
 | `APP_URL` | The service address, e.g. `https://hidden-paths.onrender.com` |
 | `RESEND_API_KEY` | Resend API key, for sign-in and turn emails |
 | `MAIL_FROM` | Sender, e.g. `Hidden Paths <onboarding@resend.dev>` until a domain is verified |
+| `CRON_SECRET` | Optional. Turns on `POST /api/cron/sweep` (header `x-cron-secret`), so an outside scheduler can close overdue turns while the free service sleeps |
 
 The database tables are created on first start. A free Render service sleeps after 15 minutes without visits; the first visit wakes it in about a minute, and turns that ran out while it slept are closed then.
 

@@ -5,7 +5,8 @@
 // fights the weakest foe first, drinks a potion when low, and otherwise walks toward fragments it has not seen.
 import { spawn } from 'node:child_process';
 import { PROFESSIONS } from '@hp/content';
-import { applyAction, createGame, legalActions, type Action, type GameState, type PlayerState } from '../src/index';
+import { applyAction, createGame, legalActions, type GameState } from '../src/index';
+import { botAction as choose } from '../src/bot';
 import { Rng } from '../src/rng';
 
 const args = process.argv.slice(2);
@@ -17,73 +18,6 @@ const SIZE = (args.find((a) => a.startsWith('--size='))?.slice(7) ?? 'short') as
 const DIFFICULTIES = ['easy', 'normal', 'hard'] as const;
 
 type Row = { prof: string; diff: string; wins: number; level: number; deaths: number; xp: number; unfinished: number; actions: number };
-
-const has = (acts: Action[], pred: (a: Action) => boolean) => acts.find(pred);
-
-function choose(g: GameState, me: PlayerState, acts: Action[], rng: Rng): Action {
-  const c = me.character;
-  const hpShare = c.vitality / c.maxVitality;
-
-  if (me.combat) {
-    const moves = acts.filter((a) => a.type === 'combat');
-    const potion = hpShare < 0.35 ? acts.find((a) => a.type === 'use') : undefined;
-    if (potion) return potion;
-    const attacks = moves.filter((a) => a.type === 'combat' && a.move.move === 'attack');
-    const cards = moves.filter((a) => a.type === 'combat' && a.move.move === 'card');
-    // Each skill card first thing in a fight (buffs and area attacks pay off early), then plain attacks with an occasional card.
-    const used = me.combat.once ?? [];
-    const fresh = cards.filter((a) => a.type === 'combat' && a.move.move === 'card' && !used.includes(a.move.card));
-    if (fresh.length) return fresh[0]!;
-    if (cards.length && rng.next() < 0.25) return cards[rng.int(cards.length)]!;
-    if (attacks.length) {
-      // The foe with the least vitality first.
-      const foes = me.combat.foes.filter((f) => f.vitality > 0).sort((a, b) => a.vitality - b.vitality);
-      const best = attacks.find((a) => a.type === 'combat' && a.move.move === 'attack' && a.move.target === foes[0]?.uid);
-      return best ?? attacks[rng.int(attacks.length)]!;
-    }
-    return moves[rng.int(moves.length)] ?? acts[0]!;
-  }
-  if (me.pendingEvent) {
-    const opts = acts.filter((a) => a.type === 'event' || a.type === 'puzzle' || a.type === 'keepCards');
-    return opts[rng.int(opts.length)] ?? acts[0]!;
-  }
-  // Profession tricks that cost nothing but a turn: the Runemaster reinforces armour in towns.
-  const reinforce = acts.find((a) => a.type === 'reinforce');
-  if (reinforce) return reinforce;
-  const keep = has(acts, (a) => a.type === 'keepCards');
-  if (keep) return keep;
-  const eat = has(acts, (a) => a.type === 'eat');
-  if (eat) return eat;
-  const enter = acts.filter((a) => a.type === 'enter');
-  if (enter.length) return enter[rng.int(enter.length)]!;
-
-  const camp = acts.find((a) => a.type === 'camp' && !a.card && !a.research);
-  if (camp && (hpShare < 0.55 || me.actionsSinceCamp >= 5)) return camp;
-  const terrain = (name: string) => acts.find((a) => a.type === 'terrain' && a.action === name);
-  if (c.food <= 2) {
-    const buy = acts.find((a) => a.type === 'buy' && a.item === 'food');
-    if (buy && c.gold >= 1) return buy;
-    const hunt = terrain('hunt') ?? terrain('swim');
-    if (hunt) return hunt;
-  }
-  // Quests posted on a board: take what comes, hand in what is ready.
-  const hand = acts.find((a) => a.type === 'quest' && a.op === 'handIn');
-  if (hand) return hand;
-  // Wear and use what helps.
-  const equip = acts.find((a) => a.type === 'equip');
-  if (equip && rng.next() < 0.5) return equip;
-  const work = ['gather', 'herbalism', 'mine', 'hunt'].map(terrain).filter(Boolean) as Action[];
-  if (work.length && rng.next() < 0.3) return work[rng.int(work.length)]!;
-
-  // Walk toward a fragment not seen yet.
-  const seen = new Set(me.revealed);
-  const moves = acts.filter((a): a is Extract<Action, { type: 'move' }> => a.type === 'move');
-  const fresh = moves.filter((a) => !seen.has(a.to));
-  if (fresh.length) return fresh[rng.int(fresh.length)]!;
-  if (moves.length && rng.next() < 0.8) return moves[rng.int(moves.length)]!;
-  const end = acts.find((a) => a.type === 'endTurn');
-  return end ?? acts[rng.int(acts.length)]!;
-}
 
 function play(prof: string, diff: (typeof DIFFICULTIES)[number], i: number): Omit<Row, 'prof' | 'diff'> {
   const p = PROFESSIONS[prof as keyof typeof PROFESSIONS]!;

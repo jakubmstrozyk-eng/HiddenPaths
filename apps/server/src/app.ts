@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
@@ -18,6 +19,11 @@ export interface AppOptions {
   /** Return sign-in links in the response (local development and tests only). */
   exposeLinks?: boolean;
   logger?: boolean;
+  /**
+   * Secret for POST /api/cron/sweep, so an outside scheduler (any host's cron, a GitHub Actions schedule)
+   * can close overdue turns while a sleeping server would not. Without it the endpoint is off.
+   */
+  cronSecret?: string;
 }
 
 declare module 'fastify' {
@@ -68,6 +74,15 @@ export async function buildApp(opts: AppOptions) {
   });
 
   app.get('/api/health', async () => ({ ok: true }));
+
+  // Turn deadlines, called from outside; the server also checks once a minute while it is awake.
+  app.post('/api/cron/sweep', async (req, reply) => {
+    if (!opts.cronSecret) return reply.code(404).send({ error: 'not_found', message: 'No such endpoint.' });
+    const given = Buffer.from(String(req.headers['x-cron-secret'] ?? ''));
+    const want = Buffer.from(opts.cronSecret);
+    if (given.length !== want.length || !timingSafeEqual(given, want)) throw new ApiError(401, 'cron.secret', 'Wrong cron secret.');
+    return { ended: await games.sweepDeadlines() };
+  });
 
   // Sign-in by email link.
   app.post<{ Body: { email: string; locale?: string } }>('/api/auth/start', async (req) => {

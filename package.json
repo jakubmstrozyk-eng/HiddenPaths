@@ -7,6 +7,7 @@
     "dev:server": "pnpm --filter @hp/server dev",
     "test": "vitest run",
     "sim": "tsx packages/engine/scripts/sim.ts",
+    "multi:local": "tsx scripts/multi-local.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {

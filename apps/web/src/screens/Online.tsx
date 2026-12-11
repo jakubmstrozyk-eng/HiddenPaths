@@ -5,6 +5,7 @@ import { api, ApiError, type GameSummary, type GameView, type Me } from '../api'
 import { useT, type UiKey } from '../i18n';
 import { HeroArt } from '../HeroArt';
 import { GameScreen } from './Game';
+import { gameChannel } from '../gameChannel';
 
 const errorText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
 
@@ -186,8 +187,6 @@ export function AccountScreen({ me, onBack, onSettings, onChange, onSignOut }: {
   );
 }
 
-const POLL_MS = 8000;
-
 /** A game stored on the server: the lobby while it fills, then the board. */
 export function OnlineGame({ id, me, onMenu, onNew, onWorld }: { id: string; me: Me; onMenu: () => void; onNew: () => void; onWorld?: (heroId: string) => void }) {
   const { t } = useT();
@@ -211,9 +210,8 @@ export function OnlineGame({ id, me, onMenu, onNew, onWorld }: { id: string; me:
   const myTurn = !!view?.state && view.status === 'active' && currentPlayer(view.state).id === me.id;
   useEffect(() => {
     if (!view || myTurn || view.status === 'finished' || view.status === 'abandoned') return;
-    const timer = setInterval(() => { if (document.visibilityState === 'visible') void load(); }, POLL_MS);
-    return () => clearInterval(timer);
-  }, [view, myTurn, load]);
+    return gameChannel.watch(id, () => void load());
+  }, [id, view, myTurn, load]);
 
   const submit = useCallback((prev: GameState, action: Action) => {
     pending.current++;
