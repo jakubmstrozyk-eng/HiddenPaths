@@ -236,17 +236,40 @@ const House = ({ x, y, w = 12, h = 9, wall = '#e2d4ae', roof = '#a04632' }: { x:
   </g>
 );
 
-/** A plain person: head, body, in one colour (no faces, so any race fits). */
-const Person = ({ x, y, c = '#7a4a8a', s = 1, flip = false }: { x: number; y: number; c?: string; s?: number; flip?: boolean }) => (
-  <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
-    <ellipse cx={0.5} cy={0.4} rx={5.5} ry={1.2} fill="#000" opacity={0.25} />
-    <path d="M-4 0 L-3 -9 Q0 -11 3 -9 L4 0 Z" fill={c} {...line} />
-    <path d="M1 -10.4 Q2.6 -10 3 -9 L4 0 L1.4 0 Z" fill="#000" opacity={0.2} />
-    <path d="M-3.4 -4 L3.6 -4" stroke="#000" strokeOpacity={0.3} strokeWidth={0.8} />
-    <circle cx={0} cy={-13} r={3.2} fill="#e8c8a0" {...line} />
-    <path d="M-3.2 -13.4 Q-3 -16.6 0 -16.4 Q3.2 -16.4 3.2 -13 Q1.6 -14.8 -3.2 -13.4 Z" fill="#4a3426" />
-  </g>
-);
+/**
+ * A small person with a character of their own: the head style (hair, bun, hat, hood, bald and
+ * bearded) comes from the colour of the coat, so each figure in a scene looks different while the
+ * same scene always draws the same people. Lit from the left, with arms, eyes and a belt.
+ */
+const Person = ({ x, y, c = '#7a4a8a', s = 1, flip = false }: { x: number; y: number; c?: string; s?: number; flip?: boolean }) => {
+  let h = 0;
+  for (let i = 0; i < c.length; i++) h = (h * 31 + c.charCodeAt(i)) | 0;
+  const style = Math.abs(h) % 5;
+  const hair = ['#4a3426', '#2a2018', '#a8782e', '#8a8a92', '#6a2a1a'][Math.abs(h >> 3) % 5]!;
+  const skin = ['#e8c8a0', '#d8a878', '#b8825a', '#f0d4b4'][Math.abs(h >> 5) % 4]!;
+  const dark = mix(c, '#000000', 0.3);
+  return (
+    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
+      <ellipse cx={0.5} cy={0.4} rx={5.5} ry={1.2} fill="#000" opacity={0.25} />
+      <path d="M-4 0 L-3 -9 Q0 -11 3 -9 L4 0 Z" fill={dark} {...line} />
+      <path d="M-4 0 L-3 -9 Q-0.6 -10.6 1.2 -10.2 L0.2 0 Z" fill={c} />
+      <path d="M-3.4 -4 L3.6 -4" stroke="#000" strokeOpacity={0.3} strokeWidth={0.8} />
+      <rect x={-0.8} y={-4.6} width={1.6} height={1.2} fill="#e2b23a" opacity={0.9} />
+      <path d="M-3 -9 L-5 -4.5 M3 -9 L5 -4.5" stroke={dark} strokeWidth={1.7} strokeLinecap="round" />
+      <circle cx={-5} cy={-4} r={0.9} fill={skin} />
+      <circle cx={5} cy={-4} r={0.9} fill={skin} />
+      {style === 4 && <path d="M-3.4 -13 Q-4 -9 -2 -8 L2 -8 Q4 -9 3.4 -13 Z" fill={hair} {...line} strokeWidth={0.8} />}
+      <circle cx={0} cy={-13} r={3.2} fill={skin} {...line} />
+      <path d="M1.6 -15.6 Q3.4 -14.4 3 -11.6 Q2.6 -13.4 1.6 -15.6 Z" fill="#000" opacity={0.16} />
+      <circle cx={-1.2} cy={-13} r={0.4} fill={INK} /><circle cx={1.2} cy={-13} r={0.4} fill={INK} />
+      {style === 0 && <path d="M-3.2 -13.4 Q-3 -16.6 0 -16.4 Q3.2 -16.4 3.2 -13 Q1.6 -14.8 -3.2 -13.4 Z" fill={hair} />}
+      {style === 1 && <><circle cx={0} cy={-17.2} r={1.5} fill={hair} {...line} strokeWidth={0.7} /><path d="M-3.2 -13.4 Q-3 -16.6 0 -16.4 Q3.2 -16.4 3.2 -13 Q1.6 -14.8 -3.2 -13.4 Z" fill={hair} /></>}
+      {style === 2 && <><path d="M-5 -14.4 L5 -14.4" stroke={INK} strokeWidth={1.1} strokeLinecap="round" /><path d="M-3 -14.6 Q-2.6 -18.6 0 -18.6 Q2.6 -18.6 3 -14.6 Z" fill={mix(c, '#8a6a3a', 0.5)} {...line} strokeWidth={0.8} /></>}
+      {style === 3 && <path d="M-3.8 -10.6 Q-4.4 -17.6 0 -17.8 Q4.4 -17.6 3.8 -10.6 L2 -12.4 Q0 -15.6 -2 -12.4 Z" fill={dark} {...line} strokeWidth={0.8} />}
+      {style === 4 && <path d="M-3 -12 Q0 -9.2 3 -12 Q2 -10 0 -9.6 Q-2 -10 -3 -12 Z" fill={hair} />}
+    </g>
+  );
+};
 
 const Glint = ({ x, y, r = 3, c = '#fff6c8' }: { x: number; y: number; r?: number; c?: string }) => (
   <path d={`M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y} L${x + r * 0.3} ${y + r * 0.3} L${x} ${y + r} L${x - r * 0.3} ${y + r * 0.3} L${x - r} ${y} L${x - r * 0.3} ${y - r * 0.3} Z`} fill={c} stroke={INK} strokeWidth={0.5} />

@@ -49,7 +49,10 @@ function Person(p: PersonLook): ReactNode {
         </>
       )}
       <path d={p.legs === 'robe' ? `M${-w} -34 L${w} -34 L${w + 4} 0 L${-w - 4} 0 Z` : `M${-w} -34 L${w} -34 L${w - 2} -14 L${-w + 2} -14 Z`} fill={p.robe} stroke={O} strokeWidth={1.6} />
-      {p.trim && <rect x={-w + 1} y={-22} width={2 * w - 2} height={3} fill={p.trim} />}
+      <path d={p.legs === 'robe' ? `M${w * 0.15} -34 L${w} -34 L${w + 4} 0 L${w * 0.3} 0 Z` : `M${w * 0.15} -34 L${w} -34 L${w - 2} -14 L${w * 0.3} -14 Z`} fill="#000" opacity={0.2} />
+      <path d={`M${-w + 1.5} -33 Q${-w + 0.5} -24 ${-w + 2.5} -15`} stroke="#fff" strokeOpacity={0.22} strokeWidth={1.4} fill="none" strokeLinecap="round" />
+      {p.trim ? <rect x={-w + 1} y={-22} width={2 * w - 2} height={3} fill={p.trim} /> : <path d={`M${-w + 1} -21 L${w - 1} -21`} stroke="#000" strokeOpacity={0.3} strokeWidth={1.4} />}
+      <path d={`M${-4} -34 L0 -28 L4 -34`} fill="none" stroke="#000" strokeOpacity={0.4} strokeWidth={1.2} strokeLinejoin="round" />
       <rect x={-w - 5} y={-33} width={5} height={16} fill={p.robe} stroke={O} strokeWidth={1.4} />
       <rect x={w} y={-33} width={5} height={16} fill={p.robe} stroke={O} strokeWidth={1.4} />
       <circle cx={-w - 2.5} cy={-16} r={2.6} fill={skin} stroke={O} strokeWidth={1} />
@@ -75,9 +78,14 @@ function Head({ look, skin }: { look: PersonLook; skin: string }) {
   return (
     <>
       <circle cx={0} cy={-42} r={7.5} fill={skin} stroke={O} strokeWidth={1.5} />
+      <path d="M2.4 -48.6 Q8 -44 5.4 -37 Q6.6 -43 2.4 -48.6 Z" fill="#000" opacity={0.16} />
+      <path d="M0 -41 L-1 -38.6 L1 -38.6" fill="none" stroke={O} strokeOpacity={0.45} strokeWidth={0.8} strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M-4.6 -45.2 L-1.4 -44.4 M4.6 -45.2 L1.4 -44.4" stroke={O} strokeOpacity={0.7} strokeWidth={1} strokeLinecap="round" />
       {look.hair && <path d="M-7.5 -43 Q0 -54 7.5 -43 L7 -47 Q0 -53 -7 -47 Z" fill={look.hair} />}
       <circle cx={-2.6} cy={-42} r={1.2} fill={look.glowEyes ?? O} />
       <circle cx={2.6} cy={-42} r={1.2} fill={look.glowEyes ?? O} />
+      <circle cx={-3} cy={-42.4} r={0.4} fill="#fff" /><circle cx={2.2} cy={-42.4} r={0.4} fill="#fff" />
+      <path d="M-2 -36.4 Q0 -35.2 2 -36.4" stroke={O} strokeOpacity={0.55} strokeWidth={0.9} fill="none" strokeLinecap="round" />
       {look.glowEyes && <circle cx={0} cy={-42} r={9} fill={look.glowEyes} opacity={0.15} />}
       {h === 'hood' && <path d="M-9 -38 Q-11 -54 0 -54 Q11 -54 9 -38 L6 -40 Q6 -50 0 -50 Q-6 -50 -6 -40 Z" fill={look.robe} stroke={O} strokeWidth={1.4} />}
       {h === 'hat' && <path d="M-12 -47 L12 -47 L6 -50 L4 -56 L-4 -56 L-6 -50 Z" fill="#6a4a2a" stroke={O} strokeWidth={1.4} />}
