@@ -134,3 +134,13 @@ Etap 2 nie dotyka silnika, więc może iść zaraz po etapie 1. Etapy 3-5 zmieni
 
 - „Ruszamy wspólnie, potem każdy idzie sam, ale widzimy trasę Nakama”: każdy bohater w grze wieloosobowej ma `trail`, czyli ostatnie 12 fragmentów trasy. Na mapie Nakama w tej samej grze jest zawsze widoczny, a jego trasa to cienka zielona przerywana linia. Ruch dalej jest osobny w swojej turze.
 - Serwer dodaje do widoku gry listę `nakama`: graczy tej gry, którzy są Twoimi Nakama.
+
+## 13. Propozycja zasad co-op (etap 5, do akceptacji Jacoba)
+
+1. **Tryb gry**: przy zakładaniu gry wieloosobowej wybór „Wyścig” (jak dziś) albo „Współpraca”. Co-op można założyć z każdym, nie tylko z Nakama.
+2. **Wspólny cel**: cel gry (odkrycie mapy, Kamień, ucieczka, eskorta) liczy się dla całej drużyny. Fragmenty odkryte przez kogokolwiek liczą się wszystkim; Kamień może oddać dowolny bohater.
+3. **Wspólne zwycięstwo**: gdy cel jest spełniony, wygrywają wszyscy. Nagroda PD za zwycięstwo jest dzielona po równo (Twoja zasada), zaokrąglona w górę. Misje każdy ma swoje i płacą jak dziś.
+4. **Walka obok siebie**: gdy na fragmencie, na którym zaczyna się walka, stoi bohater z drużyny, dołącza automatycznie jako sojusznik (jak dziś pomocni bohaterowie z wydarzeń). Gra nim komputer, bo jego gracz nie ma teraz tury: zwykły atak bronią, którą nosi. Rany, które dostaje, zostają na jego bohaterze.
+5. **PD z walki**: dzielone między bohaterów, którzy walczyli.
+6. **Śmierć**: bez zmian (budzi się w najbliższej znanej osadzie); drużyna gra dalej.
+7. **Bez walki między graczami.**
