@@ -56,10 +56,10 @@ export interface PlayerState {
    */
   eventDue?: number | null;
   /**
-   * The camp the hero asked for as their first action on a new fragment: the card was drawn instead, and once
+   * The camp or end of turn the hero asked for as their first action on a new fragment: the card was drawn instead, and once
    * it is over the camp happens by itself (Jacob, 2026-12-11). Dropped when the hero is carried off, dies or cannot camp.
    */
-  campAfter?: { action: Extract<Action, { type: 'camp' }>; cell: number } | null;
+  campAfter?: { action: Extract<Action, { type: 'camp' | 'endTurn' }>; cell: number } | null;
   combat: CombatState | null;
   /** Carries the Stone of Beginnings back to a city. */
   hasStone: boolean;

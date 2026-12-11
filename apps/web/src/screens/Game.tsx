@@ -546,7 +546,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     const queued = me.campAfter;
     if (!queued || story || retry || dice || discovery || replay || held.current || me.pendingEvent || me.combat || game.winner) return;
     if (currentPlayer(game).id !== me.id) return;
-    if (!legalActions(game, me.id).some((a) => a.type === 'camp')) return;
+    if (queued.action.type === 'camp' && !legalActions(game, me.id).some((a) => a.type === 'camp')) return;
     act(queued.action);
   }, [me, story, retry, dice, discovery, replay, game, act]);
 
