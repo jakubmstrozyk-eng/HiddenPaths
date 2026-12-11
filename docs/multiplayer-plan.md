@@ -114,3 +114,11 @@ Etap 2 nie dotyka silnika, więc może iść zaraz po etapie 1. Etapy 3-5 zmieni
 - `POST /api/cron/sweep` z nagłówkiem `x-cron-secret` (zmienna `CRON_SECRET`); bez sekretu endpoint jest wyłączony.
 - `apps/web/src/gameChannel.ts`: ekrany tylko „obserwują” grę; dziś odpytywanie co 8 s i od razu po powrocie do karty.
 - `pnpm multi:local [gry] [--players=N]`: boty grają pełne gry multi przez prawdziwe API na serwerze w pamięci (zaproszenie, tury, limit czasu przez cron) i sprawdzają odtworzenie.
+
+## 10. Stan etapu 2: Nakama (zrobione)
+
+- Serwer `apps/server/src/nakama.ts`: każdy gracz ma kod Nakama (6 znaków, bez mylących 0/O i 1/I). Prośba po kodzie albo jednym dotknięciem gracza spotkanego w grze. Druga osoba musi się zgodzić; prośba w drugą stronę od razu łączy. Lista pokazuje, czy Nakama jest aktywny (ostatnie 10 min) albo kiedy był, bohaterów z poziomem, rasą i profesją, liczbę gier w toku i nieprzeczytane wiadomości.
+- Wiadomości tylko między Nakama, do 500 znaków. Odczytanie czyści licznik.
+- „Zaproponuj wspólną grę”: z czatu przechodzi przez zwykłe tworzenie gry wieloosobowej. Po utworzeniu poczekalni Nakama dostaje zaproszenie w czacie z przyciskiem „Dołącz” oraz e-mail z linkiem.
+- Aplikacja: kafelek „Nakama” w menu głównym (poza grą wieloosobową), ekran listy i ekran czatu. Odświeżanie co 10 s, gdy strona jest widoczna, przez ten sam `gameChannel`.
+- Tabele: `nakama`, `messages`; kolumny `users.nakama_code`, `users.last_seen_at`.

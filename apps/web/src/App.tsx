@@ -17,11 +17,12 @@ import { SettingsScreen } from './screens/Settings';
 import { applySettings, useSettings } from './settings';
 import { autosave, heroGamesInPlay, HERO_GAMES, listSaves } from './saves';
 import { AccountScreen, GamesScreen, MultiplayerScreen, OnlineGame, SignInScreen } from './screens/Online';
+import { NakamaChat, NakamaScreen } from './screens/Nakama';
 
 type Screen =
   | { name: 'menu' }
-  | { name: 'setup'; multi: boolean; heroId?: string }
-  | { name: 'pick'; config: GameConfig; maxPlayers: number; joinCode?: string; heroId?: string; daily?: boolean }
+  | { name: 'setup'; multi: boolean; heroId?: string; invite?: Friend }
+  | { name: 'pick'; config: GameConfig; maxPlayers: number; joinCode?: string; heroId?: string; daily?: boolean; invite?: Friend }
   | { name: 'heroes' }
   | { name: 'world'; heroId: string }
   | { name: 'createHero'; mode?: 'solo' | 'multi'; then?: Screen }
@@ -32,7 +33,12 @@ type Screen =
   | { name: 'multi'; code?: string }
   | { name: 'online'; id: string }
   | { name: 'account' }
+  | { name: 'nakama' }
+  | { name: 'nakamaChat'; friend: Friend }
   | { name: 'settings' };
+
+/** A Nakama asked to the game being set up (Jacob, 2026-12-11). */
+type Friend = { userId: string; name: string };
 
 /** Where to go after the emailed sign-in link brings the player back. */
 const AFTER_KEY = 'hidden-paths.after';
@@ -59,6 +65,7 @@ function afterOf(s: Screen): string {
   if (s.name === 'multi') return s.code ? `join:${s.code}` : 'multi:';
   if (s.name === 'setup') return s.multi ? 'multi:' : 'new:';
   if (s.name === 'createHero') return 'createHero:';
+  if (s.name === 'nakamaChat') return 'nakama:';
   return `${s.name}:`;
 }
 function screenOf(after: string): Screen {
@@ -70,6 +77,7 @@ function screenOf(after: string): Screen {
   if (kind === 'games') return { name: 'games' };
   if (kind === 'account') return { name: 'account' };
   if (kind === 'heroes') return { name: 'heroes' };
+  if (kind === 'nakama') return { name: 'nakama' };
   if (kind === 'createHero') return { name: 'createHero' };
   return { name: 'menu' };
 }
@@ -155,13 +163,15 @@ export function App() {
   /** Heroes live on the server for a signed-in player, and on this device without a server. */
   const heroStore = online && me ? serverHeroes : deviceHeroes;
 
-  const startGame = async (config: GameConfig, maxPlayers: number, joinCode: string | undefined, hero: Hero, missions: string[], seed: string) => {
+  const startGame = async (config: GameConfig, maxPlayers: number, joinCode: string | undefined, hero: Hero, missions: string[], seed: string, invite?: Friend) => {
     if (!online) {
       const game = createGame(seed, config, [{ id: 'you', character: heroCharacter(hero, missions) }]);
       spendDevicePurse(hero.id);
       return play(game);
     }
     const { id } = joinCode ? await api.joinWithHero(joinCode, hero.id, missions) : await api.createWithHero(config, hero.id, missions, maxPlayers, seed);
+    // A game suggested to a Nakama: they get the invite in the app and by email.
+    if (invite && !joinCode) await api.nakamaInvite(invite.userId, id).catch((e) => setNotice((e as Error).message));
     setScreen({ name: 'online', id });
   };
 
@@ -200,6 +210,7 @@ export function App() {
                 onNew={() => go({ name: 'setup', multi: false })}
                 onContinue={() => (online ? go({ name: 'games' }) : setScreen({ name: 'saves' }))}
                 onMulti={() => go({ name: 'multi' })}
+                onNakama={() => go({ name: 'nakama' })}
                 onAccount={() => go({ name: 'account' })}
                 onHeroes={() => go({ name: 'heroes' })}
                 onDaily={() => go({ name: 'pick', config: dailyConfig(dailySeed()), maxPlayers: 1, daily: true })}
@@ -215,8 +226,8 @@ export function App() {
               <Opened key={`setup-${screen.multi}`} tile={screen.multi ? undefined : 'newGame'}>
                 <SetupScreen
                   multiplayer={screen.multi}
-                  onBack={() => setScreen(screen.multi ? { name: 'multi' } : { name: 'menu' })}
-                  onNext={(config, maxPlayers) => setScreen({ name: 'pick', config, maxPlayers, heroId: screen.heroId })}
+                  onBack={() => setScreen(screen.invite ? { name: 'nakamaChat', friend: screen.invite } : screen.multi ? { name: 'multi' } : { name: 'menu' })}
+                  onNext={(config, maxPlayers) => setScreen({ name: 'pick', config, maxPlayers, heroId: screen.heroId, invite: screen.invite })}
                 />
               </Opened>
             )}
@@ -228,9 +239,9 @@ export function App() {
                   size={screen.config.size}
                   heroId={screen.heroId}
                   daily={screen.daily}
-                  onBack={() => setScreen(screen.daily ? { name: 'menu' } : screen.joinCode ? { name: 'multi', code: screen.joinCode } : { name: 'setup', multi: screen.config.multiplayer })}
+                  onBack={() => setScreen(screen.daily ? { name: 'menu' } : screen.joinCode ? { name: 'multi', code: screen.joinCode } : { name: 'setup', multi: screen.config.multiplayer, invite: screen.invite })}
                   onCreate={() => setScreen({ name: 'createHero', mode: screen.config.multiplayer ? 'multi' : 'solo', then: screen })}
-                  onStart={(hero, missions, seed) => startGame(screen.config, screen.maxPlayers, screen.joinCode, hero, missions, seed)}
+                  onStart={(hero, missions, seed) => startGame(screen.config, screen.maxPlayers, screen.joinCode, hero, missions, seed, screen.invite)}
                 />
               </Opened>
             )}
@@ -324,6 +335,22 @@ export function App() {
                 />
               </Opened>
             )}
+            {screen.name === 'nakama' && me && (
+              <Opened key="nakama" tile="nakama">
+                <NakamaScreen onBack={() => setScreen({ name: 'menu' })} onOpen={(n) => setScreen({ name: 'nakamaChat', friend: { userId: n.userId, name: n.name } })} />
+              </Opened>
+            )}
+            {screen.name === 'nakamaChat' && me && (
+              <Opened key={`nakama-${screen.friend.userId}`}>
+                <NakamaChat
+                  me={me}
+                  friend={screen.friend}
+                  onBack={() => setScreen({ name: 'nakama' })}
+                  onNewGame={() => setScreen({ name: 'setup', multi: true, invite: screen.friend })}
+                  onJoin={join}
+                />
+              </Opened>
+            )}
             {screen.name === 'account' && me && (
               <Opened key="account" tile="settings">
                 <AccountScreen
@@ -370,13 +397,14 @@ function Opened({ tile, children }: { tile?: UiKey; children: React.ReactNode })
   );
 }
 
-function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onAccount, onHeroes, onDaily, onSettings }: {
+function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onNakama, onAccount, onHeroes, onDaily, onSettings }: {
   online: boolean | null;
   me: Me | null;
   hasSave: boolean;
   onNew: () => void;
   onContinue: () => void;
   onMulti: () => void;
+  onNakama: () => void;
   onAccount: () => void;
   onHeroes: () => void;
   onDaily: () => void;
@@ -390,6 +418,7 @@ function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onAccount, 
         { key: 'daily', onClick: onDaily },
         { key: 'continue', onClick: onContinue, note: t('yourGames') },
         { key: 'multiplayer', onClick: onMulti },
+        { key: 'nakama', onClick: onNakama },
         { key: 'heroes', onClick: onHeroes },
         { key: 'settings', onClick: onAccount, note: me ? me.display_name : t('signIn') },
       ]
@@ -398,6 +427,7 @@ function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onAccount, 
         { key: 'daily', onClick: checking ? undefined : onDaily },
         { key: 'continue', onClick: hasSave && !checking ? onContinue : undefined, note: hasSave ? undefined : t('noGames') },
         { key: 'multiplayer', note: checking ? t('loading') : t('needsServer') },
+        { key: 'nakama', note: checking ? t('loading') : t('needsServer') },
         { key: 'heroes', onClick: checking ? undefined : onHeroes },
         { key: 'settings', onClick: onSettings },
       ];

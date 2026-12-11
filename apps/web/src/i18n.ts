@@ -7,6 +7,7 @@ const UI = {
   daily: { pl: 'Gra dnia', en: 'Daily Game' },
   continue: { pl: 'Kontynuuj', en: 'Continue' },
   multiplayer: { pl: 'Gra wieloosobowa', en: 'Multiplayer' },
+  nakama: { pl: 'Nakama', en: 'Nakama' },
   settings: { pl: 'Ustawienia', en: 'Settings' },
   heroes: { pl: 'Bohaterowie', en: 'Heroes' },
   createHero: { pl: 'Stwórz bohatera', en: 'Create a hero' },

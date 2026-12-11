@@ -7,6 +7,7 @@ import { logout, startLogin, userForSession, validEmail, verifyLogin, type Maile
 import type { Db } from './db';
 import { ApiError, Games, type TurnNotifier } from './games';
 import { Heroes } from './heroes';
+import { Nakama } from './nakama';
 
 export interface AppOptions {
   db: Db;
@@ -53,12 +54,15 @@ export async function buildApp(opts: AppOptions) {
   };
   const games = new Games(db, opts.clock, notify);
   const heroes = new Heroes(db, opts.clock ?? (() => new Date()));
+  const nakama = new Nakama(db, opts.clock ?? (() => new Date()), opts.mail, opts.appUrl);
   app.decorate('games', games);
 
   app.decorateRequest('user', null);
   app.addHook('preHandler', async (req) => {
     const auth = req.headers.authorization;
     req.user = auth?.startsWith('Bearer ') ? await userForSession(db, auth.slice(7)) : null;
+    // Nakama see whether a player is about.
+    if (req.user) await nakama.seen(req.user.id);
   });
 
   const signedIn = (req: FastifyRequest): User => {
@@ -120,6 +124,28 @@ export async function buildApp(opts: AppOptions) {
   app.post<{ Params: { id: string }; Body: { action: WorldAction } }>('/api/heroes/:id/world', async (req) => ({ world: await heroes.world(signedIn(req), req.params.id, req.body?.action) }));
 
   app.post<{ Params: { id: string }; Body: { title: string | null } }>('/api/heroes/:id/title', async (req) => ({ title: await heroes.setTitle(signedIn(req), req.params.id, req.body?.title ?? null) }));
+
+  // Nakama: companions outside games (Jacob, 2026-12-11).
+  const playerId = (id: string) => {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ApiError(404, 'nakama.unknown', 'No such player.');
+    return id;
+  };
+  app.get('/api/nakama', async (req) => nakama.list(signedIn(req)));
+  app.post<{ Body: { code?: string; userId?: string } }>('/api/nakama', async (req) =>
+    nakama.request(signedIn(req), { code: req.body?.code, userId: req.body?.userId ? playerId(String(req.body.userId)) : undefined }));
+  app.post<{ Params: { id: string } }>('/api/nakama/:id/accept', async (req) => {
+    await nakama.accept(signedIn(req), playerId(req.params.id));
+    return { ok: true };
+  });
+  app.delete<{ Params: { id: string } }>('/api/nakama/:id', async (req) => {
+    await nakama.remove(signedIn(req), playerId(req.params.id));
+    return { ok: true };
+  });
+  app.get<{ Params: { id: string } }>('/api/nakama/:id/messages', async (req) => ({ messages: await nakama.messages(signedIn(req), playerId(req.params.id)) }));
+  app.post<{ Params: { id: string }; Body: { body: string } }>('/api/nakama/:id/messages', async (req, reply) =>
+    reply.code(201).send({ message: await nakama.send(signedIn(req), playerId(req.params.id), req.body?.body) }));
+  app.post<{ Params: { id: string }; Body: { gameId: string } }>('/api/nakama/:id/invite', async (req, reply) =>
+    reply.code(201).send({ message: await nakama.invite(signedIn(req), playerId(req.params.id), String(req.body?.gameId ?? '')) }));
 
   // Games. A game is started with one of the player's heroes and the missions kept for it.
   app.get('/api/games', async (req) => ({ games: await games.list(signedIn(req)) }));
