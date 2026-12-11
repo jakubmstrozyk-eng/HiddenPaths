@@ -81,7 +81,27 @@ export interface GameView {
   invite: string | null;
   state: GameState | null;
   players: { userId: string; name: string; seat: number; status: string; hero: string; race: string }[];
+  /** In-game chat the player wrote or heard (heroes on one fragment). */
+  chat?: { id: string; from: string; to: string[]; cell: number; round: number; body: string; at: string }[];
 }
+
+export interface NakamaEntry {
+  userId: string;
+  name: string;
+  lastSeen: string | null;
+  active: boolean;
+  heroes: { name: string; level: number; race: string; profession: string; mode: string }[];
+  games: number;
+  unread: number;
+}
+export interface NakamaList {
+  code: string;
+  nakama: NakamaEntry[];
+  incoming: { userId: string; name: string }[];
+  outgoing: { userId: string; name: string }[];
+  met: { userId: string; name: string }[];
+}
+export interface NakamaMessage { id: string; from: string; kind: 'text' | 'invite'; body: string; gameId: string | null; at: string }
 
 export const api = {
   startLogin: (email: string, locale: string) => call<{ sent: boolean; link?: string }>('POST', '/auth/start', { email, locale }),
@@ -107,4 +127,13 @@ export const api = {
     call<{ id: string; code?: string }>('POST', '/games', { config, heroId, missions, maxPlayers, seed }),
   joinWithHero: (code: string, heroId: string, missions: string[]) =>
     call<{ id: string }>('POST', `/invites/${encodeURIComponent(code)}/join`, { heroId, missions }),
+  chat: (id: string) => call<{ chat: NonNullable<GameView['chat']> }>('GET', `/games/${id}/chat`),
+  say: (id: string, body: string) => call<{ message: unknown }>('POST', `/games/${id}/chat`, { body }),
+  nakama: () => call<NakamaList>('GET', '/nakama'),
+  nakamaAdd: (by: { code?: string; userId?: string }) => call<{ status: 'pending' | 'accepted' }>('POST', '/nakama', by),
+  nakamaAccept: (userId: string) => call('POST', `/nakama/${userId}/accept`, {}),
+  nakamaRemove: (userId: string) => call('DELETE', `/nakama/${userId}`),
+  nakamaMessages: (userId: string) => call<{ messages: NakamaMessage[] }>('GET', `/nakama/${userId}/messages`),
+  nakamaSend: (userId: string, body: string) => call<{ message: NakamaMessage }>('POST', `/nakama/${userId}/messages`, { body }),
+  nakamaInvite: (userId: string, gameId: string) => call<{ message: NakamaMessage }>('POST', `/nakama/${userId}/invite`, { gameId }),
 };

@@ -31,3 +31,4 @@ export { SAFE_TERRAINS, explorationProgress, respawnCell, seenFragments } from '
 export * from './modes';
 export * from './daily';
 export * from './gifts';
+export * from './meeting';

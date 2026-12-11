@@ -1,4 +1,5 @@
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MeetingPanel, type ChatLine } from '../Meeting';
 import { gearOfEquipment } from '../heroGear';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { createPortal } from 'react-dom';
@@ -7,6 +8,7 @@ import {
   ACTION_COST, activeVows, cardPool, applyAction, canWriteJournal, eventDueHere, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
   beastLair, explorationProgress, isDark, merchantStatus, modeProgress, landAt, modifierParts, fatigueMeter, fatigueActions, neighbours, questProgress, seenFragments, type ModifierPart, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
+  haveMet,
 } from '@hp/engine';
 import { Discovery } from '../Discovery';
 import { TerrainArt, TerrainMotif } from '../TerrainArt';
@@ -134,8 +136,11 @@ function usePhone(): boolean {
   return phone;
 }
 
-function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, deadline, canSave = false, worldKey, onWorld }: {
+function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, deadline, canSave = false, worldKey, onWorld, chat, onSay }: {
   game: GameState;
+  /** In-game chat between heroes on one fragment (server games only). */
+  chat?: ChatLine[];
+  onSay?: (body: string) => Promise<void>;
   /** The game's id as the hero's world knows it, for where the ending drops the hero; and the way to its world map. */
   worldKey?: string;
   onWorld?: (heroId: string) => void;
@@ -833,7 +838,8 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
                 </button>
               );
             })}
-            {others.filter((p) => !isOutside(p)).map((p) => (
+            {/* Other heroes stay hidden until they have stood on one fragment with this one (Jacob, 2026-12-11). */}
+            {others.filter((p) => !isOutside(p) && haveMet(game, me.id, p.id)).map((p) => (
               <motion.div
                 key={p.id}
                 className="hero other"
@@ -901,6 +907,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               {tx({ pl: 'Przyrządzone porcje', en: 'Prepared portions' })}: {me.meals!.map((m) => (m.kind === 'stew' ? tx({ pl: 'potrawka (+2 Żyw.)', en: 'stew (+2 Vit)' }) : m.spice ? `${tx({ pl: 'przyprawiona', en: 'seasoned' })} ${attrShort(m.spice, locale)}` : tx({ pl: 'przyrządzona', en: 'prepared' }))).join(', ')}
             </p>
           )}
+          {!outside && !delving && <MeetingPanel game={game} me={me} names={names} quiet={quiet} act={act} chat={chat} onSay={onSay} />}
           {!outside && <h3 className="frag-panel-head">{tx({ pl: 'Twój ruch:', en: 'Your move:' })}</h3>}
           <div className="frag-actions">
             {dungeonNote && (

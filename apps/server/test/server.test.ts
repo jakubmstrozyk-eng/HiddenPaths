@@ -3,6 +3,7 @@ import type { CharacterInput, GameConfig, GameState } from '@hp/engine';
 import { buildApp } from '../src/app';
 import { memoryDb, migrate, postgresDb, type Db } from '../src/db';
 import { MAX_OPEN_GAMES, TURN_HOURS } from '../src/games';
+import { replayGame } from '../src/replay';
 
 const hero_ = (name: string): CharacterInput => hero(name);
 const hero = (name: string): CharacterInput => ({ name, race: 'humans', profession: 'warrior', bonus: { com: 10 }, missions: ['hunter'] });
@@ -27,6 +28,7 @@ beforeEach(async () => {
     appUrl: 'https://play.test',
     clock: () => now,
     exposeLinks: true,
+    cronSecret: 'cron-test-secret',
     mail: async (to, subject, _html, text) => {
       mails.push({ to, subject, text });
     },
@@ -172,6 +174,66 @@ describe('multiplayer', () => {
     const nextEmail = after.turnOrder[1] === users.host ? 'host@x.io' : 'guest@x.io';
     expect(mails.some((m) => m.to === nextEmail && m.subject.includes('turn'))).toBe(true);
     expect(state.turnIndex).toBe(0);
+  });
+
+  it('an outside scheduler closes overdue turns only with the cron secret', async () => {
+    const { id, users } = await lobbyOfTwo();
+    now = new Date(now.getTime() + (TURN_HOURS + 0.1) * 3_600_000);
+    const sweep = (secret?: string) => app.inject({ method: 'POST', url: '/api/cron/sweep', headers: secret ? { 'x-cron-secret': secret } : {} });
+    expect((await sweep()).statusCode).toBe(401);
+    expect((await sweep('wrong')).statusCode).toBe(401);
+    const ok = await sweep('cron-test-secret');
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().ended).toBe(1);
+    expect((await sweep('cron-test-secret')).json().ended).toBe(0);
+    const host = await signIn('host@x.io');
+    const after: GameState = (await app.inject({ method: 'GET', url: `/api/games/${id}`, headers: as(host) })).json().state;
+    expect(after.turnIndex).toBe(1);
+    expect(users.host).toBeTruthy();
+  });
+
+  it('the cron endpoint is off without a secret', async () => {
+    const plain = await buildApp({ db, appUrl: 'https://play.test', mail: async () => {} });
+    expect((await plain.inject({ method: 'POST', url: '/api/cron/sweep', headers: { 'x-cron-secret': '' } })).statusCode).toBe(404);
+    await plain.close();
+  });
+
+  it('a game is rebuilt exactly from its seed and saved actions, rewards and timeouts included', async () => {
+    const { host, guest, id, users } = await lobbyOfTwo();
+    const session = (userId: string) => (userId === users.host ? host : guest);
+    for (let turn = 0; turn < 6; turn++) {
+      const view = (await app.inject({ method: 'GET', url: `/api/games/${id}`, headers: as(host) })).json();
+      const state: GameState = view.state;
+      const who = state.turnOrder[state.turnIndex]!;
+      if (turn === 3) {
+        now = new Date(now.getTime() + (TURN_HOURS + 0.1) * 3_600_000);
+        expect(await app.games.sweepDeadlines()).toBe(1);
+        continue;
+      }
+      now = new Date(now.getTime() + 10 * 60_000);
+      const res = await app.inject({ method: 'POST', url: `/api/games/${id}/actions`, headers: as(session(who)), payload: { version: state.version, action: { type: 'endTurn' } } });
+      expect(res.statusCode).toBe(200);
+    }
+    const saved: GameState = (await app.inject({ method: 'GET', url: `/api/games/${id}`, headers: as(host) })).json().state;
+    const kinds = (await db.query<{ action: { type: string } }>(`select action from actions where game_id = $1`, [id])).map((r) => r.action.type);
+    expect(kinds).toContain('reward');
+    expect(kinds).toContain('timeout');
+    expect(await replayGame(db, id)).toEqual(saved);
+  });
+
+  it('heroes talk in a game only while on one fragment, and only those there hear it', async () => {
+    const { host, guest, id, game, users } = await lobbyOfTwo();
+    const say = (who: string, body: string) => app.inject({ method: 'POST', url: `/api/games/${id}/chat`, headers: as(who), payload: { body } });
+    expect((await say(host, 'Hej?')).statusCode).toBe(422);
+    const state: GameState = game.state;
+    for (const p of state.players) p.position = 7;
+    await db.query(`update games set state = $2 where id = $1`, [id, state]);
+    const sent = await say(guest, 'Jestem obok!');
+    expect(sent.statusCode).toBe(201);
+    expect(sent.json().message.to).toEqual([users.host]);
+    const seen = (await app.inject({ method: 'GET', url: `/api/games/${id}`, headers: as(host) })).json().chat;
+    expect(seen.map((m: { body: string }) => m.body)).toEqual(['Jestem obok!']);
+    expect((await say(host, '   ')).statusCode).toBe(422);
   });
 
   it('a full lobby refuses more players', async () => {

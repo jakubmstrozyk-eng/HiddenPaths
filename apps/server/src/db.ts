@@ -115,6 +115,39 @@ create table if not exists rewards (
   created_at timestamptz not null default now(),
   primary key (game_id, user_id, round)
 );
+alter table users add column if not exists nakama_code text unique;
+alter table users add column if not exists last_seen_at timestamptz;
+create table if not exists nakama (
+  a uuid not null references users(id) on delete cascade,
+  b uuid not null references users(id) on delete cascade,
+  requested_by uuid not null references users(id) on delete cascade,
+  status text not null default 'pending',
+  created_at timestamptz not null default now(),
+  primary key (a, b),
+  check (a < b)
+);
+create table if not exists messages (
+  id uuid primary key,
+  from_id uuid not null references users(id) on delete cascade,
+  to_id uuid not null references users(id) on delete cascade,
+  kind text not null default 'text',
+  body text not null,
+  game_id uuid references games(id) on delete set null,
+  created_at timestamptz not null default now(),
+  read_at timestamptz
+);
+create index if not exists messages_to on messages (to_id, from_id, created_at);
+create table if not exists game_chat (
+  id uuid primary key,
+  game_id uuid not null references games(id) on delete cascade,
+  from_id uuid not null references users(id) on delete cascade,
+  to_ids text[] not null,
+  cell int not null,
+  round int not null,
+  body text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists game_chat_game on game_chat (game_id, created_at);
 `;
 
 export async function migrate(db: Db) {

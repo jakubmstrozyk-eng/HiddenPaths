@@ -8,6 +8,7 @@ import { memoryDb, migrate, postgresDb } from './db';
  * - DATABASE_URL: Postgres connection string (Neon). Without it, an in-memory database is used.
  * - APP_URL: the public address, used in emailed links.
  * - RESEND_API_KEY and MAIL_FROM: email sending. Without them, links are printed to the log.
+ * - CRON_SECRET: turns on POST /api/cron/sweep for an outside scheduler (header x-cron-secret).
  * - PORT: defaults to 8787.
  */
 const env = process.env;
@@ -27,6 +28,7 @@ const app = await buildApp({
   webDir: fileURLToPath(new URL('../../web/dist', import.meta.url)),
   exposeLinks: !production && !env.RESEND_API_KEY,
   logger: true,
+  cronSecret: env.CRON_SECRET || undefined,
 });
 
 // Multiplayer turns end on their own after 12 hours; check once a minute.

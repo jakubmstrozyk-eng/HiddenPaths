@@ -5,6 +5,7 @@ import { api, ApiError, type GameSummary, type GameView, type Me } from '../api'
 import { useT, type UiKey } from '../i18n';
 import { HeroArt } from '../HeroArt';
 import { GameScreen } from './Game';
+import { gameChannel } from '../gameChannel';
 
 const errorText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
 
@@ -186,8 +187,6 @@ export function AccountScreen({ me, onBack, onSettings, onChange, onSignOut }: {
   );
 }
 
-const POLL_MS = 8000;
-
 /** A game stored on the server: the lobby while it fills, then the board. */
 export function OnlineGame({ id, me, onMenu, onNew, onWorld }: { id: string; me: Me; onMenu: () => void; onNew: () => void; onWorld?: (heroId: string) => void }) {
   const { t } = useT();
@@ -210,10 +209,12 @@ export function OnlineGame({ id, me, onMenu, onNew, onWorld }: { id: string; me:
 
   const myTurn = !!view?.state && view.status === 'active' && currentPlayer(view.state).id === me.id;
   useEffect(() => {
-    if (!view || myTurn || view.status === 'finished' || view.status === 'abandoned') return;
-    const timer = setInterval(() => { if (document.visibilityState === 'visible') void load(); }, POLL_MS);
-    return () => clearInterval(timer);
-  }, [view, myTurn, load]);
+    if (!view || view.status === 'finished' || view.status === 'abandoned') return;
+    if (!myTurn) return gameChannel.watch(id, () => void load());
+    // In the player's own turn the board is theirs; only what others say on the fragment is fetched (Jacob, 2026-12-11).
+    if (view.mode !== 'multi') return;
+    return gameChannel.watch(id, () => void api.chat(id).then((r) => setView((v) => (v ? { ...v, chat: r.chat } : v)), () => {}));
+  }, [id, view, myTurn, load]);
 
   const submit = useCallback((prev: GameState, action: Action) => {
     pending.current++;
@@ -257,6 +258,15 @@ export function OnlineGame({ id, me, onMenu, onNew, onWorld }: { id: string; me:
         onNew={onNew}
         worldKey={id}
         onWorld={onWorld}
+        chat={view.chat}
+        onSay={view.mode === 'multi' ? async (body) => {
+          try {
+            await api.say(id, body);
+            await load();
+          } catch (e) {
+            setError(errorText(e));
+          }
+        } : undefined}
       />
     </>
   );
