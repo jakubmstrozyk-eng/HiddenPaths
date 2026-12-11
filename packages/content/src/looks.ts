@@ -13,11 +13,49 @@ export interface HeroLook {
   cloth?: string;
   /** Trousers, kilt or leg wraps. */
   legwear?: string;
+  /** A mark on the face (scar, eye patch, war paint, freckles, rune): index into FACE_MARKS; 0 or none = clean face. */
+  face?: number;
+  /** Colour of the paint or rune where the chosen mark has one. */
+  mark?: string;
+  /** Something worn over the clothes (scarf, cape, bandolier, pack, fur mantle): index into ACCESSORIES. */
+  acc?: number;
+  /** Colour of the accessory where it has one. */
+  accent?: string;
+  /** Eye colour. */
+  eye?: string;
 }
 export type HeroSex = 'm' | 'f';
 export const isFemale = (look?: { sex?: HeroSex } | null) => look?.sex === 'f';
 export const LOOK_OPTIONS = 5;
-export const LOOK_COLOURS = ['skin', 'hair', 'cloth', 'legwear'] as const;
+/** Heads come in seven styles per race; torsos and legs in five. */
+export const HEAD_OPTIONS = 7;
+export const LOOK_COLOURS = ['skin', 'hair', 'cloth', 'legwear', 'mark', 'accent', 'eye'] as const;
+
+/** Face marks every race can wear. `colour` is the default colour of paint or rune (none: the mark has no colour to pick). */
+export const FACE_MARKS: { name: Text; colour?: string }[] = [
+  { name: { pl: 'Czysta twarz', en: 'Clean face' } },
+  { name: { pl: 'Blizna przez oko', en: 'Scar across the eye' } },
+  { name: { pl: 'Opaska na oku', en: 'Eye patch' } },
+  { name: { pl: 'Barwy wojenne', en: 'War paint' }, colour: '#c0392b' },
+  { name: { pl: 'Piegi', en: 'Freckles' } },
+  { name: { pl: 'Świecąca runa', en: 'Glowing rune' }, colour: '#7af0ff' },
+];
+/** Worn things drawn over the clothes. `colour` is the default colour of the cloth or fur (none: nothing to pick). */
+export const ACCESSORIES: { name: Text; colour?: string }[] = [
+  { name: { pl: 'Brak', en: 'None' } },
+  { name: { pl: 'Szalik', en: 'Scarf' }, colour: '#b8402f' },
+  { name: { pl: 'Peleryna', en: 'Cape' }, colour: '#6a2a3a' },
+  { name: { pl: 'Pas z sakwami', en: 'Pouch bandolier' } },
+  { name: { pl: 'Plecak ze zwiniętym kocem', en: 'Pack and bedroll' } },
+  { name: { pl: 'Futrzany kołnierz', en: 'Fur mantle' }, colour: '#a89880' },
+];
+export const FACE_OPTIONS = FACE_MARKS.length;
+export const ACC_OPTIONS = ACCESSORIES.length;
+/** Colours for war paint, runes and the eyes. */
+export const MARK_COLOURS = ['#c0392b', '#7af0ff', '#e8e8f0', '#e2b23a', '#b080ff', '#3a6ad0', '#4a9a3a', '#1a1410'];
+export const EYE_COLOURS = ['#17141d', '#3a6ad0', '#4a9a3a', '#c98a1a', '#b03a2a', '#b080ff', '#7af0ff', '#e8e8f0'];
+/** Colours for scarves, capes and fur. */
+export const ACCENT_COLOURS = ['#b8402f', '#6a2a3a', '#2f5d7c', '#3f6b3a', '#d8b040', '#5a3a7a', '#3a3a48', '#e8e0d0', '#a89880', '#5a3a1a'];
 
 /** Skin tones offered for each race: the first is the race's own. */
 export const SKIN_TONES: Record<RaceId, string[]> = {
@@ -39,32 +77,32 @@ export const DEFAULT_LOOK: HeroLook = { head: 0, torso: 0, legs: 0 };
 /** Names of the look options shown while creating a hero, per race. */
 export const LOOK_NAMES: Record<RaceId, Record<'head' | 'torso' | 'legs', Text[]>> = {
   nomads: {
-    head: [{ pl: 'Futrzany kaptur', en: 'Fur hood' }, { pl: 'Warkocze', en: 'Braids' }, { pl: 'Opaska zwiadowcy', en: "Scout's headband" }, { pl: 'Czub wojownika', en: "Warrior's topknot" }, { pl: 'Wilcza skóra', en: 'Wolf pelt' }],
+    head: [{ pl: 'Futrzany kaptur', en: 'Fur hood' }, { pl: 'Warkocze', en: 'Braids' }, { pl: 'Opaska zwiadowcy', en: "Scout's headband" }, { pl: 'Czub wojownika', en: "Warrior's topknot" }, { pl: 'Wilcza skóra', en: 'Wolf pelt' }, { pl: 'Pióropusz', en: 'Feather headband' }, { pl: 'Warkocz z boku', en: 'Side braid' }],
     torso: [{ pl: 'Kurtka ze skór', en: 'Hide jacket' }, { pl: 'Płaszcz stepowy', en: 'Steppe cloak' }, { pl: 'Kamizelka z kłami', en: 'Fang vest' }, { pl: 'Szata z pasem', en: 'Belted robe' }, { pl: 'Skórzana kamizelka', en: 'Leather vest' }],
     legs: [{ pl: 'Futrzane buty', en: 'Fur boots' }, { pl: 'Owijacze', en: 'Wraps' }, { pl: 'Wysokie buty', en: 'Tall boots' }, { pl: 'Kilt', en: 'Kilt' }, { pl: 'Spodnie z nakolannikami', en: 'Trousers with knee pads' }],
   },
   myrmids: {
-    head: [{ pl: 'Płetwa grzbietowa', en: 'Dorsal fin' }, { pl: 'Wąsy suma', en: 'Catfish barbels' }, { pl: 'Koral we włosach', en: 'Coral crest' }, { pl: 'Latarnia głębin', en: 'Deep-sea lure' }, { pl: 'Skrzela i falbany', en: 'Gills and frills' }],
+    head: [{ pl: 'Płetwa grzbietowa', en: 'Dorsal fin' }, { pl: 'Wąsy suma', en: 'Catfish barbels' }, { pl: 'Koral we włosach', en: 'Coral crest' }, { pl: 'Latarnia głębin', en: 'Deep-sea lure' }, { pl: 'Skrzela i falbany', en: 'Gills and frills' }, { pl: 'Muszla na głowie', en: 'Shell crown' }, { pl: 'Macki', en: 'Tentacle hair' }],
     torso: [{ pl: 'Łuski', en: 'Scales' }, { pl: 'Sieć rybacka', en: 'Fishing net' }, { pl: 'Pancerz z muszli', en: 'Shell armour' }, { pl: 'Szata z pasem', en: 'Belted robe' }, { pl: 'Skórzana kamizelka', en: 'Leather vest' }],
     legs: [{ pl: 'Płetwy', en: 'Flippers' }, { pl: 'Bose stopy', en: 'Bare feet' }, { pl: 'Owinięte wodorostem', en: 'Kelp wraps' }, { pl: 'Kilt', en: 'Kilt' }, { pl: 'Spodnie z nakolannikami', en: 'Trousers with knee pads' }],
   },
   humans: {
-    head: [{ pl: 'Krótkie włosy', en: 'Short hair' }, { pl: 'Długie włosy', en: 'Long hair' }, { pl: 'Kapelusz', en: 'Hat' }, { pl: 'Łysy z brodą', en: 'Bald and bearded' }, { pl: 'Kaptur', en: 'Hood' }],
+    head: [{ pl: 'Krótkie włosy', en: 'Short hair' }, { pl: 'Długie włosy', en: 'Long hair' }, { pl: 'Kapelusz', en: 'Hat' }, { pl: 'Łysy z brodą', en: 'Bald and bearded' }, { pl: 'Kaptur', en: 'Hood' }, { pl: 'Czapka z piórem', en: 'Feathered cap' }, { pl: 'Rozwichrzone loki', en: 'Wild curls' }],
     torso: [{ pl: 'Tunika', en: 'Tunic' }, { pl: 'Kolczuga', en: 'Mail shirt' }, { pl: 'Płaszcz mieszczanina', en: "Burgher's coat" }, { pl: 'Szata z pasem', en: 'Belted robe' }, { pl: 'Skórzana kamizelka', en: 'Leather vest' }],
     legs: [{ pl: 'Buty podróżne', en: 'Travel boots' }, { pl: 'Nagolenniki', en: 'Greaves' }, { pl: 'Sandały', en: 'Sandals' }, { pl: 'Kilt', en: 'Kilt' }, { pl: 'Spodnie z nakolannikami', en: 'Trousers with knee pads' }],
   },
   sunborn: {
-    head: [{ pl: 'Szakal', en: 'Jackal' }, { pl: 'Jaszczur', en: 'Lizard' }, { pl: 'Szakal w nemesie', en: 'Jackal in a headdress' }, { pl: 'Sokół', en: 'Falcon' }, { pl: 'Kobra', en: 'Cobra' }],
+    head: [{ pl: 'Szakal', en: 'Jackal' }, { pl: 'Jaszczur', en: 'Lizard' }, { pl: 'Szakal w nemesie', en: 'Jackal in a headdress' }, { pl: 'Sokół', en: 'Falcon' }, { pl: 'Kobra', en: 'Cobra' }, { pl: 'Szakal w diademie', en: 'Jackal in a diadem' }, { pl: 'Ibis', en: 'Ibis' }],
     torso: [{ pl: 'Szata kapłańska', en: 'Priestly robe' }, { pl: 'Złoty napierśnik', en: 'Gold breastplate' }, { pl: 'Przepaska pustynna', en: 'Desert wrap' }, { pl: 'Szata z pasem', en: 'Belted robe' }, { pl: 'Skórzana kamizelka', en: 'Leather vest' }],
     legs: [{ pl: 'Sandały', en: 'Sandals' }, { pl: 'Ogon jaszczura', en: 'Lizard tail' }, { pl: 'Owijacze', en: 'Wraps' }, { pl: 'Kilt', en: 'Kilt' }, { pl: 'Spodnie z nakolannikami', en: 'Trousers with knee pads' }],
   },
   keepers: {
-    head: [{ pl: 'Poroże', en: 'Antlers' }, { pl: 'Wieniec z liści', en: 'Leaf crown' }, { pl: 'Kaptur z mchu', en: 'Moss hood' }, { pl: 'Kapelusz grzyba', en: 'Mushroom cap' }, { pl: 'Wianek kwiatów', en: 'Flower wreath' }],
+    head: [{ pl: 'Poroże', en: 'Antlers' }, { pl: 'Wieniec z liści', en: 'Leaf crown' }, { pl: 'Kaptur z mchu', en: 'Moss hood' }, { pl: 'Kapelusz grzyba', en: 'Mushroom cap' }, { pl: 'Wianek kwiatów', en: 'Flower wreath' }, { pl: 'Korona z cierni', en: 'Thorn crown' }, { pl: 'Wielki liść', en: 'Great leaf' }],
     torso: [{ pl: 'Kora', en: 'Bark' }, { pl: 'Płaszcz z liści', en: 'Leaf cloak' }, { pl: 'Pnącza', en: 'Vines' }, { pl: 'Szata z pasem', en: 'Belted robe' }, { pl: 'Skórzana kamizelka', en: 'Leather vest' }],
     legs: [{ pl: 'Korzenie', en: 'Roots' }, { pl: 'Bose stopy', en: 'Bare feet' }, { pl: 'Kopyta', en: 'Hooves' }, { pl: 'Kilt', en: 'Kilt' }, { pl: 'Spodnie z nakolannikami', en: 'Trousers with knee pads' }],
   },
   flintborn: {
-    head: [{ pl: 'Kamienne czoło', en: 'Stone brow' }, { pl: 'Hełm górnika', en: "Miner's helmet" }, { pl: 'Kryształowa korona', en: 'Crystal crown' }, { pl: 'Kamienna broda', en: 'Stone beard' }, { pl: 'Rogi i kryształ', en: 'Horns and crystal' }],
+    head: [{ pl: 'Kamienne czoło', en: 'Stone brow' }, { pl: 'Hełm górnika', en: "Miner's helmet" }, { pl: 'Kryształowa korona', en: 'Crystal crown' }, { pl: 'Kamienna broda', en: 'Stone beard' }, { pl: 'Rogi i kryształ', en: 'Horns and crystal' }, { pl: 'Kryształowa grzywa', en: 'Crystal mane' }, { pl: 'Hełm kowala z okularami', en: 'Goggled smith helmet' }],
     torso: [{ pl: 'Skórzany fartuch', en: 'Leather apron' }, { pl: 'Kamienne płyty', en: 'Stone plates' }, { pl: 'Pas z narzędziami', en: 'Tool belt' }, { pl: 'Szata z pasem', en: 'Belted robe' }, { pl: 'Skórzana kamizelka', en: 'Leather vest' }],
     legs: [{ pl: 'Ciężkie buty', en: 'Heavy boots' }, { pl: 'Kamienne stopy', en: 'Stone feet' }, { pl: 'Okute buty', en: 'Iron-shod boots' }, { pl: 'Kilt', en: 'Kilt' }, { pl: 'Spodnie z nakolannikami', en: 'Trousers with knee pads' }],
   },

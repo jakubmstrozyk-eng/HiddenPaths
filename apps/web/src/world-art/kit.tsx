@@ -98,22 +98,35 @@ export type Pose = 'stand' | 'point' | 'reach' | 'kneel' | 'staff' | 'arms' | 'b
  * A cloaked figure, feet at (x, y), about 17 units tall at s = 1. `accent` colours a scarf or sash, `lamp` hangs a
  * lantern from the right hand (the hero carries one in every scene), `rim` is the light on its upper-left edge.
  */
-export function Figure({ x, y, s = 1, c = '#2c2636', accent, flip = false, pose = 'stand', lamp = false, rim = '#ffe2b0', hood = true }: {
+export function Figure({ x, y, s = 1, c = '#2c2636', accent, flip = false, pose = 'stand', lamp = false, rim = '#ffe2b0', hood = true, look }: {
   x: number; y: number; s?: number; c?: string; accent?: string; flip?: boolean; pose?: Pose; lamp?: boolean; rim?: string; hood?: boolean;
+  /** The silhouette of the head and shoulders. Without one it comes from the cloak colour, so each person in a crowd differs. */
+  look?: 'hood' | 'hat' | 'long' | 'bald' | 'cap' | 'cape';
 }) {
+  const kind = look ?? (hood ? (['hood', 'hat', 'long', 'bald', 'cap', 'cape'] as const)[seedOf(c + (accent ?? '')) % 6]! : 'bald');
+  const warm = mix(rim, '#7a5a4a', 0.35);
+  const lightC = mix(c, rim, 0.16);
   const k = pose === 'kneel' || pose === 'sit' ? 0.68 : 1;
   const arm = (d: string) => <path d={d} stroke={c} strokeWidth={1.5} strokeLinecap="round" fill="none" />;
   return (
     <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
       <ellipse cx={0.8} cy={0.3} rx={5.4} ry={1} fill="#000" opacity={0.28} />
       <g transform={`scale(1 ${k})`}>
+        {kind === 'cape' && <path d="M-5.6 0 Q-6.4 -6 -3.4 -10.8 L3.4 -10.8 Q6.4 -6 5.6 0 Z" fill={mix(c, '#000000', 0.25)} />}
         <path d="M-4.4 0 Q-4.8 -6 -2.8 -10.6 Q0 -12.6 2.8 -10.6 Q4.8 -6 4.4 0 Q0 0.9 -4.4 0 Z" fill={c} />
+        <path d="M-4.4 0 Q-4.8 -6 -2.8 -10.6 Q-1 -11.6 0.4 -11.6 Q-0.6 -6 -1 0 Q-3 0.5 -4.4 0 Z" fill={lightC} opacity={0.7} />
+        <path d="M-4 -3.6 Q0 -2.6 4 -3.6" stroke="#000" strokeWidth={0.35} strokeOpacity={0.35} fill="none" />
         <path d="M0.6 -11.8 Q2.6 -11.2 3 -10.4 Q4.8 -6 4.4 0 Q2.4 0.5 1 0.4 Q2.4 -5 0.6 -11.8 Z" fill="#000" opacity={0.22} />
         {accent && <path d="M-2.9 -10.4 Q0 -8.9 2.9 -10.4 L2.7 -8.9 Q0 -7.4 -2.7 -8.9 Z" fill={accent} />}
       </g>
       <g transform={`translate(0 ${(1 - k) * 11})`}>
+        {kind === 'long' && <path d="M-3 -14 Q-4.4 -9.6 -3.4 -7.6 L-1.6 -10.6 L1.6 -10.6 L3.4 -7.6 Q4.4 -9.6 3 -14 Z" fill={mix(c, '#000000', 0.2)} />}
         <circle cx={0} cy={-13.4} r={2.7} fill={c} />
-        {hood && <path d="M-2.7 -13 Q-1.6 -17.8 1.6 -16.6 Q3.2 -15.4 2.7 -13 Z" fill={c} />}
+        {(kind === 'hood' || kind === 'cape') && <path d="M-2.7 -13 Q-1.6 -17.8 1.6 -16.6 Q3.2 -15.4 2.7 -13 Z" fill={c} />}
+        {kind === 'hat' && <><path d="M-4.6 -15.2 L4.6 -15.2" stroke={c} strokeWidth={0.9} strokeLinecap="round" /><path d="M-2.2 -15.2 Q-1.8 -18.6 0 -18.6 Q1.8 -18.6 2.2 -15.2 Z" fill={c} /></>}
+        {kind === 'cap' && <path d="M-2.7 -14 Q-2.6 -16.8 0.2 -16.8 Q2.9 -16.6 2.7 -14 Q0 -15 -2.7 -14 Z" fill={mix(c, rim, 0.12)} />}
+        <ellipse cx={0.8} cy={-13} rx={1.1} ry={1.5} fill={warm} opacity={0.75} />
+        <circle cx={0.5} cy={-13.4} r={0.22} fill={INK} /><circle cx={1.4} cy={-13.4} r={0.22} fill={INK} />
         <path d="M-1.9 -15.9 Q-3.1 -14 -2.6 -11.6 M-3 -10.2 Q-4.6 -6 -4.2 -0.8" stroke={rim} strokeWidth={0.45} fill="none" strokeLinecap="round" opacity={0.85} />
         {pose === 'point' && arm('M1.6 -9.6 L7.4 -12.2')}
         {pose === 'reach' && arm('M1.6 -9.4 Q5 -8 7.2 -5.4')}
@@ -134,7 +147,7 @@ export function Figure({ x, y, s = 1, c = '#2c2636', accent, flip = false, pose 
 }
 
 /** The hero of every scene: a dark figure with a red scarf and a lit lantern. */
-export const Hero = (p: { x: number; y: number; s?: number; flip?: boolean; pose?: Pose }) => <Figure {...p} c="#231e2c" accent="#b8332a" lamp={p.pose === undefined || p.pose === 'stand' || p.pose === 'kneel'} />;
+export const Hero = (p: { x: number; y: number; s?: number; flip?: boolean; pose?: Pose }) => <Figure {...p} look="hood" c="#231e2c" accent="#b8332a" lamp={p.pose === undefined || p.pose === 'stand' || p.pose === 'kneel'} />;
 
 /* ------------------------------------------------------------------------------------------ */
 /* Nature                                                                                       */

@@ -1,5 +1,5 @@
 import { memo, useEffect, useState, type ReactNode } from 'react';
-import { DEFAULT_LOOK, type HeroLook, type ProfessionId, type RaceId, type Text } from '@hp/content';
+import { ACCESSORIES, DEFAULT_LOOK, FACE_MARKS, type HeroLook, type ProfessionId, type RaceId, type Text } from '@hp/content';
 import { GOLD, INK, WOOD } from './art';
 
 /**
@@ -37,7 +37,15 @@ export function shade(hex: string, by = 0.28): string {
 }
 
 type Pal = {
+  mood: Mood; mark: string; accent: string;
   skin: string; skinD: string; tint: string; tintD: string; cloth: string; clothD: string; leg: string; legD: string; trim: string; eye: string;
+};
+
+/** How a profession carries its face: set brows and a glint in the eye give each hero a temper. */
+type Mood = 'stern' | 'calm' | 'sly';
+const MOODS: Partial<Record<ProfessionId, Mood>> = {
+  warrior: 'stern', guardian: 'stern', cavedelver: 'stern', runemaster: 'stern',
+  elder: 'calm', mystic: 'calm', druid: 'calm', wraith: 'calm',
 };
 
 /* ------------------------------------------------------------------------------------------ */
@@ -50,11 +58,40 @@ const MIRROR = 'translate(64 0) scale(-1 1)';
 /** Draws a left-side part, then the same part mirrored on the right. */
 const both = (part: ReactNode) => <>{part}<g transform={MIRROR}>{part}</g></>;
 
-const face = (p: Pal) => <circle cx="32" cy="17" r="9" fill={p.skin} {...S} />;
+/** A small string hash, so a shape always gets the same clip id (equal shapes share one clip, which is harmless). */
+const hash = (d: string) => { let h = 0; for (let i = 0; i < d.length; i++) h = (h * 31 + d.charCodeAt(i)) | 0; return Math.abs(h).toString(36); };
+/**
+ * A part with one light from the top left: the shape in its light colour with a darker crescent
+ * on the lower right, then the outline. Flat shapes only (no gradients or filters), so it stays
+ * light on phones (docs/styl-grafiki.md).
+ */
+const lit = (d: string, fill: string, dark: string, dx = -1.6, dy = -1.1) => {
+  const id = `lit-${hash(d)}`;
+  return (
+    <>
+      <clipPath id={id}><path d={d} /></clipPath>
+      <path d={d} fill={dark} />
+      <g clipPath={`url(#${id})`}><path d={d} fill={fill} transform={`translate(${dx} ${dy})`} /></g>
+      <path d={d} fill="none" {...S} />
+    </>
+  );
+};
+const FACE_D = 'M23,17 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0';
+const face = (p: Pal) => <>{lit(FACE_D, p.skin, p.skinD)}<path d="M32,19.6 L31,21.4 L33,21.4" fill="none" stroke={p.skinD} strokeWidth="0.8" strokeLinecap="round" strokeLinejoin="round" /></>;
+/** Brows that say who the hero is: stern (low and slanted), calm (high and soft) or sly (one lifted). */
+const brows = (p: Pal, y: number, gap: number) => {
+  const c = shade(p.skin, 0.58);
+  const l = p.mood === 'stern' ? `M${32 - gap - 2.4},${y - 2.3} L${32 - gap + 1.8},${y - 0.9}` : p.mood === 'calm' ? `M${32 - gap - 2.2},${y - 1.2} Q${32 - gap},${y - 3.4} ${32 - gap + 2},${y - 1.8}` : `M${32 - gap - 2.2},${y - 1.6} L${32 - gap + 2},${y - 2}`;
+  const r = p.mood === 'stern' ? `M${32 + gap + 2.4},${y - 2.3} L${32 + gap - 1.8},${y - 0.9}` : p.mood === 'calm' ? `M${32 + gap + 2.2},${y - 1.2} Q${32 + gap},${y - 3.4} ${32 + gap - 2},${y - 1.8}` : `M${32 + gap - 2},${y - 2.4} Q${32 + gap},${y - 4} ${32 + gap + 2.2},${y - 2.6}`;
+  return <>{line(l, 1.1, c)}{line(r, 1.1, c)}</>;
+};
 const eyes = (p: Pal, y = 18, gap = 3.6, r = 1.25) => (
   <>
-    <circle cx={32 - gap} cy={y} r={r} fill={p.eye} />
-    <circle cx={32 + gap} cy={y} r={r} fill={p.eye} />
+    <circle cx={32 - gap} cy={y} r={r + 0.15} fill={p.eye} />
+    <circle cx={32 + gap} cy={y} r={r + 0.15} fill={p.eye} />
+    <circle cx={32 - gap - 0.4} cy={y - 0.45} r="0.42" fill="#fff" />
+    <circle cx={32 + gap - 0.4} cy={y - 0.45} r="0.42" fill="#fff" />
+    {brows(p, y, gap)}
   </>
 );
 const mouth = (y = 22) => line(`M30.2,${y} Q32,${y + 0.9} 33.8,${y}`, 1);
@@ -82,8 +119,8 @@ const fishFace = (p: Pal) => (
     <ellipse cx="32" cy="17.5" rx="10" ry="8.6" fill={p.skin} {...S} />
     <circle cx="27.6" cy="16.6" r="2.6" fill="#f6f6f2" stroke={INK} strokeWidth="1" />
     <circle cx="36.4" cy="16.6" r="2.6" fill="#f6f6f2" stroke={INK} strokeWidth="1" />
-    <circle cx="28" cy="16.9" r="1.2" fill={INK} />
-    <circle cx="36.8" cy="16.9" r="1.2" fill={INK} />
+    <circle cx="28" cy="16.9" r="1.3" fill={p.eye} />
+    <circle cx="36.8" cy="16.9" r="1.3" fill={p.eye} />
     {line('M28.6,22.4 Q32,24 35.4,22.4', 1.1)}
     {line('M23.6,19 Q24.8,20.6 23.8,22.4 M40.4,19 Q39.2,20.6 40.2,22.4', 0.9, shade(p.skin, 0.4))}
   </>
@@ -113,7 +150,7 @@ const jackal = (p: Pal) => (
     <path d="M23.5,15 Q24,8 32,8 Q40,8 40.5,15 L39,21 L34.5,27 L29.5,27 L25,21 Z" fill={p.skin} {...S} />
     <path d="M29,21.5 L32,28.5 L35,21.5 Z" fill={shade(p.skin, 0.25)} {...S} strokeWidth={1} />
     <circle cx="32" cy="27.2" r="1.3" fill={INK} />
-    <path d="M26,15.5 L30,16.5 L26.5,17.6 Z M38,15.5 L34,16.5 L37.5,17.6 Z" fill={INK} />
+    <path d="M26,15.5 L30,16.5 L26.5,17.6 Z M38,15.5 L34,16.5 L37.5,17.6 Z" fill={p.eye} />
   </>
 );
 
@@ -291,8 +328,8 @@ const HEADS: Record<RaceId, Head[]> = {
           <path d="M22.5,18 Q21.5,7 32,6.5 Q42.5,7 41.5,18 L39,25 L25,25 Z" fill={p.tint} {...S} />
           <path d="M25,15 Q32,11.5 39,15 L38,25 Q32,28 26,25 Z" fill={p.skin} stroke={INK} strokeWidth="1.1" />
           <path d="M29.5,18.5 L34.5,18.5 L34,23 L32,27.5 L30,23 Z" fill="#f0c040" {...S} strokeWidth={1.1} />
-          <circle cx="27.6" cy="16.6" r="1.4" fill={INK} />
-          <circle cx="36.4" cy="16.6" r="1.4" fill={INK} />
+          <circle cx="27.6" cy="16.6" r="1.4" fill={p.eye} />
+          <circle cx="36.4" cy="16.6" r="1.4" fill={p.eye} />
           {line('M27.6,17.8 L26.6,22 M36.4,17.8 L37.4,22', 1.1)}
         </>
       ),
@@ -427,6 +464,160 @@ const HEADS: Record<RaceId, Head[]> = {
 /* hair options, lashes and lips, narrower shoulders over the same hips                         */
 /* ------------------------------------------------------------------------------------------ */
 
+/* Two more heads per race (options 6 and 7): fashions of their own, each a new shape. */
+const FEATHER = '#d8d0c0';
+HEADS.humans.push(
+  {
+    tint: { pl: 'Czapka', en: 'Cap' }, tintDefault: '#3a5a8a',
+    front: (p) => (
+      <>
+        {humanFace(p)}
+        <path d="M22.6,13 Q22,5.4 32,5.4 Q42,5.4 41.4,13 Q37,9.4 32,9.4 Q27,9.4 22.6,13 Z" fill={p.tint} {...S} />
+        <path d="M21,12.6 Q32,8.6 43,12.6 L42,14.6 Q32,11.4 22,14.6 Z" fill={p.tintD} {...S} strokeWidth={1.1} />
+        <path d="M38,8 Q46,1 47.4,8.4 Q44,5.6 40,9.6 Z" fill={FEATHER} {...S} strokeWidth={1.1} />
+        {line('M40,8.2 Q44,6 46.4,7.6', 0.6, shade(FEATHER, 0.4))}
+      </>
+    ),
+  },
+  {
+    tint: HAIR,
+    front: (p) => (
+      <>
+        <path d="M21,14 Q18,9 22,6 Q22,2 27,3 Q30,0.6 34,2.6 Q39,1.6 41,5.6 Q46,7 43,14 Q41,9 32,9.4 Q23,9 21,14 Z" fill={p.tint} {...S} />
+        {humanFace(p)}
+        <path d="M22.6,18 Q21,9 28,9.4 Q31.4,8 35,9.6 Q42,9 41.4,18 Q40,12.6 33,12.4 Q28,11.6 25.6,13.6 Q23.6,14.6 22.6,18 Z" fill={p.tint} {...S} />
+        {[[24.4, 11], [28.4, 9.4], [33, 9.4], [38, 10.4], [40.4, 13.4]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.5" fill={p.tint} {...S} strokeWidth={0.9} />)}
+      </>
+    ),
+  },
+);
+HEADS.nomads.push(
+  {
+    tint: { pl: 'Pióra', en: 'Feathers' }, tintDefault: '#c0502a',
+    front: (p) => (
+      <>
+        {nomadFace(p)}
+        <path d="M22.6,15.2 Q32,11.4 41.4,15.2 L41.4,17 Q32,13.6 22.6,17 Z" fill={p.trim} {...S} strokeWidth={1.1} />
+        {[[-9, -3, 23.4], [-4.5, -6, 27.6], [0, -7, 32], [4.5, -6, 36.4], [9, -3, 40.6]].map(([dx, dy, x], i) => (
+          <path key={i} d={`M${x},14 Q${x! + dx! * 0.5},${8 + dy!} ${x! + dx! * 0.4},${3.6 + dy! * 0.6} Q${x! + dx! * 0.1 + 2},${8 + dy!} ${x! + 0.6},14 Z`} fill={i % 2 ? p.tintD : p.tint} {...S} strokeWidth={0.9} />
+        ))}
+      </>
+    ),
+  },
+  {
+    tint: HAIR,
+    back: (p) => <path d="M34,22 Q47,26 44,40 Q42,45 39,43 Q42,36 38,30 Z" fill={p.tintD} {...S} />,
+    front: (p) => (
+      <>
+        {nomadFace(p)}
+        <path d="M24.6,11.6 Q32,5.4 39.4,11.6 Q38,8.6 32,8.4 Q26,8.6 24.6,11.6 Z" fill={p.tint} {...S} />
+        <path d="M22.8,16 Q22.6,12 24.6,11.6 L26,14 Q24,14.6 23.4,18 Z M41.2,16 Q41.4,12 39.4,11.6 L38,14 Q40,14.6 40.6,18 Z" fill={shade(p.skin, 0.12)} />
+        {line('M27,8.8 Q32,7 37,8.8', 0.7, shade(p.tint, 0.4))}
+        <rect x="39.4" y="22.4" width="3" height="2.6" rx="1" fill={p.trim} {...S} strokeWidth={0.9} transform="rotate(-18 40.9 23.7)" />
+        {line('M41,26 L42.6,40 M40,27 L41.2,41', 0.6, shade(p.tint, 0.45))}
+      </>
+    ),
+  },
+);
+HEADS.myrmids.push(
+  {
+    tint: { pl: 'Muszla', en: 'Shell' }, tintDefault: '#f0c8b0',
+    front: (p) => (
+      <>
+        {fishFace(p)}
+        <path d="M22.5,13 Q22,2 32,1.6 Q42,2 41.5,13 Q32,9 22.5,13 Z" fill={p.tint} {...S} />
+        <path d="M32,2 Q37,5 33,8.4 Q29,9 29,5.4 Q30,3 32,4.4 M24.5,11 Q26,6 30,5 M39.5,11 Q38,6.4 35.6,5.6" fill="none" stroke={shade(p.tint, 0.45)} strokeWidth="0.9" strokeLinecap="round" />
+      </>
+    ),
+  },
+  {
+    tint: { pl: 'Macki', en: 'Tentacles' }, tintDefault: '#8a5ab0',
+    back: (p) => <path d="M21.5,14 Q18,22 19,30 Q20,35 23,33 Q22,25 24,18 Z M42.5,14 Q46,22 45,30 Q44,35 41,33 Q42,25 40,18 Z" fill={p.tintD} {...S} />,
+    front: (p) => (
+      <>
+        {fishFace(p)}
+        <path d="M22,14 Q21,5 32,5 Q43,5 42,14 Q38,9.6 32,9.8 Q26,9.6 22,14 Z" fill={p.tint} {...S} />
+        <path d="M24,11 Q20,20 22,30 Q23.6,34 25.6,31.6 Q24,24 26.4,14 Z M40,11 Q44,20 42,30 Q40.4,34 38.4,31.6 Q40,24 37.6,14 Z" fill={p.tint} {...S} />
+        {[[22.4, 20], [22.8, 25], [41.6, 20], [41.2, 25]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="0.7" fill={shade(p.tint, -0.4)} />)}
+      </>
+    ),
+  },
+);
+HEADS.sunborn.push(
+  {
+    tint: { pl: 'Diadem', en: 'Diadem' }, tintDefault: GOLD,
+    front: (p) => (
+      <>
+        {jackal(p)}
+        <path d="M24.2,12.4 Q32,6.6 39.8,12.4 L39.4,14.6 Q32,9.4 24.6,14.6 Z" fill={p.tint} {...S} strokeWidth={1.1} />
+        <path d="M32,6.2 L34,9 L32,11.6 L30,9 Z" fill="#3ac0c0" stroke={INK} strokeWidth="0.8" />
+      </>
+    ),
+  },
+  {
+    tint: { pl: 'Czub', en: 'Crest' }, tintDefault: '#2a5aa0',
+    front: (p) => (
+      <>
+        <path d="M28,10 L26,2.4 L30.6,7 L32,0.8 L33.4,7 L38,2.4 L36,10 Z" fill={p.tint} {...S} />
+        <path d="M23.5,16 Q23.5,8.6 32,8.6 Q40.5,8.6 40.5,16 Q40,21 36,22 L32,32.4 L28,22 Q24,21 23.5,16 Z" fill={p.skin} {...S} />
+        <path d="M29.6,21.4 Q32,34 34.4,21.4 Z" fill={shade(p.skin, 0.32)} {...S} strokeWidth={1} />
+        {line('M32,22 L32,30', 0.7, shade(p.skin, 0.5))}
+        <circle cx="28.5" cy="15" r="1.8" fill="#f6e8a0" stroke={INK} strokeWidth="0.8" />
+        <circle cx="35.5" cy="15" r="1.8" fill="#f6e8a0" stroke={INK} strokeWidth="0.8" />
+        <circle cx="28.5" cy="15" r="0.9" fill={p.eye} /><circle cx="35.5" cy="15" r="0.9" fill={p.eye} />
+      </>
+    ),
+  },
+);
+HEADS.keepers.push(
+  {
+    tint: { pl: 'Cierń', en: 'Thorns' }, tintDefault: '#6a4a2a',
+    front: (p) => (
+      <>
+        {spiritFace(p)}
+        <path d="M22.6,13 Q32,5.6 41.4,13 L40.6,15 Q32,9.6 23.4,15 Z" fill={p.tint} {...S} strokeWidth={1.1} />
+        {line('M24,8.6 L22.6,4 M28,6.6 L27,2 M36,6.6 L37,2 M40,8.6 L41.4,4', 1.1, p.tintD)}
+        {[[27, 7.2], [32, 5.8], [37, 7.2]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.5" fill="#b0324a" {...S} strokeWidth={0.8} />)}
+      </>
+    ),
+  },
+  {
+    tint: { pl: 'Liść', en: 'Leaf' }, tintDefault: '#3a8a3a',
+    front: (p) => (
+      <>
+        {spiritFace(p)}
+        <path d="M13,10 Q22,-1 32,6 Q42,-1 51,10 Q42,14 32,10 Q22,14 13,10 Z" fill={p.tint} {...S} />
+        {line('M32,6 L32,10 M20,8 L26,10.4 M44,8 L38,10.4', 0.8, p.tintD)}
+      </>
+    ),
+  },
+);
+HEADS.flintborn.push(
+  {
+    tint: { pl: 'Kryształy', en: 'Crystals' }, tintDefault: '#7af0ff',
+    front: (p) => (
+      <>
+        {stoneFace(p)}
+        <path d="M24,8 L26,0.6 L28.6,7.4 L30.6,-1 L32.6,7 L35.4,0 L37,7.6 L40,2 L40,8.4 Z" fill={p.tint} {...S} strokeWidth={1.1} />
+        {line('M26,0.8 L27,6 M30.6,-0.8 L31.4,5.6 M35.4,0.2 L35,6', 0.6, '#ffffff', 0.8)}
+      </>
+    ),
+  },
+  {
+    tint: { pl: 'Hełm', en: 'Helmet' }, tintDefault: '#8a6a3a',
+    front: (p) => (
+      <>
+        {stoneFace(p)}
+        <path d="M22.5,13 Q22.5,4 32,4 Q41.5,4 41.5,13 L40.6,14.6 L23.4,14.6 Z" fill={p.tint} {...S} />
+        <circle cx="27.6" cy="9.4" r="3.4" fill="#cfe8f0" stroke={INK} strokeWidth="1" /><circle cx="36.4" cy="9.4" r="3.4" fill="#cfe8f0" stroke={INK} strokeWidth="1" />
+        <circle cx="27.6" cy="9.4" r="1.9" fill="#2a2a36" /><circle cx="36.4" cy="9.4" r="1.9" fill="#2a2a36" />
+        {line('M31,9.4 L33,9.4 M22.6,12 L41.4,12', 1.4, shade(p.tint, 0.4))}
+        {line('M26.6,8.4 l1,-0.8 M35.4,8.4 l1,-0.8', 0.6, '#fff')}
+      </>
+    ),
+  },
+);
+
 const LIPS = '#b8485a';
 const longHair = (p: Pal) => <path d="M22.5,16 Q20.5,31 23,36.5 L28,33.5 L36,33.5 L41,36.5 Q43.5,31 41.5,16 Z" fill={p.tintD} {...S} />;
 const lips = (y: number) => <path d={`M30,${y} Q32,${y - 0.8} 34,${y} Q32,${y + 2} 30,${y} Z`} fill={LIPS} />;
@@ -481,7 +672,7 @@ const FEM_FACE: Record<RaceId, ((head: number) => ReactNode) | null> = {
   flintborn: () => <>{lids(4, 16.6, 2)}{lips(21.1)}</>,
   sunborn: (head) => (
     <>
-      {[lids(4, 16.1, 2.1), lids(5, 16.6, 2.2), lids(4, 16.1, 2.1), lids(4.4, 16.2, 1.7), lids(3, 15.6, 1.5)][head] ?? null}
+      {[lids(4, 16.1, 2.1), lids(5, 16.6, 2.2), lids(4, 16.1, 2.1), lids(4.4, 16.2, 1.7), lids(3, 15.6, 1.5), lids(4, 16.1, 2.1), lids(3.5, 15, 1.7)][head] ?? null}
       {both(<>{line('M24.6,19.6 L24.6,22.4', 0.8, GOLD)}<path d="M24.6,22.2 L26,24.4 L24.6,26.6 L23.2,24.4 Z" fill="#3ac0c0" stroke={INK} strokeWidth="0.7" /></>)}
     </>
   ),
@@ -518,7 +709,7 @@ export function headTint(race: RaceId, head: number, female = false): { label: T
 /* ------------------------------------------------------------------------------------------ */
 
 const TORSO_PATH = 'M21.5,29.5 Q32,27 42.5,29.5 L41.5,45 L22.5,45 Z';
-const body = (fill: string) => <path d={TORSO_PATH} fill={fill} {...S} />;
+const body = (fill: string) => lit(TORSO_PATH, fill, shade(fill, 0.28), -2.2, -1.2);
 const SLEEVE = 'M21.5,29.8 Q16,30 15.6,35 L15.6,42.5 L21.2,42.5 L21.5,35 Z';
 const ROBE = 'M21.5,29.5 Q32,27 42.5,29.5 L44.4,52 Q32,54 19.6,52 Z';
 const belt = (y: number, fill = LEATHER, buckle = GOLD) => (
@@ -535,7 +726,7 @@ type Torso = {
   back?: (p: Pal) => ReactNode;
 };
 
-const plainSleeve = (p: Pal) => <path d={SLEEVE} fill={p.cloth} {...S} />;
+const plainSleeve = (p: Pal) => lit(SLEEVE, p.cloth, p.clothD, -1.3, -0.8);
 const linenSleeve = () => <path d={SLEEVE} fill={LINEN} {...S} />;
 const bareArm = (p: Pal) => <path d={SLEEVE} fill={p.skin} {...S} />;
 
@@ -780,9 +971,9 @@ const TORSO_KINDS: Record<RaceId, string[]> = {
 /* Legs: drawn for the left leg and mirrored; the trousers take the legwear colour              */
 /* ------------------------------------------------------------------------------------------ */
 
-const trousers = (p: Pal, to = 57) => <path d={`M22.6,44 L31.2,44 L30.8,${to} L23.6,${to} Z`} fill={p.leg} {...S} />;
+const trousers = (p: Pal, to = 57) => lit(`M22.6,44 L31.2,44 L30.8,${to} L23.6,${to} Z`, p.leg, p.legD, -1.4, -0.4);
 const shin = (fill: string, from: number, to = 57) => <path d={`M23.6,${from} L30.8,${from} L30.8,${to} L23.6,${to} Z`} fill={fill} {...S} />;
-const boot = (fill: string, top = 55, toe = 20.6) => <path d={`M23.4,${top} L31,${top} L31,61.4 L${toe},61.4 Q${toe - 0.4},57.6 23.4,57 Z`} fill={fill} {...S} />;
+const boot = (fill: string, top = 55, toe = 20.6) => lit(`M23.4,${top} L31,${top} L31,61.4 L${toe},61.4 Q${toe - 0.4},57.6 23.4,57 Z`, fill, shade(fill, 0.3), -1.2, -0.6);
 const pelvis = (p: Pal) => <path d="M22.4,42 L41.6,42 L41.8,47 L22.2,47 Z" fill={p.leg} {...S} />;
 
 type Legs = { leg: (p: Pal) => ReactNode; over?: (p: Pal) => ReactNode; back?: (p: Pal) => ReactNode };
@@ -1165,13 +1356,95 @@ const shield = <><path d="M8.5,32 L21,32 L21,40 Q21,46.5 14.75,49 Q8.5,46.5 8.5,
 /* The figure                                                                                   */
 /* ------------------------------------------------------------------------------------------ */
 
-function palette(race: RaceId, look: HeroLook, trim: string, headDefault?: string): Pal {
+function palette(race: RaceId, look: HeroLook, trim: string, headDefault?: string, profession?: ProfessionId): Pal {
   const d = RACE_DEFAULTS[race];
   const skin = look.skin ?? d.skin;
   const tint = look.hair ?? headDefault ?? d.hair;
   const cloth = look.cloth ?? d.cloth;
   const leg = look.legwear ?? d.legwear;
-  return { skin, skinD: shade(skin), tint, tintD: shade(tint, 0.3), cloth, clothD: shade(cloth, 0.3), leg, legD: shade(leg, 0.35), trim, eye: d.eye };
+  return { mood: (profession && MOODS[profession]) || 'sly', mark: look.mark ?? FACE_MARKS[look.face ?? 0]?.colour ?? '#c0392b', accent: look.accent ?? ACCESSORIES[look.acc ?? 0]?.colour ?? '#b8402f', skin, skinD: shade(skin), tint, tintD: shade(tint, 0.3), cloth, clothD: shade(cloth, 0.3), leg, legD: shade(leg, 0.35), trim, eye: look.eye ?? d.eye };
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Face marks and accessories: chosen in the creator for every race                              */
+/* ------------------------------------------------------------------------------------------ */
+
+/** Where the eyes sit on each race's face (and, for the Sunborn, on each of their five heads). */
+const EYE_AT: Record<RaceId, { l: number; r: number; y: number }[]> = {
+  humans: [{ l: 28.4, r: 35.6, y: 18 }],
+  nomads: [{ l: 28.4, r: 35.6, y: 18 }],
+  myrmids: [{ l: 27.6, r: 36.4, y: 16.8 }],
+  keepers: [{ l: 28.4, r: 35.6, y: 18 }],
+  flintborn: [{ l: 28, r: 36, y: 17.4 }],
+  sunborn: [{ l: 28, r: 36, y: 16.5 }, { l: 27, r: 37, y: 17 }, { l: 28, r: 36, y: 16.5 }, { l: 27.6, r: 36.4, y: 16.6 }, { l: 29, r: 35, y: 16 }, { l: 28, r: 36, y: 16.5 }, { l: 28.5, r: 35.5, y: 15 }],
+};
+const MARK_INK = '#1a1a22';
+function faceMark(race: RaceId, head: number, mark: number, p: Pal): ReactNode {
+  if (!mark) return null;
+  const at = EYE_AT[race][head] ?? EYE_AT[race][0]!;
+  const { l, r, y } = at;
+  switch (mark) {
+    case 1: // scar from the brow down across the left eye to the cheek
+      return <>{line(`M${l - 2.6},${y - 5.2} L${l + 2.4},${y + 5}`, 1.2, '#7a2a2a')}{line(`M${l - 1.9},${y - 1.6} l-1.4,1 M${l - 0.6},${y + 0.8} l-1.4,1 M${l + 0.7},${y + 3.2} l-1.4,1`, 0.8, '#7a2a2a')}</>;
+    case 2: // patch over the right eye, strap across the brow
+      return (
+        <>
+          {line(`M${r + 3.4},${y - 2.6} L${r + 5.2},${y - 5.6}`, 1.1, MARK_INK)}
+          {line(`M${r - 3},${y - 1.8} L${l - 5.5},${y - 7.2}`, 1.1, MARK_INK)}
+          <ellipse cx={r} cy={y + 0.2} rx="3" ry="2.7" fill={MARK_INK} stroke={INK} strokeWidth="0.8" />
+          {line(`M${r - 1.4},${y - 0.7} L${r + 1.2},${y + 1.2}`, 0.6, '#5a5a6a')}
+        </>
+      );
+    case 3: // two slanted bars on each cheek, and a bar over the bridge of the nose
+      return <>{([[l, 1], [r, -1]] as const).map(([x, d]) => <g key={d}>{line(`M${x - 2.4 * d},${y + 3} L${x + 1.6 * d},${y + 5.2}`, 1.5, p.mark)}{line(`M${x - 2.8 * d},${y + 5.4} L${x + 1 * d},${y + 7.4}`, 1.3, p.mark)}</g>)}{line(`M${l + 2.4},${y - 0.2} L${r - 2.4},${y - 0.2}`, 1.2, p.mark, 0.9)}</>;
+    case 4: // freckles
+      return <>{[[-5.6, 3], [-3.8, 4.8], [-2, 3.2], [2, 3.2], [3.8, 4.8], [5.6, 3], [-0.7, 1.6], [0.9, 2.2]].map(([dx, dy], i) => <circle key={i} cx={32 + dx! * 0.95} cy={y + dy!} r="0.5" fill={shade(p.skin, 0.42)} />)}</>;
+    case 5: // a rune that glows on the brow
+      return <><circle cx="32" cy={y - 6.2} r="3" fill={p.mark} opacity="0.28" />{line(`M32,${y - 8.2} L32,${y - 4.2} M30.2,${y - 6.8} L33.8,${y - 5.4} M33.8,${y - 6.8} L30.2,${y - 5.4}`, 0.95, p.mark)}</>;
+    default:
+      return null;
+  }
+}
+const LEATHER_L = '#9a6234';
+/** Parts of an accessory that sit behind the body. */
+function accBack(acc: number, p: Pal): ReactNode {
+  switch (acc) {
+    case 2: {
+      const d = 'M21.5,29 Q11,41 11.6,57 Q32,61 52.4,57 Q53,41 42.5,29 Z';
+      return <>{lit(d, p.accent, shade(p.accent, 0.3), -2.4, -1)}{line('M13.2,53.6 Q32,57.6 50.8,53.6', 0.8, shade(p.accent, 0.5), 0.8)}{line('M16,40 Q14.8,47 15.4,53 M48,40 Q49.2,47 48.6,53', 0.7, shade(p.accent, 0.45), 0.7)}</>;
+    }
+    case 4:
+      return <><rect x="19" y="24.6" width="26" height="5.6" rx="2.8" fill="#8a6a3a" {...S} /><circle cx="19.6" cy="27.4" r="2.8" fill="#a98450" {...S} strokeWidth={1} /><circle cx="44.4" cy="27.4" r="2.8" fill="#8a6a3a" {...S} strokeWidth={1} />{line('M27,24.8 L27,30 M37,24.8 L37,30', 0.9, LEATHER_D)}</>;
+    default:
+      return null;
+  }
+}
+/** Parts of an accessory that lie over the clothes. */
+function accFront(acc: number, p: Pal): ReactNode {
+  switch (acc) {
+    case 1: {
+      const knot = 'M26.4,26.6 Q32,30.6 37.6,26.6 L38.6,30.4 Q32,34.2 25.4,30.4 Z';
+      const tail = 'M35.4,30.6 L41,32 L42.4,41.4 L37.6,40.2 Z';
+      return <>{lit(knot, p.accent, shade(p.accent, 0.3), -1.6, -1)}{lit(tail, p.accent, shade(p.accent, 0.3), -1.2, -0.8)}{line('M38.4,33 L40.4,33.4 M38.8,36 L40.8,36.4', 0.7, shade(p.accent, 0.5), 0.8)}{line('M37.8,40.4 l0.4,1.8 M39.6,40.9 l0.3,1.8 M41.2,41.3 l0.2,1.6', 0.8)}</>;
+    }
+    case 3:
+      return (
+        <>
+          <path d="M22.4,29.8 L26.2,29.6 L41.4,43.2 L37.8,44.4 Z" fill={LEATHER_L} {...S} strokeWidth={1.1} />
+          <rect x="33.6" y="39.6" width="4.4" height="4.8" rx="1" fill={LEATHER} {...S} strokeWidth={1} transform="rotate(-8 35.8 42)" />
+          <rect x="38.6" y="40.6" width="3.6" height="4" rx="1" fill={LEATHER_D} {...S} strokeWidth={1} transform="rotate(-8 40.4 42.6)" />
+          <rect x="27.4" y="32" width="2.4" height="2.4" rx="0.5" fill={GOLD} stroke={INK} strokeWidth="0.7" transform="rotate(42 28.6 33.2)" />
+        </>
+      );
+    case 4:
+      return <>{line('M25.4,29.2 L26.2,42 M38.6,29.2 L37.8,42', 1.7, INK)}{line('M25.4,29.2 L26.2,42 M38.6,29.2 L37.8,42', 0.9, LEATHER_L)}{line('M25.9,36 L38.1,36', 1.4, INK)}{line('M25.9,36 L38.1,36', 0.6, LEATHER_L)}<rect x="30.6" y="34.8" width="2.8" height="2.4" rx="0.5" fill={GOLD} stroke={INK} strokeWidth="0.6" /></>;
+    case 5: {
+      const d = 'M19.6,31.8 Q18,27.4 23,27.4 Q27,24.8 32,26.4 Q37,24.8 41,27.4 Q46,27.4 44.4,31.8 Q42.4,34.8 40,33.2 Q38,36 35,34.2 Q32,36.4 29,34.2 Q26,36 24,33.2 Q21.6,34.8 19.6,31.8 Z';
+      return <>{lit(d, p.accent, shade(p.accent, 0.28), -2, -1.2)}{line('M22.6,30 l1.2,2 M26,29 l1,2.4 M29.6,31 l0.6,2.4 M34.4,31 l-0.6,2.4 M38,29 l-1,2.4 M41.4,30 l-1.2,2', 0.7, shade(p.accent, 0.5), 0.8)}</>;
+    }
+    default:
+      return null;
+  }
 }
 
 const HeroSvg = memo(function HeroSvg({ race, profession, look, gear, stride }: { race: RaceId; profession?: ProfessionId; look: HeroLook; gear?: Gear; stride: boolean }) {
@@ -1180,13 +1453,17 @@ const HeroSvg = memo(function HeroSvg({ race, profession, look, gear, stride }: 
   const head = headOf(race, look.head, female);
   const torso = TORSO[TORSO_KINDS[race][look.torso] ?? TORSO_KINDS[race][0]!]!;
   const legs = LEGS[LEG_KINDS[race][look.legs] ?? LEG_KINDS[race][0]!]!;
-  const p = palette(race, look, prof?.trim ?? '#c8b070', head.tintDefault);
+  const p = palette(race, look, prof?.trim ?? '#c8b070', head.tintDefault, profession);
   const held = gear ? WEAPON_ITEM[gear.weapon] ?? prof?.item : prof?.item;
   const leftLeg = legs.leg(p);
+  const acc = look.acc ?? 0;
+  const back = accBack(acc, p);
   return (
     <>
+      <ellipse cx="32" cy="61.8" rx="15" ry="2.3" fill={INK} opacity="0.26" />
       {legs.back?.(p)}
       {female ? <g transform={SLIM}>{torso.back?.(p)}</g> : torso.back?.(p)}
+      {back && (female ? <g transform={SLIM}>{back}</g> : back)}
       {head.back?.(p)}
       <g transform={stride ? 'rotate(9 27 45)' : undefined}>{leftLeg}</g>
       <g transform={stride ? `${MIRROR} rotate(9 27 45)` : MIRROR}>{leftLeg}</g>
@@ -1199,8 +1476,10 @@ const HeroSvg = memo(function HeroSvg({ race, profession, look, gear, stride }: 
         {female && race === 'sunborn' && necklace}
         {both(<>{torso.sleeve(p)}<circle cx="18.4" cy="44.4" r="2.7" fill={p.skin} {...S} strokeWidth={1.2} /></>)}
       </g>
+      {acc > 0 && <g transform={female ? SLIM : undefined}>{accFront(acc, p)}</g>}
       {head.front(p)}
       {female && FEM_FACE[race]?.(look.head)}
+      {faceMark(race, look.head, look.face ?? 0, p)}
       <g transform={female ? SLIM : undefined}>
         {held && ITEMS[held](p)}
         {held && held !== 'bow' && held !== 'longBow' && held !== 'daggers' && <circle cx="45.6" cy="44.4" r="2.7" fill={p.skin} {...S} strokeWidth={1.2} />}

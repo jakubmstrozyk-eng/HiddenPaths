@@ -440,7 +440,15 @@ function Traveller({ x, kind }: { x: number; kind: 'hood' | 'dwarf' | 'elf' }) {
         <path d={`M${x - 12} 186 Q${x} 170 ${x + 12} 186 Z`} fill="#6a6a74" stroke={OUT} strokeWidth={1} />
       </>}
       {kind === 'elf' && <path d={`M${x - 13} 200 Q${x - 15} 176 ${x} 177 Q${x + 15} 176 ${x + 13} 200 L${x + 9} 186 Q${x} 182 ${x - 9} 186 Z`} fill="#e8d27a" stroke={OUT} strokeWidth={1} />}
-      <circle cx={x - 4} cy={191} r={1.3} fill={OUT} /><circle cx={x + 4} cy={191} r={1.3} fill={OUT} />
+      <path d={`M${x + 2} 218 Q${x + 16} 214 ${x + 17} 236 L${x + 5} 236 Z`} fill="#000" opacity={0.2} />
+      <path d={`M${x - 16} 232 L${x + 16} 232`} stroke={OUT} strokeOpacity={0.45} strokeWidth={2} />
+      <rect x={x - 3} y={229.6} width={6} height={5} rx={1} fill="#e2b23a" stroke={OUT} strokeWidth={0.8} />
+      <path d={`M${x + 4} 180 Q${x + 12} 188 ${x + 6} 200 Q${x + 9} 188 ${x + 4} 180 Z`} fill="#000" opacity={0.14} />
+      <path d={`M${x - 7} 187 L${x - 2} 188 M${x + 7} 187 L${x + 2} 188`} stroke={OUT} strokeWidth={1.1} strokeLinecap="round" />
+      <path d={`M${x} 192 L${x - 1.6} 196 L${x + 1.4} 196`} fill="none" stroke={OUT} strokeOpacity={0.5} strokeWidth={0.9} strokeLinejoin="round" />
+      <path d={`M${x - 3} 199 Q${x} 201 ${x + 3} 199`} fill="none" stroke={OUT} strokeWidth={1} strokeLinecap="round" />
+      <circle cx={x - 4} cy={191} r={1.5} fill={OUT} /><circle cx={x + 4} cy={191} r={1.5} fill={OUT} />
+      <circle cx={x - 4.5} cy={190.4} r={0.5} fill="#fff" /><circle cx={x + 3.5} cy={190.4} r={0.5} fill="#fff" />
     </g>
   );
 }
@@ -550,7 +558,14 @@ function Inn({ chosen, onPick }: Pick) {
         <circle cx={118} cy={98} r={13} fill="#e0b088" stroke={OUT} strokeWidth={1.2} />
         <path d="M106 92 q12 -14 24 0 q-2 -10 -12 -10 q-10 0 -12 10 Z" fill="#5a3a22" />
         <path d="M110 104 q8 6 16 0 q-4 3 -8 2 q-4 1 -8 -2 Z" fill="#5a3a22" />
-        <circle cx={113} cy={97} r={1.3} fill={OUT} /><circle cx={123} cy={97} r={1.3} fill={OUT} />
+        <path d="M124 86 Q134 94 128 108 Q130 94 124 86 Z" fill="#000" opacity={0.14} />
+        <path d="M106 100 Q106 106 110 108 M130 100 Q130 106 126 108" stroke="#c08a62" strokeWidth={2.4} strokeLinecap="round" fill="none" opacity={0.7} />
+        <path d="M108 93 L114 94.6 M128 93 L122 94.6" stroke={OUT} strokeWidth={1.8} strokeLinecap="round" />
+        <path d="M118 98 L116.4 102 L119.6 102" fill="none" stroke={OUT} strokeOpacity={0.45} strokeWidth={1} strokeLinejoin="round" />
+        <circle cx={113} cy={97.4} r={1.7} fill={OUT} /><circle cx={123} cy={97.4} r={1.7} fill={OUT} />
+        <circle cx={112.4} cy={96.6} r={0.6} fill="#fff" /><circle cx={122.4} cy={96.6} r={0.6} fill="#fff" />
+        <path d="M118 112 Q128 114 140 150 L132 150 Q128 128 118 112 Z" fill="#000" opacity={0.18} />
+        <path d="M108 124 L128 124" stroke="#a89878" strokeWidth={1.4} />
         <path d="M136 130 q8 2 6 14" stroke="#e0b088" strokeWidth={6} strokeLinecap="round" fill="none" />
         {/* Counter */}
         <rect x={6} y={148} width={174} height={10} fill="#a0703e" stroke="#2a1a0c" strokeWidth={1.5} />

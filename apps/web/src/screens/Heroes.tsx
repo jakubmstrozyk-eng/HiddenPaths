@@ -7,7 +7,7 @@ import {
   ATTRIBUTES, GIFT_CARDS, CLOTH_COLOURS, DEFAULT_DICE, DEFAULT_LOOK, DICE_STYLES, HAIR_COLOURS, LEGWEAR_COLOURS, LOOK_OPTIONS, isFemale, lookName, SKIN_TONES, MISSIONS, PROFESSIONS, RACES, ITEMS, STARTING_WEAPON,
   type Attribute, type DiceLook, type HeroLook, type HeroSex, type ProfessionId, type RaceId,
 } from '@hp/content';
-import { professionWeapon } from '@hp/content';
+import { professionWeapon, HEAD_OPTIONS, ACC_OPTIONS, ACCESSORIES, ACCENT_COLOURS, EYE_COLOURS, FACE_MARKS, FACE_OPTIONS, MARK_COLOURS } from '@hp/content';
 import {
   BONUS_POINTS, LEVEL_XP, earnedTitles, wornTitle, MISSIONS_KEPT, Rng, careerProgress, heroVows, summarize, drawMissionChoices, missionGoal, type SizePreset, heroFits, seedFromString, validateHero, type Hero,
   dailyGold, dailyXp, dailyConfig, dailyDone,
@@ -437,7 +437,7 @@ function Parchment({ onDone }: { onDone: () => void }) {
 
 const PART_KEY = { head: 'lookHead', torso: 'lookTorso', legs: 'lookLegs' } as const;
 
-type ColourKey = 'skin' | 'hair' | 'cloth' | 'legwear';
+type ColourKey = 'skin' | 'hair' | 'cloth' | 'legwear' | 'mark' | 'accent' | 'eye';
 /** The look with this colour, or without it (back to the race's own) when it is the race's own. */
 function withColour(look: HeroLook, key: ColourKey, colour: string | null): HeroLook {
   const { [key]: _drop, ...rest } = look;
@@ -445,7 +445,17 @@ function withColour(look: HeroLook, key: ColourKey, colour: string | null): Hero
 }
 
 /** One line of the appearance: the part's name, its option and, beside it, its colour. */
-function LookPart({ label, children }: { label: string; children: React.ReactNode }) {
+function LookPart({ label, children, shut, summary, onToggle }: { label: string; children: React.ReactNode; shut?: boolean; summary?: React.ReactNode; onToggle?: () => void }) {
+  const { tx } = useT();
+  if (shut) {
+    return (
+      <button type="button" className="look-part look-part-shut" aria-expanded="false" aria-label={`${label}: ${tx({ pl: 'rozwiń', en: 'expand' })}`} onClick={onToggle}>
+        <span className="look-label">{label}</span>
+        <span className="look-summary">{summary}</span>
+        <span className="look-chevron" aria-hidden="true">▾</span>
+      </button>
+    );
+  }
   return (
     <div className="look-part">
       <span className="look-label">{label}</span>
@@ -453,6 +463,8 @@ function LookPart({ label, children }: { label: string; children: React.ReactNod
     </div>
   );
 }
+/** A small round chip showing a chosen colour in a collapsed section. */
+const Dot = ({ colour }: { colour: string }) => <i className="look-dot" style={{ background: colour }} />;
 
 /** A row of colours, the first being the race's (or the part's) own. */
 function Swatches({ colours, base, value, onPick, label }: { colours: string[]; base: string; value?: string; onPick: (c: string | null) => void; label: string }) {
@@ -501,6 +513,9 @@ function CreateHero({ store, mode: presetMode, multiAllowed, onBack, onSaved, on
   const [race, setRace] = useState<RaceId>('keepers');
   const [profession, setProfession] = useState<ProfessionId>('wraith');
   const [look, setLook] = useState<HeroLook>(DEFAULT_LOOK);
+  /** Appearance sections the player has settled on: they fold to one line and open again on tap. */
+  const [shut, setShut] = useState<Record<string, boolean>>({});
+  const fold = (id: string, v = true) => setShut((o) => ({ ...o, [id]: v }));
   const female = isFemale(look);
   useEffect(() => onFemale(female), [female, onFemale]);
   const [bonus, setBonus] = useState<Record<Attribute, number>>({ dex: 0, cha: 0, str: 0, wil: 0, int: 0, com: 0 });
@@ -607,11 +622,11 @@ function CreateHero({ store, mode: presetMode, multiAllowed, onBack, onSaved, on
               <HeroArt race={race} profession={profession} look={look} size={220} />
             </div>
             <div className="look-options">
-              <LookPart label={tx({ pl: 'Płeć', en: 'Sex' })}>
+              <LookPart label={tx({ pl: 'Płeć', en: 'Sex' })} shut={shut.sex} onToggle={() => fold('sex', false)} summary={tx(SEXES.find((x) => x.id === (look.sex ?? 'm'))!.name)}>
                 <div className="choices sex-choice" role="group" aria-label={tx({ pl: 'Płeć', en: 'Sex' })}>
                   {SEXES.map((x) => (
                     <button key={x.id} className={`choice ${(look.sex ?? 'm') === x.id ? 'active' : ''}`} aria-pressed={(look.sex ?? 'm') === x.id}
-                      onClick={() => { const { sex: _s, ...rest } = look; setLook(x.id === 'f' ? { ...rest, sex: 'f' } : rest); }}>
+                      onClick={() => { const { sex: _s, ...rest } = look; setLook(x.id === 'f' ? { ...rest, sex: 'f' } : rest); fold('sex'); }}>
                       <strong>{tx(x.name)}</strong>
                     </button>
                   ))}
@@ -627,26 +642,53 @@ function CreateHero({ store, mode: presetMode, multiAllowed, onBack, onSaved, on
                 ))}
               </div>
               <h3>{t('looks')}</h3>
-              <LookPart label={tx({ pl: 'Skóra', en: 'Skin' })}>
-                <Swatches colours={SKIN_TONES[race]} base={RACE_DEFAULTS[race].skin} value={look.skin} onPick={(c) => setLook(withColour(look, 'skin', c))} label={tx({ pl: 'Kolor skóry', en: 'Skin colour' })} />
+              <LookPart label={tx({ pl: 'Skóra', en: 'Skin' })} shut={shut.skin} onToggle={() => fold('skin', false)} summary={<Dot colour={look.skin ?? RACE_DEFAULTS[race].skin} />}>
+                <Swatches colours={SKIN_TONES[race]} base={RACE_DEFAULTS[race].skin} value={look.skin} onPick={(c) => { setLook(withColour(look, 'skin', c)); fold('skin'); }} label={tx({ pl: 'Kolor skóry', en: 'Skin colour' })} />
               </LookPart>
               {(['head', 'torso', 'legs'] as const).map((part) => {
                 const colour = part === 'head' ? headTint(race, look.head, female) : part === 'torso'
                   ? { label: { pl: 'Kolor stroju', en: 'Clothes colour' }, colour: RACE_DEFAULTS[race].cloth }
                   : { label: { pl: 'Kolor spodni', en: 'Trousers colour' }, colour: RACE_DEFAULTS[race].legwear };
                 const key = part === 'head' ? 'hair' : part === 'torso' ? 'cloth' : 'legwear';
+                const count = part === 'head' ? HEAD_OPTIONS : LOOK_OPTIONS;
                 const list = part === 'head' ? HAIR_COLOURS : part === 'torso' ? CLOTH_COLOURS : LEGWEAR_COLOURS;
                 return (
-                  <LookPart key={part} label={t(PART_KEY[part])}>
+                  <LookPart key={part} label={t(PART_KEY[part])} shut={shut[part]} onToggle={() => fold(part, false)} summary={<>{tx(lookName(race, part, look[part], look.sex))}{colour && <Dot colour={look[key] ?? colour.colour} />}</>}>
                     <div className="look-cycle">
-                      <button aria-label={`← ${t(PART_KEY[part])}`} onClick={() => setLook({ ...look, [part]: (look[part] + LOOK_OPTIONS - 1) % LOOK_OPTIONS })}>‹</button>
-                      <b>{tx(lookName(race, part, look[part], look.sex))} <small className="look-count">{look[part] + 1}/{LOOK_OPTIONS}</small></b>
-                      <button aria-label={`→ ${t(PART_KEY[part])}`} onClick={() => setLook({ ...look, [part]: (look[part] + 1) % LOOK_OPTIONS })}>›</button>
+                      <button aria-label={`← ${t(PART_KEY[part])}`} onClick={() => setLook({ ...look, [part]: (look[part] + count - 1) % count })}>‹</button>
+                      <b>{tx(lookName(race, part, look[part], look.sex))} <small className="look-count">{look[part] + 1}/{count}</small></b>
+                      <button aria-label={`→ ${t(PART_KEY[part])}`} onClick={() => setLook({ ...look, [part]: (look[part] + 1) % count })}>›</button>
                     </div>
                     {colour && (
                       <div className="look-tint">
                         <small>{tx(colour.label)}</small>
-                        <Swatches colours={list} base={colour.colour} value={look[key]} onPick={(c) => setLook(withColour(look, key, c))} label={tx(colour.label)} />
+                        <Swatches colours={list} base={colour.colour} value={look[key]} onPick={(c) => { setLook(withColour(look, key, c)); fold(part); }} label={tx(colour.label)} />
+                      </div>
+                    )}
+                  </LookPart>
+                );
+              })}
+              <h3>{tx({ pl: 'Twarz i dodatki', en: 'Face and extras' })}</h3>
+              <LookPart label={tx({ pl: 'Oczy', en: 'Eyes' })} shut={shut.eye} onToggle={() => fold('eye', false)} summary={<Dot colour={look.eye ?? RACE_DEFAULTS[race].eye} />}>
+                <Swatches colours={EYE_COLOURS} base={RACE_DEFAULTS[race].eye} value={look.eye} onPick={(c) => { setLook(withColour(look, 'eye', c)); fold('eye'); }} label={tx({ pl: 'Kolor oczu', en: 'Eye colour' })} />
+              </LookPart>
+              {([
+                { key: 'face', label: { pl: 'Znak na twarzy', en: 'Face mark' }, list: FACE_MARKS, count: FACE_OPTIONS, colourKey: 'mark', colours: MARK_COLOURS, colourLabel: { pl: 'Kolor barwy lub runy', en: 'Paint or rune colour' } },
+                { key: 'acc', label: { pl: 'Dodatek', en: 'Extra' }, list: ACCESSORIES, count: ACC_OPTIONS, colourKey: 'accent', colours: ACCENT_COLOURS, colourLabel: { pl: 'Kolor dodatku', en: 'Extra colour' } },
+              ] as const).map((o) => {
+                const at = look[o.key] ?? 0;
+                const def = o.list[at]!.colour;
+                return (
+                  <LookPart key={o.key} label={tx(o.label)} shut={shut[o.key]} onToggle={() => fold(o.key, false)} summary={<>{tx(o.list[at]!.name)}{def && <Dot colour={look[o.colourKey] ?? def} />}</>}>
+                    <div className="look-cycle">
+                      <button aria-label={`← ${tx(o.label)}`} onClick={() => setLook({ ...look, [o.key]: (at + o.count - 1) % o.count })}>‹</button>
+                      <b>{tx(o.list[at]!.name)} <small className="look-count">{at + 1}/{o.count}</small></b>
+                      <button aria-label={`→ ${tx(o.label)}`} onClick={() => setLook({ ...look, [o.key]: (at + 1) % o.count })}>›</button>
+                    </div>
+                    {def && (
+                      <div className="look-tint">
+                        <small>{tx(o.colourLabel)}</small>
+                        <Swatches colours={[...o.colours]} base={def} value={look[o.colourKey]} onPick={(c) => { setLook(withColour(look, o.colourKey, c)); fold(o.key); }} label={tx(o.colourLabel)} />
                       </div>
                     )}
                   </LookPart>
