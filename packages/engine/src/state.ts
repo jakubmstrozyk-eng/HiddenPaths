@@ -55,6 +55,11 @@ export interface PlayerState {
    * or when they try to leave or end the round without one (Jacob, 2026-11-28). Missing in older saves.
    */
   eventDue?: number | null;
+  /**
+   * The camp the hero asked for as their first action on a new fragment: the card was drawn instead, and once
+   * it is over the camp happens by itself (Jacob, 2026-12-11). Dropped when the hero is carried off, dies or cannot camp.
+   */
+  campAfter?: { action: Extract<Action, { type: 'camp' }>; cell: number } | null;
   combat: CombatState | null;
   /** Carries the Stone of Beginnings back to a city. */
   hasStone: boolean;
