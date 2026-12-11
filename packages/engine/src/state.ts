@@ -1,3 +1,4 @@
+import type { Goods, Offer } from './meeting';
 import type { ArmourSlot, Attribute, Attributes, TerrainAction, Text } from '@hp/content';
 import type { Character } from './character';
 import type { CombatEvent, CombatMove, CombatResult, CombatState } from './combat';
@@ -128,6 +129,9 @@ export type LogEntry =
   /** A game mode's own moment (Jacob, 2026-12-04): a Shard found, a Trace, the Beast shown, the merchant met, the Dark closing in. `n` and `cell` say which. */
   | { type: 'mode'; player: string; what: ModeEvent; n?: number; cell?: number }
   | { type: 'timedOut'; player: string }
+  /** Trades between heroes on one fragment (Jacob, 2026-12-11). */
+  | { type: 'offered'; player: string; to: string; offer: number }
+  | { type: 'offerAnswered'; player: string; from: string; offer: number; accepted: boolean }
   /** A skill card was used or fired: `ok` says whether it worked, `roll` is its d6 or test roll. */
   | { type: 'card'; player: string; card: string; ok?: boolean; roll?: number; amount?: number }
   | { type: 'turnEnded'; player: string; next: string; round: number }
@@ -176,6 +180,11 @@ export type LogEntry =
   | ({ player: string } & TerrainOutcome);
 
 export interface GameState {
+  /** Pairs of heroes (`a|b`, sorted) who have stood on one fragment: until then they are hidden from each other (Jacob, 2026-12-11). */
+  met?: string[];
+  /** Trades offered between heroes on one fragment, waiting for an answer. */
+  offers?: Offer[];
+  offerSeq?: number;
   seed: string;
   rng: number;
   config: GameConfig;
@@ -271,6 +280,9 @@ export type Action =
    * Does nothing when no card waits (Jacob, 2026-12-04).
    */
   | { type: 'settle' }
+  /** A trade offered to a hero on the same fragment; they answer it in their own turn (Jacob, 2026-12-11). */
+  | { type: 'offer'; to: string; give: Goods; want: Goods }
+  | { type: 'answerOffer'; offer: number; accept: boolean }
   | { type: 'endTurn' };
 
 export interface NewPlayer {

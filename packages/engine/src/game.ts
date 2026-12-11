@@ -22,6 +22,7 @@ import type { GameMap } from './mapgen';
 import { coverForgotten, deplete, renewForRebirth, DEPLETING_ACTIONS } from './tiles';
 import { availableTerrainActions, clearRetry, effectBonus, heroTest, isWater, runTerrainAction } from './terrain';
 import { ENDS_ROUND, startSpeed } from './cardsHigh';
+import { answerOffer, makeOffer, noteMeetings, offersFor, together } from './meeting';
 import { bountyAt, canTakeQuest, dropQuest, handInQuest, offeredQuests, pinBoard, progressQuests, questsToHandIn, takeQuest } from './quests';
 import {
   availableServices, buy, buyPrice, canSmelt, mysticStock, portalTargets, reinforce, reinforceSlots, sell, sellPrice, shopStock, smelt, useService, usePortal,
@@ -198,6 +199,11 @@ export function legalActions(state: GameState, playerId: string): Action[] {
     return [...(hiddenHere(player) ? options : [...options, ...playableCards(state, player).map((card): Action => ({ type: 'card', card }))]), ...gearActions(player)];
   }
   const actions: Action[] = [];
+  // Trades offered by a hero on this fragment wait for an answer (Jacob, 2026-12-11).
+  for (const o of offersFor(state, player.id)) {
+    const from = state.players.find((p) => p.id === o.from);
+    if (from && together(player, from)) actions.push({ type: 'answerOffer', offer: o.id, accept: true }, { type: 'answerOffer', offer: o.id, accept: false });
+  }
   if (isOutside(player)) {
     for (const side of SIDES) {
       if (canStep(state, player)) actions.push({ type: 'enter', side });
@@ -628,6 +634,16 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
     case 'settle':
       if (eventDueHere(player)) drawDueEvent(state, player, rng);
       break;
+    case 'offer': {
+      const offer = makeOffer(state, player, action.to, action.give, action.want);
+      log(state, { type: 'offered', player: player.id, to: offer.to, offer: offer.id });
+      break;
+    }
+    case 'answerOffer': {
+      const offer = answerOffer(state, player, action.offer, !!action.accept);
+      log(state, { type: 'offerAnswered', player: player.id, from: offer.from, offer: offer.id, accepted: !!action.accept });
+      break;
+    }
     default:
       throw new EngineError('action.unknown', 'Unknown action.');
   }
@@ -790,6 +806,12 @@ function readBook(state: GameState, player: PlayerState, rng: Rng, id: string) {
 
 /** Death, the Stone of Beginnings, the Fountain of rebirth and the win conditions. */
 function afterAction(state: GameState, player: PlayerState) {
+  afterActionInner(state, player);
+  // Meetings and lapsed trades, once the hero is where the step left them (Jacob, 2026-12-11).
+  noteMeetings(state);
+}
+
+function afterActionInner(state: GameState, player: PlayerState) {
   trimMeals(player);
   if (player.character.vitality <= 0) respawn(state, player);
   // Carried off the fragment (death, a push, a portal): its card is not drawn any more.

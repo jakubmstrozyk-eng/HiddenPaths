@@ -81,6 +81,8 @@ export interface GameView {
   invite: string | null;
   state: GameState | null;
   players: { userId: string; name: string; seat: number; status: string; hero: string; race: string }[];
+  /** In-game chat the player wrote or heard (heroes on one fragment). */
+  chat?: { id: string; from: string; to: string[]; cell: number; round: number; body: string; at: string }[];
 }
 
 export interface NakamaEntry {
@@ -125,6 +127,8 @@ export const api = {
     call<{ id: string; code?: string }>('POST', '/games', { config, heroId, missions, maxPlayers, seed }),
   joinWithHero: (code: string, heroId: string, missions: string[]) =>
     call<{ id: string }>('POST', `/invites/${encodeURIComponent(code)}/join`, { heroId, missions }),
+  chat: (id: string) => call<{ chat: NonNullable<GameView['chat']> }>('GET', `/games/${id}/chat`),
+  say: (id: string, body: string) => call<{ message: unknown }>('POST', `/games/${id}/chat`, { body }),
   nakama: () => call<NakamaList>('GET', '/nakama'),
   nakamaAdd: (by: { code?: string; userId?: string }) => call<{ status: 'pending' | 'accepted' }>('POST', '/nakama', by),
   nakamaAccept: (userId: string) => call('POST', `/nakama/${userId}/accept`, {}),

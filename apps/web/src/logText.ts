@@ -276,6 +276,10 @@ export function describe(e: LogEntry, { t, tx, locale }: T): string | null {
         case 'story': return e.ok ? (pl ? 'Podróżni słuchają z zapartym tchem. Gospodarz stawia kolację.' : 'The travellers hang on every word. The host stands you dinner.') : (pl ? 'Opowieść nie porwała słuchaczy.' : 'The tale did not catch on.');
         default: return null;
       }
+    case 'offered':
+      return pl ? 'Propozycja wymiany wysłana' : 'Trade offered';
+    case 'offerAnswered':
+      return e.accepted ? (pl ? 'Wymiana zawarta' : 'Trade made') : (pl ? 'Wymiana odrzucona' : 'Trade declined');
     case 'hungry':
       return pl ? `Głód: ${e.rounds} rund bez jedzenia${e.vitalityLost ? `, −${e.vitalityLost} Żyw.` : ''}` : `Hunger: ${e.rounds} rounds without food${e.vitalityLost ? `, −${e.vitalityLost} Vit` : ''}`;
     default:

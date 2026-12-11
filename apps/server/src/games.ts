@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
-  applyAction, badgeShare, withBadges, type HeroBadges, careerOf, createGame, growthOf, currentPlayer, grantXp, journalShare, newEntries, timeoutTurn, validateCharacter, withJournal, EngineError, type HeroJournal,
+  applyAction, companionsHere, badgeShare, withBadges, type HeroBadges, careerOf, createGame, growthOf, currentPlayer, grantXp, journalShare, newEntries, timeoutTurn, validateCharacter, withJournal, EngineError, type HeroJournal,
   type Action, type CharacterInput, type GameConfig, type GameState, type LogEntry,
   sizeForTiles, validateMapSetup, WIN_MODES, landAfterGame, worldOf, type HeroWorld,
 } from '@hp/engine';
@@ -204,11 +204,48 @@ export class Games {
     );
     if (!players.some((p) => p.user_id === user.id)) throw new ApiError(403, 'game.notPlayer', 'You are not in this game.');
     const [invite] = game.status === 'lobby' ? await this.db.query<{ code: string }>(`select code from invites where game_id = $1`, [gameId]) : [];
+    const chat = await this.chat(user.id, gameId);
     return {
       id: game.id, mode: game.mode, status: game.status, config: game.config, maxPlayers: game.max_players,
       host: game.created_by, deadline: game.turn_deadline_at, invite: invite?.code ?? null, state: game.state,
       players: players.map((p) => ({ userId: p.user_id, name: p.display_name, seat: p.seat, status: p.status, hero: p.character.name, race: p.character.race })),
+      chat,
     };
+  }
+
+  /** The chat alone, for a player whose turn it is (the board is theirs, the others may still talk). */
+  async chatFor(user: User, gameId: string) {
+    const [p] = await this.db.query(`select 1 from game_players where game_id::text = $1 and user_id = $2`, [gameId, user.id]);
+    if (!p) throw new ApiError(403, 'game.notPlayer', 'You are not in this game.');
+    return this.chat(user.id, gameId);
+  }
+
+  /** In-game chat the player wrote or was told (newest 50, oldest first). */
+  private async chat(userId: string, gameId: string) {
+    const rows = await this.db.query<{ id: string; from_id: string; to_ids: string[]; cell: number; round: number; body: string; created_at: Date }>(
+      `select * from (select id, from_id, to_ids, cell, round, body, created_at from game_chat
+         where game_id = $1 and (from_id = $2 or $3 = any(to_ids)) order by created_at desc limit 50) c order by created_at`, [gameId, userId, userId]);
+    return rows.map((r) => ({ id: r.id, from: r.from_id, to: r.to_ids, cell: r.cell, round: r.round, body: r.body, at: new Date(r.created_at).toISOString() }));
+  }
+
+  /**
+   * In a game heroes talk only while they stand on one fragment (Jacob, 2026-12-11); it works in any turn,
+   * so the others see it at once. Only the heroes there now hear it.
+   */
+  async say(user: User, gameId: string, body: string) {
+    const text = String(body ?? '').trim().slice(0, 300);
+    if (!text) throw new ApiError(422, 'message.empty', 'Write something first.');
+    const [game] = await this.db.query<GameRow>(`select * from games where id = $1`, [gameId]);
+    if (!game || game.status !== 'active' || !game.state) throw new ApiError(409, 'game.notActive', 'This game is not running.');
+    const me = game.state.players.find((p) => p.id === user.id);
+    if (!me) throw new ApiError(403, 'game.notPlayer', 'You are not in this game.');
+    const here = companionsHere(game.state, user.id).map((p) => p.id);
+    if (!here.length) throw new ApiError(422, 'chat.alone', 'You can talk only with a hero on your fragment.');
+    const id = randomUUID();
+    const at = this.clock();
+    await this.db.query(`insert into game_chat (id, game_id, from_id, to_ids, cell, round, body, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [id, gameId, user.id, here, me.position, game.state.round, text, at]);
+    return { id, from: user.id, to: here, cell: me.position, round: game.state.round, body: text, at: at.toISOString() };
   }
 
   /** Plays one action for the signed-in player, saving it with the version check. */

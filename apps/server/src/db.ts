@@ -137,6 +137,17 @@ create table if not exists messages (
   read_at timestamptz
 );
 create index if not exists messages_to on messages (to_id, from_id, created_at);
+create table if not exists game_chat (
+  id uuid primary key,
+  game_id uuid not null references games(id) on delete cascade,
+  from_id uuid not null references users(id) on delete cascade,
+  to_ids text[] not null,
+  cell int not null,
+  round int not null,
+  body text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists game_chat_game on game_chat (game_id, created_at);
 `;
 
 export async function migrate(db: Db) {

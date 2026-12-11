@@ -2538,3 +2538,16 @@ button, select, input[type='checkbox'] + span, .choice { touch-action: manipulat
 .nakama .bubble { align-self: flex-start; max-width: 80%; display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); overflow-wrap: anywhere; }
 .nakama .bubble.mine { align-self: flex-end; border-color: var(--tile); }
 .nakama .bubble small { color: var(--muted); font-size: 0.75em; }
+
+/* Heroes on one fragment: talk and trade (Jacob, 2026-12-11). */
+.meeting { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; padding: 10px 12px; border: 1px solid var(--tile); background: var(--panel); }
+.meeting-kicker { color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.72em; }
+.meeting .offer { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px dashed var(--line); }
+.meeting .offer.in { border-color: #ffd34d; }
+.meeting .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.meeting .row .name { flex: 1 1 140px; min-width: 0; }
+.meeting-chat p { margin: 2px 0; overflow-wrap: anywhere; }
+.trade-form { display: flex; flex-direction: column; gap: 8px; }
+.trade-side { border: 1px solid var(--line); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.trade-side label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.trade-side input[type='number'] { width: 72px; }

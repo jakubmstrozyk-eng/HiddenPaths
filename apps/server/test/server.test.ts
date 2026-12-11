@@ -221,6 +221,21 @@ describe('multiplayer', () => {
     expect(await replayGame(db, id)).toEqual(saved);
   });
 
+  it('heroes talk in a game only while on one fragment, and only those there hear it', async () => {
+    const { host, guest, id, game, users } = await lobbyOfTwo();
+    const say = (who: string, body: string) => app.inject({ method: 'POST', url: `/api/games/${id}/chat`, headers: as(who), payload: { body } });
+    expect((await say(host, 'Hej?')).statusCode).toBe(422);
+    const state: GameState = game.state;
+    for (const p of state.players) p.position = 7;
+    await db.query(`update games set state = $2 where id = $1`, [id, state]);
+    const sent = await say(guest, 'Jestem obok!');
+    expect(sent.statusCode).toBe(201);
+    expect(sent.json().message.to).toEqual([users.host]);
+    const seen = (await app.inject({ method: 'GET', url: `/api/games/${id}`, headers: as(host) })).json().chat;
+    expect(seen.map((m: { body: string }) => m.body)).toEqual(['Jestem obok!']);
+    expect((await say(host, '   ')).statusCode).toBe(422);
+  });
+
   it('a full lobby refuses more players', async () => {
     const { id } = await lobbyOfTwo();
     expect(id).toBeTruthy();

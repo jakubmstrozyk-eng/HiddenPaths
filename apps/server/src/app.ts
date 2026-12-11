@@ -171,6 +171,9 @@ export async function buildApp(opts: AppOptions) {
   app.post<{ Params: { id: string }; Body: { version: number; action: Action } }>('/api/games/:id/actions', async (req) => {
     return games.act(signedIn(req), req.params.id, Number(req.body?.version), req.body?.action);
   });
+  app.get<{ Params: { id: string } }>('/api/games/:id/chat', async (req) => ({ chat: await games.chatFor(signedIn(req), req.params.id) }));
+  app.post<{ Params: { id: string }; Body: { body: string } }>('/api/games/:id/chat', async (req, reply) =>
+    reply.code(201).send({ message: await games.say(signedIn(req), req.params.id, req.body?.body) }));
   app.post<{ Params: { id: string } }>('/api/games/:id/start', async (req) => {
     await games.start(signedIn(req), req.params.id);
     return { ok: true };
