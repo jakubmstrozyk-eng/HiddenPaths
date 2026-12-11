@@ -2501,3 +2501,29 @@ button, select, input[type='checkbox'] + span, .choice { touch-action: manipulat
 .gift-reveal { width: min(calc(100vw - 24px), 300px); max-height: calc(100dvh - 32px); overflow-y: auto; }
 .gift-reveal .card-face.large { width: 230px; min-height: 0; padding: 16px 14px 14px; margin: 6px 0; }
 .hero-cards-list .gift-why { text-align: left; margin-top: 2px; font-style: italic; }
+
+/* Event cards, compact (Jacob 2026-12-11): smaller picture and text so a card takes less of the screen;
+   options are lettered A/B/C (one OR the other), cards played first are a separate, plain row. */
+.ev-card { gap: 7px; padding: 12px 14px; }
+.ev-overlay .ev-card { min-height: min(calc(var(--evw) * 1.25), calc(100dvh - 40px)); }
+.ev-art, .ev-art:has(.ev-scene) { height: 96px; }
+.ev-head { margin-top: -26px; }
+.ev-head h2 { font-size: 21px; }
+.ev-text, .ev-lines { font-size: 13.5px; line-height: 1.45; }
+@media (max-width: 560px) {
+  .ev-text { font-size: 13.5px; }
+  .ev-art, .ev-art:has(.ev-scene) { height: 80px; }
+  .ev-head h2 { font-size: 19px; }
+  .ev-overlay .ev-card { min-height: min(calc(var(--evw) * 1.15), calc(100dvh - 40px)); }
+}
+.ev-choice { position: relative; padding: 8px 10px; gap: 3px; }
+.ev-choice:has(.ev-letter) { padding-left: 44px; }
+.ev-choice-label { font-size: 14px; }
+.ev-letter {
+  position: absolute; left: 8px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; display: grid; place-items: center;
+  border-radius: 50%; background: var(--edge); color: #0b0b10; font: 800 15px var(--num);
+}
+.ev-choice:hover:not(:disabled) .ev-letter { background: #15101f; color: #fff3d6; }
+.ev-cards { margin-top: 2px; }
+.ev-cards .ev-rule { font-weight: 500; letter-spacing: 0.1em; opacity: 0.75; }
+.ev-cards button { font-size: 0.82rem; padding: 6px 8px; border-style: dashed; }

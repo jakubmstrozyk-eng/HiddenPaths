@@ -140,8 +140,8 @@ export function EventPanel({ game, me, lines, xp = 0, act, hold = false }: { gam
                 : <PuzzleView state={pending.puzzle} me={me} done={(answer) => act({ type: 'puzzle', answer })} />}
             </>
           ) : (<>
-          <div className="ev-rule"><span>{options.length > 1 ? (pl ? 'Twój wybór' : 'Your choice') : testOf(options[0]?.option.then ?? []) ? (pl ? 'Test' : 'Test') : (pl ? 'Co robisz' : 'What you do')}</span></div>
-          <div className="ev-options">
+          <div className="ev-rule"><span>{options.length > 1 ? (pl ? 'Wybierz jedno' : 'Choose one') : testOf(options[0]?.option.then ?? []) ? (pl ? 'Test' : 'Test') : (pl ? 'Co robisz' : 'What you do')}</span></div>
+          <div className="ev-options" role={options.length > 1 ? 'radiogroup' : undefined}>
             {options.map(({ option, index, affordable }, n) => {
               // Every choice says which test it needs and the odds; its outcome stays a surprise.
               const test = testOf(option.then);
@@ -163,6 +163,7 @@ export function EventPanel({ game, me, lines, xp = 0, act, hold = false }: { gam
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: (pending.step === 'start' && !reduce ? 1.0 : 0.15) + n * 0.08 }}
                 >
+                  {options.length > 1 && <span className="ev-letter" aria-label={(pl ? 'Opcja ' : 'Option ') + 'ABCDEF'[n]}>{'ABCDEF'[n]}</span>}
                   {option.trait && <span className="ev-trait">✒ {tx(TRAITS[option.trait as TraitId].name)}</span>}
                   <span className="ev-choice-label">{test ? withoutModifier(tx(option.label)) : tx(option.label)}</span>
                   {puzzle && puzzle.do === 'puzzle' ? (
@@ -181,7 +182,7 @@ export function EventPanel({ game, me, lines, xp = 0, act, hold = false }: { gam
           </div>
           {!hold && quickCards.length > 0 && (
             <div className="ev-cards">
-              <div className="ev-rule"><span>{pl ? 'Karty przed wyborem' : 'Cards before you choose'}</span></div>
+              <div className="ev-rule"><span>{pl ? 'Dodatkowo: karta (nie jest wyborem)' : 'Extra: play a card (not a choice)'}</span></div>
               {quickCards.map((card) => (
                 <button key={card.id} className="ghost" onClick={() => act({ type: 'card', card: card.id })}>🂠 {tx(card.name)}</button>
               ))}
