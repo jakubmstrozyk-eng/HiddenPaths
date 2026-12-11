@@ -460,11 +460,15 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
   // The journal is written only at camp (Jacob, 2026-11-27): the campfire stays lit until the hero does something else.
   if (player.journal?.open && action.type !== 'camp' && action.type !== 'eat' && !anytime && !dressing) player.journal.open = false;
 
+  // Any other deed on the fragment, or a camp asked for again, cancels the queued one.
+  if (player.campAfter && action.type !== 'event' && action.type !== 'puzzle' && action.type !== 'combat' && action.type !== 'card' && !anytime && !dressing) player.campAfter = null;
   const due = eventDueHere(player) && !player.pendingEvent && !player.combat;
   if (due && leavesFragment(action)) {
     // In a town the card comes only after something done there: walking through or resting draws nothing.
     if (isTownPlace(landAt(state.map, player.position))) player.eventDue = null;
     else {
+      // The camp asked for is not lost: it follows by itself once the card is over.
+      if (action.type === 'camp' && canCamp(state, player).ok) player.campAfter = { action: { ...action }, cell: player.position };
       drawDueEvent(state, player, rng);
       return finish(state, player, fromSeq, rng);
     }
@@ -790,6 +794,8 @@ function afterAction(state: GameState, player: PlayerState) {
   if (player.character.vitality <= 0) respawn(state, player);
   // Carried off the fragment (death, a push, a portal): its card is not drawn any more.
   if (player.eventDue !== null && player.eventDue !== undefined && (player.eventDue !== player.position || isOutside(player))) player.eventDue = null;
+  // A queued camp only waits on the fragment it was asked for, and only while the hero can still camp (no fight, death or push).
+  if (player.campAfter && (player.campAfter.cell !== player.position || isOutside(player) || player.delve || state.winner || !canCamp(state, player).ok)) player.campAfter = null;
   if (settleRoom(state, player)) {
     const room = state.dungeon!.rooms[player.delve!.room]!;
     log(state, { type: 'roomCleared', player: player.id, room: player.delve!.room, vault: room.kind === 'vault' });

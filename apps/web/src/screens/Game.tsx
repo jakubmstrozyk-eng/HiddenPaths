@@ -540,6 +540,16 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     if (eventDueHere(me) && currentPlayer(game).id === me.id && !game.winner) act({ type: 'settle' });
   }, [settleDue, story, retry, dice, discovery, replay, me, game, act]);
 
+  // The camp asked for as the first action on a new fragment: the card came instead, and once its result window
+  // is closed the camp happens by itself (Jacob, 2026-12-11). The engine drops it if the hero cannot camp any more.
+  useEffect(() => {
+    const queued = me.campAfter;
+    if (!queued || story || retry || dice || discovery || replay || held.current || me.pendingEvent || me.combat || game.winner) return;
+    if (currentPlayer(game).id !== me.id) return;
+    if (!legalActions(game, me.id).some((a) => a.type === 'camp')) return;
+    act(queued.action);
+  }, [me, story, retry, dice, discovery, replay, game, act]);
+
   /** A journal entry: written by this player, even when it is not their turn (camping ends the turn). */
   const writeJournal = useCallback((entry?: JournalWrite) => {
     const a: Action = { type: 'journal', ...(entry ? { entry } : {}) };
