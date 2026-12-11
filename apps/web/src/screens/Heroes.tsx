@@ -7,7 +7,7 @@ import {
   ATTRIBUTES, GIFT_CARDS, CLOTH_COLOURS, DEFAULT_DICE, DEFAULT_LOOK, DICE_STYLES, HAIR_COLOURS, LEGWEAR_COLOURS, LOOK_OPTIONS, isFemale, lookName, SKIN_TONES, MISSIONS, PROFESSIONS, RACES, ITEMS, STARTING_WEAPON,
   type Attribute, type DiceLook, type HeroLook, type HeroSex, type ProfessionId, type RaceId,
 } from '@hp/content';
-import { professionWeapon, ACC_OPTIONS, ACCESSORIES, ACCENT_COLOURS, EYE_COLOURS, FACE_MARKS, FACE_OPTIONS, MARK_COLOURS } from '@hp/content';
+import { professionWeapon, HEAD_OPTIONS, ACC_OPTIONS, ACCESSORIES, ACCENT_COLOURS, EYE_COLOURS, FACE_MARKS, FACE_OPTIONS, MARK_COLOURS } from '@hp/content';
 import {
   BONUS_POINTS, LEVEL_XP, earnedTitles, wornTitle, MISSIONS_KEPT, Rng, careerProgress, heroVows, summarize, drawMissionChoices, missionGoal, type SizePreset, heroFits, seedFromString, validateHero, type Hero,
   dailyGold, dailyXp, dailyConfig, dailyDone,
@@ -650,13 +650,14 @@ function CreateHero({ store, mode: presetMode, multiAllowed, onBack, onSaved, on
                   ? { label: { pl: 'Kolor stroju', en: 'Clothes colour' }, colour: RACE_DEFAULTS[race].cloth }
                   : { label: { pl: 'Kolor spodni', en: 'Trousers colour' }, colour: RACE_DEFAULTS[race].legwear };
                 const key = part === 'head' ? 'hair' : part === 'torso' ? 'cloth' : 'legwear';
+                const count = part === 'head' ? HEAD_OPTIONS : LOOK_OPTIONS;
                 const list = part === 'head' ? HAIR_COLOURS : part === 'torso' ? CLOTH_COLOURS : LEGWEAR_COLOURS;
                 return (
                   <LookPart key={part} label={t(PART_KEY[part])} shut={shut[part]} onToggle={() => fold(part, false)} summary={<>{tx(lookName(race, part, look[part], look.sex))}{colour && <Dot colour={look[key] ?? colour.colour} />}</>}>
                     <div className="look-cycle">
-                      <button aria-label={`← ${t(PART_KEY[part])}`} onClick={() => setLook({ ...look, [part]: (look[part] + LOOK_OPTIONS - 1) % LOOK_OPTIONS })}>‹</button>
-                      <b>{tx(lookName(race, part, look[part], look.sex))} <small className="look-count">{look[part] + 1}/{LOOK_OPTIONS}</small></b>
-                      <button aria-label={`→ ${t(PART_KEY[part])}`} onClick={() => setLook({ ...look, [part]: (look[part] + 1) % LOOK_OPTIONS })}>›</button>
+                      <button aria-label={`← ${t(PART_KEY[part])}`} onClick={() => setLook({ ...look, [part]: (look[part] + count - 1) % count })}>‹</button>
+                      <b>{tx(lookName(race, part, look[part], look.sex))} <small className="look-count">{look[part] + 1}/{count}</small></b>
+                      <button aria-label={`→ ${t(PART_KEY[part])}`} onClick={() => setLook({ ...look, [part]: (look[part] + 1) % count })}>›</button>
                     </div>
                     {colour && (
                       <div className="look-tint">

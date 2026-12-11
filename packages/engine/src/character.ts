@@ -1,5 +1,5 @@
 import {
-  ATTRIBUTES, DICE_BOXES, DICE_ENGRAVINGS, DICE_FINISHES, DICE_STYLE_IDS, ITEMS, ACC_OPTIONS, FACE_OPTIONS, LOOK_COLOURS, LOOK_OPTIONS, MISSIONS, GAME_MISSIONS, PROFESSIONS, RACES, STARTING_KIT, professionWeapon, isGift,
+  ATTRIBUTES, DICE_BOXES, DICE_ENGRAVINGS, DICE_FINISHES, DICE_STYLE_IDS, ITEMS, ACC_OPTIONS, FACE_OPTIONS, HEAD_OPTIONS, LOOK_COLOURS, LOOK_OPTIONS, MISSIONS, GAME_MISSIONS, PROFESSIONS, RACES, STARTING_KIT, professionWeapon, isGift,
   type Attributes, type DiceLook, type HeroLook, type ProfessionId, type RaceId, type SkillId,
 } from '@hp/content';
 import { EngineError } from './errors';
@@ -113,7 +113,7 @@ export function validateCharacter(input: CharacterInput, offered?: string[]): vo
   if (input.look) {
     for (const part of ['head', 'torso', 'legs'] as const) {
       const v = input.look[part];
-      if (!Number.isInteger(v) || v < 0 || v >= LOOK_OPTIONS) throw new EngineError('character.look', 'Unknown look.');
+      if (!Number.isInteger(v) || v < 0 || v >= (part === 'head' ? HEAD_OPTIONS : LOOK_OPTIONS)) throw new EngineError('character.look', 'Unknown look.');
     }
     for (const part of LOOK_COLOURS) {
       const v = input.look[part];

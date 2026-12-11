@@ -464,6 +464,160 @@ const HEADS: Record<RaceId, Head[]> = {
 /* hair options, lashes and lips, narrower shoulders over the same hips                         */
 /* ------------------------------------------------------------------------------------------ */
 
+/* Two more heads per race (options 6 and 7): fashions of their own, each a new shape. */
+const FEATHER = '#d8d0c0';
+HEADS.humans.push(
+  {
+    tint: { pl: 'Czapka', en: 'Cap' }, tintDefault: '#3a5a8a',
+    front: (p) => (
+      <>
+        {humanFace(p)}
+        <path d="M22.6,13 Q22,5.4 32,5.4 Q42,5.4 41.4,13 Q37,9.4 32,9.4 Q27,9.4 22.6,13 Z" fill={p.tint} {...S} />
+        <path d="M21,12.6 Q32,8.6 43,12.6 L42,14.6 Q32,11.4 22,14.6 Z" fill={p.tintD} {...S} strokeWidth={1.1} />
+        <path d="M38,8 Q46,1 47.4,8.4 Q44,5.6 40,9.6 Z" fill={FEATHER} {...S} strokeWidth={1.1} />
+        {line('M40,8.2 Q44,6 46.4,7.6', 0.6, shade(FEATHER, 0.4))}
+      </>
+    ),
+  },
+  {
+    tint: HAIR,
+    front: (p) => (
+      <>
+        <path d="M21,14 Q18,9 22,6 Q22,2 27,3 Q30,0.6 34,2.6 Q39,1.6 41,5.6 Q46,7 43,14 Q41,9 32,9.4 Q23,9 21,14 Z" fill={p.tint} {...S} />
+        {humanFace(p)}
+        <path d="M22.6,18 Q21,9 28,9.4 Q31.4,8 35,9.6 Q42,9 41.4,18 Q40,12.6 33,12.4 Q28,11.6 25.6,13.6 Q23.6,14.6 22.6,18 Z" fill={p.tint} {...S} />
+        {[[24.4, 11], [28.4, 9.4], [33, 9.4], [38, 10.4], [40.4, 13.4]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.5" fill={p.tint} {...S} strokeWidth={0.9} />)}
+      </>
+    ),
+  },
+);
+HEADS.nomads.push(
+  {
+    tint: { pl: 'Pióra', en: 'Feathers' }, tintDefault: '#c0502a',
+    front: (p) => (
+      <>
+        {nomadFace(p)}
+        <path d="M22.6,15.2 Q32,11.4 41.4,15.2 L41.4,17 Q32,13.6 22.6,17 Z" fill={p.trim} {...S} strokeWidth={1.1} />
+        {[[-9, -3, 23.4], [-4.5, -6, 27.6], [0, -7, 32], [4.5, -6, 36.4], [9, -3, 40.6]].map(([dx, dy, x], i) => (
+          <path key={i} d={`M${x},14 Q${x! + dx! * 0.5},${8 + dy!} ${x! + dx! * 0.4},${3.6 + dy! * 0.6} Q${x! + dx! * 0.1 + 2},${8 + dy!} ${x! + 0.6},14 Z`} fill={i % 2 ? p.tintD : p.tint} {...S} strokeWidth={0.9} />
+        ))}
+      </>
+    ),
+  },
+  {
+    tint: HAIR,
+    back: (p) => <path d="M34,22 Q47,26 44,40 Q42,45 39,43 Q42,36 38,30 Z" fill={p.tintD} {...S} />,
+    front: (p) => (
+      <>
+        {nomadFace(p)}
+        <path d="M24.6,11.6 Q32,5.4 39.4,11.6 Q38,8.6 32,8.4 Q26,8.6 24.6,11.6 Z" fill={p.tint} {...S} />
+        <path d="M22.8,16 Q22.6,12 24.6,11.6 L26,14 Q24,14.6 23.4,18 Z M41.2,16 Q41.4,12 39.4,11.6 L38,14 Q40,14.6 40.6,18 Z" fill={shade(p.skin, 0.12)} />
+        {line('M27,8.8 Q32,7 37,8.8', 0.7, shade(p.tint, 0.4))}
+        <rect x="39.4" y="22.4" width="3" height="2.6" rx="1" fill={p.trim} {...S} strokeWidth={0.9} transform="rotate(-18 40.9 23.7)" />
+        {line('M41,26 L42.6,40 M40,27 L41.2,41', 0.6, shade(p.tint, 0.45))}
+      </>
+    ),
+  },
+);
+HEADS.myrmids.push(
+  {
+    tint: { pl: 'Muszla', en: 'Shell' }, tintDefault: '#f0c8b0',
+    front: (p) => (
+      <>
+        {fishFace(p)}
+        <path d="M22.5,13 Q22,2 32,1.6 Q42,2 41.5,13 Q32,9 22.5,13 Z" fill={p.tint} {...S} />
+        <path d="M32,2 Q37,5 33,8.4 Q29,9 29,5.4 Q30,3 32,4.4 M24.5,11 Q26,6 30,5 M39.5,11 Q38,6.4 35.6,5.6" fill="none" stroke={shade(p.tint, 0.45)} strokeWidth="0.9" strokeLinecap="round" />
+      </>
+    ),
+  },
+  {
+    tint: { pl: 'Macki', en: 'Tentacles' }, tintDefault: '#8a5ab0',
+    back: (p) => <path d="M21.5,14 Q18,22 19,30 Q20,35 23,33 Q22,25 24,18 Z M42.5,14 Q46,22 45,30 Q44,35 41,33 Q42,25 40,18 Z" fill={p.tintD} {...S} />,
+    front: (p) => (
+      <>
+        {fishFace(p)}
+        <path d="M22,14 Q21,5 32,5 Q43,5 42,14 Q38,9.6 32,9.8 Q26,9.6 22,14 Z" fill={p.tint} {...S} />
+        <path d="M24,11 Q20,20 22,30 Q23.6,34 25.6,31.6 Q24,24 26.4,14 Z M40,11 Q44,20 42,30 Q40.4,34 38.4,31.6 Q40,24 37.6,14 Z" fill={p.tint} {...S} />
+        {[[22.4, 20], [22.8, 25], [41.6, 20], [41.2, 25]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="0.7" fill={shade(p.tint, -0.4)} />)}
+      </>
+    ),
+  },
+);
+HEADS.sunborn.push(
+  {
+    tint: { pl: 'Diadem', en: 'Diadem' }, tintDefault: GOLD,
+    front: (p) => (
+      <>
+        {jackal(p)}
+        <path d="M24.2,12.4 Q32,6.6 39.8,12.4 L39.4,14.6 Q32,9.4 24.6,14.6 Z" fill={p.tint} {...S} strokeWidth={1.1} />
+        <path d="M32,6.2 L34,9 L32,11.6 L30,9 Z" fill="#3ac0c0" stroke={INK} strokeWidth="0.8" />
+      </>
+    ),
+  },
+  {
+    tint: { pl: 'Czub', en: 'Crest' }, tintDefault: '#2a5aa0',
+    front: (p) => (
+      <>
+        <path d="M28,10 L26,2.4 L30.6,7 L32,0.8 L33.4,7 L38,2.4 L36,10 Z" fill={p.tint} {...S} />
+        <path d="M23.5,16 Q23.5,8.6 32,8.6 Q40.5,8.6 40.5,16 Q40,21 36,22 L32,32.4 L28,22 Q24,21 23.5,16 Z" fill={p.skin} {...S} />
+        <path d="M29.6,21.4 Q32,34 34.4,21.4 Z" fill={shade(p.skin, 0.32)} {...S} strokeWidth={1} />
+        {line('M32,22 L32,30', 0.7, shade(p.skin, 0.5))}
+        <circle cx="28.5" cy="15" r="1.8" fill="#f6e8a0" stroke={INK} strokeWidth="0.8" />
+        <circle cx="35.5" cy="15" r="1.8" fill="#f6e8a0" stroke={INK} strokeWidth="0.8" />
+        <circle cx="28.5" cy="15" r="0.9" fill={p.eye} /><circle cx="35.5" cy="15" r="0.9" fill={p.eye} />
+      </>
+    ),
+  },
+);
+HEADS.keepers.push(
+  {
+    tint: { pl: 'Cierń', en: 'Thorns' }, tintDefault: '#6a4a2a',
+    front: (p) => (
+      <>
+        {spiritFace(p)}
+        <path d="M22.6,13 Q32,5.6 41.4,13 L40.6,15 Q32,9.6 23.4,15 Z" fill={p.tint} {...S} strokeWidth={1.1} />
+        {line('M24,8.6 L22.6,4 M28,6.6 L27,2 M36,6.6 L37,2 M40,8.6 L41.4,4', 1.1, p.tintD)}
+        {[[27, 7.2], [32, 5.8], [37, 7.2]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.5" fill="#b0324a" {...S} strokeWidth={0.8} />)}
+      </>
+    ),
+  },
+  {
+    tint: { pl: 'Liść', en: 'Leaf' }, tintDefault: '#3a8a3a',
+    front: (p) => (
+      <>
+        {spiritFace(p)}
+        <path d="M13,10 Q22,-1 32,6 Q42,-1 51,10 Q42,14 32,10 Q22,14 13,10 Z" fill={p.tint} {...S} />
+        {line('M32,6 L32,10 M20,8 L26,10.4 M44,8 L38,10.4', 0.8, p.tintD)}
+      </>
+    ),
+  },
+);
+HEADS.flintborn.push(
+  {
+    tint: { pl: 'Kryształy', en: 'Crystals' }, tintDefault: '#7af0ff',
+    front: (p) => (
+      <>
+        {stoneFace(p)}
+        <path d="M24,8 L26,0.6 L28.6,7.4 L30.6,-1 L32.6,7 L35.4,0 L37,7.6 L40,2 L40,8.4 Z" fill={p.tint} {...S} strokeWidth={1.1} />
+        {line('M26,0.8 L27,6 M30.6,-0.8 L31.4,5.6 M35.4,0.2 L35,6', 0.6, '#ffffff', 0.8)}
+      </>
+    ),
+  },
+  {
+    tint: { pl: 'Hełm', en: 'Helmet' }, tintDefault: '#8a6a3a',
+    front: (p) => (
+      <>
+        {stoneFace(p)}
+        <path d="M22.5,13 Q22.5,4 32,4 Q41.5,4 41.5,13 L40.6,14.6 L23.4,14.6 Z" fill={p.tint} {...S} />
+        <circle cx="27.6" cy="9.4" r="3.4" fill="#cfe8f0" stroke={INK} strokeWidth="1" /><circle cx="36.4" cy="9.4" r="3.4" fill="#cfe8f0" stroke={INK} strokeWidth="1" />
+        <circle cx="27.6" cy="9.4" r="1.9" fill="#2a2a36" /><circle cx="36.4" cy="9.4" r="1.9" fill="#2a2a36" />
+        {line('M31,9.4 L33,9.4 M22.6,12 L41.4,12', 1.4, shade(p.tint, 0.4))}
+        {line('M26.6,8.4 l1,-0.8 M35.4,8.4 l1,-0.8', 0.6, '#fff')}
+      </>
+    ),
+  },
+);
+
 const LIPS = '#b8485a';
 const longHair = (p: Pal) => <path d="M22.5,16 Q20.5,31 23,36.5 L28,33.5 L36,33.5 L41,36.5 Q43.5,31 41.5,16 Z" fill={p.tintD} {...S} />;
 const lips = (y: number) => <path d={`M30,${y} Q32,${y - 0.8} 34,${y} Q32,${y + 2} 30,${y} Z`} fill={LIPS} />;
@@ -518,7 +672,7 @@ const FEM_FACE: Record<RaceId, ((head: number) => ReactNode) | null> = {
   flintborn: () => <>{lids(4, 16.6, 2)}{lips(21.1)}</>,
   sunborn: (head) => (
     <>
-      {[lids(4, 16.1, 2.1), lids(5, 16.6, 2.2), lids(4, 16.1, 2.1), lids(4.4, 16.2, 1.7), lids(3, 15.6, 1.5)][head] ?? null}
+      {[lids(4, 16.1, 2.1), lids(5, 16.6, 2.2), lids(4, 16.1, 2.1), lids(4.4, 16.2, 1.7), lids(3, 15.6, 1.5), lids(4, 16.1, 2.1), lids(3.5, 15, 1.7)][head] ?? null}
       {both(<>{line('M24.6,19.6 L24.6,22.4', 0.8, GOLD)}<path d="M24.6,22.2 L26,24.4 L24.6,26.6 L23.2,24.4 Z" fill="#3ac0c0" stroke={INK} strokeWidth="0.7" /></>)}
     </>
   ),
@@ -1222,7 +1376,7 @@ const EYE_AT: Record<RaceId, { l: number; r: number; y: number }[]> = {
   myrmids: [{ l: 27.6, r: 36.4, y: 16.8 }],
   keepers: [{ l: 28.4, r: 35.6, y: 18 }],
   flintborn: [{ l: 28, r: 36, y: 17.4 }],
-  sunborn: [{ l: 28, r: 36, y: 16.5 }, { l: 27, r: 37, y: 17 }, { l: 28, r: 36, y: 16.5 }, { l: 27.6, r: 36.4, y: 16.6 }, { l: 29, r: 35, y: 16 }],
+  sunborn: [{ l: 28, r: 36, y: 16.5 }, { l: 27, r: 37, y: 17 }, { l: 28, r: 36, y: 16.5 }, { l: 27.6, r: 36.4, y: 16.6 }, { l: 29, r: 35, y: 16 }, { l: 28, r: 36, y: 16.5 }, { l: 28.5, r: 35.5, y: 15 }],
 };
 const MARK_INK = '#1a1a22';
 function faceMark(race: RaceId, head: number, mark: number, p: Pal): ReactNode {
