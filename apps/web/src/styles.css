@@ -2555,3 +2555,22 @@ button, select, input[type='checkbox'] + span, .choice { touch-action: manipulat
 /* A Nakama's route on the map (Jacob, 2026-12-11): a thin dashed line, no animation. */
 .nakama-trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
 .nakama-trail polyline { fill: none; stroke: #7ee08a; stroke-width: 0.08; stroke-dasharray: 0.18 0.14; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
+
+/* Chronicle of Keys: the story pieces of the Keys found so far, in the order they were found. */
+.key-chronicle { margin: 6px 0; padding: 6px 10px; border: 1px solid rgba(242, 201, 76, 0.35); border-radius: 10px; background: rgba(242, 201, 76, 0.06); }
+.key-chronicle summary { cursor: pointer; color: #f2c94c; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.key-chronicle ol { margin: 4px 0 0; padding-left: 18px; }
+.key-chronicle li { margin: 6px 0; }
+.key-chronicle li small { opacity: 0.7; margin-left: 4px; }
+.key-chronicle li p { margin: 2px 0 0; font-size: 0.9em; line-height: 1.35; opacity: 0.9; }
+
+/* News that came while an online game waited in the background (Jacob, 2026-12-12). */
+.held-notices {
+  position: fixed; top: calc(env(safe-area-inset-top, 0px) + 56px); left: 50%; transform: translateX(-50%); z-index: 60;
+  display: flex; flex-direction: column; gap: 4px; min-width: min(320px, 92vw); max-width: 92vw; padding: 10px 14px;
+  border-radius: 14px; border: 1px solid rgba(242, 201, 76, 0.5); background: rgba(20, 18, 30, 0.95); color: inherit;
+  text-align: left; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); font: inherit;
+}
+.held-notices small { opacity: 0.7; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72em; }
+.held-notice { font-size: 0.95em; }
+.held-notice.turn, .held-notice.fight, .held-notice.won { color: #f2c94c; font-weight: 600; }

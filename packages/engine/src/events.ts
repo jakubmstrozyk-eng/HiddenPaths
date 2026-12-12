@@ -14,6 +14,7 @@ import { gainXp, log, reveal, worldView } from './progress';
 import type { Rng } from './rng';
 import type { GameState, PlayerState } from './state';
 import { FOREVER, heroTest, setRune, suddenDex, testModifier, type Rune } from './terrain';
+import { takeKey } from './modes';
 
 /** How much a recently drawn card weighs against a fresh one. */
 const RECENT_WEIGHT = 0.25;
@@ -294,6 +295,9 @@ export function runOutcomes(state: GameState, player: PlayerState, rng: Rng, out
         break;
       case 'item':
         giveItem(state, player, o.item);
+        break;
+      case 'key':
+        takeKey(state, player, card);
         break;
       case 'relic':
         // The first relic of the vault's list this hero has not found; each is found once for good.
