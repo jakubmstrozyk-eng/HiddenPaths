@@ -2,6 +2,8 @@
 // It is a canary for rule changes, not a model of a strong player. Not part of the game bundle (not exported from index).
 import type { Action, GameState, PlayerState } from './index';
 import type { Rng } from './rng';
+import { keyCells } from './modes';
+import { isKeyCard } from '@hp/content';
 
 const has = (acts: Action[], pred: (a: Action) => boolean) => acts.find(pred);
 
@@ -30,6 +32,12 @@ export function botAction(g: GameState, me: PlayerState, acts: Action[], rng: Rn
   }
   if (me.pendingEvent) {
     const opts = acts.filter((a) => a.type === 'event' || a.type === 'puzzle' || a.type === 'keepCards');
+    // A Key: try for it only when fit; its last choice walks away for now.
+    if (isKeyCard(me.pendingEvent.card) && opts.length > 1 && !me.pendingEvent.puzzle) {
+      const ways = opts.filter((a) => a.type === 'event');
+      if (hpShare < 0.6) return ways[ways.length - 1] ?? opts[0]!;
+      return ways[rng.int(Math.max(1, ways.length - 1))] ?? opts[0]!;
+    }
     return opts[rng.int(opts.length)] ?? acts[0]!;
   }
   // Profession tricks that cost nothing but a turn: the Runemaster reinforces armour in towns.
@@ -63,6 +71,15 @@ export function botAction(g: GameState, me: PlayerState, acts: Action[], rng: Rn
   // Walk toward a fragment not seen yet.
   const seen = new Set(me.revealed);
   const moves = acts.filter((a): a is Extract<Action, { type: 'move' }> => a.type === 'move');
+  // In a keys game, head for the nearest Key that has been seen.
+  const keys = keyCells(g).filter((k) => seen.has(k));
+  if (keys.length && moves.length && rng.next() < 0.8) {
+    const w = g.map.width;
+    const d = (a: number, b: number) => Math.abs((a % w) - (b % w)) + Math.abs(Math.floor(a / w) - Math.floor(b / w));
+    const near = (to: number) => Math.min(...keys.map((k) => d(to, k)));
+    const best = [...moves].sort((x, y) => near(x.to) - near(y.to))[0]!;
+    if (near(best.to) < near(me.position)) return best;
+  }
   const fresh = moves.filter((a) => !seen.has(a.to));
   if (fresh.length) return fresh[rng.int(fresh.length)]!;
   if (moves.length && rng.next() < 0.8) return moves[rng.int(moves.length)]!;

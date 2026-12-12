@@ -26,6 +26,8 @@ export type Outcome =
   | { do: 'item'; item: string }
   /** The first relic of a list the hero has not found yet; nothing when all are found. */
   | { do: 'relic'; pool: string[] }
+  /** A Key of a keys game (Jacob, 2026-12-12): the hero takes the Key of the card's fragment. */
+  | { do: 'key' }
   | { do: 'randomItem'; rare?: boolean }
   /** Ores for the bag: rare ones (magma, gold, silver, diamond, gem) or common ones. */
   | { do: 'ores'; amount: number; rare?: boolean }

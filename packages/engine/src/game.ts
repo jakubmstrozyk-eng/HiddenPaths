@@ -4,7 +4,7 @@ import { ensureJewelry, removeJewelry, wearJewelry } from './gear';
 import { cardPool, createCharacter, keepCards, spendPoints } from './character';
 import { bondCompanions, CAMP_CARDS, RESEARCH_STAMINA, campCard, canCampCard, canCook, canSeason, cook, eatMeal, levitating, playCard, playableCards, refreshCards, trimMeals } from './cards';
 import { combatMoves, combatTurn, drinkPotion, heroArmour, startCombat, type CombatMove } from './combat';
-import { DIFFICULTIES, type GameConfig, type WinMode } from './config';
+import { DIFFICULTIES, isTeamMode, type GameConfig, type WinMode } from './config';
 import { EngineError } from './errors';
 import { ALL_EVENT_IDS, answerPuzzle, chooseEventOption, drawEvent, drawTownEvent, drawsEvent, eventOptions, giveItem, resetEventXp, runOutcomes, startEvent, tickConditions, winCombat } from './events';
 import { EXIT_SPEED, canAfford, canDescend, enterRoom, rememberBoss, retreat, roomMoves, settleRoom, placeDungeon, woundBoss } from './dungeon';
@@ -13,7 +13,7 @@ import { readableScrolls, scrollOf, selfSpell, spendScroll, teleportTargets } fr
 import { explorationProgress, gainXp, log, respawn, reveal, worldView } from './progress';
 import { payUnscathed } from './missions';
 import { startBadges } from './badges';
-import { beastEnemyFor, beastLair, darkWave, evictDark, fightsBeast, initMode, modeAfter, modeArrive, modeWon, openNeighbours, slayBeast, trackMode } from './modes';
+import { beastEnemyFor, beastLair, darkWave, evictDark, fightsBeast, initMode, keyCount, keyLeader, modeAfter, modeArrive, modeWon, openNeighbours, slayBeast, trackMode } from './modes';
 import { PURSE_MAX } from './world';
 import { beginJournal, canWriteJournal, combatJournal, journalOf, noteLog, payVows, startJournal, writeJournal } from './journal';
 import { Rng, seedFromString } from './rng';
@@ -35,7 +35,10 @@ export { worldView } from './progress';
 export const LOG_LIMIT = 150;
 
 /** XP for winning, from the "Tryby Gry" chapter. */
-export const WIN_XP: Record<WinMode, number> = { stone: 40, exploration: 30, beast: 45, caravan: 40, shards: 40, escape: 40, contracts: 35, dungeon: 40 };
+export const WIN_XP: Record<WinMode, number> = { stone: 40, exploration: 30, beast: 45, caravan: 40, shards: 40, escape: 40, contracts: 35, dungeon: 40, keys: 40, keyHunt: 40 };
+
+/** Did this hero win the game: alone, or with the team in a team mode? */
+export const wonBy = (state: Pick<GameState, 'winner' | 'teamWin'>, playerId: string) => state.winner === playerId || (!!state.teamWin && state.winner !== null);
 
 export function createGame(seed: string, config: GameConfig, newPlayers: NewPlayer[]): GameState {
   if (newPlayers.length < 1 || newPlayers.length > 4) throw new EngineError('game.players', 'A game has 1 to 4 players.');
@@ -385,6 +388,8 @@ function drawDueEvent(state: GameState, player: PlayerState, rng: Rng) {
   if (cell === null || cell === undefined || cell !== player.position) return;
   // The Stone handed over at the castle ends the game at once: no card after it (Jacob, 2026-12-04).
   if (state.winner || (state.config.winMode === 'stone' && player.counters.stoneDelivered) || modeWon(state, player)) return;
+  // A Key's fragment has the Key's card as its event (Jacob, 2026-12-12).
+  if (state.mode?.keys?.cells[cell] !== undefined) return;
   const terrain = landAt(state.map, cell);
   if (isTownPlace(terrain)) {
     // The town deck: the same 7 in 10, with the quiet card otherwise (Jacob, 2026-11-28).
@@ -837,13 +842,26 @@ function afterActionInner(state: GameState, player: PlayerState) {
     (state.config.winMode === 'stone' && player.hasStone && !!player.counters.stoneDelivered)
     || (state.config.winMode === 'exploration' && explorationDone(state, player))
     || modeWon(state, player);
-  if (won) {
-    const xp = WIN_XP[state.config.winMode];
-    gainXp(state, player, xp);
+  // Keys: the team wins together and shares the reward (Jacob, 2026-12-11: co-op XP is split).
+  if (won && isTeamMode(state.config.winMode)) {
+    const xp = Math.ceil(WIN_XP[state.config.winMode] / state.players.length);
+    for (const p of state.players) gainXp(state, p, xp);
     state.winner = player.id;
-    log(state, { type: 'won', player: player.id, mode: state.config.winMode, xp });
+    state.teamWin = true;
+    log(state, { type: 'won', player: player.id, mode: state.config.winMode, xp, team: true });
     payUnscathed(state);
-    if (isDailySeed(state.seed)) payDaily(state, player);
+    return;
+  }
+  // The rivalry ends when the last Key is taken: the hero with most Keys wins, whoever took the last one.
+  const leader = !won && state.config.winMode === 'keyHunt' && keyCount(state).total > 0 && keyCount(state).taken >= keyCount(state).total ? keyLeader(state) : null;
+  const winner = won ? player : leader ? state.players.find((p) => p.id === leader) : undefined;
+  if (winner) {
+    const xp = WIN_XP[state.config.winMode];
+    gainXp(state, winner, xp);
+    state.winner = winner.id;
+    log(state, { type: 'won', player: winner.id, mode: state.config.winMode, xp });
+    payUnscathed(state);
+    if (isDailySeed(state.seed)) payDaily(state, winner);
   }
 }
 
