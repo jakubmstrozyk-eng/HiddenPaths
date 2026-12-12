@@ -181,3 +181,25 @@ Etap 2 nie dotyka silnika, więc może iść zaraz po etapie 1. Etapy 3-5 zmieni
 - **5c**: wyprawa tygodniowa grupy Nakama i rozdział historii.
 - **5d**: „Zaatakuj gracza” w trybach rywalizacji.
 - **5e**: sprytne powiadomienia (e-mail; push po decyzji o PWA).
+
+## 15. Stan 2026-12-12: etap 5a (Klucze) i 5e (powiadomienia w grze)
+
+Odpowiedzi Jacoba 2026-12-12: limit ruchu we wspólnej walce 2 h, potem bohater sam się broni. W PvP zwycięzca bierze Klucz przegranego, zawsze całe jego złoto i jeden wybrany przedmiot. Cel tygodniowy Kluczy zależy od kontekstu (ile Kluczy na grę itd.), nie jest stały. Powiadomienia są tylko w grze (bez PWA) i tylko wtedy, gdy gra jest w tle albo nieaktywna. Kto patrzy na grę na bieżąco, nie dostaje nic dodatkowego.
+
+**5a, zrobione:**
+- `packages/content/src/keys.ts`: 20 kart Kluczy (id 650-669) z opowieścią „Siedem Pieczęci Podziemia”, outcome `{ do: 'key' }`. Teksty do korekty: `docs/klucze-teksty.md`.
+- Tryby `keys` (Klucze Nakama, co-op) i `keyHunt` (Łowcy Kluczy, rywalizacja) w `MULTI_ONLY_MODES`. `WIN_MODES` bez zmian, więc Gra dnia losuje tak jak przedtem. W multi nie ma Eksploracji (`modeAllowed`, serwer zwraca 422).
+- Liczba Kluczy zależy od mapy: 2 (krótka), 3 (średnia), 4 (długa), 5 (epicka). Leżą w dziczy, z dala od siebie. Karta Klucza otwiera się po wejściu na fragment, raz na rundę, dopóki Klucz nie zostanie zdobyty. Zwykłe wydarzenie na tym fragmencie nie losuje się.
+- Co-op: wszystkie Klucze zebrane, więc wygrywa cała drużyna (`teamWin`). Nagroda WIN_XP dzielona po równo (zaokrąglona w górę), na serwerze każdy ma placement 1.
+- Rywalizacja: po ostatnim Kluczu wygrywa ten, kto ma ich najwięcej. Przy remisie wygrywa ten, kto pierwszy doszedł do tej liczby.
+- Ekran: znacznik Klucza na widzianym fragmencie (w co-op widać też Klucze dostrzeżone przez drużynę), linia celu, Kronika Kluczy (opowieść w kolejności znalezienia), ekran wygranej drużyny.
+- `pnpm multi:local` gra teraz w Klucze (5 gier, każda wygrana, replay OK).
+
+**5e, zrobione:** `apps/web/src/notices.ts` (czysta funkcja: co się zmieniło dla gracza) i `notify.ts`:
+- gdy gra jest w tle: wibracja (wzór zależy od rodzaju wiadomości), krótki dźwięk, miganie tytułu karty („● Twój ruch!”), a po powrocie baner „Gdy Cię nie było” (znika po 10 s albo po dotknięciu);
+- wiadomości: Twój ruch, spotkanie, propozycja wymiany, Klucz zdobyty przez innego gracza, koniec gry, nowa wiadomość na czacie;
+- w tle gra pyta serwer mniej więcej raz na minutę;
+- przełącznik „Powiadomienia w grze” w Ustawieniach.
+- Ograniczenie przeglądarek: telefon nie wibruje dla ukrytej karty (specyfikacja Vibration API), a przeglądarka na telefonie po kilku minutach w tle usypia stronę. Dlatego wibracja działa, gdy gra jest otwarta, ale nieaktywna, a po powrocie przychodzi drugi raz razem z banerem. Pewne powiadomienia przy zamkniętej grze dałby dopiero Web Push (service worker), a tego na razie nie robimy, zgodnie z decyzją „bez PWA”. Do tego czasu zostaje e-mail „Twój ruch”.
+
+**Dalej:** 5b prawdziwa wspólna walka (inicjatywa, własne kości, 2 h na ruch), 5c cel tygodniowy i ranking, 5d „Zaatakuj gracza”.

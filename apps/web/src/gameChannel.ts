@@ -8,13 +8,22 @@ export interface GameChannel {
   watch(gameId: string, onChange: () => void): () => void;
 }
 
-/** Asks again every `ms` while the page is visible, and at once when the player comes back to it. */
-export function pollingChannel(ms = 8000): GameChannel {
+/**
+ * Asks again every `ms` while the page is visible, about once a minute while it waits in the background
+ * (so the in-game notices can tell the player it is their move), and at once when the player comes back.
+ */
+export function pollingChannel(ms = 8000, hiddenMs = 60_000): GameChannel {
   return {
     watch(_gameId, onChange) {
       const visible = () => document.visibilityState === 'visible';
-      const timer = setInterval(() => { if (visible()) onChange(); }, ms);
-      const back = () => { if (visible()) onChange(); };
+      let last = Date.now();
+      const timer = setInterval(() => {
+        const due = visible() ? ms : hiddenMs;
+        if (Date.now() - last < due - 50) return;
+        last = Date.now();
+        onChange();
+      }, ms);
+      const back = () => { if (visible()) { last = Date.now(); onChange(); } };
       document.addEventListener('visibilitychange', back);
       return () => {
         clearInterval(timer);

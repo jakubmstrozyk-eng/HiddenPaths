@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { applyAction, createGame, currentPlayer, type GameState } from '@hp/engine';
+import { noticesBetween } from '../src/notices';
+
+const hero = (name: string) => ({ name, race: 'humans', profession: 'warrior', bonus: { com: 10 }, missions: ['hunter'] }) as never;
+const clone = (g: GameState) => JSON.parse(JSON.stringify(g)) as GameState;
+
+describe('in-game notices (Jacob, 2026-12-12)', () => {
+  const g = createGame('notices', { size: 'short', difficulty: 'normal', winMode: 'keys', multiplayer: true }, [{ id: 'a', character: hero('Ala') }, { id: 'b', character: hero('Bor') }]);
+  const [first, second] = g.turnOrder as [string, string];
+  const names = { a: 'Ala', b: 'Bor' };
+
+  it('tells the next player it is their move, and nothing to the one who just moved', () => {
+    const next = applyAction(g, first, { type: 'endTurn' });
+    expect(currentPlayer(next).id).toBe(second);
+    expect(noticesBetween(g, next, second, names, true).map((n) => n.kind)).toEqual(['turn']);
+    expect(noticesBetween(g, next, first, names, true)).toEqual([]);
+  });
+
+  it('tells of a Key won by another hero, and of the team win', () => {
+    const next = clone(g);
+    const cell = Object.keys(next.mode!.keys!.cells)[0]!;
+    next.mode!.keys!.taken[cell] = first;
+    next.mode!.keys!.order.push(Number(cell));
+    expect(noticesBetween(g, next, second, names, true).find((n) => n.kind === 'key')?.text).toMatch(/zdobywa/);
+    expect(noticesBetween(g, next, first, names, true).some((n) => n.kind === 'key')).toBe(false);
+    const won = clone(next);
+    won.winner = first;
+    won.teamWin = true;
+    expect(noticesBetween(next, won, second, names, false)).toEqual([{ kind: 'won', text: 'The team has every Key!' }]);
+  });
+
+  it('tells of new words from others in the chat only', () => {
+    const chat = { prev: [{ id: '1', from: first, body: 'hej' }], next: [{ id: '1', from: first, body: 'hej' }, { id: '2', from: first, body: 'wymienimy się?' }] };
+    expect(noticesBetween(g, clone(g), second, names, true, chat)).toEqual([{ kind: 'chat', text: `${names[first as 'a']}: wymienimy się?` }]);
+    expect(noticesBetween(g, clone(g), first, names, true, chat)).toEqual([]);
+  });
+});
