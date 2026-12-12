@@ -2551,3 +2551,7 @@ button, select, input[type='checkbox'] + span, .choice { touch-action: manipulat
 .trade-side { border: 1px solid var(--line); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .trade-side label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .trade-side input[type='number'] { width: 72px; }
+
+/* A Nakama's route on the map (Jacob, 2026-12-11): a thin dashed line, no animation. */
+.nakama-trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.nakama-trail polyline { fill: none; stroke: #7ee08a; stroke-width: 0.08; stroke-dasharray: 0.18 0.14; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }

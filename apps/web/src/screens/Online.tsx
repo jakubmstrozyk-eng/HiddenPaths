@@ -259,6 +259,7 @@ export function OnlineGame({ id, me, onMenu, onNew, onWorld }: { id: string; me:
         worldKey={id}
         onWorld={onWorld}
         chat={view.chat}
+        nakama={view.nakama}
         onSay={view.mode === 'multi' ? async (body) => {
           try {
             await api.say(id, body);

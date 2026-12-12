@@ -23,6 +23,8 @@ export interface Meal {
 }
 
 export interface PlayerState {
+  /** The hero's latest fragments on the map, oldest first, so a Nakama can follow the route (Jacob, 2026-12-11). */
+  trail?: number[];
   id: string;
   character: Character;
   position: number;

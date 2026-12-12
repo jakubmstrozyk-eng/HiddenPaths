@@ -3,7 +3,8 @@ import { OUTSIDE, type GameState, type PlayerState } from './state';
 
 /**
  * Meetings between heroes in a multiplayer game (Jacob, 2026-12-11):
- * - Other heroes are hidden on the map until they first stand on the same fragment (`met`).
+ * - Other heroes are hidden on the map unless they stand on the same fragment now or are the player's
+ *   Nakama (Jacob, 2026-12-11); a Nakama's route (`trail`) shows too. `met` records who has met.
  * - Heroes on one fragment may offer each other a trade. The other player sees the offer at once,
  *   but accepts or declines it only in their own turn, and only while both still stand there.
  *   An offer lapses as soon as either of them leaves the fragment.
@@ -40,13 +41,32 @@ export function companionsHere(state: GameState, playerId: string): PlayerState[
   return me ? state.players.filter((p) => together(me, p)) : [];
 }
 
+/** Whether the player sees another hero on the map: on the same fragment now, or one of their Nakama. */
+export function visibleTo(state: GameState, meId: string, otherId: string, nakama: readonly string[] = []): boolean {
+  if (meId === otherId || nakama.includes(otherId)) return true;
+  const me = state.players.find((p) => p.id === meId);
+  const other = state.players.find((p) => p.id === otherId);
+  return !!me && !!other && together(me, other);
+}
+
 /** Whether two heroes have ever stood on one fragment in this game. */
 export function haveMet(state: GameState, a: string, b: string): boolean {
   return a === b || !!state.met?.includes(pairKey(a, b));
 }
 
-/** After every step: note new meetings, and let offers lapse between heroes who parted. */
+/** How many fragments of a hero's route are kept for a Nakama to see. */
+export const TRAIL_LENGTH = 12;
+
+/** After every step: extend routes, note new meetings, and let offers lapse between heroes who parted. */
 export function noteMeetings(state: GameState) {
+  if (state.config.multiplayer) {
+    for (const p of state.players) {
+      if (p.position === OUTSIDE) continue;
+      const trail = (p.trail ??= []);
+      if (trail[trail.length - 1] !== p.position) trail.push(p.position);
+      if (trail.length > TRAIL_LENGTH) trail.splice(0, trail.length - TRAIL_LENGTH);
+    }
+  }
   for (const a of state.players) {
     for (const b of state.players) {
       if (a.id >= b.id || !together(a, b)) continue;

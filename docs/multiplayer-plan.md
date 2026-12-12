@@ -125,7 +125,22 @@ Etap 2 nie dotyka silnika, więc może iść zaraz po etapie 1. Etapy 3-5 zmieni
 
 ## 11. Stan etapu 3: spotkanie na fragmencie (zrobione)
 
-- Silnik `packages/engine/src/meeting.ts`: `state.met` zapamiętuje, kto stał już z kim na jednym fragmencie. Do tego czasu innych bohaterów nie widać na mapie, potem już tak (do zmiany jednym warunkiem, jeśli mają znikać po rozejściu).
+- Widoczność (Jacob, 2026-12-11): innego bohatera widać na mapie tylko, gdy stoi z Tobą na fragmencie, albo zawsze, jeśli jest Twoim Nakama. `state.met` dodatkowo zapamiętuje, kto się już spotkał.
 - Wymiana: akcja `offer` (w swojej turze, na wspólnym fragmencie: złoto, jedzenie, przedmioty, surowce, zioła w obie strony) i `answerOffer` (druga osoba w swojej turze przyjmuje albo odrzuca). Oferta jest widoczna od razu, wygasa, gdy ktoś zejdzie z fragmentu, nowsza zastępuje starszą, a przy przyjęciu obie strony muszą nadal mieć towar.
 - Czat w grze: `POST /api/games/:id/chat` działa tylko, gdy ktoś stoi z Tobą na fragmencie, i słyszą go tylko ci, którzy tam są. Działa też poza Twoją turą; w Twojej turze aplikacja dociąga sam czat co 8 s.
 - Aplikacja: panel „Na tym fragmencie” nad akcjami: kto tu jest, oferty z przyciskami, czat i formularz wymiany.
+
+## 12. Stan etapu 4: wspólna podróż (zrobione)
+
+- „Ruszamy wspólnie, potem każdy idzie sam, ale widzimy trasę Nakama”: każdy bohater w grze wieloosobowej ma `trail`, czyli ostatnie 12 fragmentów trasy. Na mapie Nakama w tej samej grze jest zawsze widoczny, a jego trasa to cienka zielona przerywana linia. Ruch dalej jest osobny w swojej turze.
+- Serwer dodaje do widoku gry listę `nakama`: graczy tej gry, którzy są Twoimi Nakama.
+
+## 13. Propozycja zasad co-op (etap 5, do akceptacji Jacoba)
+
+1. **Tryb gry**: przy zakładaniu gry wieloosobowej wybór „Wyścig” (jak dziś) albo „Współpraca”. Co-op można założyć z każdym, nie tylko z Nakama.
+2. **Wspólny cel**: cel gry (odkrycie mapy, Kamień, ucieczka, eskorta) liczy się dla całej drużyny. Fragmenty odkryte przez kogokolwiek liczą się wszystkim; Kamień może oddać dowolny bohater.
+3. **Wspólne zwycięstwo**: gdy cel jest spełniony, wygrywają wszyscy. Nagroda PD za zwycięstwo jest dzielona po równo (Twoja zasada), zaokrąglona w górę. Misje każdy ma swoje i płacą jak dziś.
+4. **Walka obok siebie**: gdy na fragmencie, na którym zaczyna się walka, stoi bohater z drużyny, dołącza automatycznie jako sojusznik (jak dziś pomocni bohaterowie z wydarzeń). Gra nim komputer, bo jego gracz nie ma teraz tury: zwykły atak bronią, którą nosi. Rany, które dostaje, zostają na jego bohaterze.
+5. **PD z walki**: dzielone między bohaterów, którzy walczyli.
+6. **Śmierć**: bez zmian (budzi się w najbliższej znanej osadzie); drużyna gra dalej.
+7. **Bez walki między graczami.**
