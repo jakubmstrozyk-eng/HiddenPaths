@@ -203,3 +203,8 @@ Odpowiedzi Jacoba 2026-12-12: limit ruchu we wspólnej walce 2 h, potem bohater 
 - Ograniczenie przeglądarek: telefon nie wibruje dla ukrytej karty (specyfikacja Vibration API), a przeglądarka na telefonie po kilku minutach w tle usypia stronę. Dlatego wibracja działa, gdy gra jest otwarta, ale nieaktywna, a po powrocie przychodzi drugi raz razem z banerem. Pewne powiadomienia przy zamkniętej grze dałby dopiero Web Push (service worker), a tego na razie nie robimy, zgodnie z decyzją „bez PWA”. Do tego czasu zostaje e-mail „Twój ruch”.
 
 **Dalej:** 5b prawdziwa wspólna walka (inicjatywa, własne kości, 2 h na ruch), 5c cel tygodniowy i ranking, 5d „Zaatakuj gracza”.
+
+### Poprawka Jacoba 2026-12-12 wieczorem: Klucze ukryte
+- Klucze nie są nazywane wprost. Karta Klucza wygląda jak zwykłe wydarzenie (bez znacznika na mapie i bez etykiety „Klucz”), wypada po pierwszej akcji na fragmencie, a dopiero po sukcesie gra mówi „To był Klucz!”. To zagadka: gracz nigdy nie wie, które wydarzenie da Klucz.
+- Klucz nie musi być przedmiotem. Może to być spotkanie albo chwila: taniec z kobietą w opuszczonej wsi albo nocna warta z nieznajomym.
+- Nieudana próba albo odejście: chwila mija, a Klucz przenosi się na fragment, którego nikt jeszcze nie odkrył (potem taki, którego nie odkrył choć jeden gracz). Dzięki temu gra zawsze da się ukończyć.

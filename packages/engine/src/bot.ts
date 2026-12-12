@@ -71,8 +71,8 @@ export function botAction(g: GameState, me: PlayerState, acts: Action[], rng: Rn
   // Walk toward a fragment not seen yet.
   const seen = new Set(me.revealed);
   const moves = acts.filter((a): a is Extract<Action, { type: 'move' }> => a.type === 'move');
-  // In a keys game, head for the nearest Key that has been seen.
-  const keys = keyCells(g).filter((k) => seen.has(k));
+  // In a keys game the bot cheats: it knows where the hidden Keys wait (a test tool, not a player).
+  const keys = keyCells(g);
   if (keys.length && moves.length && rng.next() < 0.8) {
     const w = g.map.width;
     const d = (a: number, b: number) => Math.abs((a % w) - (b % w)) + Math.abs(Math.floor(a / w) - Math.floor(b / w));

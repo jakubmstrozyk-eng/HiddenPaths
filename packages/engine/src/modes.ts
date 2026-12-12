@@ -32,8 +32,11 @@ export interface ModeState {
   beast?: { trail: number; cell: number | null; slain: string | null };
   caravan?: { owner: string | null; from: number | null };
   escape?: { portal: number; dark: number[]; waves: number };
-  /** The Keys of a keys game: the card waiting on each fragment, who took it, and in what order. */
-  keys?: { cells: Record<string, number>; taken: Record<string, string>; order: number[] };
+  /**
+   * The Keys of a keys game: the card waiting on each fragment, who took it, in what order, and whose card is
+   * being played now. A Key is never named before it is won (Jacob, 2026-12-12): its card looks like any event.
+   */
+  keys?: { cells: Record<string, number>; taken: Record<string, string>; order: number[]; open?: Record<string, string> };
 }
 
 /** How many Keys lie on a map (Jacob, 2026-12-12: the count follows the size of the map). */
@@ -41,7 +44,7 @@ export const KEYS_BY_SIZE: Record<SizePreset, number> = { short: 2, medium: 3, l
 export const isKeysMode = (mode: string) => mode === 'keys' || mode === 'keyHunt';
 
 
-export type ModeEvent = 'portalReached' | 'shard' | 'trace' | 'beastAppeared' | 'beastSlain' | 'caravanJoined' | 'caravanHurt' | 'darkness' | 'darkTouched' | 'portal' | 'caravanArrived' | 'caravanDone' | 'keyFound' | 'key';
+export type ModeEvent = 'portalReached' | 'shard' | 'trace' | 'beastAppeared' | 'beastSlain' | 'caravanJoined' | 'caravanHurt' | 'darkness' | 'darkTouched' | 'portal' | 'caravanArrived' | 'caravanDone' | 'key';
 
 /** Fragments an item or a lair can be put on: land that is not the Stone, a town or an inn. */
 const wild = (c: { terrain: string }) => c.terrain !== 'void' && c.terrain !== 'core' && !['city', 'village', 'inn'].includes(c.terrain);
@@ -102,6 +105,48 @@ export function takeKey(state: GameState, player: PlayerState, card: number | un
   k.order.push(Number(cell));
   player.counters.keys = (player.counters.keys ?? 0) + 1;
   log(state, { type: 'mode', player: player.id, what: 'key', n: player.counters.keys, cell: Number(cell), card });
+}
+
+/** The card of a Key still waiting on this fragment, or null. */
+export function keyCardAt(state: Pick<GameState, 'mode'>, cell: number): number | null {
+  const k = state.mode?.keys;
+  const card = k?.cells[cell];
+  return k && card !== undefined && !k.taken[cell] ? card : null;
+}
+
+/** The hero starts playing the card of the Key on their fragment (it looks like any other event). */
+export function openKey(state: GameState, player: PlayerState, cell: number) {
+  (state.mode!.keys!.open ??= {})[cell] = player.id;
+}
+
+/**
+ * Once the hero is done with a Key's card: if the Key was not won (a failed test, a lost fight, walking away),
+ * the moment passes and the Key hides in another fragment, so nobody can tell where it was.
+ */
+function settleKeys(state: GameState, player: PlayerState) {
+  const k = state.mode?.keys;
+  if (!k?.open || player.pendingEvent || player.combat) return;
+  for (const cell of Object.keys(k.open)) {
+    if (k.open[cell] !== player.id) continue;
+    delete k.open[cell];
+    if (!k.taken[cell]) moveKey(state, Number(cell));
+  }
+}
+
+function moveKey(state: GameState, from: number) {
+  const k = state.mode!.keys!;
+  const card = k.cells[from]!;
+  const rng = new Rng(seedFromString(`${state.seed}:key:${from}:${state.logSeq}`));
+  const stood = new Set(state.players.map((p) => p.position));
+  const free = state.map.cells.filter((c) => wild(c) && c.ring > 0 && c.ring < state.map.maxRing && k.cells[c.index] === undefined && !stood.has(c.index));
+  const unseen = (by: (p: PlayerState) => boolean) => free.filter((c) => state.players.every((p) => !by(p) || !p.revealed.includes(c.index)));
+  // First where no hero has been, then where at least one has not, then anywhere free.
+  const byAll = unseen(() => true);
+  const bySome = free.filter((c) => state.players.some((p) => !p.revealed.includes(c.index)));
+  const pool = byAll.length ? byAll : bySome.length ? bySome : free;
+  if (!pool.length) return;
+  delete k.cells[from];
+  k.cells[pool[rng.int(pool.length)]!.index] = card;
 }
 
 /** The leader of a rivalry for the Keys: most Keys, and on a tie the one who reached that count first. */
@@ -254,16 +299,7 @@ export function modeAfter(state: GameState, player: PlayerState) {
     player.counters.shards = (player.counters.shards ?? 0) + 1;
     log(state, { type: 'mode', player: player.id, what: 'shard', n: player.counters.shards, cell: here });
   }
-  const keys = mode.keys;
-  const card = keys?.cells[here];
-  // A Key waits here: its card opens once a round, until the Key is won.
-  if (keys && card !== undefined && !keys.taken[here] && !player.pendingEvent && !player.combat && player.counters[`keyTry:${here}`] !== state.round && !state.winner) {
-    player.counters[`keyTry:${here}`] = state.round;
-    delete player.counters.eventXp;
-    player.pendingEvent = { card, step: 'start' };
-    log(state, { type: 'mode', player: player.id, what: 'keyFound', cell: here, card });
-    log(state, { type: 'eventDrawn', player: player.id, cell: here, card });
-  }
+  settleKeys(state, player);
   const caravan = mode.caravan;
   if (caravan) {
     const terrain = landAt(state.map, here);

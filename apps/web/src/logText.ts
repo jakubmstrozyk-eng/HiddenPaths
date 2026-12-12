@@ -200,10 +200,9 @@ export function describe(e: LogEntry, { t, tx, locale }: T): string | null {
       const n = e.n ?? 0;
       switch (e.what) {
         case 'shard': return pl ? `Odłamek znaleziony! (${n} z 3)` : `Shard found! (${n} of 3)`;
-        case 'keyFound': return pl ? 'Na tym fragmencie czeka Klucz.' : 'A Key waits on this fragment.';
         case 'key': {
           const k = e.card !== undefined ? KEY_BY_CARD[e.card] : undefined;
-          return pl ? `Klucz zdobyty: ${k ? k.name.pl : ''}! (masz ${n})` : `Key won: ${k ? k.name.en : ''}! (you hold ${n})`;
+          return pl ? `To był Klucz! ${k ? k.name.pl : ''} (masz ${n})` : `That was a Key! ${k ? k.name.en : ''} (you hold ${n})`;
         }
         case 'trace': return pl ? `Trop Bestii (${n} z 3).` : `A trace of the Beast (${n} of 3).`;
         case 'beastAppeared': return pl ? 'Bestia pokazała się na mapie. Znajdź jej legowisko (☠).' : 'The Beast has shown itself on the map. Find its lair (☠).';

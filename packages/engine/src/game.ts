@@ -13,7 +13,7 @@ import { readableScrolls, scrollOf, selfSpell, spendScroll, teleportTargets } fr
 import { explorationProgress, gainXp, log, respawn, reveal, worldView } from './progress';
 import { payUnscathed } from './missions';
 import { startBadges } from './badges';
-import { beastEnemyFor, beastLair, darkWave, evictDark, fightsBeast, initMode, keyCount, keyLeader, modeAfter, modeArrive, modeWon, openNeighbours, slayBeast, trackMode } from './modes';
+import { beastEnemyFor, beastLair, darkWave, evictDark, fightsBeast, initMode, keyCardAt, keyCount, keyLeader, modeAfter, openKey, modeArrive, modeWon, openNeighbours, slayBeast, trackMode } from './modes';
 import { PURSE_MAX } from './world';
 import { beginJournal, canWriteJournal, combatJournal, journalOf, noteLog, payVows, startJournal, writeJournal } from './journal';
 import { Rng, seedFromString } from './rng';
@@ -349,6 +349,8 @@ function step(state: GameState, player: PlayerState, to: number, rng: Rng) {
   }
   // The fragment is shown first; its event card waits for the hero's first action here (Jacob, 2026-11-28).
   if (fresh && drawsEvent(terrain)) player.eventDue = to;
+  // A hidden Key's moment: its card waits here like any event, also on a fragment seen before (Jacob, 2026-12-12).
+  else if (keyCardAt(state, to) !== null) player.eventDue = to;
   // Cities, villages and inns: a town card waits for the first action of each visit, at most once in TOWN_EVENT_ROUNDS.
   else if (isTownPlace(terrain) && townEventReady(state, player, to)) player.eventDue = to;
   // A notice-board bounty: its foes wait on the marked fragment.
@@ -388,8 +390,13 @@ function drawDueEvent(state: GameState, player: PlayerState, rng: Rng) {
   if (cell === null || cell === undefined || cell !== player.position) return;
   // The Stone handed over at the castle ends the game at once: no card after it (Jacob, 2026-12-04).
   if (state.winner || (state.config.winMode === 'stone' && player.counters.stoneDelivered) || modeWon(state, player)) return;
-  // A Key's fragment has the Key's card as its event (Jacob, 2026-12-12).
-  if (state.mode?.keys?.cells[cell] !== undefined) return;
+  // A Key's fragment has the Key's card as its event (Jacob, 2026-12-12); nothing tells it apart.
+  const keyCard = keyCardAt(state, cell);
+  if (keyCard !== null) {
+    startEvent(state, player, keyCard);
+    openKey(state, player, cell);
+    return;
+  }
   const terrain = landAt(state.map, cell);
   if (isTownPlace(terrain)) {
     // The town deck: the same 7 in 10, with the quiet card otherwise (Jacob, 2026-11-28).

@@ -25,7 +25,10 @@ function stepOn(g: GameState, cell: number): GameState {
   p.revealed.push(from, cell);
   p.speedLeft = p.staminaLeft = 20;
   p.eventDue = null;
-  return applyAction(g, p.id, { type: 'move', to: cell });
+  const moved = applyAction(g, p.id, { type: 'move', to: cell });
+  // The card waits for the first action on the fragment, like any event.
+  expect(currentPlayer(moved).eventDue).toBe(cell);
+  return applyAction(moved, p.id, { type: 'settle' });
 }
 
 const testOption = (g: GameState) => {
@@ -58,16 +61,20 @@ describe('Keys (Jacob, 2026-12-12)', () => {
     expect(new Set(keyCells(long)).size).toBe(KEYS_BY_SIZE.long);
   });
 
-  it('stepping on a key opens its card; left alone it waits until a later round', () => {
+  it('a Key\'s card looks like any event; walked away from, the Key hides elsewhere', () => {
     let g = game('keys');
     const cell = keyCells(g)[0]!;
     g = stepOn(g, cell);
     const p = currentPlayer(g);
-    expect(isKeyCard(p.pendingEvent!.card)).toBe(true);
-    const leave = EVENT_BY_ID[p.pendingEvent!.card]!.steps.start!.options.length - 1;
+    const card = p.pendingEvent!.card;
+    expect(isKeyCard(card)).toBe(true);
+    // Nothing in the log names it a Key before it is won.
+    expect(g.log.some((e) => e.type === 'mode')).toBe(false);
+    const leave = EVENT_BY_ID[card]!.steps.start!.options.length - 1;
     g = applyAction(g, p.id, { type: 'event', option: leave });
-    expect(currentPlayer(g).pendingEvent?.card === undefined || !isKeyCard(currentPlayer(g).pendingEvent!.card)).toBe(true);
-    expect(keyCells(g)).toContain(cell);
+    expect(keyCells(g)).not.toContain(cell);
+    expect(keyCells(g)).toHaveLength(KEYS_BY_SIZE.short);
+    expect(Object.values(g.mode!.keys!.cells)).toContain(card);
   });
 
   it('co-op: the team wins when every key is taken, and the reward is split', () => {

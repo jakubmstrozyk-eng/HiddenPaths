@@ -2099,7 +2099,6 @@ body:has(.overlay:not(.card-zoom), .dice-tray, .discovery) .game-nav { visibilit
 .frag-mode.beast { background: #b3261e; color: #fff3e8; }
 .frag-mode.shard { background: #7fd0ff; color: #0e2433; }
 .frag-mode.portal { background: #c9a7ff; color: #25103d; }
-.frag-mode.key { background: #f2c94c; color: #3a2a05; display: inline-flex; align-items: center; justify-content: center; }
 .frag.consumed { pointer-events: none; }
 .frag.consumed .terrain-art, .frag.consumed .frag-name, .frag.consumed .frag-icons { opacity: 0; }
 .frag-dark { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; font: 800 20px/1 var(--num); color: #5a4a7a; background: radial-gradient(circle, #0a0612 40%, #1a1030); }
