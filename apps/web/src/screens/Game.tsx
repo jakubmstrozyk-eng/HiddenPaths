@@ -3,11 +3,11 @@ import { MeetingPanel, type ChatLine } from '../Meeting';
 import { gearOfEquipment } from '../heroGear';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { createPortal } from 'react-dom';
-import { ATTRIBUTES, isFemale, isGift, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, MISSIONS, PROFESSIONS, QUIET_CARD, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
+import { ATTRIBUTES, isFemale, isGift, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOWS, MAX_QUESTS, MAX_VOWS, QUEST_BY_ID, KEY_BY_CARD, MISSIONS, PROFESSIONS, QUIET_CARD, RACES, TERRAINS, WORLD_LOCATIONS, VOWS, VOW_XP, type RaceId, type TerrainAction } from '@hp/content';
 import {
   ACTION_COST, activeVows, cardPool, applyAction, canWriteJournal, eventDueHere, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
-  beastLair, explorationProgress, isDark, merchantStatus, modeProgress, landAt, modifierParts, fatigueMeter, fatigueActions, neighbours, questProgress, seenFragments, type ModifierPart, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
+  beastLair, wonBy, explorationProgress, isDark, merchantStatus, modeProgress, landAt, modifierParts, fatigueMeter, fatigueActions, neighbours, questProgress, seenFragments, type ModifierPart, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
   visibleTo,
 } from '@hp/engine';
 import { Discovery } from '../Discovery';
@@ -1185,13 +1185,13 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
                 const w = game.players.find((p) => p.id === game.winner)?.character;
                 return w ? <VictoryScene mode={game.config.winMode} race={w.race} profession={w.profession} look={w.look} /> : null;
               })()}
-              <h2>{game.winner === me.id ? t('victory') : `${names[game.winner] ?? game.players.find((p) => p.id === game.winner)?.character.name} ${locale === 'pl' ? 'wygrywa' : 'wins'}`}</h2>
+              <h2>{wonBy(game, me.id) ? t('victory') : `${names[game.winner] ?? game.players.find((p) => p.id === game.winner)?.character.name} ${locale === 'pl' ? 'wygrywa' : 'wins'}`}</h2>
               <p className="card-text">{t(`victory${game.config.winMode[0]!.toUpperCase()}${game.config.winMode.slice(1)}` as UiKey)}</p>
               <GameSummary game={game} me={me} worldKey={worldKey} />
-              {game.winner === me.id && <Journey me={me} />}
+              {wonBy(game, me.id) && <Journey me={me} />}
               <div className="card-options">
                 {onWorld && c.heroId && worldKey && <button className="primary" onClick={() => onWorld(c.heroId!)}>🗺 {tx({ pl: 'Zobacz mapę świata', en: 'See the world map' })}</button>}
-                {game.winner === me.id && <SaveImage name={c.name} sub={`${RACES[c.race].name[locale]} · ${PROFESSIONS[c.profession].name[locale]}`} rows={summaryRows(game, me, locale === 'pl')} />}
+                {wonBy(game, me.id) && <SaveImage name={c.name} sub={`${RACES[c.race].name[locale]} · ${PROFESSIONS[c.profession].name[locale]}`} rows={summaryRows(game, me, locale === 'pl')} />}
                 <button className={onWorld && c.heroId && worldKey ? 'ghost' : 'primary'} onClick={onNew}>{t('newGameShort')}</button>
                 <button className="ghost" onClick={onMenu}>{t('menu')}</button>
               </div>
@@ -1533,6 +1533,8 @@ function modeLine(
       return m.lair !== null && m.lair !== undefined
         ? say('Bestia pokazała się na mapie (☠). Wejdź na jej fragment i walcz.', 'The Beast has shown itself on the map (☠). Step onto its fragment and fight.')
         : m.count >= m.target ? say('Bestia padła.', 'The Beast is down.') : say(`Tropy: ${m.count} z ${m.target}. Odkrywaj fragmenty i kończ wydarzenia.`, `Traces: ${m.count} of ${m.target}. Reveal fragments and finish events.`);
+    case 'keys': return say(`Klucze drużyny: ${m.count} z ${m.target} (Twoje: ${m.mine ?? 0}). Kryją się w najważniejszych chwilach wyprawy. Nie wiesz, która okaże się Kluczem.`, `Team Keys: ${m.count} of ${m.target} (yours: ${m.mine ?? 0}). They hide in the greatest moments of the journey; you never know which one will turn out to be a Key.`);
+    case 'keyHunt': return say(`Twoje Klucze: ${m.mine ?? 0}. W grze odkryto ${m.count} z ${m.target}. Kryją się w najważniejszych chwilach wyprawy. Najwięcej Kluczy na koniec wygrywa.`, `Your Keys: ${m.mine ?? 0}. Found in this game: ${m.count} of ${m.target}. They hide in the greatest moments of the journey. Most Keys at the end wins.`);
     case 'shards': return say(`Odłamki: ${m.count} z ${m.target}. Szukaj ich w jaskiniach i na monumentach (◈).`, `Shards: ${m.count} of ${m.target}. Look in caves and at monuments (◈).`);
     case 'contracts': return say(`Oddane zadania: ${m.count} z ${m.target}. Bierz je z tablic w wioskach i miastach.`, `Quests handed in: ${m.count} of ${m.target}. Take them from boards in villages and cities.`);
     case 'dungeon': return m.count ? say('Skarbiec otwarty.', 'The vault is open.') : say('Znajdź wejście do lochu, przejdź go i otwórz skarbiec.', 'Find the dungeon entrance, fight through it and open the vault.');
@@ -1609,6 +1611,18 @@ function GoalsPanel({ game, me }: { game: GameState; me: PlayerState }) {
           <small className="goal-text">{modeLine(game.config.winMode, mode, merchant, pl)}</small>
           {mode.target > 1 && <span className="goal-bar"><motion.span initial={false} animate={{ width: `${(mode.count / mode.target) * 100}%` }} /></span>}
         </div>
+      )}
+      {game.mode?.keys && Object.keys(game.mode.keys.taken).length > 0 && (
+        <details className="key-chronicle">
+          <summary>{pl ? 'Kronika Kluczy' : 'Chronicle of Keys'} ({Object.keys(game.mode.keys.taken).length})</summary>
+          <ol>{game.mode.keys.order.map((cell) => {
+            const by = game.mode!.keys!.taken[cell];
+            const k = KEY_BY_CARD[game.mode!.keys!.cells[cell]!];
+            if (!k) return null;
+            const who = game.players.find((p) => p.id === by)?.character.name;
+            return <li key={cell}><b>{tx(k.name)}</b> <small>{who}</small><p>{tx(k.story)}</p></li>;
+          })}</ol>
+        </details>
       )}
       {me.character.missions.map((id) => {
         const m = MISSIONS.find((x) => x.id === id);
@@ -1717,4 +1731,5 @@ function VowGoals({ me }: { me: PlayerState }) {
     </>
   );
 }
+
 

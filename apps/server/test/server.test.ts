@@ -8,7 +8,7 @@ import { replayGame } from '../src/replay';
 const hero_ = (name: string): CharacterInput => hero(name);
 const hero = (name: string): CharacterInput => ({ name, race: 'humans', profession: 'warrior', bonus: { com: 10 }, missions: ['hunter'] });
 const solo: GameConfig = { size: 'short', difficulty: 'normal', winMode: 'exploration', multiplayer: false };
-const multi: GameConfig = { ...solo, multiplayer: true };
+const multi: GameConfig = { ...solo, winMode: 'stone', multiplayer: true };
 
 let db: Db;
 let now: Date;
@@ -245,6 +245,14 @@ describe('multiplayer', () => {
     const g2 = await signIn('g2@x.io');
     expect((await app.inject({ method: 'POST', url: `/api/invites/${lobby.code}/join`, headers: as(g1), payload: { character: hero('G1') } })).statusCode).toBe(200);
     expect((await app.inject({ method: 'POST', url: `/api/invites/${lobby.code}/join`, headers: as(g2), payload: { character: hero('G2') } })).statusCode).toBe(409);
+  });
+
+  it('Keys are played only with others, and Exploration only alone (Jacob, 2026-12-12)', async () => {
+    const s = await signIn('modes@x.io');
+    const make = (config: GameConfig) => app.inject({ method: 'POST', url: '/api/games', headers: as(s), payload: { config, character: hero('M'), maxPlayers: 2 } });
+    expect((await make({ ...solo, multiplayer: true })).statusCode).toBe(422);
+    expect((await make({ ...solo, winMode: 'keys', multiplayer: true })).statusCode).toBe(201);
+    expect((await make({ ...solo, winMode: 'keyHunt', multiplayer: true })).statusCode).toBe(201);
   });
 });
 

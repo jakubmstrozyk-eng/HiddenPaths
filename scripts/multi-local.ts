@@ -51,7 +51,7 @@ type Result = { winner: string | null; rounds: number; actions: number; timeouts
 async function playOne(n: number): Promise<Result> {
   const bots = await Promise.all(Array.from({ length: PLAYERS }, (_, i) => signIn(`bot${i + 1}-game${n}@local.test`)));
   const byId = new Map(bots.map((b) => [b.id, b.session]));
-  const config = { size: 'short', difficulty: 'normal', winMode: 'exploration', multiplayer: true };
+  const config = { size: 'short', difficulty: 'normal', winMode: 'keys', multiplayer: true };
   const { id, code } = await call<{ id: string; code: string }>('POST', '/api/games', bots[0]!.session, { config, character: heroes[0], maxPlayers: PLAYERS });
   for (let i = 1; i < PLAYERS; i++) await call('POST', `/api/invites/${code}/join`, bots[i]!.session, { character: heroes[i] });
   await call('POST', `/api/games/${id}/start`, bots[0]!.session);
@@ -92,7 +92,7 @@ async function playOne(n: number): Promise<Result> {
   const steps = await db.query<{ action: { type: string } }>(`select action from actions where game_id = $1`, [id]);
   const replayed = await replayGame(db, id);
   return {
-    winner: state.winner ? state.players.find((p) => p.id === state.winner)!.character.name : null,
+    winner: state.teamWin ? 'the whole team' : state.winner ? state.players.find((p) => p.id === state.winner)!.character.name : null,
     rounds: state.round, actions, timeouts,
     rewards: steps.filter((s) => s.action.type === 'reward').length,
     replayOk: isDeepStrictEqual(JSON.parse(JSON.stringify(replayed)), JSON.parse(JSON.stringify(state))),

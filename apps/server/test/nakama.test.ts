@@ -4,7 +4,7 @@ import { buildApp } from '../src/app';
 import { memoryDb, migrate, type Db } from '../src/db';
 
 const hero = (name: string): CharacterInput => ({ name, race: 'humans', profession: 'warrior', bonus: { com: 10 }, missions: ['hunter'] });
-const multi: GameConfig = { size: 'short', difficulty: 'normal', winMode: 'exploration', multiplayer: true };
+const multi: GameConfig = { size: 'short', difficulty: 'normal', winMode: 'stone', multiplayer: true };
 
 let db: Db;
 let now: Date;

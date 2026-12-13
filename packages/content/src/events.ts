@@ -1,5 +1,6 @@
 import { DUNGEON_CARDS } from './dungeons';
 import { BOUNTY_CARDS, TOWN_EVENTS } from './townEvents';
+import { KEY_CARDS } from './keys';
 import type { EventCard, EventOption, Outcome, Puzzle, RiddlePool } from './eventTypes';
 import type { Attribute, Text } from './types';
 
@@ -804,4 +805,4 @@ const QUIET: EventCard = {
 };
 
 /** Every card by id: the event deck, the town deck and bounties, the dungeon rooms, the book readings and the quiet card. */
-export const EVENT_BY_ID: Record<number, EventCard> = Object.fromEntries([...EVENTS, ...TOWN_EVENTS, ...BOUNTY_CARDS, ...DUNGEON_CARDS, ...BOOK_CARDS, QUIET].map((e) => [e.id, e]));
+export const EVENT_BY_ID: Record<number, EventCard> = Object.fromEntries([...EVENTS, ...TOWN_EVENTS, ...BOUNTY_CARDS, ...DUNGEON_CARDS, ...BOOK_CARDS, ...KEY_CARDS, QUIET].map((e) => [e.id, e]));

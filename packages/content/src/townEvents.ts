@@ -8,7 +8,7 @@ const leave = opt(t('Idę dalej', 'Walk on'), []);
 
 /** Town cards are numbered from here; they have a deck of their own (`state.townDeck`). */
 export const TOWN_CARD_BASE = 600;
-export const isTownCard = (id: number) => id >= TOWN_CARD_BASE && id < TOWN_CARD_BASE + 100;
+export const isTownCard = (id: number) => id >= TOWN_CARD_BASE && id < TOWN_CARD_BASE + 50; // 650-699 are the Keys
 
 /**
  * Events of cities, villages and inns (Jacob, 2026-11-28): a separate pool about street life, drawn 7 times

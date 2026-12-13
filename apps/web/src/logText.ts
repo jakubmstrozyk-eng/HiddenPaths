@@ -1,4 +1,4 @@
-import { ATTRIBUTES, ENEMIES, HERBS, ITEMS, MATERIALS, MISSIONS, cardInfo, QUEST_BY_ID, TERRAINS, type Attribute, type Locale, type Text } from '@hp/content';
+import { ATTRIBUTES, ENEMIES, HERBS, ITEMS, MATERIALS, MISSIONS, cardInfo, QUEST_BY_ID, KEY_BY_CARD, TERRAINS, type Attribute, type Locale, type Text } from '@hp/content';
 import { SAFE_TERRAINS, type LogEntry } from '@hp/engine';
 import type { useT } from './i18n';
 import { illLoss, illWords } from './ills';
@@ -200,6 +200,10 @@ export function describe(e: LogEntry, { t, tx, locale }: T): string | null {
       const n = e.n ?? 0;
       switch (e.what) {
         case 'shard': return pl ? `Odłamek znaleziony! (${n} z 3)` : `Shard found! (${n} of 3)`;
+        case 'key': {
+          const k = e.card !== undefined ? KEY_BY_CARD[e.card] : undefined;
+          return pl ? `To był Klucz! ${k ? k.name.pl : ''} (masz ${n})` : `That was a Key! ${k ? k.name.en : ''} (you hold ${n})`;
+        }
         case 'trace': return pl ? `Trop Bestii (${n} z 3).` : `A trace of the Beast (${n} of 3).`;
         case 'beastAppeared': return pl ? 'Bestia pokazała się na mapie. Znajdź jej legowisko (☠).' : 'The Beast has shown itself on the map. Find its lair (☠).';
         case 'beastSlain': return pl ? 'Bestia padła!' : 'The Beast is down!';

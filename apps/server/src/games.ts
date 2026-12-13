@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import {
   applyAction, companionsHere, badgeShare, withBadges, type HeroBadges, careerOf, createGame, growthOf, currentPlayer, grantXp, journalShare, newEntries, timeoutTurn, validateCharacter, withJournal, EngineError, type HeroJournal,
   type Action, type CharacterInput, type GameConfig, type GameState, type LogEntry,
-  sizeForTiles, validateMapSetup, WIN_MODES, landAfterGame, worldOf, type HeroWorld,
+  sizeForTiles, validateMapSetup, modeAllowed, landAfterGame, worldOf, type HeroWorld,
 } from '@hp/engine';
 import type { User } from './auth';
 import type { Db } from './db';
@@ -86,7 +86,7 @@ export class Games {
   private checkConfig(config: GameConfig) {
     const sizes = ['short', 'medium', 'long', 'epic'];
     const levels = ['easy', 'normal', 'hard', 'nightmare'];
-    if (!sizes.includes(config?.size) || !levels.includes(config?.difficulty) || !(WIN_MODES as readonly string[]).includes(config?.winMode)) {
+    if (!sizes.includes(config?.size) || !levels.includes(config?.difficulty) || !modeAllowed(config?.winMode, !!config?.multiplayer)) {
       throw new ApiError(422, 'game.config', 'Unknown map size, difficulty or goal.');
     }
     if (config.map !== undefined) {
@@ -381,7 +381,9 @@ export class Games {
       [game.id, state, state.version, state.round, status, started, status === 'finished' ? null : deadline, now],
     );
     if (state.winner) {
-      await tx.query(`update game_players set placement = case when user_id = $2 then 1 else 2 end where game_id = $1`, [game.id, state.winner]);
+      // A team mode is won by every hero together (Jacob, 2026-12-12).
+      if (state.teamWin) await tx.query(`update game_players set placement = 1 where game_id = $1`, [game.id]);
+      else await tx.query(`update game_players set placement = case when user_id = $2 then 1 else 2 end where game_id = $1`, [game.id, state.winner]);
     }
   }
 

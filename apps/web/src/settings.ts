@@ -6,10 +6,12 @@ export interface Settings {
   vibration: boolean;
   /** Stops every decorative animation, like the system "reduce motion" setting. */
   calm: boolean;
+  /** Buzz, sound and banners about an online game while it waits in the background (Jacob, 2026-12-12). */
+  notices: boolean;
 }
 
 const KEY = 'hidden-paths.settings';
-const DEFAULTS: Settings = { sound: true, vibration: true, calm: false };
+const DEFAULTS: Settings = { sound: true, vibration: true, calm: false, notices: true };
 
 function read(): Settings {
   try {

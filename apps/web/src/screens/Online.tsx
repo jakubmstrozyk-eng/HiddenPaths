@@ -6,6 +6,8 @@ import { useT, type UiKey } from '../i18n';
 import { HeroArt } from '../HeroArt';
 import { GameScreen } from './Game';
 import { gameChannel } from '../gameChannel';
+import { noticesBetween } from '../notices';
+import { dismissNotices, inBackground, notify, useHeldNotices } from '../notify';
 
 const errorText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
 
@@ -189,22 +191,33 @@ export function AccountScreen({ me, onBack, onSettings, onChange, onSignOut }: {
 
 /** A game stored on the server: the lobby while it fills, then the board. */
 export function OnlineGame({ id, me, onMenu, onNew, onWorld }: { id: string; me: Me; onMenu: () => void; onNew: () => void; onWorld?: (heroId: string) => void }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [view, setView] = useState<GameView | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Actions are sent one at a time, in order; the board shows each one at once.
   const queue = useRef(Promise.resolve());
   const pending = useRef(0);
 
+  // The last copy seen, to tell what changed while the game waited in the background.
+  const seen = useRef<GameView | null>(null);
+  const news = useCallback((v: GameView) => {
+    const prev = seen.current;
+    seen.current = v;
+    if (!prev?.state || !v.state || v.mode !== 'multi') return;
+    const names = Object.fromEntries(v.players.map((p) => [p.userId, p.name]));
+    notify(noticesBetween(prev.state, v.state, me.id, names, locale === 'pl', { prev: prev.chat, next: v.chat }));
+  }, [me.id, locale]);
+
   const load = useCallback(async () => {
     try {
       const v = await api.game(id);
+      news(v);
       if (pending.current === 0) setView(v);
       setError(null);
     } catch (e) {
       setError(errorText(e));
     }
-  }, [id]);
+  }, [id, news]);
   useEffect(() => { void load(); }, [load]);
 
   const myTurn = !!view?.state && view.status === 'active' && currentPlayer(view.state).id === me.id;
@@ -213,8 +226,11 @@ export function OnlineGame({ id, me, onMenu, onNew, onWorld }: { id: string; me:
     if (!myTurn) return gameChannel.watch(id, () => void load());
     // In the player's own turn the board is theirs; only what others say on the fragment is fetched (Jacob, 2026-12-11).
     if (view.mode !== 'multi') return;
-    return gameChannel.watch(id, () => void api.chat(id).then((r) => setView((v) => (v ? { ...v, chat: r.chat } : v)), () => {}));
-  }, [id, view, myTurn, load]);
+    return gameChannel.watch(id, () => void api.chat(id).then((r) => {
+      if (seen.current) news({ ...seen.current, chat: r.chat });
+      setView((v) => (v ? { ...v, chat: r.chat } : v));
+    }, () => {}));
+  }, [id, view, myTurn, load, news]);
 
   const submit = useCallback((prev: GameState, action: Action) => {
     pending.current++;
@@ -247,6 +263,7 @@ export function OnlineGame({ id, me, onMenu, onNew, onWorld }: { id: string; me:
   return (
     <>
       {error && <p className="toast error" onClick={() => setError(null)}>{error}</p>}
+      <HeldNotices />
       <GameScreen
         game={view.state}
         meId={me.id}
@@ -270,6 +287,32 @@ export function OnlineGame({ id, me, onMenu, onNew, onWorld }: { id: string; me:
         } : undefined}
       />
     </>
+  );
+}
+
+/** The news that came while the game was in the background, shown once the player is back (Jacob, 2026-12-12). */
+function HeldNotices() {
+  const { tx } = useT();
+  const held = useHeldNotices();
+  const [away, setAway] = useState(inBackground());
+  useEffect(() => {
+    const look = () => setAway(inBackground());
+    document.addEventListener('visibilitychange', look);
+    window.addEventListener('focus', look);
+    window.addEventListener('blur', look);
+    return () => { document.removeEventListener('visibilitychange', look); window.removeEventListener('focus', look); window.removeEventListener('blur', look); };
+  }, []);
+  useEffect(() => {
+    if (away || !held.length) return;
+    const timer = setTimeout(dismissNotices, 10_000);
+    return () => clearTimeout(timer);
+  }, [away, held]);
+  if (away || !held.length) return null;
+  return (
+    <button type="button" className="held-notices" onClick={dismissNotices} aria-live="polite">
+      <small>{tx({ pl: 'Gdy Cię nie było', en: 'While you were away' })}</small>
+      {held.map((n, i) => <span key={`${n.at}-${i}`} className={`held-notice ${n.kind}`}>{n.text}</span>)}
+    </button>
   );
 }
 

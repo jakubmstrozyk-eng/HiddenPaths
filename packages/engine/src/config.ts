@@ -5,7 +5,20 @@ export type SizePreset = 'short' | 'medium' | 'long' | 'epic';
 export type Difficulty = 'easy' | 'normal' | 'hard' | 'nightmare';
 /** The ways a game can be won (Jacob, 2026-12-04: six new modes beside the Stone and Exploration). */
 export const WIN_MODES = ['stone', 'exploration', 'beast', 'caravan', 'shards', 'escape', 'contracts', 'dungeon'] as const;
-export type WinMode = (typeof WIN_MODES)[number];
+/**
+ * Modes only for games of several heroes (Jacob, 2026-12-12): 'keys' is the co-op hunt for the Keys
+ * (the team wins together), 'keyHunt' the rivalry (the hero with most Keys wins). Kept apart from
+ * WIN_MODES, so the Daily Game's choice of mode stays as it was.
+ */
+export const MULTI_ONLY_MODES = ['keys', 'keyHunt'] as const;
+export type WinMode = (typeof WIN_MODES)[number] | (typeof MULTI_ONLY_MODES)[number];
+/** Exploration does not fit a game of several heroes (Jacob, 2026-12-12). */
+export const MULTI_MODES: readonly WinMode[] = ['keys', 'keyHunt', 'stone', 'escape', 'caravan', 'beast', 'shards', 'contracts', 'dungeon'];
+/** Can this mode be played alone, or with others? */
+export const modeAllowed = (mode: string, multiplayer: boolean): mode is WinMode =>
+  multiplayer ? (MULTI_MODES as readonly string[]).includes(mode) : (WIN_MODES as readonly string[]).includes(mode);
+/** Modes where the heroes win (or lose) together. */
+export const isTeamMode = (mode: string) => mode === 'keys';
 
 /** Square maps. On even sides the Stone of Beginnings sits on one of the 4 middle fragments. */
 export const SIZE_PRESETS: Record<SizePreset, { width: number; height: number }> = {

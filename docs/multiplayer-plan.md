@@ -135,12 +135,76 @@ Etap 2 nie dotyka silnika, więc może iść zaraz po etapie 1. Etapy 3-5 zmieni
 - „Ruszamy wspólnie, potem każdy idzie sam, ale widzimy trasę Nakama”: każdy bohater w grze wieloosobowej ma `trail`, czyli ostatnie 12 fragmentów trasy. Na mapie Nakama w tej samej grze jest zawsze widoczny, a jego trasa to cienka zielona przerywana linia. Ruch dalej jest osobny w swojej turze.
 - Serwer dodaje do widoku gry listę `nakama`: graczy tej gry, którzy są Twoimi Nakama.
 
-## 13. Propozycja zasad co-op (etap 5, do akceptacji Jacoba)
+## 13. Odpowiedź Jacoba na zasady co-op (2026-12-12)
 
-1. **Tryb gry**: przy zakładaniu gry wieloosobowej wybór „Wyścig” (jak dziś) albo „Współpraca”. Co-op można założyć z każdym, nie tylko z Nakama.
-2. **Wspólny cel**: cel gry (odkrycie mapy, Kamień, ucieczka, eskorta) liczy się dla całej drużyny. Fragmenty odkryte przez kogokolwiek liczą się wszystkim; Kamień może oddać dowolny bohater.
-3. **Wspólne zwycięstwo**: gdy cel jest spełniony, wygrywają wszyscy. Nagroda PD za zwycięstwo jest dzielona po równo (Twoja zasada), zaokrąglona w górę. Misje każdy ma swoje i płacą jak dziś.
-4. **Walka obok siebie**: gdy na fragmencie, na którym zaczyna się walka, stoi bohater z drużyny, dołącza automatycznie jako sojusznik (jak dziś pomocni bohaterowie z wydarzeń). Gra nim komputer, bo jego gracz nie ma teraz tury: zwykły atak bronią, którą nosi. Rany, które dostaje, zostają na jego bohaterze.
-5. **PD z walki**: dzielone między bohaterów, którzy walczyli.
-6. **Śmierć**: bez zmian (budzi się w najbliższej znanej osadzie); drużyna gra dalej.
-7. **Bez walki między graczami.**
+- Odkrywanie fragmentów nie pasuje jako cel gry wieloosobowej: tryby multi trzeba ułożyć od nowa.
+- Główny tryb co-op: **zbieranie kluczy**. W każdej grze jest kilka kluczy (przedmiot albo sytuacja, np. spotkanie satyra), czyli najważniejsze momenty tej rozgrywki. Grupa Nakama ma np. zebrać 10 kluczy w tydzień, a z kluczy składa się historia. Liczba kluczy w grze zależy od wielkości mapy. Wariant rywalizacji: każdy zbiera dla siebie, jest tabela wyników.
+- Współpraca: OK.
+- **Wspólna walka toczy się naprawdę razem**: każdy gracz rzuca swoimi kośćmi, tury w walce według inicjatywy. Komputer nie gra za drugiego gracza.
+- Sprytne powiadomienia: „Twoja tura”, „spotkałeś kogoś”, „zaczyna się wspólna walka”.
+- PD z walki dzielone między walczących: tak.
+- Śmierć jak dotąd. W trybach rywalizacji jest akcja „Zaatakuj gracza”, która zaczyna walkę.
+
+## 14. Propozycja trybów multiplayer (do akceptacji)
+
+| Tryb | Typ | Cel | Koniec gry |
+| --- | --- | --- | --- |
+| **Klucze Nakama** | współpraca | drużyna zbiera klucze ukryte w grze; każdy klucz to kawałek historii; liczy się do tygodniowej wyprawy grupy | gdy drużyna zbierze wszystkie klucze z mapy albo minie limit rund |
+| **Łowcy Kluczy** | rywalizacja | te same klucze, ale każdy zbiera dla siebie; tabela wyników gry i tygodnia; wolno zaatakować gracza | jak wyżej; wygrywa ten z największą liczbą kluczy |
+| **Wyścig** | rywalizacja | jak dziś, ale tylko cele, które pasują do multi: Kamień, ucieczka, eskorta (bez odkrywania mapy) | pierwszy, kto spełni cel |
+| **Wspólna Gra dnia** | ranking | każdy osobno ta sama mapa dnia, tabela wyników | jak Gra dnia |
+| **Bestia tygodnia** (pomysł na później) | współpraca wszystkich | jeden potężny przeciwnik, któremu każda wygrana walka w dowolnej grze zabiera część życia | gdy padnie albo minie tydzień |
+
+### Klucze
+
+- Liczba kluczy w grze według wielkości mapy: krótka 2, średnia 3, długa 4, epicka 5.
+- Klucz to najmocniejszy moment rozgrywki: unikatowy przedmiot (np. relikt ze skarbca), rzadkie spotkanie (satyr, wędrowny prorok), pokonany pan lochu albo wyjątkowa karta wydarzenia. Pojawia się na losowym, ukrytym fragmencie i zdobywa się go testem albo walką.
+- Każdy klucz ma krótki tekst historii. Tydzień tworzy rozdział: 10 kluczy = 10 fragmentów jednej opowieści, odsłanianych w kolejności zdobycia.
+- **Wyprawa tygodniowa** (grupa Nakama): cel np. 10 kluczy w 7 dni, w dowolnej liczbie gier. Postęp widać w zakładce Nakama. Sukces daje PD dla wszystkich (dzielone) i odznakę wyprawy.
+
+### Wspólna walka (prawdziwa)
+
+- Walka zaczyna się na fragmencie, na którym stoi kilku bohaterów z drużyny. Wszyscy walczą, kolejność według inicjatywy (jak dziś między bohaterem a wrogami).
+- Na swój ruch w walce gracz dostaje powiadomienie i ma krótszy limit czasu niż zwykła tura (propozycja: 2 godziny); po nim jego bohater broni się sam (Postawa Obronna albo zwykły atak).
+- Na czas walki zwykła tura stoi; po walce wraca do gracza, który ją zaczął.
+
+### Sprytne powiadomienia
+
+- Zdarzenia: Twoja tura, Twój ruch we wspólnej walce, ktoś stanął na Twoim fragmencie, oferta wymiany, klucz zdobyty przez drużynę, wiadomość od Nakama.
+- Bez spamu: nie wysyłamy e-maila, jeśli gracz był w aplikacji w ostatnich 2 minutach; wiadomości od Nakama zbierane w jeden e-mail najwyżej co godzinę; „Twoja tura” i „Twój ruch w walce” zawsze od razu.
+- Powiadomienia push na telefonie wymagają PWA (sekcja 5 propozycji usprawnień, odłożona). Bez tego zostaje e-mail.
+
+### Nowy podział etapów
+
+- **5a**: tryby w ustawieniach gry multi (bez odkrywania mapy), klucze w silniku (rozmieszczenie, zdobywanie, historia, koniec gry), tabela wyników gry.
+- **5b**: prawdziwa wspólna walka z inicjatywą i limitem czasu ruchu.
+- **5c**: wyprawa tygodniowa grupy Nakama i rozdział historii.
+- **5d**: „Zaatakuj gracza” w trybach rywalizacji.
+- **5e**: sprytne powiadomienia (e-mail; push po decyzji o PWA).
+
+## 15. Stan 2026-12-12: etap 5a (Klucze) i 5e (powiadomienia w grze)
+
+Odpowiedzi Jacoba 2026-12-12: limit ruchu we wspólnej walce 2 h, potem bohater sam się broni. W PvP zwycięzca bierze Klucz przegranego, zawsze całe jego złoto i jeden wybrany przedmiot. Cel tygodniowy Kluczy zależy od kontekstu (ile Kluczy na grę itd.), nie jest stały. Powiadomienia są tylko w grze (bez PWA) i tylko wtedy, gdy gra jest w tle albo nieaktywna. Kto patrzy na grę na bieżąco, nie dostaje nic dodatkowego.
+
+**5a, zrobione:**
+- `packages/content/src/keys.ts`: 20 kart Kluczy (id 650-669) z opowieścią „Siedem Pieczęci Podziemia”, outcome `{ do: 'key' }`. Teksty do korekty: `docs/klucze-teksty.md`.
+- Tryby `keys` (Klucze Nakama, co-op) i `keyHunt` (Łowcy Kluczy, rywalizacja) w `MULTI_ONLY_MODES`. `WIN_MODES` bez zmian, więc Gra dnia losuje tak jak przedtem. W multi nie ma Eksploracji (`modeAllowed`, serwer zwraca 422).
+- Liczba Kluczy zależy od mapy: 2 (krótka), 3 (średnia), 4 (długa), 5 (epicka). Leżą w dziczy, z dala od siebie. Karta Klucza otwiera się po wejściu na fragment, raz na rundę, dopóki Klucz nie zostanie zdobyty. Zwykłe wydarzenie na tym fragmencie nie losuje się.
+- Co-op: wszystkie Klucze zebrane, więc wygrywa cała drużyna (`teamWin`). Nagroda WIN_XP dzielona po równo (zaokrąglona w górę), na serwerze każdy ma placement 1.
+- Rywalizacja: po ostatnim Kluczu wygrywa ten, kto ma ich najwięcej. Przy remisie wygrywa ten, kto pierwszy doszedł do tej liczby.
+- Ekran: znacznik Klucza na widzianym fragmencie (w co-op widać też Klucze dostrzeżone przez drużynę), linia celu, Kronika Kluczy (opowieść w kolejności znalezienia), ekran wygranej drużyny.
+- `pnpm multi:local` gra teraz w Klucze (5 gier, każda wygrana, replay OK).
+
+**5e, zrobione:** `apps/web/src/notices.ts` (czysta funkcja: co się zmieniło dla gracza) i `notify.ts`:
+- gdy gra jest w tle: wibracja (wzór zależy od rodzaju wiadomości), krótki dźwięk, miganie tytułu karty („● Twój ruch!”), a po powrocie baner „Gdy Cię nie było” (znika po 10 s albo po dotknięciu);
+- wiadomości: Twój ruch, spotkanie, propozycja wymiany, Klucz zdobyty przez innego gracza, koniec gry, nowa wiadomość na czacie;
+- w tle gra pyta serwer mniej więcej raz na minutę;
+- przełącznik „Powiadomienia w grze” w Ustawieniach.
+- Ograniczenie przeglądarek: telefon nie wibruje dla ukrytej karty (specyfikacja Vibration API), a przeglądarka na telefonie po kilku minutach w tle usypia stronę. Dlatego wibracja działa, gdy gra jest otwarta, ale nieaktywna, a po powrocie przychodzi drugi raz razem z banerem. Pewne powiadomienia przy zamkniętej grze dałby dopiero Web Push (service worker), a tego na razie nie robimy, zgodnie z decyzją „bez PWA”. Do tego czasu zostaje e-mail „Twój ruch”.
+
+**Dalej:** 5b prawdziwa wspólna walka (inicjatywa, własne kości, 2 h na ruch), 5c cel tygodniowy i ranking, 5d „Zaatakuj gracza”.
+
+### Poprawka Jacoba 2026-12-12 wieczorem: Klucze ukryte
+- Klucze nie są nazywane wprost. Karta Klucza wygląda jak zwykłe wydarzenie (bez znacznika na mapie i bez etykiety „Klucz”), wypada po pierwszej akcji na fragmencie, a dopiero po sukcesie gra mówi „To był Klucz!”. To zagadka: gracz nigdy nie wie, które wydarzenie da Klucz.
+- Klucz nie musi być przedmiotem. Może to być spotkanie albo chwila: taniec z kobietą w opuszczonej wsi albo nocna warta z nieznajomym.
+- Nieudana próba albo odejście: chwila mija, a Klucz przenosi się na fragment, którego nikt jeszcze nie odkrył (potem taki, którego nie odkrył choć jeden gracz). Dzięki temu gra zawsze da się ukończyć.
