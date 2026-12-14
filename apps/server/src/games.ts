@@ -271,8 +271,8 @@ export class Games {
       const entries = newEntries(game.state, next);
       await tx.query(`insert into actions (game_id, seq, user_id, round, action, log) values ($1, $2, $3, $4, $5, $6)`, [gameId, next.version, user.id, game.state.round, action, entries]);
       const turnPassed = entries.some((e) => e.type === 'turnEnded');
-      // A joint fight passes the move between heroes without ending the turn (Jacob, 2026-12-12).
-      const movePassed = entries.some((e) => e.type === 'jointTurn' || e.type === 'jointEnded');
+      // A joint fight or a duel passes the move between heroes without ending the turn (Jacob, 2026-12-12); so does the duel's loot.
+      const movePassed = entries.some((e) => e.type === 'jointTurn' || e.type === 'jointEnded' || e.type === 'looted');
       if (turnPassed) next = await this.finishTurn(tx, game, next, user.id, false);
       await this.save(tx, game, next, turnPassed || movePassed);
       // Career goals: the hero keeps this game's latest share of them.
@@ -374,7 +374,7 @@ export class Games {
       if (game.mode === 'multi') {
         const [next] = await tx.query<{ status: string }>(`select status from game_players where game_id = $1 and user_id = $2`, [game.id, currentPlayer(state).id]);
         // An inactive player's turn ends almost at once, so the others keep playing; a move in a joint fight has 2 hours.
-        const hours = state.joint ? JOINT_MOVE_HOURS : TURN_HOURS;
+        const hours = state.joint || state.loot ? JOINT_MOVE_HOURS : TURN_HOURS;
         deadline = new Date(now.getTime() + (next && next.status !== 'active' ? 60_000 : hours * HOUR));
       }
     }
@@ -402,7 +402,7 @@ export class Games {
         );
         if (!game || !game.state) return null;
         const userId = currentPlayer(game.state).id;
-        const inFight = !!game.state.joint;
+        const inFight = !!(game.state.joint || game.state.loot);
         let next = timeoutTurn(game.state);
         await tx.query(`insert into actions (game_id, seq, user_id, round, action, log) values ($1, $2, $3, $4, $5, $6)`, [game.id, next.version, null, game.state.round, { type: 'timeout' }, newEntries(game.state, next) as LogEntry[]]);
         // A missed move in a joint fight is not a missed turn: the hero only defended themselves.

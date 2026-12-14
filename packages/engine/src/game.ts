@@ -5,6 +5,7 @@ import { cardPool, createCharacter, keepCards, spendPoints } from './character';
 import { bondCompanions, CAMP_CARDS, RESEARCH_STAMINA, campCard, canCampCard, canCook, canSeason, cook, eatMeal, levitating, playCard, playableCards, refreshCards, trimMeals } from './cards';
 import { combatMoves, combatTurn, drinkPotion, heroArmour, startCombat, type CombatMove } from './combat';
 import { afterJointMove, endJoint, jointMover, jointTurnFor, maybeStartJoint } from './joint';
+import { afterPvpMove, attackBlock, pvpTurnFor, registerPvp, startDuel, takeLoot } from './pvp';
 import { DIFFICULTIES, isTeamMode, type GameConfig, type WinMode } from './config';
 import { EngineError } from './errors';
 import { ALL_EVENT_IDS, answerPuzzle, chooseEventOption, drawEvent, drawTownEvent, drawsEvent, eventOptions, giveItem, resetEventXp, runOutcomes, startEvent, tickConditions, winCombat } from './events';
@@ -23,7 +24,7 @@ import type { GameMap } from './mapgen';
 import { coverForgotten, deplete, renewForRebirth, DEPLETING_ACTIONS } from './tiles';
 import { availableTerrainActions, clearRetry, effectBonus, heroTest, isWater, runTerrainAction } from './terrain';
 import { ENDS_ROUND, startSpeed } from './cardsHigh';
-import { answerOffer, makeOffer, noteMeetings, offersFor, together } from './meeting';
+import { answerOffer, companionsHere, makeOffer, noteMeetings, offersFor, together } from './meeting';
 import { bountyAt, canTakeQuest, dropQuest, handInQuest, offeredQuests, pinBoard, progressQuests, questsToHandIn, takeQuest } from './quests';
 import {
   availableServices, buy, buyPrice, canSmelt, mysticStock, portalTargets, reinforce, reinforceSlots, sell, sellPrice, shopStock, smelt, useService, usePortal,
@@ -111,6 +112,8 @@ export function createGame(seed: string, config: GameConfig, newPlayers: NewPlay
 }
 
 export function currentPlayer(state: GameState): PlayerState {
+  // A won duel: the winner picks the loser's thing first.
+  if (state.loot) return state.players.find((p) => p.id === state.loot!.winner)!;
   // A joint fight holds the main turn: the hero whose move it is in the fight acts now.
   const mover = jointMover(state);
   if (mover) return mover;
@@ -195,6 +198,9 @@ export function legalActions(state: GameState, playerId: string): Action[] {
   if (state.winner || state.ended) return [];
   const player = currentPlayer(state);
   if (player.id !== playerId) return [];
+  // A duel's heroes are foes too, also in a state loaded fresh from the database.
+  registerPvp(state);
+  if (state.loot) return state.loot.items.map((item): Action => ({ type: 'loot', item }));
   if (player.combat) return combatMoves(player, player.combat).map((move) => ({ type: 'combat', move }));
   if (player.pendingEvent && (player.character.newCards?.length || player.character.chooseCards)) {
     return [...eventOptions(state, player).filter((o) => o.affordable).map((o): Action => ({ type: 'event', option: o.index })), { type: 'keepCards', cards: [] }, ...gearActions(player)];
@@ -211,6 +217,8 @@ export function legalActions(state: GameState, playerId: string): Action[] {
     const from = state.players.find((p) => p.id === o.from);
     if (from && together(player, from)) actions.push({ type: 'answerOffer', offer: o.id, accept: true }, { type: 'answerOffer', offer: o.id, accept: false });
   }
+  // "Zaatakuj gracza": in the rivalry, any hero standing here (Jacob, 2026-12-12).
+  for (const other of companionsHere(state, player.id)) if (!attackBlock(state, player, other.id)) actions.push({ type: 'attack', target: other.id });
   if (isOutside(player)) {
     for (const side of SIDES) {
       if (canStep(state, player)) actions.push({ type: 'enter', side });
@@ -461,11 +469,18 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
   if (prev.winner || prev.ended) throw new EngineError('game.over', 'The game is over.');
   const state = structuredClone(prev);
   for (const p of state.players) ensureJewelry(p);
+  registerPvp(state);
   const fromSeq = state.logSeq;
   const rng = new Rng(state.rng);
   const player = currentPlayer(state);
   if (player.id !== playerId) throw new EngineError('turn.notYours', 'It is not your turn.');
   const anytime = action.type === 'spend' || action.type === 'keepCards';
+  if (state.loot && action.type !== 'loot' && !anytime) throw new EngineError('pvp.loot', 'Take one of the loser\'s things first.');
+  if (action.type === 'loot') {
+    if (!state.loot) throw new EngineError('pvp.noLoot', 'Nothing to take.');
+    takeLoot(state, player, action.item);
+    return finish(state, player, fromSeq, rng);
+  }
   // Gear goes on whenever the hero is not fighting: before entering the map and with an event card waiting too.
   const dressing = action.type === 'equip' || action.type === 'unequip';
   if (dressing && player.combat) throw new EngineError('combat.inProgress', 'Finish the fight first.');
@@ -655,6 +670,9 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
       log(state, { type: 'offered', player: player.id, to: offer.to, offer: offer.id });
       break;
     }
+    case 'attack':
+      startDuel(state, player, action.target);
+      break;
     case 'answerOffer': {
       const offer = answerOffer(state, player, action.offer, !!action.accept);
       log(state, { type: 'offerAnswered', player: player.id, from: offer.from, offer: offer.id, accepted: !!action.accept });
@@ -705,6 +723,13 @@ function fight(state: GameState, player: PlayerState, rng: Rng, move: CombatMove
   // The journal's say in this fight, fixed when it starts: character traits.
   if (!player.combat.journal) player.combat.journal = combatJournal(player);
   const joint = state.joint && state.joint.heroes.includes(player.id) ? state.joint : null;
+  if (joint?.pvp) {
+    // A duel between two heroes (pvp.ts): the other hero is the foe, and strikes only in their own move.
+    const { events, result } = combatTurn(worldView(state), player, player.combat, move, rng, pvpTurnFor(state, player));
+    for (const event of events) log(state, { type: 'combat', player: player.id, event });
+    afterPvpMove(state, player, result);
+    return;
+  }
   const { events, result } = combatTurn(worldView(state), player, player.combat, move, rng, joint ? jointTurnFor(state, player) : undefined);
   if (result !== 'ongoing' && result !== 'won') rememberBoss(state, player);
   // Jacob's rule (2026-11-23): a fight takes the rest of the round, so the hero is left with no Speed or Stamina.
@@ -847,6 +872,8 @@ function readBook(state: GameState, player: PlayerState, rng: Rng, id: string) {
 /** Death, the Stone of Beginnings, the Fountain of rebirth and the win conditions. */
 function afterAction(state: GameState, player: PlayerState) {
   afterActionInner(state, player);
+  // The duel that ended the game: its winner takes the first of the loser's things, as the clock would.
+  if ((state.winner || state.ended) && state.loot) takeLoot(state, state.players.find((p) => p.id === state.loot!.winner)!, state.loot.items[0]!);
   // Teammates on the fragment join a fight that has just broken out (Jacob, 2026-12-12).
   maybeStartJoint(state, player);
   // Meetings and lapsed trades, once the hero is where the step left them (Jacob, 2026-12-11).
@@ -1009,9 +1036,20 @@ function endTurn(state: GameState, player: PlayerState, rng: Rng) {
 export function timeoutTurn(prev: GameState): GameState {
   if (prev.winner || prev.ended) return prev;
   const state = structuredClone(prev);
+  registerPvp(state);
   const fromSeq = state.logSeq;
   const rng = new Rng(state.rng);
   const player = currentPlayer(state);
+  // A won duel: an absent winner takes the first of the loser's things.
+  if (state.loot) {
+    log(state, { type: 'timedOut', player: player.id });
+    takeLoot(state, player, state.loot.items[0]!);
+    afterAction(state, player);
+    chronicle(state, fromSeq);
+    state.rng = rng.state;
+    state.version++;
+    return state;
+  }
   // A joint fight: a hero who did not move in time defends themselves with a plain blow (Jacob, 2026-12-12),
   // and the fight goes on; the main turn is not lost.
   if (state.joint && player.combat) {

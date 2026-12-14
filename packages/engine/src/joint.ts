@@ -23,6 +23,8 @@ export interface JointFight {
   round: number;
   /** The foes, shared by every fighter. */
   foes: Foe[];
+  /** A duel between two heroes ("Zaatakuj gracza", see pvp.ts): each fights a mirror of the other. */
+  pvp?: true;
 }
 
 /** Hours a hero has for a move in a joint fight; then they defend themselves (Jacob, 2026-12-12). */
