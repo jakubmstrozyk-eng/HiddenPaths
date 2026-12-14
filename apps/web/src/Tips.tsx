@@ -1,3 +1,4 @@
+import { storage } from './storage';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useT } from './i18n';
@@ -48,7 +49,7 @@ const KEY = 'hidden-paths.tips';
 
 function seenTips(): TipId[] {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '[]');
+    return JSON.parse(storage.getItem(KEY) ?? '[]');
   } catch {
     return [];
   }
@@ -63,7 +64,7 @@ export function Tip({ candidates }: { candidates: TipId[] }) {
     const next = [...seen, tip];
     setSeen(next);
     try {
-      localStorage.setItem(KEY, JSON.stringify(next));
+      storage.setItem(KEY, JSON.stringify(next));
     } catch {
       /* storage can be unavailable */
     }

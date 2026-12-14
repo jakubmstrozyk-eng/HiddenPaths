@@ -1,3 +1,4 @@
+import { storage } from './storage';
 import { applyWorld, chooseTitle, landAfterGame, worldAttributes, worldOf, type HeroWorld, type WorldAction, validateHero, withBadges, type BadgeShare, withCareer, withGrowth, withJournal, type GameCareer, type Hero, type HeroGrowth, type HeroJournal, type NewHero } from '@hp/engine';
 import { api } from './api';
 
@@ -16,7 +17,7 @@ const KEY = 'hidden-paths.heroes';
 
 function read(): Hero[] {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = storage.getItem(KEY);
     const list = raw ? (JSON.parse(raw) as Hero[]) : [];
     return Array.isArray(list) ? list : [];
   } catch {
@@ -25,7 +26,7 @@ function read(): Hero[] {
 }
 function write(list: Hero[]) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(list));
+    storage.setItem(KEY, JSON.stringify(list));
   } catch {
     /* storage can be unavailable */
   }

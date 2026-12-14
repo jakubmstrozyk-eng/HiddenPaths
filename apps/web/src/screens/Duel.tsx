@@ -1,3 +1,4 @@
+import { storage } from '../storage';
 import { useEffect, useMemo, useState } from 'react';
 import { heroGear } from '../heroGear';
 import { AnimatePresence, motion } from 'motion/react';
@@ -76,7 +77,7 @@ const FOE_PAUSE_MS = 1500;
 const PACE_KEY = 'hidden-paths.fightPace';
 function readPace(): 'normal' | 'fast' {
   try {
-    return localStorage.getItem(PACE_KEY) === 'fast' ? 'fast' : 'normal';
+    return storage.getItem(PACE_KEY) === 'fast' ? 'fast' : 'normal';
   } catch {
     return 'normal';
   }
@@ -339,7 +340,7 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   const togglePace = () => {
     const next = pace === 'fast' ? 'normal' : 'fast';
     setPace(next);
-    try { localStorage.setItem(PACE_KEY, next); } catch { /* ignore */ }
+    try { storage.setItem(PACE_KEY, next); } catch { /* ignore */ }
   };
   /** The throw waiting for the player's tap: an attack, a flight, or a card that tests (Heavy Swing, Barrier...). */
   /** The buff or debuff opened in words, as "owner:key". */

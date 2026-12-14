@@ -2,6 +2,7 @@
  * A gentle play streak and the daily map (Jacob, 2026-12-09, proposals 1.3 and 1.4): both live on
  * the hero choice screen only, never inside a game, and cost the player nothing when missed.
  */
+import { storage } from './storage';
 const KEY = 'hp.streak';
 
 type Saved = { last: string; n: number; best: number };
@@ -20,7 +21,7 @@ const daysBetween = (a: string, b: string): number =>
 
 function read(): Saved | null {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = storage.getItem(KEY);
     return raw ? (JSON.parse(raw) as Saved) : null;
   } catch {
     return null;
@@ -45,7 +46,7 @@ export function touchStreak(today = dayKey()): void {
     n = away === 1 ? s.n + 1 : 1;
   }
   try {
-    localStorage.setItem(KEY, JSON.stringify({ last: today, n, best: Math.max(n, s?.best ?? 0) } satisfies Saved));
+    storage.setItem(KEY, JSON.stringify({ last: today, n, best: Math.max(n, s?.best ?? 0) } satisfies Saved));
   } catch {
     /* private mode: no streak, no harm */
   }

@@ -13,9 +13,13 @@ import '@fontsource/alegreya/400-italic.css';
 import '@fontsource-variable/literata/opsz.css';
 import '@fontsource-variable/literata/opsz-italic.css';
 import './styles.css';
+import { initStorage } from './storage';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// Heroes and saves are loaded from every store the browser keeps before the first screen is drawn.
+void initStorage().finally(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});

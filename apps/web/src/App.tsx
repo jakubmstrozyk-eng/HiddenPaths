@@ -1,3 +1,4 @@
+import { storage } from './storage';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
 import type { Locale } from '@hp/content';
@@ -45,15 +46,15 @@ const AFTER_KEY = 'hidden-paths.after';
 
 function remember(key: string, value: string | null) {
   try {
-    if (value) localStorage.setItem(key, value);
-    else localStorage.removeItem(key);
+    if (value) storage.setItem(key, value);
+    else storage.removeItem(key);
   } catch {
     /* ignore */
   }
 }
 function recall(key: string): string | null {
   try {
-    return localStorage.getItem(key);
+    return storage.getItem(key);
   } catch {
     return null;
   }

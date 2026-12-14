@@ -1,3 +1,4 @@
+import { storage } from './storage';
 import { useEffect, useId, useState } from 'react';
 import { motion } from 'motion/react';
 import { BADGE_BY_ID, type BadgeIcon as IconId, type BadgeTier } from '@hp/content';
@@ -122,7 +123,7 @@ export function BadgeReveal({ id, onDone }: { id: string; onDone: () => void }) 
 const SEEN_KEY = 'hidden-paths.badges-seen';
 function readSeen(): Record<string, string[]> {
   try {
-    const raw = localStorage.getItem(SEEN_KEY);
+    const raw = storage.getItem(SEEN_KEY);
     return raw ? (JSON.parse(raw) as Record<string, string[]>) : {};
   } catch {
     return {};
@@ -130,7 +131,7 @@ function readSeen(): Record<string, string[]> {
 }
 function writeSeen(seen: Record<string, string[]>) {
   try {
-    localStorage.setItem(SEEN_KEY, JSON.stringify(seen));
+    storage.setItem(SEEN_KEY, JSON.stringify(seen));
   } catch {
     /* storage can be unavailable */
   }

@@ -1,3 +1,4 @@
+import { storage } from './storage';
 import type { Action, CharacterInput, GameConfig, GameState, Hero, LogEntry, NewHero, HeroWorld, WorldAction } from '@hp/engine';
 
 /** Talks to the game server on the same origin. Without a server the app plays solo games locally. */
@@ -6,7 +7,7 @@ const SESSION_KEY = 'hidden-paths.session';
 
 export function getSession(): string | null {
   try {
-    return localStorage.getItem(SESSION_KEY);
+    return storage.getItem(SESSION_KEY);
   } catch {
     return null;
   }
@@ -14,8 +15,8 @@ export function getSession(): string | null {
 
 export function setSession(session: string | null) {
   try {
-    if (session) localStorage.setItem(SESSION_KEY, session);
-    else localStorage.removeItem(SESSION_KEY);
+    if (session) storage.setItem(SESSION_KEY, session);
+    else storage.removeItem(SESSION_KEY);
   } catch {
     /* storage can be unavailable */
   }

@@ -1,3 +1,4 @@
+import { storage } from './storage';
 import { HERO_GAMES, heroGamesInPlay as gamesInPlay, type GameState } from '@hp/engine';
 import { PROFESSIONS, professionWeapon } from '@hp/content';
 
@@ -33,15 +34,15 @@ function withCards(game: GameState): GameState {
 
 function read(): SaveSlot[] {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = storage.getItem(KEY);
     const list = raw ? (JSON.parse(raw) as SaveSlot[]) : [];
     const slots = Array.isArray(list) ? list.filter((s) => s && valid(s.game)) : [];
     for (const s of slots) withCards(s.game);
-    const old = localStorage.getItem(OLD_KEY);
+    const old = storage.getItem(OLD_KEY);
     if (old) {
       const game = JSON.parse(old) as GameState;
       if (valid(game)) slots.push({ id: autoId(game), name: '', auto: true, savedAt: new Date().toISOString(), game });
-      localStorage.removeItem(OLD_KEY);
+      storage.removeItem(OLD_KEY);
       write(slots);
     }
     return slots;
@@ -53,7 +54,7 @@ function read(): SaveSlot[] {
 /** Writes the list; false when the browser refused (storage full or blocked). */
 function write(list: SaveSlot[]): boolean {
   try {
-    localStorage.setItem(KEY, JSON.stringify(list));
+    storage.setItem(KEY, JSON.stringify(list));
     return true;
   } catch {
     return false;

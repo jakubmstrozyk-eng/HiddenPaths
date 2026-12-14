@@ -1,3 +1,4 @@
+import { storage } from './storage';
 import { useSyncExternalStore } from 'react';
 
 /** Device preferences, kept on this device only (Jacob, 2026-12-09: sound, vibration, calm mode). */
@@ -15,7 +16,7 @@ const DEFAULTS: Settings = { sound: true, vibration: true, calm: false, notices:
 
 function read(): Settings {
   try {
-    return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>) };
+    return { ...DEFAULTS, ...(JSON.parse(storage.getItem(KEY) ?? '{}') as Partial<Settings>) };
   } catch {
     return DEFAULTS;
   }
@@ -29,7 +30,7 @@ export const getSettings = (): Settings => current;
 export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]) {
   current = { ...current, [key]: value };
   try {
-    localStorage.setItem(KEY, JSON.stringify(current));
+    storage.setItem(KEY, JSON.stringify(current));
   } catch {
     /* storage can be unavailable */
   }
