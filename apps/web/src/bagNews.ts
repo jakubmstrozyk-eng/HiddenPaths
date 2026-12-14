@@ -1,3 +1,4 @@
+import { storage } from './storage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { PlayerState } from '@hp/engine';
 
@@ -14,7 +15,7 @@ function countsOf(inv: PlayerState['inventory']): Counts {
 
 function load(key: string): Counts | null {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = storage.getItem(key);
     return raw ? (JSON.parse(raw) as Counts) : null;
   } catch {
     return null;
@@ -23,7 +24,7 @@ function load(key: string): Counts | null {
 
 function save(key: string, counts: Counts) {
   try {
-    localStorage.setItem(key, JSON.stringify(counts));
+    storage.setItem(key, JSON.stringify(counts));
   } catch {
     /* a private window: the dot still works until the page closes */
   }
