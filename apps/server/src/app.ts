@@ -131,6 +131,7 @@ export async function buildApp(opts: AppOptions) {
     return id;
   };
   app.get('/api/nakama', async (req) => nakama.list(signedIn(req)));
+  app.get('/api/nakama/week', async (req) => nakama.week(signedIn(req)));
   app.post<{ Body: { code?: string; userId?: string } }>('/api/nakama', async (req) =>
     nakama.request(signedIn(req), { code: req.body?.code, userId: req.body?.userId ? playerId(String(req.body.userId)) : undefined }));
   app.post<{ Params: { id: string } }>('/api/nakama/:id/accept', async (req) => {

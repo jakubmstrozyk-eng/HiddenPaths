@@ -130,3 +130,35 @@ describe('nakama', () => {
     expect((await ala.req('POST', '/api/nakama', { userId: cyra.id })).statusCode).toBe(404);
   });
 });
+
+describe('weekly expedition of the Nakama (Jacob, 2026-12-14)', () => {
+  it('the goal follows the week\'s Keys games; Keys won by the group count, the board ranks it', async () => {
+    const { ala, bor } = await bonded();
+    const cyra = await player('cyra@x.io', 'Cyra');
+    // No games yet: the smallest goal.
+    const empty = (await ala.req('GET', '/api/nakama/week')).json();
+    expect(empty).toMatchObject({ goal: 3, found: 0, games: 0 });
+    expect(empty.board.map((b: { name: string }) => b.name)).toEqual(['Ala', 'Bor']);
+    const keyHunt: GameConfig = { size: 'medium', difficulty: 'normal', winMode: 'keyHunt', multiplayer: true };
+    const { id, code } = (await ala.req('POST', '/api/games', { config: keyHunt, character: hero('A'), maxPlayers: 2 })).json();
+    await cyra.req('POST', `/api/invites/${code}/join`, { character: hero('C') });
+    expect((await ala.req('POST', `/api/games/${id}/start`)).statusCode).toBe(200);
+    const [g] = await db.query<{ state: { mode: { keys: { cells: Record<string, number> } } } }>(`select state from games where id = $1`, [id]);
+    const cells = Object.entries(g!.state.mode.keys.cells);
+    const add = (seq: number, log: object[]) => db.query(`insert into actions (game_id, seq, user_id, round, action, log, created_at) values ($1, $2, $3, 1, '{"type":"x"}', $4, $5)`, [id, 1000 + seq, ala.id, JSON.stringify(log), now]);
+    await add(1, [{ type: 'mode', player: ala.id, what: 'key', n: 1, cell: Number(cells[0]![0]), card: cells[0]![1] }]);
+    // Cyra (not a Nakama) won one, Ala took another from her in a duel.
+    await add(2, [{ type: 'mode', player: cyra.id, what: 'key', n: 1, cell: Number(cells[1]![0]), card: cells[1]![1] }]);
+    await add(3, [{ type: 'duelWon', player: ala.id, loser: cyra.id, gold: 3, cell: Number(cells[1]![0]) }]);
+    const week = (await ala.req('GET', '/api/nakama/week')).json();
+    expect(week.games).toBe(1);
+    expect(week.goal).toBe(Math.max(3, Math.ceil(cells.length / 2)));
+    expect(week.found).toBe(2);
+    expect(week.keys.map((k: { card: number; duel?: boolean }) => [k.card, !!k.duel])).toEqual([[cells[0]![1], false], [cells[1]![1], true]]);
+    expect(week.board[0]).toMatchObject({ name: 'Ala', keys: 2, duels: 1, me: true });
+    // Bor sees the same expedition; next week starts from nothing.
+    expect((await bor.req('GET', '/api/nakama/week')).json().found).toBe(2);
+    now = new Date(now.getTime() + 7 * 24 * 3_600_000);
+    expect((await ala.req('GET', '/api/nakama/week')).json()).toMatchObject({ found: 0, games: 0, goal: 3 });
+  });
+});

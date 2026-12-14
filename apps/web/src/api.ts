@@ -103,6 +103,16 @@ export interface NakamaList {
   outgoing: { userId: string; name: string }[];
   met: { userId: string; name: string }[];
 }
+/** The weekly expedition of the player and their Nakama (server: Nakama.week). */
+export interface NakamaWeek {
+  start: string;
+  end: string;
+  goal: number;
+  found: number;
+  games: number;
+  keys: { userId: string; card: number; at: string; duel?: boolean }[];
+  board: { userId: string; name: string; keys: number; duels: number; me: boolean }[];
+}
 export interface NakamaMessage { id: string; from: string; kind: 'text' | 'invite'; body: string; gameId: string | null; at: string }
 
 export const api = {
@@ -132,6 +142,7 @@ export const api = {
   chat: (id: string) => call<{ chat: NonNullable<GameView['chat']> }>('GET', `/games/${id}/chat`),
   say: (id: string, body: string) => call<{ message: unknown }>('POST', `/games/${id}/chat`, { body }),
   nakama: () => call<NakamaList>('GET', '/nakama'),
+  nakamaWeek: () => call<NakamaWeek>('GET', '/nakama/week'),
   nakamaAdd: (by: { code?: string; userId?: string }) => call<{ status: 'pending' | 'accepted' }>('POST', '/nakama', by),
   nakamaAccept: (userId: string) => call('POST', `/nakama/${userId}/accept`, {}),
   nakamaRemove: (userId: string) => call('DELETE', `/nakama/${userId}`),
