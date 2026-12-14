@@ -33,12 +33,12 @@ export const LOOK_COLOURS = ['skin', 'hair', 'cloth', 'legwear', 'mark', 'accent
 
 /** Face marks every race can wear. `colour` is the default colour of paint or rune (none: the mark has no colour to pick). */
 export const FACE_MARKS: { name: Text; colour?: string }[] = [
-  { name: { pl: 'Czysta twarz', en: 'Clean face' } },
+  { name: { pl: 'Brak cech szczególnych', en: 'No distinguishing marks' } },
   { name: { pl: 'Blizna przez oko', en: 'Scar across the eye' } },
   { name: { pl: 'Opaska na oku', en: 'Eye patch' } },
-  { name: { pl: 'Barwy wojenne', en: 'War paint' }, colour: '#c0392b' },
+  { name: { pl: 'Zarost', en: 'Beard' }, colour: '#5a3a1a' },
   { name: { pl: 'Piegi', en: 'Freckles' } },
-  { name: { pl: 'Świecąca runa', en: 'Glowing rune' }, colour: '#7af0ff' },
+  { name: { pl: 'Okulary', en: 'Glasses' }, colour: '#c9a14a' },
 ];
 /** Worn things drawn over the clothes. `colour` is the default colour of the cloth or fur (none: nothing to pick). */
 export const ACCESSORIES: { name: Text; colour?: string }[] = [
@@ -51,11 +51,12 @@ export const ACCESSORIES: { name: Text; colour?: string }[] = [
 ];
 export const FACE_OPTIONS = FACE_MARKS.length;
 export const ACC_OPTIONS = ACCESSORIES.length;
-/** Colours for war paint, runes and the eyes. */
-export const MARK_COLOURS = ['#c0392b', '#7af0ff', '#e8e8f0', '#e2b23a', '#b080ff', '#3a6ad0', '#4a9a3a', '#1a1410'];
-export const EYE_COLOURS = ['#17141d', '#3a6ad0', '#4a9a3a', '#c98a1a', '#b03a2a', '#b080ff', '#7af0ff', '#e8e8f0'];
+/** One palette for every part of the body and clothes (hair, clothes, trousers, beard, glasses, eyes, extras) so colours match across them. */
+export const COMMON_COLOURS = ['#1a1410', '#5a3a1a', '#9a6a32', '#e0c070', '#e8e8f0', '#b03a2a', '#e87aa8', '#4a9a3a', '#3a6ad0', '#7af0ff', '#c0502a', '#d8b040', '#2a7a7a', '#5a3a7a', '#3a3a48', '#6a6a72', '#c9a14a', '#8a6f3e'];
+export const MARK_COLOURS = COMMON_COLOURS;
+export const EYE_COLOURS = COMMON_COLOURS;
 /** Colours for scarves, capes and fur. */
-export const ACCENT_COLOURS = ['#b8402f', '#6a2a3a', '#2f5d7c', '#3f6b3a', '#d8b040', '#5a3a7a', '#3a3a48', '#e8e0d0', '#a89880', '#5a3a1a'];
+export const ACCENT_COLOURS = COMMON_COLOURS;
 
 /** Skin tones offered for each race: the first is the race's own. */
 export const SKIN_TONES: Record<RaceId, string[]> = {
@@ -67,11 +68,11 @@ export const SKIN_TONES: Record<RaceId, string[]> = {
   flintborn: ['#8a8f98', '#a69686', '#6a7080', '#b4aea6', '#7e6e8e'],
 };
 /** Colours for hair, fur, headwear, crests and the like: whatever the chosen head has to colour. */
-export const HAIR_COLOURS = ['#1a1410', '#5a3a1a', '#9a6a32', '#e0c070', '#e8e8f0', '#b03a2a', '#e87aa8', '#4a9a3a', '#3a6ad0', '#7af0ff'];
+export const HAIR_COLOURS = COMMON_COLOURS;
 /** Colours for the hero's clothes. */
-export const CLOTH_COLOURS = ['#7a3b3b', '#c0502a', '#d8b040', '#3f6b3a', '#2a7a7a', '#2f5d7c', '#5a3a7a', '#3a3a48', '#e8e0d0', '#8a6f3e'];
+export const CLOTH_COLOURS = COMMON_COLOURS;
 /** Colours for trousers and kilts. */
-export const LEGWEAR_COLOURS = ['#4a3a2e', '#2e2e36', '#6a6a72', '#3a4a6a', '#3f5a3a', '#7a3030', '#8a6a40', '#d8ccb0'];
+export const LEGWEAR_COLOURS = COMMON_COLOURS;
 export const DEFAULT_LOOK: HeroLook = { head: 0, torso: 0, legs: 0 };
 
 /** Names of the look options shown while creating a hero, per race. */

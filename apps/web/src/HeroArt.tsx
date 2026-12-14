@@ -1379,13 +1379,16 @@ const EYE_AT: Record<RaceId, { l: number; r: number; y: number }[]> = {
   sunborn: [{ l: 28, r: 36, y: 16.5 }, { l: 27, r: 37, y: 17 }, { l: 28, r: 36, y: 16.5 }, { l: 27.6, r: 36.4, y: 16.6 }, { l: 29, r: 35, y: 16 }, { l: 28, r: 36, y: 16.5 }, { l: 28.5, r: 35.5, y: 15 }],
 };
 const MARK_INK = '#1a1a22';
-function faceMark(race: RaceId, head: number, mark: number, p: Pal): ReactNode {
+function faceMark(race: RaceId, head: number, mark: number, p: Pal, female = false): ReactNode {
   if (!mark) return null;
   const at = EYE_AT[race][head] ?? EYE_AT[race][0]!;
   const { l, r, y } = at;
   switch (mark) {
-    case 1: // scar from the brow down across the left eye to the cheek
-      return <>{line(`M${l - 2.6},${y - 5.2} L${l + 2.4},${y + 5}`, 1.2, '#7a2a2a')}{line(`M${l - 1.9},${y - 1.6} l-1.4,1 M${l - 0.6},${y + 0.8} l-1.4,1 M${l + 0.7},${y + 3.2} l-1.4,1`, 0.8, '#7a2a2a')}</>;
+    case 1: { // a healed scar: jagged pale ridge from the brow across the left eye to the cheek, with stitch marks
+      const x0 = l - 2.6, y0 = y - 5.6;
+      const path = `M${x0},${y0} L${x0 + 1.5},${y0 + 3} L${x0 + 0.7},${y0 + 4.4} L${x0 + 2.6},${y0 + 7.4} L${x0 + 2},${y0 + 9.6} L${x0 + 3.6},${y0 + 11.4}`;
+      return <>{line(path, 2.1, shade(p.skin, 0.12))}{line(path, 1.1, '#8a3a3a')}{[1.6, 4.6, 7.6, 10.4].map((d, i) => <path key={i} d={`M${x0 - 1.1 + d * 0.28},${y0 + d} l2.8,-0.5`} stroke={shade(p.skin, 0.45)} strokeWidth="0.55" strokeLinecap="round" fill="none" />)}</>;
+    }
     case 2: // patch over the right eye, strap across the brow
       return (
         <>
@@ -1395,12 +1398,13 @@ function faceMark(race: RaceId, head: number, mark: number, p: Pal): ReactNode {
           {line(`M${r - 1.4},${y - 0.7} L${r + 1.2},${y + 1.2}`, 0.6, '#5a5a6a')}
         </>
       );
-    case 3: // two slanted bars on each cheek, and a bar over the bridge of the nose
-      return <>{([[l, 1], [r, -1]] as const).map(([x, d]) => <g key={d}>{line(`M${x - 2.4 * d},${y + 3} L${x + 1.6 * d},${y + 5.2}`, 1.5, p.mark)}{line(`M${x - 2.8 * d},${y + 5.4} L${x + 1 * d},${y + 7.4}`, 1.3, p.mark)}</g>)}{line(`M${l + 2.4},${y - 0.2} L${r - 2.4},${y - 0.2}`, 1.2, p.mark, 0.9)}</>;
+    case 3: // stubble and beard on the jaw and chin; a woman instead gets big eyes
+      if (female) return <>{([l, r] as const).map((x, i) => <g key={i}><ellipse cx={x} cy={y} rx="2.7" ry="2.9" fill="#fff" stroke={INK} strokeWidth="0.7" /><circle cx={x} cy={y + 0.2} r="1.7" fill={p.eye} /><circle cx={x} cy={y + 0.2} r="0.8" fill="#111" /><circle cx={x - 0.7} cy={y - 0.7} r="0.6" fill="#fff" /></g>)}{line(`M${l - 2.9},${y - 2.4} Q${l},${y - 4.2} ${l + 2.7},${y - 2.6} M${r - 2.7},${y - 2.6} Q${r},${y - 4.2} ${r + 2.9},${y - 2.4}`, 0.9, INK)}</>;
+      return <><path d={`M${l - 3.4},${y + 3.6} Q${l - 3},${y + 10.4} 32,${y + 11.8} Q${r + 3},${y + 10.4} ${r + 3.4},${y + 3.6} Q${r + 1},${y + 7.4} 32,${y + 6.4} Q${l - 1},${y + 7.4} ${l - 3.4},${y + 3.6} Z`} fill={p.mark} stroke={INK} strokeWidth="0.7" strokeLinejoin="round" />{line(`M30,${y + 5.4} Q32,${y + 4.6} 34,${y + 5.4}`, 0.9, shade(p.mark, 0.45))}</>;
     case 4: // freckles
       return <>{[[-5.6, 3], [-3.8, 4.8], [-2, 3.2], [2, 3.2], [3.8, 4.8], [5.6, 3], [-0.7, 1.6], [0.9, 2.2]].map(([dx, dy], i) => <circle key={i} cx={32 + dx! * 0.95} cy={y + dy!} r="0.5" fill={shade(p.skin, 0.42)} />)}</>;
-    case 5: // a rune that glows on the brow
-      return <><circle cx="32" cy={y - 6.2} r="3" fill={p.mark} opacity="0.28" />{line(`M32,${y - 8.2} L32,${y - 4.2} M30.2,${y - 6.8} L33.8,${y - 5.4} M33.8,${y - 6.8} L30.2,${y - 5.4}`, 0.95, p.mark)}</>;
+    case 5: // round glasses over both eyes, joined by a bridge, with arms to the ears
+      return <>{([l, r] as const).map((x, i) => <g key={i}><circle cx={x} cy={y} r="3.1" fill="#bfe8f0" fillOpacity="0.28" stroke={p.mark} strokeWidth="0.95" /><path d={`M${x - 1.8},${y - 1.6} l1.4,-0.5`} stroke="#fff" strokeWidth="0.5" strokeLinecap="round" opacity="0.8" /></g>)}{line(`M${l + 3.1},${y - 0.2} Q32,${y - 1.6} ${r - 3.1},${y - 0.2}`, 0.9, p.mark)}{line(`M${l - 3.1},${y - 0.4} L${l - 4.6},${y - 0.9} M${r + 3.1},${y - 0.4} L${r + 4.6},${y - 0.9}`, 0.8, p.mark)}</>;
     default:
       return null;
   }
@@ -1479,7 +1483,7 @@ const HeroSvg = memo(function HeroSvg({ race, profession, look, gear, stride }: 
       {acc > 0 && <g transform={female ? SLIM : undefined}>{accFront(acc, p)}</g>}
       {head.front(p)}
       {female && FEM_FACE[race]?.(look.head)}
-      {faceMark(race, look.head, look.face ?? 0, p)}
+      {faceMark(race, look.head, look.face ?? 0, p, female)}
       <g transform={female ? SLIM : undefined}>
         {held && ITEMS[held](p)}
         {held && held !== 'bow' && held !== 'longBow' && held !== 'daggers' && <circle cx="45.6" cy="44.4" r="2.7" fill={p.skin} {...S} strokeWidth={1.2} />}

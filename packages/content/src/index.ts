@@ -18,3 +18,4 @@ export * from './badges';
 export * from './world';
 export * from './gifts';
 export * from './keys';
+export * from './professionStories';
