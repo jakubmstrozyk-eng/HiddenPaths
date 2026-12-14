@@ -129,6 +129,7 @@ export type LogEntry =
   | { type: 'traded'; player: string; item: string; gold: number; bought: boolean }
   | { type: 'stoneTaken'; player: string; cell: number }
   | { type: 'won'; player: string; mode: string; xp: number; team?: boolean }
+  | { type: 'gameEnded'; player: string; mode: string }
   /** A game mode's own moment (Jacob, 2026-12-04): a Shard found, a Trace, the Beast shown, the merchant met, the Dark closing in. `n` and `cell` say which. */
   | { type: 'mode'; player: string; what: ModeEvent; n?: number; cell?: number; card?: number }
   | { type: 'timedOut'; player: string }
@@ -223,6 +224,8 @@ export interface GameState {
   winner: string | null;
   /** A team mode was won: every hero of the game won together (Jacob, 2026-12-12). */
   teamWin?: boolean;
+  /** The game ended without a winner: the Keys' moments all passed and too few were won (Jacob, 2026-12-14). */
+  ended?: boolean;
   /** The map's dungeon (missing in games begun before dungeons). */
   dungeon?: Dungeon;
   /** Increases with every applied action; the server uses it to reject stale or double submits. */

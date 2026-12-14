@@ -7,7 +7,7 @@ import { ATTRIBUTES, isFemale, isGift, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOW
 import {
   ACTION_COST, activeVows, cardPool, applyAction, canWriteJournal, eventDueHere, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
-  beastLair, wonBy, explorationProgress, isDark, merchantStatus, modeProgress, landAt, modifierParts, fatigueMeter, fatigueActions, neighbours, questProgress, seenFragments, type ModifierPart, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
+  beastLair, keyCount, keysNeeded, wonBy, explorationProgress, isDark, merchantStatus, modeProgress, landAt, modifierParts, fatigueMeter, fatigueActions, neighbours, questProgress, seenFragments, type ModifierPart, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
   visibleTo,
 } from '@hp/engine';
 import { Discovery } from '../Discovery';
@@ -1178,6 +1178,21 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             onSkip={() => { const leaving = campfire.leaving; setCampfire(null); if (leaving) onMenu(); }}
           />
         )}
+        {game.ended && !game.winner && !story && (
+          <div className="overlay" key="ended">
+            <motion.article className="card victory ended" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+              <h2>{tx({ pl: 'Koniec wyprawy', en: 'The journey is over' })}</h2>
+              <p className="card-text">{game.config.winMode === 'keys'
+                ? tx({ pl: `Wszystkie chwile Kluczy minęły. Drużyna zdobyła ${keyCount(game).taken} z ${keyCount(game).total}, a do wygranej trzeba było ${keysNeeded(keyCount(game).total)}. Pieczęcie wciąż pękają.`, en: `Every Key's moment has passed. The team won ${keyCount(game).taken} of ${keyCount(game).total}; ${keysNeeded(keyCount(game).total)} were needed. The seals keep breaking.` })
+                : tx({ pl: 'Wszystkie chwile Kluczy minęły i nikt nie zdobył żadnego.', en: "Every Key's moment has passed and nobody won one." })}</p>
+              <GameSummary game={game} me={me} worldKey={worldKey} />
+              <div className="card-options">
+                <button className="primary" onClick={onNew}>{t('newGameShort')}</button>
+                <button className="ghost" onClick={onMenu}>{t('menu')}</button>
+              </div>
+            </motion.article>
+          </div>
+        )}
         {game.winner && !story && (
           <div className="overlay" key="won">
             <motion.article className="card victory" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
@@ -1533,7 +1548,7 @@ function modeLine(
       return m.lair !== null && m.lair !== undefined
         ? say('Bestia pokazała się na mapie (☠). Wejdź na jej fragment i walcz.', 'The Beast has shown itself on the map (☠). Step onto its fragment and fight.')
         : m.count >= m.target ? say('Bestia padła.', 'The Beast is down.') : say(`Tropy: ${m.count} z ${m.target}. Odkrywaj fragmenty i kończ wydarzenia.`, `Traces: ${m.count} of ${m.target}. Reveal fragments and finish events.`);
-    case 'keys': return say(`Klucze drużyny: ${m.count} z ${m.target} (Twoje: ${m.mine ?? 0}). Kryją się w najważniejszych chwilach wyprawy. Nie wiesz, która okaże się Kluczem.`, `Team Keys: ${m.count} of ${m.target} (yours: ${m.mine ?? 0}). They hide in the greatest moments of the journey; you never know which one will turn out to be a Key.`);
+    case 'keys': return say(`Klucze drużyny: ${m.count} z ${m.target} (Twoje: ${m.mine ?? 0}${m.lost ? `, przepadło: ${m.lost}` : ''}). Do wygranej trzeba ${m.needed}. Kryją się w najważniejszych chwilach wyprawy i każda zdarza się tylko raz.`, `Team Keys: ${m.count} of ${m.target} (yours: ${m.mine ?? 0}${m.lost ? `, lost: ${m.lost}` : ''}). ${m.needed} needed to win. They hide in the greatest moments of the journey, and each comes only once.`);
     case 'keyHunt': return say(`Twoje Klucze: ${m.mine ?? 0}. W grze odkryto ${m.count} z ${m.target}. Kryją się w najważniejszych chwilach wyprawy. Najwięcej Kluczy na koniec wygrywa.`, `Your Keys: ${m.mine ?? 0}. Found in this game: ${m.count} of ${m.target}. They hide in the greatest moments of the journey. Most Keys at the end wins.`);
     case 'shards': return say(`Odłamki: ${m.count} z ${m.target}. Szukaj ich w jaskiniach i na monumentach (◈).`, `Shards: ${m.count} of ${m.target}. Look in caves and at monuments (◈).`);
     case 'contracts': return say(`Oddane zadania: ${m.count} z ${m.target}. Bierz je z tablic w wioskach i miastach.`, `Quests handed in: ${m.count} of ${m.target}. Take them from boards in villages and cities.`);

@@ -221,3 +221,8 @@ Odpowiedzi Jacoba 2026-12-12: limit ruchu we wspólnej walce 2 h, potem bohater 
 - Powiadomienia w grze: „Zaczyna się wspólna walka!” i „Twój ruch w walce!”. E-mail „Twój ruch” przychodzi też przy każdym ruchu w walce.
 - Ekran: pasek „Wspólna walka” pokazuje bohaterów w kolejności ruchów i kto rusza teraz. Kto czeka, widzi komunikat „Czekasz na ruch: …”.
 - Do zrobienia później: walka wręcz między graczami (5d) i ewentualnie wspólne walki z Nakama w innych trybach.
+
+### Poprawka Jacoba 2026-12-14: Klucz to chwila jednorazowa
+- Przegapiony Klucz przepada na zawsze: nie wraca i nie przenosi się na inny fragment. Zastępuje to zasadę z 12.12, według której Klucz się przenosił.
+- Co-op (wybór Jacoba z karty): gra kończy się, gdy rozegrano wszystkie chwile Kluczy. Drużyna wygrywa, jeśli zdobyła co najmniej połowę Kluczy, zaokrąglając w górę (`keysNeeded`). W przeciwnym razie gra kończy się bez wygranej (`state.ended`, ekran „Koniec wyprawy”).
+- Rywalizacja: po ostatniej chwili Klucza wygrywa ten, kto ma najwięcej Kluczy. Jeśli nikt nie zdobył żadnego, gra kończy się bez zwycięzcy.

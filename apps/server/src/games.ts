@@ -318,7 +318,7 @@ export class Games {
         );
       }
       // The fixed world (Jacob, 2026-11-28): when a game ends, every hero in it lands in a random territory.
-      if (next.winner && !game.state.winner) {
+      if ((next.winner || next.ended) && !(game.state.winner || game.state.ended)) {
         for (const p of next.players) {
           if (!p.character.heroId) continue;
           const [row] = await tx.query<{ world: HeroWorld | string | null }>(
@@ -378,7 +378,7 @@ export class Games {
         deadline = new Date(now.getTime() + (next && next.status !== 'active' ? 60_000 : hours * HOUR));
       }
     }
-    const status = state.winner ? 'finished' : game.status;
+    const status = state.winner || state.ended ? 'finished' : game.status;
     await tx.query(
       `update games set state = $2, version = $3, round = $4, status = $5, turn_started_at = $6, turn_deadline_at = $7, updated_at = $8 where id = $1`,
       [game.id, state, state.version, state.round, status, started, status === 'finished' ? null : deadline, now],

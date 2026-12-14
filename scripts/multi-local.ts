@@ -62,7 +62,7 @@ async function playOne(n: number): Promise<Result> {
   let inTurn = 0;
   let lastTurn = -1;
   let state: GameState = (await call<{ state: GameState }>('GET', `/api/games/${id}`, bots[0]!.session)).state;
-  while (!state.winner && actions < MAX_ACTIONS) {
+  while (!state.winner && !state.ended && actions < MAX_ACTIONS) {
     const turnKey = state.round * 10 + state.turnIndex;
     if (turnKey !== lastTurn) { lastTurn = turnKey; inTurn = 0; }
     // The hero to act: in a joint fight the one whose move it is, else whose turn it is.
@@ -93,7 +93,7 @@ async function playOne(n: number): Promise<Result> {
   const steps = await db.query<{ action: { type: string } }>(`select action from actions where game_id = $1`, [id]);
   const replayed = await replayGame(db, id);
   return {
-    winner: state.teamWin ? 'the whole team' : state.winner ? state.players.find((p) => p.id === state.winner)!.character.name : null,
+    winner: state.ended ? 'nobody (too few Keys)' : state.teamWin ? 'the whole team' : state.winner ? state.players.find((p) => p.id === state.winner)!.character.name : null,
     rounds: state.round, actions, timeouts,
     rewards: steps.filter((s) => s.action.type === 'reward').length,
     joint: state.log.length ? (await db.query<{ log: { type: string }[] }>(`select log from actions where game_id = $1`, [id])).reduce((n, r) => n + (r.log ?? []).filter((e) => e.type === 'jointStarted').length, 0) : 0,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EVENT_BY_ID, KEY_CARD_BASE, KEY_CARDS, KEYS, isKeyCard } from '@hp/content';
-import { applyAction, createGame, currentPlayer, keyCells, keyCount, KEYS_BY_SIZE, modeAllowed, neighbours, wonBy, WIN_XP, type GameState, type WinMode } from '../src';
+import { applyAction, createGame, currentPlayer, keyCells, legalActions, keyCount, KEYS_BY_SIZE, modeAllowed, neighbours, wonBy, WIN_XP, type GameState, type WinMode } from '../src';
 import { onMap } from './helpers';
 
 const hero = (name: string) => ({ name, race: 'humans', profession: 'warrior', bonus: { com: 10 }, missions: ['hunter'] }) as never;
@@ -61,7 +61,7 @@ describe('Keys (Jacob, 2026-12-12)', () => {
     expect(new Set(keyCells(long)).size).toBe(KEYS_BY_SIZE.long);
   });
 
-  it('a Key\'s card looks like any event; walked away from, the Key hides elsewhere', () => {
+  it('a Key\'s card looks like any event; a missed Key is gone for good (Jacob, 2026-12-14)', () => {
     let g = game('keys');
     const cell = keyCells(g)[0]!;
     g = stepOn(g, cell);
@@ -73,8 +73,32 @@ describe('Keys (Jacob, 2026-12-12)', () => {
     const leave = EVENT_BY_ID[card]!.steps.start!.options.length - 1;
     g = applyAction(g, p.id, { type: 'event', option: leave });
     expect(keyCells(g)).not.toContain(cell);
-    expect(keyCells(g)).toHaveLength(KEYS_BY_SIZE.short);
-    expect(Object.values(g.mode!.keys!.cells)).toContain(card);
+    expect(keyCells(g)).toHaveLength(KEYS_BY_SIZE.short - 1);
+    expect(keyCount(g)).toMatchObject({ taken: 0, lost: 1 });
+  });
+
+  it('co-op: when every moment has passed with too few Keys, the game ends without a win', () => {
+    let g = game('keys');
+    for (const cell of keyCells(g)) {
+      g = stepOn(g, cell);
+      const leave = EVENT_BY_ID[currentPlayer(g).pendingEvent!.card]!.steps.start!.options.length - 1;
+      g = applyAction(g, currentPlayer(g).id, { type: 'event', option: leave });
+    }
+    expect(g.ended).toBe(true);
+    expect(g.winner).toBeNull();
+    expect(legalActions(g, currentPlayer(g).id)).toEqual([]);
+  });
+
+  it('co-op: half of the Keys is enough to win', () => {
+    let g = game('keys');
+    const [first, second] = keyCells(g);
+    g = stepOn(g, first!);
+    g = applyAction(g, currentPlayer(g).id, { type: 'event', option: testOption(g) });
+    expect(g.winner).toBeNull();
+    g = stepOn(g, second!);
+    const leave = EVENT_BY_ID[currentPlayer(g).pendingEvent!.card]!.steps.start!.options.length - 1;
+    g = applyAction(g, currentPlayer(g).id, { type: 'event', option: leave });
+    expect(g.teamWin).toBe(true);
   });
 
   it('co-op: the team wins when every key is taken, and the reward is split', () => {
@@ -84,7 +108,7 @@ describe('Keys (Jacob, 2026-12-12)', () => {
       g = stepOn(g, cell);
       g = applyAction(g, currentPlayer(g).id, { type: 'event', option: testOption(g) });
     }
-    expect(keyCount(g)).toEqual({ taken: 2, total: 2 });
+    expect(keyCount(g)).toMatchObject({ taken: 2, total: 2 });
     expect(g.teamWin).toBe(true);
     for (const p of g.players) {
       expect(wonBy(g, p.id)).toBe(true);

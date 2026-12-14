@@ -23,6 +23,7 @@ export function noticesBetween(
   if (!prev || prev === next) return out;
   const say = (a: string, b: string) => (pl ? a : b);
   const name = (id: string) => names[id] ?? next.players.find((p) => p.id === id)?.character.name ?? '?';
+  if (next.ended && !prev.ended) return [{ kind: 'won', text: say('Wyprawa się skończyła.', 'The journey is over.') }];
   if (next.winner && !prev.winner) {
     out.push({ kind: 'won', text: next.teamWin ? say('Drużyna zebrała wszystkie Klucze!', 'The team has every Key!') : next.winner === meId ? say('Wygrywasz grę!', 'You win the game!') : say(`${name(next.winner)} wygrywa grę.`, `${name(next.winner)} wins the game.`) });
     return out;
