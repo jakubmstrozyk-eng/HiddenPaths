@@ -3,7 +3,7 @@ import { heroGear } from '../heroGear';
 import { AnimatePresence, motion } from 'motion/react';
 import { ENEMIES, ITEMS, type ArmourSlot, type DiceLook } from '@hp/content';
 import {
-  applyAction, attacksPerTurn, currentPlayer, JOINT_MOVE_HOURS, canBoost, canDisarm, canMaster, canRule, canTame, combatMoves, hasIll, MASTER_STEPS, SCAR_BONUS, strikeSpot, type BodySpot, type Scars, fightOdds, magicBonus, foeDamage, heroArmour, heroWeapon, strengthStep, successChance, testModifier, worldView,
+  applyAction, attacksPerTurn, isPvpEnemy, pvpEnemyId, registerPvp, currentPlayer, JOINT_MOVE_HOURS, canBoost, canDisarm, canMaster, canRule, canTame, combatMoves, hasIll, MASTER_STEPS, SCAR_BONUS, strikeSpot, type BodySpot, type Scars, fightOdds, magicBonus, foeDamage, heroArmour, heroWeapon, strengthStep, successChance, testModifier, worldView,
   newEntries, type Action, type CombatMove, type GameState, type LogEntry, type PlayerState, type TestResult,
 } from '@hp/engine';
 import { useT, type UiKey } from '../i18n';
@@ -321,7 +321,11 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   const c = me.character;
   const world = worldView(game);
   // A joint fight (Jacob, 2026-12-12): each hero moves in turn, on their own device.
+  // A duel's heroes are registered as foes for the fight code (cheap; also after a reload).
+  registerPvp(game);
   const joint = game.joint && game.joint.heroes.includes(me.id) ? game.joint : null;
+  // A duel with another hero ("Zaatakuj gracza"): the foe is drawn as that hero.
+  const rival = (enemy: string) => (isPvpEnemy(enemy) ? game.players.find((p) => pvpEnemyId(p.id) === enemy) ?? null : null);
   const myMove = !joint || currentPlayer(game).id === me.id;
   const alive = combat.foes.filter((f) => f.vitality > 0);
   const [target, setTarget] = useState<string | null>(null);
@@ -793,7 +797,10 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
                   {active === f.uid && !down && <span className="foe-flag attack">{locale === 'pl' ? 'Atakuje!' : 'Attacking!'}</span>}
                   {chosen?.uid === f.uid && !down && active !== f.uid && alive.length > 1 && <span className="foe-flag target">◎ {locale === 'pl' ? 'Twój cel' : 'Your target'}</span>}
                   <StatusFigure list={foeFx[f.uid] ?? []}>
-                    <FoeFigure enemy={f.enemy} kind={enemy.kind} armour={enemy.armour} size={combat.foes.length > 1 ? 64 : 96} hit={spotHit(f.uid)} scars={scarsOf(f.uid)} title={foeName(f.uid, locale)} />
+                    {rival(f.enemy)
+                      ? <HeroFigure race={rival(f.enemy)!.character.race} profession={rival(f.enemy)!.character.profession} look={rival(f.enemy)!.character.look} size={80}
+                          gear={heroGear(rival(f.enemy)!, heroWeapon(rival(f.enemy)!).id)} armour={enemy.armour as ReturnType<typeof heroArmour>} hit={spotHit(f.uid)} scars={scarsOf(f.uid)} title={foeName(f.uid, locale)} />
+                      : <FoeFigure enemy={f.enemy} kind={enemy.kind} armour={enemy.armour} size={combat.foes.length > 1 ? 64 : 96} hit={spotHit(f.uid)} scars={scarsOf(f.uid)} title={foeName(f.uid, locale)} />}
                   </StatusFigure>
                   <b>{foeName(f.uid, locale)}</b>
                   <span className="bar"><motion.span animate={{ width: `${(vit / f.maxVitality) * 100}%` }} /></span>
@@ -1119,8 +1126,8 @@ function JointStrip({ game, meId }: { game: GameState; meId: string }) {
   const { locale } = useT();
   const j = game.joint!;
   return (
-    <div className="joint-strip" aria-label={locale === 'pl' ? 'Wspólna walka' : 'Joint fight'}>
-      <small>{locale === 'pl' ? 'Wspólna walka' : 'Joint fight'}</small>
+    <div className="joint-strip" aria-label={j.pvp ? (locale === 'pl' ? 'Pojedynek' : 'Duel') : locale === 'pl' ? 'Wspólna walka' : 'Joint fight'}>
+      <small>{j.pvp ? (locale === 'pl' ? 'Pojedynek: zwycięzca bierze Klucz, całe złoto i jedną rzecz' : 'Duel: the winner takes a Key, all gold and one thing') : locale === 'pl' ? 'Wspólna walka' : 'Joint fight'}</small>
       <ol>{j.heroes.map((id, i) => {
         const p = game.players.find((x) => x.id === id)!;
         return (

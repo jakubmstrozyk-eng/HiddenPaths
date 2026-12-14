@@ -1178,6 +1178,22 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             onSkip={() => { const leaving = campfire.leaving; setCampfire(null); if (leaving) onMenu(); }}
           />
         )}
+        {game.loot && game.loot.winner === me.id && !game.winner && (
+          <div className="overlay" key="loot">
+            <motion.article className="card loot-pick" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+              <h2>{tx({ pl: 'Pojedynek wygrany', en: 'Duel won' })}</h2>
+              <p className="card-text">{tx({
+                pl: `${game.players.find((p) => p.id === game.loot!.loser)?.character.name ?? '?'} przegrywa pojedynek. Całe złoto pokonanego jest już Twoje. Weź jeszcze jedną rzecz:`,
+                en: `${game.players.find((p) => p.id === game.loot!.loser)?.character.name ?? '?'} loses the duel. All their gold is yours already. Take one more thing:`,
+              })}</p>
+              <div className="card-options">
+                {game.loot.items.map((id, i) => (
+                  <button key={`${id}-${i}`} className="ghost" onClick={() => act({ type: 'loot', item: id })}>{itemName(id, locale)}</button>
+                ))}
+              </div>
+            </motion.article>
+          </div>
+        )}
         {game.ended && !game.winner && !story && (
           <div className="overlay" key="ended">
             <motion.article className="card victory ended" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
