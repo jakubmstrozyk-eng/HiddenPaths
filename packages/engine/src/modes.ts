@@ -36,7 +36,7 @@ export interface ModeState {
    * The Keys of a keys game: the card waiting on each fragment, who took it, in what order, and whose card is
    * being played now. A Key is never named before it is won (Jacob, 2026-12-12): its card looks like any event.
    */
-  keys?: { cells: Record<string, number>; taken: Record<string, string>; order: number[]; open?: Record<string, string> };
+  keys?: { cells: Record<string, number>; taken: Record<string, string>; order: number[]; open?: Record<string, string>; lost?: Record<string, string> };
 }
 
 /** How many Keys lie on a map (Jacob, 2026-12-12: the count follows the size of the map). */
@@ -86,14 +86,20 @@ export function initMode(state: GameState) {
 /** The fragments that still hold a Key, for the map. */
 export function keyCells(state: Pick<GameState, 'mode'>): number[] {
   const k = state.mode?.keys;
-  return k ? Object.keys(k.cells).filter((c) => !k.taken[c]).map(Number) : [];
+  return k ? Object.keys(k.cells).filter((c) => !k.taken[c] && !k.lost?.[c]).map(Number) : [];
 }
 
-/** Keys on the map in all, and how many are taken. */
-export function keyCount(state: Pick<GameState, 'mode'>): { taken: number; total: number } {
+/** Keys on the map in all, how many are taken, and how many moments passed unwon (lost for good). */
+export function keyCount(state: Pick<GameState, 'mode'>): { taken: number; lost: number; total: number; settled: boolean } {
   const k = state.mode?.keys;
-  return { taken: k ? Object.keys(k.taken).length : 0, total: k ? Object.keys(k.cells).length : 0 };
+  const taken = k ? Object.keys(k.taken).length : 0;
+  const lost = k ? Object.keys(k.lost ?? {}).length : 0;
+  const total = k ? Object.keys(k.cells).length : 0;
+  return { taken, lost, total, settled: total > 0 && taken + lost >= total };
 }
+
+/** Keys the team needs for a win in the co-op game: at least half of them, rounded up. */
+export const keysNeeded = (total: number) => Math.ceil(total / 2);
 
 /** The hero wins the Key of a key card they are playing (its fight or test went well). */
 export function takeKey(state: GameState, player: PlayerState, card: number | undefined) {
@@ -111,7 +117,7 @@ export function takeKey(state: GameState, player: PlayerState, card: number | un
 export function keyCardAt(state: Pick<GameState, 'mode'>, cell: number): number | null {
   const k = state.mode?.keys;
   const card = k?.cells[cell];
-  return k && card !== undefined && !k.taken[cell] ? card : null;
+  return k && card !== undefined && !k.taken[cell] && !k.lost?.[cell] ? card : null;
 }
 
 /** The hero starts playing the card of the Key on their fragment (it looks like any other event). */
@@ -121,7 +127,7 @@ export function openKey(state: GameState, player: PlayerState, cell: number) {
 
 /**
  * Once the hero is done with a Key's card: if the Key was not won (a failed test, a lost fight, walking away),
- * the moment passes and the Key hides in another fragment, so nobody can tell where it was.
+ * the moment is gone for good (Jacob, 2026-12-14): a Key is a one-off moment, it never comes back or moves on.
  */
 function settleKeys(state: GameState, player: PlayerState) {
   const k = state.mode?.keys;
@@ -129,24 +135,8 @@ function settleKeys(state: GameState, player: PlayerState) {
   for (const cell of Object.keys(k.open)) {
     if (k.open[cell] !== player.id) continue;
     delete k.open[cell];
-    if (!k.taken[cell]) moveKey(state, Number(cell));
+    if (!k.taken[cell]) (k.lost ??= {})[cell] = player.id;
   }
-}
-
-function moveKey(state: GameState, from: number) {
-  const k = state.mode!.keys!;
-  const card = k.cells[from]!;
-  const rng = new Rng(seedFromString(`${state.seed}:key:${from}:${state.logSeq}`));
-  const stood = new Set(state.players.map((p) => p.position));
-  const free = state.map.cells.filter((c) => wild(c) && c.ring > 0 && c.ring < state.map.maxRing && k.cells[c.index] === undefined && !stood.has(c.index));
-  const unseen = (by: (p: PlayerState) => boolean) => free.filter((c) => state.players.every((p) => !by(p) || !p.revealed.includes(c.index)));
-  // First where no hero has been, then where at least one has not, then anywhere free.
-  const byAll = unseen(() => true);
-  const bySome = free.filter((c) => state.players.some((p) => !p.revealed.includes(c.index)));
-  const pool = byAll.length ? byAll : bySome.length ? bySome : free;
-  if (!pool.length) return;
-  delete k.cells[from];
-  k.cells[pool[rng.int(pool.length)]!.index] = card;
 }
 
 /** The leader of a rivalry for the Keys: most Keys, and on a tie the one who reached that count first. */
@@ -361,17 +351,17 @@ export function modeWon(state: GameState, player: PlayerState): boolean {
     case 'escape': return !!player.counters.escaped;
     case 'contracts': return (player.counters['quests:done'] ?? 0) >= CONTRACTS_NEEDED;
     case 'dungeon': return !!player.counters.vaultOpened;
-    case 'keys': { const k = keyCount(state); return k.total > 0 && k.taken >= k.total; }
-    case 'keyHunt': { const k = keyCount(state); return k.total > 0 && k.taken >= k.total && keyLeader(state) === player.id; }
+    case 'keys': { const k = keyCount(state); return k.settled && k.taken >= keysNeeded(k.total); }
+    case 'keyHunt': { const k = keyCount(state); return k.settled && keyLeader(state) === player.id; }
     default: return false;
   }
 }
 
 /** How far the hero is in the mode, for the app: a count out of a target, plus a few facts. */
-export function modeProgress(state: GameState, player: PlayerState): { count: number; target: number; lair?: number | null; dark?: number | null; next?: number | null; mine?: number } | null {
+export function modeProgress(state: GameState, player: PlayerState): { count: number; target: number; lair?: number | null; dark?: number | null; next?: number | null; mine?: number; lost?: number; needed?: number } | null {
   switch (state.config.winMode as WinMode) {
-    case 'keys': { const k = keyCount(state); return { count: k.taken, target: k.total, mine: player.counters.keys ?? 0 }; }
-    case 'keyHunt': { const k = keyCount(state); return { count: k.taken, target: k.total, mine: player.counters.keys ?? 0 }; }
+    case 'keys': { const k = keyCount(state); return { count: k.taken, target: k.total, mine: player.counters.keys ?? 0, lost: k.lost, needed: keysNeeded(k.total) }; }
+    case 'keyHunt': { const k = keyCount(state); return { count: k.taken, target: k.total, mine: player.counters.keys ?? 0, lost: k.lost }; }
     case 'beast': {
       const b = state.mode?.beast;
       if (!b) return null;

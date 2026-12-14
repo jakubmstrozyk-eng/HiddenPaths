@@ -14,7 +14,7 @@ import { readableScrolls, scrollOf, selfSpell, spendScroll, teleportTargets } fr
 import { explorationProgress, gainXp, log, respawn, reveal, worldView } from './progress';
 import { payUnscathed } from './missions';
 import { startBadges } from './badges';
-import { beastEnemyFor, beastLair, darkWave, evictDark, fightsBeast, initMode, keyCardAt, keyCount, keyLeader, modeAfter, openKey, modeArrive, modeWon, openNeighbours, slayBeast, trackMode } from './modes';
+import { beastEnemyFor, beastLair, darkWave, evictDark, fightsBeast, initMode, isKeysMode, keyCardAt, keyCount, keyLeader, modeAfter, openKey, modeArrive, modeWon, openNeighbours, slayBeast, trackMode } from './modes';
 import { PURSE_MAX } from './world';
 import { beginJournal, canWriteJournal, combatJournal, journalOf, noteLog, payVows, startJournal, writeJournal } from './journal';
 import { Rng, seedFromString } from './rng';
@@ -192,7 +192,7 @@ export const hiddenHere = (player: Pick<PlayerState, 'counters' | 'position'>) =
 
 /** Everything the player may do right now. The app builds its buttons from this list. */
 export function legalActions(state: GameState, playerId: string): Action[] {
-  if (state.winner) return [];
+  if (state.winner || state.ended) return [];
   const player = currentPlayer(state);
   if (player.id !== playerId) return [];
   if (player.combat) return combatMoves(player, player.combat).map((move) => ({ type: 'combat', move }));
@@ -458,7 +458,7 @@ function busy(player: PlayerState) {
  */
 export function applyAction(prev: GameState, playerId: string, action: Action): GameState {
   if (action?.type === 'journal') return journalAction(prev, playerId, action);
-  if (prev.winner) throw new EngineError('game.over', 'The game is over.');
+  if (prev.winner || prev.ended) throw new EngineError('game.over', 'The game is over.');
   const state = structuredClone(prev);
   for (const p of state.players) ensureJewelry(p);
   const fromSeq = state.logSeq;
@@ -889,8 +889,15 @@ function afterActionInner(state: GameState, player: PlayerState) {
     payUnscathed(state);
     return;
   }
-  // The rivalry ends when the last Key is taken: the hero with most Keys wins, whoever took the last one.
-  const leader = !won && state.config.winMode === 'keyHunt' && keyCount(state).total > 0 && keyCount(state).taken >= keyCount(state).total ? keyLeader(state) : null;
+  // Every Key's moment has passed, won or missed, and the team did not gather enough: the game ends without a win.
+  // The rivalry likewise ends when no Key moment is left; the hero with most Keys wins, if anyone won one.
+  const keysOver = isKeysMode(state.config.winMode) && keyCount(state).settled;
+  if (!won && keysOver && (state.config.winMode === 'keys' || !keyLeader(state))) {
+    state.ended = true;
+    log(state, { type: 'gameEnded', player: player.id, mode: state.config.winMode });
+    return;
+  }
+  const leader = !won && state.config.winMode === 'keyHunt' && keysOver ? keyLeader(state) : null;
   const winner = won ? player : leader ? state.players.find((p) => p.id === leader) : undefined;
   if (winner) {
     const xp = WIN_XP[state.config.winMode];
@@ -1000,7 +1007,7 @@ function endTurn(state: GameState, player: PlayerState, rng: Rng) {
  * (or its first free choice taken) and a fight is fled, so the game never waits on an absent player.
  */
 export function timeoutTurn(prev: GameState): GameState {
-  if (prev.winner) return prev;
+  if (prev.winner || prev.ended) return prev;
   const state = structuredClone(prev);
   const fromSeq = state.logSeq;
   const rng = new Rng(state.rng);
