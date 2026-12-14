@@ -128,6 +128,8 @@ export interface CombatState {
   wet?: boolean;
   /** Hits the hero took on each spot of the body this fight: the 2nd on a spot deals +2, the 3rd and later x2. */
   scars?: Scars;
+  /** Part of a joint fight of several heroes (state.joint holds the shared foes). */
+  joint?: boolean;
   // Gifts (Jacob, 2026-12-10).
   /** The last profession card the hero played in this fight, for Echo of the Master. */
   lastCard?: { card: string; target?: string };
@@ -617,6 +619,11 @@ function addCondition(actor: ActorState, id: string, name: { pl: string; en: str
  */
 export function combatTurn(
   world: WorldView, actor: ActorState, combat: CombatState, move: CombatMove, rng: Rng,
+  /**
+   * A joint fight of several heroes (Jacob, 2026-12-12): foes in `idle` strike another hero this round, and the foes'
+   * own bleeding, burning and poison is settled once a round, on the last hero's move (`foeTicks`).
+   */
+  joint?: { idle: string[]; foeTicks: boolean },
 ): { events: CombatEvent[]; result: CombatResult } {
   const events: CombatEvent[] = [];
   const attrs = actor.character.attributes;
@@ -1386,6 +1393,7 @@ export function combatTurn(
 
   const foeTurn = (foe: Foe) => {
     if (foe.vitality <= 0 || actor.character.vitality <= 0 || enthralled || hidden) return;
+    if (joint?.idle.includes(foe.uid)) return;
     acted.add(foe.uid);
     if (foe.stunned) {
       foe.stunned = false;
@@ -1644,7 +1652,8 @@ export function combatTurn(
   }
 
   // Fire bolt: a burning foe loses 1 Vitality a round and tests Strength to put the fire out; the 3rd failure kills it.
-  for (const foe of alive()) {
+  const ticking = () => (joint && !joint.foeTicks ? [] : alive());
+  for (const foe of ticking()) {
     if (foe.burning === undefined) continue;
     const result = test(rng, ENEMIES[foe.enemy]!.str);
     foe.vitality -= 1;
@@ -1658,7 +1667,7 @@ export function combatTurn(
   }
 
   // A deep wound bleeds 1 a round; the third round of bleeding kills.
-  for (const foe of alive()) {
+  for (const foe of ticking()) {
     if (foe.wound === undefined) continue;
     foe.vitality -= 1;
     foe.wound++;
@@ -1677,7 +1686,7 @@ export function combatTurn(
 
   // Fangs: a bleeding foe loses 1 a round, then tests Strength to stop it; the 3rd round of bleeding kills.
   // The loss comes first, so a bleeding always bites at least once (Jacob, 2026-12-04: the effect must work).
-  for (const foe of alive()) {
+  for (const foe of ticking()) {
     if (foe.bleed === undefined) continue;
     foe.vitality -= 1;
     foe.bleed++;
@@ -1690,7 +1699,7 @@ export function combatTurn(
     else if (result?.success) events.push({ type: 'afflict', uid: foe.uid, ill: 'bleed', on: false });
   }
   // Venom rune, Poisoned Arrow, Blowpipe: a poisoned foe loses 1 a round, then tests Strength to be rid of the poison.
-  for (const foe of alive()) {
+  for (const foe of ticking()) {
     if (!foe.poisoned) continue;
     foe.vitality -= 1;
     const result = foe.vitality > 0 ? test(rng, ENEMIES[foe.enemy]!.str) : undefined;
@@ -1700,7 +1709,7 @@ export function combatTurn(
     else if (result?.success) events.push({ type: 'afflict', uid: foe.uid, ill: 'poisoned', on: false });
   }
   // Toxin, Venom Bone and the Wraith's arrow wound: Vitality lost every round with no test to stop it.
-  for (const foe of alive()) {
+  for (const foe of ticking()) {
     let loss = 0;
     if (foe.venom) loss += foe.venom;
     if (foe.rising !== undefined) loss += ++foe.rising;
@@ -1711,7 +1720,7 @@ export function combatTurn(
     if (foe.vitality <= 0) events.push({ type: 'foeDown', uid: foe.uid, enemy: foe.enemy });
   }
   // Flamethrower: the round after it caught fire the foe loses half its Vitality and tests Int again; a second failure kills.
-  for (const foe of alive()) {
+  for (const foe of ticking()) {
     if (foe.inferno === undefined || foe.inferno >= combat.turn) continue;
     const loss = Math.ceil(foe.vitality / 2);
     foe.vitality -= loss;

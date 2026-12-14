@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
-  applyAction, companionsHere, badgeShare, withBadges, type HeroBadges, careerOf, createGame, growthOf, currentPlayer, grantXp, journalShare, newEntries, timeoutTurn, validateCharacter, withJournal, EngineError, type HeroJournal,
+  applyAction, companionsHere, badgeShare, withBadges, type HeroBadges, careerOf, createGame, growthOf, currentPlayer, grantXp, JOINT_MOVE_HOURS, journalShare, newEntries, timeoutTurn, validateCharacter, withJournal, EngineError, type HeroJournal,
   type Action, type CharacterInput, type GameConfig, type GameState, type LogEntry,
   sizeForTiles, validateMapSetup, modeAllowed, landAfterGame, worldOf, type HeroWorld,
 } from '@hp/engine';
@@ -271,8 +271,10 @@ export class Games {
       const entries = newEntries(game.state, next);
       await tx.query(`insert into actions (game_id, seq, user_id, round, action, log) values ($1, $2, $3, $4, $5, $6)`, [gameId, next.version, user.id, game.state.round, action, entries]);
       const turnPassed = entries.some((e) => e.type === 'turnEnded');
+      // A joint fight passes the move between heroes without ending the turn (Jacob, 2026-12-12).
+      const movePassed = entries.some((e) => e.type === 'jointTurn' || e.type === 'jointEnded');
       if (turnPassed) next = await this.finishTurn(tx, game, next, user.id, false);
-      await this.save(tx, game, next, turnPassed);
+      await this.save(tx, game, next, turnPassed || movePassed);
       // Career goals: the hero keeps this game's latest share of them.
       const me = next.players.find((p) => p.id === user.id);
       if (me?.character.heroId) {
@@ -328,7 +330,7 @@ export class Games {
             [p.character.heroId, p.id, JSON.stringify(world)]);
         }
       }
-      return { state: next, entries, nextPlayer: turnPassed && game.mode === 'multi' ? currentPlayer(next).id : null };
+      return { state: next, entries, nextPlayer: (turnPassed || movePassed) && game.mode === 'multi' ? currentPlayer(next).id : null };
     });
     if (result.nextPlayer && result.nextPlayer !== user.id) await this.notify(result.nextPlayer, gameId).catch(() => {});
     return { state: result.state, entries: result.entries };
@@ -371,8 +373,9 @@ export class Games {
       deadline = null;
       if (game.mode === 'multi') {
         const [next] = await tx.query<{ status: string }>(`select status from game_players where game_id = $1 and user_id = $2`, [game.id, currentPlayer(state).id]);
-        // An inactive player's turn ends almost at once, so the others keep playing.
-        deadline = new Date(now.getTime() + (next && next.status !== 'active' ? 60_000 : TURN_HOURS * HOUR));
+        // An inactive player's turn ends almost at once, so the others keep playing; a move in a joint fight has 2 hours.
+        const hours = state.joint ? JOINT_MOVE_HOURS : TURN_HOURS;
+        deadline = new Date(now.getTime() + (next && next.status !== 'active' ? 60_000 : hours * HOUR));
       }
     }
     const status = state.winner ? 'finished' : game.status;
@@ -399,9 +402,11 @@ export class Games {
         );
         if (!game || !game.state) return null;
         const userId = currentPlayer(game.state).id;
+        const inFight = !!game.state.joint;
         let next = timeoutTurn(game.state);
         await tx.query(`insert into actions (game_id, seq, user_id, round, action, log) values ($1, $2, $3, $4, $5, $6)`, [game.id, next.version, null, game.state.round, { type: 'timeout' }, newEntries(game.state, next) as LogEntry[]]);
-        next = await this.finishTurn(tx, game, next, userId, true);
+        // A missed move in a joint fight is not a missed turn: the hero only defended themselves.
+        if (!inFight) next = await this.finishTurn(tx, game, next, userId, true);
         await this.save(tx, game, next, true);
         return { gameId: game.id, nextPlayer: currentPlayer(next).id };
       });

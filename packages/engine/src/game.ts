@@ -4,6 +4,7 @@ import { ensureJewelry, removeJewelry, wearJewelry } from './gear';
 import { cardPool, createCharacter, keepCards, spendPoints } from './character';
 import { bondCompanions, CAMP_CARDS, RESEARCH_STAMINA, campCard, canCampCard, canCook, canSeason, cook, eatMeal, levitating, playCard, playableCards, refreshCards, trimMeals } from './cards';
 import { combatMoves, combatTurn, drinkPotion, heroArmour, startCombat, type CombatMove } from './combat';
+import { afterJointMove, endJoint, jointMover, jointTurnFor, maybeStartJoint } from './joint';
 import { DIFFICULTIES, isTeamMode, type GameConfig, type WinMode } from './config';
 import { EngineError } from './errors';
 import { ALL_EVENT_IDS, answerPuzzle, chooseEventOption, drawEvent, drawTownEvent, drawsEvent, eventOptions, giveItem, resetEventXp, runOutcomes, startEvent, tickConditions, winCombat } from './events';
@@ -110,6 +111,9 @@ export function createGame(seed: string, config: GameConfig, newPlayers: NewPlay
 }
 
 export function currentPlayer(state: GameState): PlayerState {
+  // A joint fight holds the main turn: the hero whose move it is in the fight acts now.
+  const mover = jointMover(state);
+  if (mover) return mover;
   const id = state.turnOrder[state.turnIndex]!;
   return state.players.find((p) => p.id === id)!;
 }
@@ -700,7 +704,8 @@ function fight(state: GameState, player: PlayerState, rng: Rng, move: CombatMove
   if (!player.combat) throw new EngineError('combat.none', 'You are not in a fight.');
   // The journal's say in this fight, fixed when it starts: character traits.
   if (!player.combat.journal) player.combat.journal = combatJournal(player);
-  const { events, result } = combatTurn(worldView(state), player, player.combat, move, rng);
+  const joint = state.joint && state.joint.heroes.includes(player.id) ? state.joint : null;
+  const { events, result } = combatTurn(worldView(state), player, player.combat, move, rng, joint ? jointTurnFor(state, player) : undefined);
   if (result !== 'ongoing' && result !== 'won') rememberBoss(state, player);
   // Jacob's rule (2026-11-23): a fight takes the rest of the round, so the hero is left with no Speed or Stamina.
   if (result !== 'ongoing') {
@@ -712,6 +717,25 @@ function fight(state: GameState, player: PlayerState, rng: Rng, move: CombatMove
   for (const event of events) log(state, { type: 'combat', player: player.id, event });
   switch (result) {
     case 'won':
+      if (joint) {
+        // Every foe is down: each hero still fighting wins, with an equal share of the XP. The card's own rewards
+        // (a quest's bounty, a Key) belong to the hero whose fight it was, while they are still in it.
+        const fighters = joint.heroes.map((id) => state.players.find((p) => p.id === id)!).filter((p) => p.combat);
+        for (const f of fighters) {
+          f.combat!.foes = joint.foes;
+          if (f.id !== joint.owner) {
+            f.combat!.onWin = [];
+            delete f.combat!.card;
+          }
+          f.speedLeft = 0;
+          f.staminaLeft = 0;
+        }
+        const owner = fighters.find((f) => f.id === joint.owner);
+        if (owner && fightsBeast(state, owner)) slayBeast(state, owner);
+        for (const f of fighters) winCombat(state, f, rng, fighters.length);
+        endJoint(state, player.id);
+        return;
+      }
       if (fightsBeast(state, player)) slayBeast(state, player);
       winCombat(state, player, rng);
       break;
@@ -744,6 +768,10 @@ function fight(state: GameState, player: PlayerState, rng: Rng, move: CombatMove
       break;
     case 'ongoing':
       break;
+  }
+  if (joint) {
+    // A hero who fell leaves the fight too: the others fight on.
+    afterJointMove(state, player, result !== 'ongoing');
   }
 }
 
@@ -819,6 +847,8 @@ function readBook(state: GameState, player: PlayerState, rng: Rng, id: string) {
 /** Death, the Stone of Beginnings, the Fountain of rebirth and the win conditions. */
 function afterAction(state: GameState, player: PlayerState) {
   afterActionInner(state, player);
+  // Teammates on the fragment join a fight that has just broken out (Jacob, 2026-12-12).
+  maybeStartJoint(state, player);
   // Meetings and lapsed trades, once the hero is where the step left them (Jacob, 2026-12-11).
   noteMeetings(state);
 }
@@ -975,6 +1005,18 @@ export function timeoutTurn(prev: GameState): GameState {
   const fromSeq = state.logSeq;
   const rng = new Rng(state.rng);
   const player = currentPlayer(state);
+  // A joint fight: a hero who did not move in time defends themselves with a plain blow (Jacob, 2026-12-12),
+  // and the fight goes on; the main turn is not lost.
+  if (state.joint && player.combat) {
+    const foe = player.combat.foes.find((f) => f.vitality > 0 && !f.tamed && !f.gone);
+    log(state, { type: 'timedOut', player: player.id });
+    fight(state, player, rng, foe ? { move: 'attack', target: foe.uid } : { move: 'parry' });
+    afterAction(state, player);
+    chronicle(state, fromSeq);
+    state.rng = rng.state;
+    state.version++;
+    return state;
+  }
   // In the dungeon an absent hero backs out of an unfinished room, so no room is cleared by the clock.
   if (player.delve && state.dungeon && !state.dungeon.rooms[player.delve.room]!.cleared) {
     rememberBoss(state, player);
