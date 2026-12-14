@@ -27,7 +27,11 @@ export function noticesBetween(
     out.push({ kind: 'won', text: next.teamWin ? say('Drużyna zebrała wszystkie Klucze!', 'The team has every Key!') : next.winner === meId ? say('Wygrywasz grę!', 'You win the game!') : say(`${name(next.winner)} wygrywa grę.`, `${name(next.winner)} wins the game.`) });
     return out;
   }
-  if (!next.winner && currentPlayer(next).id === meId && currentPlayer(prev).id !== meId) out.push({ kind: 'turn', text: say('Twój ruch!', 'Your move!') });
+  const fighting = !!next.joint?.heroes.includes(meId);
+  if (fighting && !prev.joint?.heroes.includes(meId)) out.push({ kind: 'fight', text: say('Zaczyna się wspólna walka!', 'A joint fight begins!') });
+  if (!next.winner && currentPlayer(next).id === meId && currentPlayer(prev).id !== meId) {
+    out.push(fighting ? { kind: 'fight', text: say('Twój ruch w walce!', 'Your move in the fight!') } : { kind: 'turn', text: say('Twój ruch!', 'Your move!') });
+  }
   for (const p of next.players) {
     if (p.id === meId) continue;
     if (haveMet(next, meId, p.id) && !haveMet(prev, meId, p.id)) out.push({ kind: 'met', text: say(`Spotykasz ${name(p.id)} na jednym fragmencie.`, `You meet ${name(p.id)} on one fragment.`) });

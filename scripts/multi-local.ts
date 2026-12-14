@@ -7,7 +7,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { buildApp } from '../apps/server/src/app';
 import { memoryDb, migrate } from '../apps/server/src/db';
 import { replayGame } from '../apps/server/src/replay';
-import { legalActions, type Action, type CharacterInput, type GameState } from '../packages/engine/src/index';
+import { currentPlayer, legalActions, type Action, type CharacterInput, type GameState } from '../packages/engine/src/index';
 import { botAction } from '../packages/engine/src/bot';
 import { Rng } from '../packages/engine/src/rng';
 
@@ -65,7 +65,8 @@ async function playOne(n: number): Promise<Result> {
   while (!state.winner && actions < MAX_ACTIONS) {
     const turnKey = state.round * 10 + state.turnIndex;
     if (turnKey !== lastTurn) { lastTurn = turnKey; inTurn = 0; }
-    const who = state.turnOrder[state.turnIndex]!;
+    // The hero to act: in a joint fight the one whose move it is, else whose turn it is.
+    const who = currentPlayer(state).id;
     // About one turn in fifteen the player is away: 12 hours pass and the outside cron closes the turn.
     if (inTurn === 0 && rng.next() < 1 / 15) {
       now = new Date(now.getTime() + 12.1 * HOUR);
@@ -95,6 +96,7 @@ async function playOne(n: number): Promise<Result> {
     winner: state.teamWin ? 'the whole team' : state.winner ? state.players.find((p) => p.id === state.winner)!.character.name : null,
     rounds: state.round, actions, timeouts,
     rewards: steps.filter((s) => s.action.type === 'reward').length,
+    joint: state.log.length ? (await db.query<{ log: { type: string }[] }>(`select log from actions where game_id = $1`, [id])).reduce((n, r) => n + (r.log ?? []).filter((e) => e.type === 'jointStarted').length, 0) : 0,
     replayOk: isDeepStrictEqual(JSON.parse(JSON.stringify(replayed)), JSON.parse(JSON.stringify(state))),
   };
 }
@@ -105,7 +107,7 @@ for (let n = 1; n <= GAMES; n++) {
   try {
     const r = await playOne(n);
     if (!r.replayOk) failed = true;
-    console.log(`game ${n}: ${r.winner ? `won by ${r.winner}` : 'no winner yet'} in round ${r.rounds}, ${r.actions} actions, ${r.timeouts} turns timed out, ${r.rewards} quick rewards, replay ${r.replayOk ? 'OK' : 'DIFFERS'}`);
+    console.log(`game ${n}: ${r.winner ? `won by ${r.winner}` : 'no winner yet'} in round ${r.rounds}, ${r.actions} actions, ${r.timeouts} turns timed out, ${r.rewards} quick rewards, ${r.joint} joint fights, replay ${r.replayOk ? 'OK' : 'DIFFERS'}`);
   } catch (e) {
     failed = true;
     console.log(`game ${n}: FAILED: ${(e as Error).message}`);

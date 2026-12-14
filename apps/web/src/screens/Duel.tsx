@@ -3,7 +3,7 @@ import { heroGear } from '../heroGear';
 import { AnimatePresence, motion } from 'motion/react';
 import { ENEMIES, ITEMS, type ArmourSlot, type DiceLook } from '@hp/content';
 import {
-  applyAction, attacksPerTurn, canBoost, canDisarm, canMaster, canRule, canTame, combatMoves, hasIll, MASTER_STEPS, SCAR_BONUS, strikeSpot, type BodySpot, type Scars, fightOdds, magicBonus, foeDamage, heroArmour, heroWeapon, strengthStep, successChance, testModifier, worldView,
+  applyAction, attacksPerTurn, currentPlayer, JOINT_MOVE_HOURS, canBoost, canDisarm, canMaster, canRule, canTame, combatMoves, hasIll, MASTER_STEPS, SCAR_BONUS, strikeSpot, type BodySpot, type Scars, fightOdds, magicBonus, foeDamage, heroArmour, heroWeapon, strengthStep, successChance, testModifier, worldView,
   newEntries, type Action, type CombatMove, type GameState, type LogEntry, type PlayerState, type TestResult,
 } from '@hp/engine';
 import { useT, type UiKey } from '../i18n';
@@ -320,6 +320,9 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   const combat = me.combat!;
   const c = me.character;
   const world = worldView(game);
+  // A joint fight (Jacob, 2026-12-12): each hero moves in turn, on their own device.
+  const joint = game.joint && game.joint.heroes.includes(me.id) ? game.joint : null;
+  const myMove = !joint || currentPlayer(game).id === me.id;
   const alive = combat.foes.filter((f) => f.vitality > 0);
   const [target, setTarget] = useState<string | null>(null);
   /**
@@ -635,7 +638,10 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
           <button className="ghost small duel-close" onClick={onClose} aria-label={locale === 'pl' ? 'Zamknij okno walki' : 'Close the fight window'} title={locale === 'pl' ? 'Zamknij okno walki' : 'Close the fight window'}>✕</button>
         </header>
 
-        <TurnBanner active={busy && !holding ? active : HERO} on={busy && !holding ? activeOn : undefined} heroName={c.name} choosing={!busy || holding} />
+        {joint && !myMove && !busy
+          ? <p className="turn-banner theirs"><b>{locale === 'pl' ? 'Ruch' : 'Move'}: {currentPlayer(game).character.name}</b></p>
+          : <TurnBanner active={busy && !holding ? active : HERO} on={busy && !holding ? activeOn : undefined} heroName={c.name} choosing={!busy || holding} />}
+        {joint && <JointStrip game={game} meId={me.id} />}
 
         <div className="duel-field">
           <AnimatePresence>
@@ -807,7 +813,12 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
           <StatusDetail status={openStatus} who={openOwner === HERO ? c.name : foeName(openOwner, locale)} onClose={() => setOpenFx(null)} />
         )}
 
-        {(!busy || holding) && !prompt && (
+        {joint && !myMove && !busy && (
+          <p className="duel-hint joint-wait">{locale === 'pl'
+            ? `Czekasz na ruch: ${currentPlayer(game).character.name}. Gdy przyjdzie Twoja kolej, masz ${JOINT_MOVE_HOURS} h na ruch, potem bohater broni się sam.`
+            : `Waiting for ${currentPlayer(game).character.name} to move. When your move comes you have ${JOINT_MOVE_HOURS} h, then your hero defends themselves.`}</p>
+        )}
+        {(!busy || holding) && !prompt && myMove && (
           <>
             {!chosen && alive.length > 1 && <p className="duel-hint pick-hint">{locale === 'pl' ? 'Wybierz przeciwnika, którego chcesz zaatakować.' : 'Pick the foe you want to strike.'}</p>}
             <p className={`odds ${oddsPct < 50 ? 'grim' : ''}`}>
@@ -1101,4 +1112,23 @@ function damageParts(step: Extract<Step, { kind: 'dmg' }>, locale: string): stri
   if (step.armour) parts.push(pl ? `pancerz −${step.armour}` : `armour −${step.armour}`);
   if (step.halved) parts.push(pl ? 'tylko połowa' : 'halved');
   return parts.join(' · ');
+}
+
+/** The heroes of a joint fight, in the order they move, with their Vitality and whose move it is now. */
+function JointStrip({ game, meId }: { game: GameState; meId: string }) {
+  const { locale } = useT();
+  const j = game.joint!;
+  return (
+    <div className="joint-strip" aria-label={locale === 'pl' ? 'Wspólna walka' : 'Joint fight'}>
+      <small>{locale === 'pl' ? 'Wspólna walka' : 'Joint fight'}</small>
+      <ol>{j.heroes.map((id, i) => {
+        const p = game.players.find((x) => x.id === id)!;
+        return (
+          <li key={id} className={`${i === j.next ? 'moving' : ''} ${id === meId ? 'me' : ''}`}>
+            {i === j.next && <span aria-hidden="true">▶ </span>}<b>{p.character.name}</b> <small><Icon name="vitality" size={11} /> {p.character.vitality}/{p.character.maxVitality}</small>
+          </li>
+        );
+      })}</ol>
+    </div>
+  );
 }

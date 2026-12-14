@@ -127,10 +127,11 @@ export function answerPuzzle(state: GameState, player: PlayerState, rng: Rng, an
 }
 
 /** After a won fight: XP, the lucky coin's extra gold, and the card's rewards. */
-export function winCombat(state: GameState, player: PlayerState, rng: Rng) {
+export function winCombat(state: GameState, player: PlayerState, rng: Rng, share = 1) {
   const combat = player.combat!;
   player.combat = null;
-  const xp = combatXp(worldView(state), combat);
+  // A joint fight: the XP is split between the heroes who fought it (Jacob, 2026-12-12), rounded up.
+  const xp = Math.ceil(combatXp(worldView(state), combat) / share);
   log(state, { type: 'combatEnded', player: player.id, result: 'won', xp });
   gainXp(state, player, xp);
   if (player.character.cards.includes('warrior-veteran')) {

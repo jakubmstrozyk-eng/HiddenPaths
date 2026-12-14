@@ -208,3 +208,16 @@ Odpowiedzi Jacoba 2026-12-12: limit ruchu we wspólnej walce 2 h, potem bohater 
 - Klucze nie są nazywane wprost. Karta Klucza wygląda jak zwykłe wydarzenie (bez znacznika na mapie i bez etykiety „Klucz”), wypada po pierwszej akcji na fragmencie, a dopiero po sukcesie gra mówi „To był Klucz!”. To zagadka: gracz nigdy nie wie, które wydarzenie da Klucz.
 - Klucz nie musi być przedmiotem. Może to być spotkanie albo chwila: taniec z kobietą w opuszczonej wsi albo nocna warta z nieznajomym.
 - Nieudana próba albo odejście: chwila mija, a Klucz przenosi się na fragment, którego nikt jeszcze nie odkrył (potem taki, którego nie odkrył choć jeden gracz). Dzięki temu gra zawsze da się ukończyć.
+
+## 16. Etap 5b: prawdziwa wspólna walka (2026-12-14)
+
+- Gdy w trybie drużynowym (Klucze Nakama) zaczyna się walka na fragmencie, na którym stoją też inni bohaterowie z drużyny, wszyscy do niej dołączają (`packages/engine/src/joint.ts`, `state.joint`). W lochu bohaterowie walczą sami, jak dotąd.
+- Kolejność ruchów zależy od inicjatywy (Zręczność, remis rozstrzyga kolejność tur). Każdy gracz robi swój ruch na swoim urządzeniu i własnymi kośćmi, z pełnym ekranem walki (karty, mikstury, ucieczka).
+- W każdej rundzie każdy wróg atakuje jednego bohatera, a cele się zmieniają z rundy na rundę. Krwawienie, ogień i trucizna wrogów liczą się raz na rundę.
+- Zwykła tura czeka na koniec walki (`currentPlayer` zwraca bohatera, który ma ruch w walce), a potem wraca do bohatera, którego to była walka.
+- Na ruch w walce jest 2 h (`JOINT_MOVE_HOURS`). Po tym czasie bohater broni się sam zwykłym ciosem w pierwszego wroga. Walka trwa dalej, a gracz nie traci przez to tury.
+- Wygrana: PD z walki dzielone po równo między walczących, zaokrąglone w górę. Nagroda z karty (zadanie, Klucz) trafia do bohatera, którego to była walka.
+- Bohater, który ucieknie albo padnie, wypada z walki, a reszta walczy dalej.
+- Powiadomienia w grze: „Zaczyna się wspólna walka!” i „Twój ruch w walce!”. E-mail „Twój ruch” przychodzi też przy każdym ruchu w walce.
+- Ekran: pasek „Wspólna walka” pokazuje bohaterów w kolejności ruchów i kto rusza teraz. Kto czeka, widzi komunikat „Czekasz na ruch: …”.
+- Do zrobienia później: walka wręcz między graczami (5d) i ewentualnie wspólne walki z Nakama w innych trybach.

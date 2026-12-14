@@ -11,6 +11,7 @@ import type { PuzzleAnswer, PuzzleState } from './puzzles';
 import type { Companion, Condition, Effect, Inventory, TerrainOutcome } from './terrain';
 import type { Board, Quest } from './quests';
 import type { ModeEvent, ModeState } from './modes';
+import type { JointFight } from './joint';
 
 /**
  * A portion of food made better before it is eaten: prepared by a Myrmid (+2 to all attributes for a round),
@@ -137,6 +138,10 @@ export type LogEntry =
   /** A skill card was used or fired: `ok` says whether it worked, `roll` is its d6 or test roll. */
   | { type: 'card'; player: string; card: string; ok?: boolean; roll?: number; amount?: number }
   | { type: 'turnEnded'; player: string; next: string; round: number }
+  /** A joint fight: who fights, whose move it is, and its end. */
+  | { type: 'jointStarted'; player: string; heroes: string[]; cell: number }
+  | { type: 'jointTurn'; player: string }
+  | { type: 'jointEnded'; player: string }
   /** A portion was prepared (Myrmid race rule, Seasoning) or made into a stew. */
   | { type: 'cooked'; player: string; meal: Meal }
   | { type: 'mealEaten'; player: string; meal: Meal }
@@ -186,6 +191,8 @@ export interface GameState {
   met?: string[];
   /** Trades offered between heroes on one fragment, waiting for an answer. */
   offers?: Offer[];
+  /** A joint fight of several heroes going on now; the main turn waits until it ends (Jacob, 2026-12-12). */
+  joint?: JointFight;
   offerSeq?: number;
   seed: string;
   rng: number;

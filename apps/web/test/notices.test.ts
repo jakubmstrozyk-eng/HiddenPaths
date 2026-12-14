@@ -36,3 +36,21 @@ describe('in-game notices (Jacob, 2026-12-12)', () => {
     expect(noticesBetween(g, clone(g), first, names, true, chat)).toEqual([]);
   });
 });
+
+describe('joint fight notices (Jacob, 2026-12-12)', () => {
+  it('tells a teammate a joint fight began and that it is their move in it', async () => {
+    const { maybeStartJoint, worldView } = await import('@hp/engine');
+    const { startCombat } = await import('@hp/engine');
+    const g = createGame('notices-joint', { size: 'short', difficulty: 'normal', winMode: 'keys', multiplayer: true }, [{ id: 'a', character: hero('Ala') }, { id: 'b', character: hero('Bor') }]);
+    const [owner, mate] = g.turnOrder as [string, string];
+    const o = g.players.find((p) => p.id === owner)!;
+    const m = g.players.find((p) => p.id === mate)!;
+    o.position = m.position = 7;
+    m.character.attributes.dex = 90;
+    const next = clone(g);
+    const no = next.players.find((p) => p.id === owner)!;
+    no.combat = startCombat(worldView(next), ['wolf']);
+    maybeStartJoint(next, no);
+    expect(noticesBetween(g, next, mate, { a: 'Ala', b: 'Bor' }, true).map((n) => n.text)).toEqual(['Zaczyna się wspólna walka!', 'Twój ruch w walce!']);
+  });
+});
