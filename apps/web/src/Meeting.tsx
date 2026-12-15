@@ -94,14 +94,14 @@ export function MeetingPanel({ game, me, names, quiet, act, chat = [], onSay }: 
       {quiet && !trading && here.map((p) => (
         <button key={p.id} className="ghost small" onClick={() => setTrading(p.id)}>⇄ {tx({ pl: `Wymiana z ${who(p.id)}`, en: `Trade with ${who(p.id)}` })}</button>
       ))}
-      {/* "Zaatakuj gracza" (Jacob, 2026-12-12): only in the rivalry for the Keys; asked twice, it cannot be undone. */}
+      {/* "Zaatakuj gracza" (Jacob, 2026-12-12/15): in every multiplayer game; asked twice, it cannot be undone. */}
       {quiet && !trading && !attacking && here.filter((p) => !attackBlock(game, me, p.id)).map((p) => (
         <button key={`atk-${p.id}`} className="ghost small danger" onClick={() => setAttacking(p.id)}>⚔ {tx({ pl: `Zaatakuj: ${who(p.id)}`, en: `Attack ${who(p.id)}` })}</button>
       ))}
       {quiet && attacking && (
         <div className="offer attack-confirm">
           <span>{tx({ pl: `Zaatakować ${who(attacking)}?`, en: `Attack ${who(attacking)}?` })}</span>
-          <small>{tx({ pl: 'Pojedynek na zmianę ruchów, 2 godziny na ruch. Zwycięzca zabiera ostatni zdobyty Klucz, całe złoto i jedną wybraną rzecz pokonanego. Pokonany budzi się w najbliższym bezpiecznym miejscu.', en: 'A duel in turns, 2 hours a move. The winner takes the last Key won, all gold and one chosen thing of the loser. The loser wakes at the nearest safe place.' })}</small>
+          <small>{tx({ pl: 'Pojedynek na zmianę ruchów, 2 godziny na ruch. Zwycięzca zabiera całe złoto i jedną wybraną rzecz pokonanego, a także jego ostatni Klucz albo Kamień, jeśli go niesie. Pokonany budzi się w najbliższym bezpiecznym miejscu.', en: 'A duel in turns, 2 hours a move. The winner takes all gold and one chosen thing of the loser, and their last Key or the Stone if they carry it. The loser wakes at the nearest safe place.' })}</small>
           <span className="row">
             <button className="ghost small" onClick={() => setAttacking(null)}>{tx({ pl: 'Jednak nie', en: 'No' })}</button>
             <button className="primary small" onClick={() => { act({ type: 'attack', target: attacking }); setAttacking(null); }}>{tx({ pl: 'Atakuj', en: 'Attack' })}</button>

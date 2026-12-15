@@ -1,5 +1,5 @@
 /**
- * "Zaatakuj gracza" (Jacob, 2026-12-12/14): in the rivalry for the Keys a hero may attack another hero standing on
+ * "Zaatakuj gracza" (Jacob, 2026-12-12/14/15): in any multiplayer game a hero may attack another hero standing on
  * the same fragment. The duel is real: the two move in turn, each with their own dice, 2 hours a move (as in a
  * joint fight), and a hero who does not move in time defends themselves with a plain blow.
  * The winner takes the loser's Key (the last one they won), always all their gold, and one thing of the winner's
@@ -11,7 +11,6 @@
  */
 import { ENEMIES, ITEMS, type Enemy } from '@hp/content';
 import { heroArmour, heroWeapon, type Foe } from './combat';
-import { isTeamMode } from './config';
 import { EngineError } from './errors';
 import { endJoint } from './joint';
 import { together } from './meeting';
@@ -19,8 +18,6 @@ import { gainXp, log, respawn } from './progress';
 import type { GameState, PlayerState } from './state';
 import { suddenDex } from './terrain';
 
-/** The mode where heroes may attack each other: the rivalry for the Keys. */
-export const PVP_MODE = 'keyHunt';
 
 /** XP for beating another hero: a base and their level. */
 export const PVP_XP_BASE = 5;
@@ -81,7 +78,8 @@ const opponentOf = (state: GameState, p: PlayerState) => {
 
 /** Why this hero may not attack that one now, or null when they may. */
 export function attackBlock(state: GameState, attacker: PlayerState, targetId: string): string | null {
-  if (!state.config.multiplayer || state.config.winMode !== PVP_MODE || isTeamMode(state.config.winMode)) return 'pvp.mode';
+  // Every multiplayer game (Jacob, 2026-12-15: "atak ma działać wszędzie w grze multiplayer").
+  if (!state.config.multiplayer) return 'pvp.mode';
   const target = state.players.find((p) => p.id === targetId);
   if (!target || !together(attacker, target)) return 'pvp.notHere';
   if (state.joint || state.loot) return 'pvp.busy';
@@ -93,7 +91,7 @@ export function attackBlock(state: GameState, attacker: PlayerState, targetId: s
 /** The attack: both heroes are drawn into a duel; the faster one (initiative) moves first. */
 export function startDuel(state: GameState, attacker: PlayerState, targetId: string) {
   const why = attackBlock(state, attacker, targetId);
-  if (why) throw new EngineError(why, why === 'pvp.mode' ? 'Heroes fight each other only in the rivalry for the Keys.' : why === 'pvp.notHere' ? 'That hero is not here.' : 'Not now.');
+  if (why) throw new EngineError(why, why === 'pvp.mode' ? 'Heroes fight each other only in a multiplayer game.' : why === 'pvp.notHere' ? 'That hero is not here.' : 'Not now.');
   const target = state.players.find((p) => p.id === targetId)!;
   heroAsEnemy(attacker);
   heroAsEnemy(target);
@@ -172,6 +170,12 @@ export function pvpWin(state: GameState, winner: PlayerState, loser: PlayerState
   winner.character.gold += gold;
   loser.character.gold = 0;
   const key = stealKey(state, winner, loser);
+  // The Stone of Beginnings goes with the duel too: the winner carries it on.
+  if (loser.hasStone) {
+    loser.hasStone = false;
+    winner.hasStone = true;
+    log(state, { type: 'stoneTaken', player: winner.id, cell: winner.position });
+  }
   log(state, { type: 'duelWon', player: winner.id, loser: loser.id, gold, ...(key !== null ? { cell: key } : {}) });
   const items = lootable(loser);
   if (items.length) state.loot = { winner: winner.id, loser: loser.id, items };
