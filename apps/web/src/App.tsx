@@ -211,7 +211,6 @@ export function App() {
                 onNew={() => go({ name: 'setup', multi: false })}
                 onContinue={() => (online ? go({ name: 'games' }) : setScreen({ name: 'saves' }))}
                 onMulti={() => go({ name: 'multi' })}
-                onNakama={() => go({ name: 'nakama' })}
                 onAccount={() => go({ name: 'account' })}
                 onHeroes={() => go({ name: 'heroes' })}
                 onDaily={() => go({ name: 'pick', config: dailyConfig(dailySeed()), maxPlayers: 1, daily: true })}
@@ -322,6 +321,7 @@ export function App() {
                   onBack={() => setScreen({ name: 'menu' })}
                   onCreate={() => setScreen({ name: 'setup', multi: true })}
                   onJoin={join}
+                  onNakama={() => setScreen({ name: 'nakama' })}
                 />
               </Opened>
             )}
@@ -337,8 +337,8 @@ export function App() {
               </Opened>
             )}
             {screen.name === 'nakama' && me && (
-              <Opened key="nakama" tile="nakama">
-                <NakamaScreen onBack={() => setScreen({ name: 'menu' })} onOpen={(n) => setScreen({ name: 'nakamaChat', friend: { userId: n.userId, name: n.name } })} />
+              <Opened key="nakama">
+                <NakamaScreen onBack={() => setScreen({ name: 'multi' })} onOpen={(n) => setScreen({ name: 'nakamaChat', friend: { userId: n.userId, name: n.name } })} />
               </Opened>
             )}
             {screen.name === 'nakamaChat' && me && (
@@ -398,14 +398,13 @@ function Opened({ tile, children }: { tile?: UiKey; children: React.ReactNode })
   );
 }
 
-function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onNakama, onAccount, onHeroes, onDaily, onSettings }: {
+function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onAccount, onHeroes, onDaily, onSettings }: {
   online: boolean | null;
   me: Me | null;
   hasSave: boolean;
   onNew: () => void;
   onContinue: () => void;
   onMulti: () => void;
-  onNakama: () => void;
   onAccount: () => void;
   onHeroes: () => void;
   onDaily: () => void;
@@ -419,7 +418,6 @@ function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onNakama, o
         { key: 'daily', onClick: onDaily },
         { key: 'continue', onClick: onContinue, note: t('yourGames') },
         { key: 'multiplayer', onClick: onMulti },
-        { key: 'nakama', onClick: onNakama },
         { key: 'heroes', onClick: onHeroes },
         { key: 'settings', onClick: onAccount, note: me ? me.display_name : t('signIn') },
       ]
@@ -428,7 +426,6 @@ function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onNakama, o
         { key: 'daily', onClick: checking ? undefined : onDaily },
         { key: 'continue', onClick: hasSave && !checking ? onContinue : undefined, note: hasSave ? undefined : t('noGames') },
         { key: 'multiplayer', note: checking ? t('loading') : t('needsServer') },
-        { key: 'nakama', note: checking ? t('loading') : t('needsServer') },
         { key: 'heroes', onClick: checking ? undefined : onHeroes },
         { key: 'settings', onClick: onSettings },
       ];

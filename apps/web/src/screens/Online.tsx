@@ -129,10 +129,11 @@ export function GamesScreen({ onBack, onOpen, onNew }: { onBack: () => void; onO
 }
 
 /** Create or join a multiplayer game. */
-export function MultiplayerScreen({ onBack, onCreate, onJoin, initialCode = '' }: {
+export function MultiplayerScreen({ onBack, onCreate, onJoin, onNakama, initialCode = '' }: {
   onBack: () => void;
   onCreate: () => void;
   onJoin: (code: string) => void;
+  onNakama: () => void;
   initialCode?: string;
 }) {
   const { t } = useT();
@@ -148,6 +149,8 @@ export function MultiplayerScreen({ onBack, onCreate, onJoin, initialCode = '' }
         <input className="name code" maxLength={6} placeholder={t('enterCode')} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
         <button className="primary" disabled={code.trim().length !== 6}>{t('join')}</button>
       </form>
+      <h3>{t('nakama')}</h3>
+      <button className="primary" onClick={onNakama}>{t('nakama')}</button>
       <div className="actions">
         <BackArrow onClick={onBack} />
       </div>
