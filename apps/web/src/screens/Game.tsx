@@ -267,7 +267,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     levelSeen.current = { player: me.id, level: me.character.level };
     if (was && was.player === me.id && me.character.level > was.level) setLevelUp({ level: me.character.level, newCards: !!me.character.newCards?.length || !!me.character.chooseCards });
   }, [game.version, me.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [replay, setReplay] = useState<{ before: GameState; entries: LogEntry[]; walkFirst?: boolean } | null>(null);
+  const [replay, setReplay] = useState<{ before: GameState; after?: GameState; entries: LogEntry[]; walkFirst?: boolean } | null>(null);
   const endReplay = useCallback(() => setReplay(null), []);
   /** The fight window put away with its X (Jacob, 2026-11-27: the only way to close it early); a button brings it back. */
   const [fightHidden, setFightHidden] = useState(false);
@@ -372,7 +372,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     setLast(entries);
     // Fight rounds play back throw by throw on the duel screen; other rolls use the dice tray.
     const nextMe0 = next.players.find((p) => p.id === me.id)!;
-    if (me.combat) setReplay({ before: game, entries });
+    if (me.combat) setReplay({ before: game, after: next, entries });
     else if (nextMe0.combat && entries.some((e) => e.type === 'combat' && e.event.type === 'trap')) {
       // A trap sprang as the fight broke out: play its throws on the duel screen, from the foes' state before it.
       const before = structuredClone(next);
@@ -1125,6 +1125,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             key="combat"
             game={replay ? replay.before : game}
             me={(replay ? replay.before : game).players.find((p) => p.id === me.id)!}
+            after={replay?.after}
             entries={replay?.entries ?? null}
             act={act}
             onReplayDone={endReplay}
