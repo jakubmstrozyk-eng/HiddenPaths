@@ -26,6 +26,31 @@ export interface NakamaEntry {
   games: number;
   unread: number;
 }
+/** One Key won this week by someone of the group: a Key moment won, or taken in a duel (`duel`). */
+export interface WeekKey { userId: string; card: number; at: string; duel?: boolean }
+/**
+ * The weekly expedition of a player and their Nakama (Jacob, 2026-12-14). The goal is not fixed: it is half of
+ * every Key moment in the Keys games the group played this week (at least WEEK_MIN_GOAL), so more games and bigger
+ * maps ask for more. Progress counts the Keys won by the group; the board ranks the group by Keys and duels won.
+ */
+export interface NakamaWeek {
+  start: string;
+  end: string;
+  goal: number;
+  found: number;
+  games: number;
+  keys: WeekKey[];
+  board: { userId: string; name: string; keys: number; duels: number; me: boolean }[];
+}
+export const WEEK_MIN_GOAL = 3;
+
+/** Monday 00:00 UTC of the week of this moment. */
+export function weekStart(at: Date): Date {
+  const d = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()));
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d;
+}
+
 export interface NakamaMessage { id: string; from: string; kind: 'text' | 'invite'; body: string; gameId: string | null; at: string }
 
 const pair = (x: string, y: string): [string, string] => (x < y ? [x, y] : [y, x]);
@@ -151,6 +176,51 @@ export class Nakama {
       incoming: links.filter((l) => l.status === 'pending' && l.requested_by !== user.id).map((l) => ({ userId: l.other, name: l.name })),
       outgoing: links.filter((l) => l.status === 'pending' && l.requested_by === user.id).map((l) => ({ userId: l.other, name: l.name })),
       met: met.map((m) => ({ userId: m.id, name: m.name })),
+    };
+  }
+
+  /** This week's expedition of the player and their Nakama: goal, progress, the Keys' chapter and the board. */
+  async week(user: User): Promise<NakamaWeek> {
+    const start = weekStart(this.clock());
+    const end = new Date(start.getTime() + 7 * 24 * 60 * MINUTE);
+    const people = await this.db.query<{ id: string; name: string }>(
+      `select u.id, u.display_name as name from users u where u.id = $1
+        or exists (select 1 from nakama n where n.status = 'accepted' and ((n.a = $1 and n.b = u.id) or (n.b = $1 and n.a = u.id)))`, [user.id]);
+    const ids = people.map((p) => p.id);
+    // Keys games of the group with any move this week.
+    const games = await this.db.query<{ id: string; state: unknown }>(
+      `select g.id, g.state from games g where g.config->>'winMode' in ('keys', 'keyHunt') and g.state is not null
+          and exists (select 1 from game_players p where p.game_id = g.id and p.user_id = any($1::uuid[]))
+          and exists (select 1 from actions a where a.game_id = g.id and a.created_at >= $2 and a.created_at < $3)`, [ids, start, end]);
+    type Cells = { mode?: { keys?: { cells: Record<string, number> } } };
+    const cellsOf = new Map(games.map((g) => [g.id, json<Cells>(g.state as string).mode?.keys?.cells ?? {}]));
+    const total = [...cellsOf.values()].reduce((n, c) => n + Math.ceil(Object.keys(c).length / 2), 0);
+    const steps = games.length
+      ? await this.db.query<{ game_id: string; log: unknown; created_at: Date }>(
+        `select a.game_id, a.log, a.created_at from actions a where a.game_id = any($1::uuid[]) and a.created_at >= $2 and a.created_at < $3
+            and (a.log @> '[{"type":"mode","what":"key"}]'::jsonb or a.log @> '[{"type":"duelWon"}]'::jsonb) order by a.created_at`,
+        [games.map((g) => g.id), start, end])
+      : [];
+    const keys: WeekKey[] = [];
+    const duels: Record<string, number> = {};
+    for (const step of steps) {
+      for (const e of json<{ type: string; what?: string; player: string; loser?: string; card?: number; cell?: number }[]>(step.log as string)) {
+        const at = new Date(step.created_at).toISOString();
+        if (e.type === 'mode' && e.what === 'key' && e.card !== undefined && ids.includes(e.player)) keys.push({ userId: e.player, card: e.card, at });
+        if (e.type === 'duelWon' && ids.includes(e.player)) {
+          duels[e.player] = (duels[e.player] ?? 0) + 1;
+          const card = e.cell !== undefined ? cellsOf.get(step.game_id)?.[String(e.cell)] : undefined;
+          // A Key taken from someone of the group only changes hands inside it: not counted twice.
+          if (card !== undefined && !ids.includes(e.loser ?? '')) keys.push({ userId: e.player, card, at, duel: true });
+        }
+      }
+    }
+    const count = (id: string) => keys.filter((k) => k.userId === id).length;
+    return {
+      start: start.toISOString(), end: end.toISOString(),
+      goal: Math.max(WEEK_MIN_GOAL, total), found: keys.length, games: games.length, keys,
+      board: people.map((p) => ({ userId: p.id, name: p.name, keys: count(p.id), duels: duels[p.id] ?? 0, me: p.id === user.id }))
+        .sort((a, b) => b.keys - a.keys || b.duels - a.duels || a.name.localeCompare(b.name)),
     };
   }
 

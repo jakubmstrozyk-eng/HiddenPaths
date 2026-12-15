@@ -226,3 +226,21 @@ Odpowiedzi Jacoba 2026-12-12: limit ruchu we wspólnej walce 2 h, potem bohater 
 - Przegapiony Klucz przepada na zawsze: nie wraca i nie przenosi się na inny fragment. Zastępuje to zasadę z 12.12, według której Klucz się przenosił.
 - Co-op (wybór Jacoba z karty): gra kończy się, gdy rozegrano wszystkie chwile Kluczy. Drużyna wygrywa, jeśli zdobyła co najmniej połowę Kluczy, zaokrąglając w górę (`keysNeeded`). W przeciwnym razie gra kończy się bez wygranej (`state.ended`, ekran „Koniec wyprawy”).
 - Rywalizacja: po ostatniej chwili Klucza wygrywa ten, kto ma najwięcej Kluczy. Jeśli nikt nie zdobył żadnego, gra kończy się bez zwycięzcy.
+
+## 17. Etapy 5d i 5c: „Zaatakuj gracza” i wyprawa tygodnia Nakama (2026-12-14)
+### 5d: Zaatakuj gracza
+- Działa tylko w rywalizacji o Klucze (`keyHunt`). Można zaatakować bohatera, który stoi na tym samym fragmencie, w swojej turze, gdy żaden z was nie walczy ani nie ma otwartego wydarzenia. Przycisk „⚔ Zaatakuj” jest w panelu „Na tym fragmencie”. Atak trzeba potwierdzić, bo nie da się go cofnąć.
+- Pojedynek jest prawdziwy: ruchy na zmianę, każdy gracz rzuca własnymi kośćmi, ma pełny ekran walki i 2 h na ruch. Gracz, który nie ruszy się w czasie, broni się sam zwykłym ciosem. Pierwszy rusza szybszy (Zręczność).
+- W silniku każdy bohater walczy z „odbiciem” drugiego (`packages/engine/src/pvp.ts`). Odbicie ma atrybuty, Żywotność, broń i pancerz tamtego bohatera. Samo nie atakuje: rany zadane odbiciu są ranami prawdziwego bohatera.
+- Wygrana: zwycięzca dostaje PD (5 + poziom pokonanego), ostatni zdobyty Klucz pokonanego, zawsze całe jego złoto i jedną wybraną rzecz z plecaka albo założonego pancerza czy biżuterii. Broń zostaje u pokonanego. Jeśli zwycięzca nie wybierze rzeczy w ciągu 2 h, dostaje pierwszą z listy.
+- Pokonany ginie jak dotąd: budzi się w najbliższym znanym bezpiecznym miejscu z połową Żywotności. Ucieczka kończy pojedynek dla obu.
+- Powiadomienia w grze: „X Cię atakuje!”, „Wygrywasz pojedynek!”, „X pokonuje Cię i zabiera złoto oraz Klucz”.
+- Boty w `pnpm multi:local --mode=keyHunt` też atakują. 24 gry z bardzo agresywnymi botami przeszły, a odtworzenie każdej gry dało ten sam stan.
+
+### 5c: wyprawa tygodnia
+- W zakładce Nakama jest karta „Wyprawa tygodnia” (od poniedziałku do niedzieli, liczone w UTC). Obejmuje Ciebie i Twoich Nakama.
+- Cel nie jest stały: to połowa wszystkich chwil Kluczy (zaokrąglona w górę) z gier o Klucze, w które ktoś z was grał w tym tygodniu. Minimum to 3. Więcej gier albo większe mapy dają wyższy cel.
+- Postęp liczy Klucze zdobyte przez was w tym tygodniu. Klucz odebrany w pojedynku komuś spoza grupy też się liczy. Klucz odebrany komuś z grupy nie liczy się drugi raz.
+- Ranking pokazuje Ciebie i Twoich Nakama według liczby Kluczy, a przy remisie według wygranych pojedynków.
+- „Rozdział tygodnia” to historie zdobytych Kluczy w kolejności zdobycia. Klucz zdobyty ponownie w innej grze nie powtarza historii.
+- Endpoint: `GET /api/nakama/week`.

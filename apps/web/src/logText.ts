@@ -46,6 +46,8 @@ export function cardName(id: string, locale: Locale): string {
 }
 
 export function foeName(uid: string, locale: Locale): string {
+  // Another hero in a duel ("Zaatakuj gracza"): "pvp-<player id>".
+  if (uid.startsWith('pvp-')) return ENEMIES[`pvp:${uid.slice(4)}`]?.name[locale] ?? '?';
   // A companion: "pet-wolf-1" is the hero's tamed Wolf.
   if (uid.startsWith('pet-')) {
     const enemy = ENEMIES[uid.slice(4).replace(/-c?\d+$/, '')];
@@ -282,6 +284,12 @@ export function describe(e: LogEntry, { t, tx, locale }: T): string | null {
       }
     case 'offered':
       return pl ? 'Propozycja wymiany wysłana' : 'Trade offered';
+    case 'attacked':
+      return pl ? 'Atak! Zaczyna się pojedynek' : 'An attack! A duel begins';
+    case 'duelWon':
+      return pl ? `Pojedynek wygrany: ${e.gold} zł.${e.cell !== undefined ? ' i Klucz' : ''} przechodzą do zwycięzcy` : `Duel won: ${e.gold} gold${e.cell !== undefined ? ' and a Key' : ''} go to the winner`;
+    case 'looted':
+      return pl ? `Łup z pojedynku: ${itemName(e.item, locale)}` : `Spoils of the duel: ${itemName(e.item, locale)}`;
     case 'offerAnswered':
       return e.accepted ? (pl ? 'Wymiana zawarta' : 'Trade made') : (pl ? 'Wymiana odrzucona' : 'Trade declined');
     case 'hungry':

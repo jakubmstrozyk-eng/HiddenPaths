@@ -29,7 +29,19 @@ export function noticesBetween(
     return out;
   }
   const fighting = !!next.joint?.heroes.includes(meId);
-  if (fighting && !prev.joint?.heroes.includes(meId)) out.push({ kind: 'fight', text: say('Zaczyna się wspólna walka!', 'A joint fight begins!') });
+  if (fighting && !prev.joint?.heroes.includes(meId)) {
+    out.push(next.joint!.pvp
+      ? (next.joint!.owner === meId ? { kind: 'fight', text: say('Pojedynek się zaczyna!', 'The duel begins!') } : { kind: 'fight', text: say(`${name(next.joint!.owner)} Cię atakuje!`, `${name(next.joint!.owner)} attacks you!`) })
+      : { kind: 'fight', text: say('Zaczyna się wspólna walka!', 'A joint fight begins!') });
+  }
+  // A duel ended since the last look ("Zaatakuj gracza").
+  const fresh = next.log.slice(-Math.max(0, Math.min(next.log.length, next.logSeq - prev.logSeq)));
+  for (const e of fresh) {
+    if (e.type !== 'duelWon' || (e.player !== meId && e.loser !== meId)) continue;
+    out.push(e.player === meId
+      ? { kind: 'fight', text: say('Wygrywasz pojedynek!', 'You win the duel!') }
+      : { kind: 'fight', text: say(`${name(e.player)} pokonuje Cię i zabiera złoto${e.cell !== undefined ? ' oraz Klucz' : ''}.`, `${name(e.player)} beats you and takes your gold${e.cell !== undefined ? ' and a Key' : ''}.`) });
+  }
   if (!next.winner && currentPlayer(next).id === meId && currentPlayer(prev).id !== meId) {
     out.push(fighting ? { kind: 'fight', text: say('Twój ruch w walce!', 'Your move in the fight!') } : { kind: 'turn', text: say('Twój ruch!', 'Your move!') });
   }

@@ -54,3 +54,17 @@ describe('joint fight notices (Jacob, 2026-12-12)', () => {
     expect(noticesBetween(g, next, mate, { a: 'Ala', b: 'Bor' }, true).map((n) => n.text)).toEqual(['Zaczyna się wspólna walka!', 'Twój ruch w walce!']);
   });
 });
+
+describe('duel notices (Zaatakuj gracza)', () => {
+  it('tells the attacked hero who attacks them', () => {
+    const g = createGame('duel-n', { size: 'short', difficulty: 'normal', winMode: 'keyHunt', multiplayer: true }, [{ id: 'a', character: hero('Ala') }, { id: 'b', character: hero('Bor') }]);
+    const [first, second] = g.turnOrder as [string, string];
+    const pa = g.players.find((p) => p.id === first)!;
+    const pb = g.players.find((p) => p.id === second)!;
+    pa.position = pb.position = 0;
+    for (const p of [pa, pb]) { p.pendingEvent = null; p.eventDue = null; }
+    const next = applyAction(g, first, { type: 'attack', target: second });
+    const names = { [first]: 'Ala', [second]: 'Bor' };
+    expect(noticesBetween(g, next, second, names, true).some((n) => n.text === `${names[first]} Cię atakuje!`)).toBe(true);
+  });
+});

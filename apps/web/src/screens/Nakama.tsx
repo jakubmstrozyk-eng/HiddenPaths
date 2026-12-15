@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PROFESSIONS, RACES, type ProfessionId, type RaceId } from '@hp/content';
-import { api, ApiError, type Me, type NakamaEntry, type NakamaList, type NakamaMessage } from '../api';
+import { KEY_BY_CARD, PROFESSIONS, RACES, type ProfessionId, type RaceId } from '@hp/content';
+import { api, ApiError, type Me, type NakamaEntry, type NakamaList, type NakamaMessage, type NakamaWeek } from '../api';
 import { BackArrow } from '../BackArrow';
 import { useT } from '../i18n';
 import { pollingChannel } from '../gameChannel';
@@ -38,7 +38,11 @@ export function NakamaScreen({ onBack, onOpen }: { onBack: () => void; onOpen: (
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => api.nakama().then((l) => { setList(l); setError(null); }, (e) => setError(errorText(e))), []);
+  const [week, setWeek] = useState<NakamaWeek | null>(null);
+  const load = useCallback(() => Promise.all([
+    api.nakama().then((l) => { setList(l); setError(null); }, (e) => setError(errorText(e))),
+    api.nakamaWeek().then(setWeek, () => {}),
+  ]), []);
   useEffect(() => { void load(); return channel.watch('nakama', () => void load()); }, [load]);
 
   const act = async (fn: () => Promise<unknown>, done?: string) => {
@@ -77,6 +81,7 @@ export function NakamaScreen({ onBack, onOpen }: { onBack: () => void; onOpen: (
               </div>
             </>
           )}
+          {week && <WeekCard week={week} />}
           <h3>{tx({ pl: 'Twoi Nakama', en: 'Your Nakama' })}</h3>
           {list.nakama.length === 0 && <p className="muted">{tx({ pl: 'Nie masz jeszcze Nakama. Podaj komuś swój kod albo wpisz jego.', en: 'No Nakama yet. Give someone your code or enter theirs.' })}</p>}
           <div className="game-list">
@@ -129,6 +134,50 @@ export function NakamaScreen({ onBack, onOpen }: { onBack: () => void; onOpen: (
         <BackArrow onClick={onBack} />
       </div>
     </div>
+  );
+}
+
+/**
+ * Wyprawa tygodnia (Jacob, 2026-12-14): the Keys the player and their Nakama win this week. The goal is not fixed:
+ * half of every Key moment in the week's Keys games (at least 3). The Keys' stories make the week's chapter.
+ */
+function WeekCard({ week }: { week: NakamaWeek }) {
+  const { tx, locale } = useT();
+  const day = (iso: string) => new Date(iso).toLocaleDateString(locale === 'pl' ? 'pl-PL' : 'en-GB', { day: 'numeric', month: 'long' });
+  const last = new Date(new Date(week.end).getTime() - 1).toISOString();
+  const name = (id: string) => week.board.find((b) => b.userId === id)?.name || tx({ pl: 'Wędrowiec', en: 'Wanderer' });
+  const done = week.found >= week.goal;
+  return (
+    <section className="week-card">
+      <h3>{tx({ pl: 'Wyprawa tygodnia', en: 'Expedition of the week' })} <small className="muted">{day(week.start)} – {day(last)}</small></h3>
+      <p className="muted">{week.games
+        ? tx({ pl: `Ty i Twoi Nakama: ${week.found} z ${week.goal} Kluczy. Cel to połowa chwil Kluczy z waszych gier w tym tygodniu (gier: ${week.games}).`, en: `You and your Nakama: ${week.found} of ${week.goal} Keys. The goal is half the Key moments of your games this week (games: ${week.games}).` })
+        : tx({ pl: `Cel: ${week.goal} Klucze. Rośnie z każdą grą o Klucze, w którą zagracie w tym tygodniu.`, en: `Goal: ${week.goal} Keys. It grows with every Keys game you play this week.` })}</p>
+      <span className="bar week-bar"><span style={{ width: `${Math.min(100, (week.found / week.goal) * 100)}%` }} /></span>
+      {done && <p><b>{tx({ pl: 'Cel tygodnia osiągnięty!', en: 'The week\'s goal is reached!' })}</b></p>}
+      {week.board.length > 1 && (
+        <ol className="week-board">
+          {week.board.map((b) => (
+            <li key={b.userId} className={b.me ? 'me' : ''}>
+              <b>{b.me ? tx({ pl: 'Ty', en: 'You' }) : b.name || tx({ pl: 'Wędrowiec', en: 'Wanderer' })}</b>
+              <small>{tx({ pl: `Klucze: ${b.keys}`, en: `Keys: ${b.keys}` })}{b.duels ? tx({ pl: ` · wygrane pojedynki: ${b.duels}`, en: ` · duels won: ${b.duels}` }) : ''}</small>
+            </li>
+          ))}
+        </ol>
+      )}
+      {week.keys.length > 0 && (
+        <details className="key-chronicle">
+          <summary>{tx({ pl: 'Rozdział tygodnia', en: 'Chapter of the week' })} ({week.keys.length})</summary>
+          <ol>{week.keys.map((k, i) => {
+            const key = KEY_BY_CARD[k.card];
+            if (!key) return null;
+            // The same Key won in another game: its story is told once.
+            const told = week.keys.slice(0, i).some((x) => x.card === k.card);
+            return <li key={`${k.card}-${i}`}><b>{tx(key.name)}</b> <small>{name(k.userId)}{k.duel ? tx({ pl: ' (odebrany w pojedynku)', en: ' (taken in a duel)' }) : ''}</small>{!told && <p>{tx(key.story)}</p>}</li>;
+          })}</ol>
+        </details>
+      )}
+    </section>
   );
 }
 

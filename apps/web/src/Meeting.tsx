@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { companionsHere, offersFor, type Action, type GameState, type Goods, type PlayerState } from '@hp/engine';
+import { attackBlock, companionsHere, offersFor, type Action, type GameState, type Goods, type PlayerState } from '@hp/engine';
 import { useT } from './i18n';
 import { itemName } from './logText';
 
@@ -25,6 +25,7 @@ export function MeetingPanel({ game, me, names, quiet, act, chat = [], onSay }: 
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [trading, setTrading] = useState<string | null>(null);
+  const [attacking, setAttacking] = useState<string | null>(null);
   if (!here.length) return null;
 
   const who = (id: string) => {
@@ -93,6 +94,20 @@ export function MeetingPanel({ game, me, names, quiet, act, chat = [], onSay }: 
       {quiet && !trading && here.map((p) => (
         <button key={p.id} className="ghost small" onClick={() => setTrading(p.id)}>⇄ {tx({ pl: `Wymiana z ${who(p.id)}`, en: `Trade with ${who(p.id)}` })}</button>
       ))}
+      {/* "Zaatakuj gracza" (Jacob, 2026-12-12): only in the rivalry for the Keys; asked twice, it cannot be undone. */}
+      {quiet && !trading && !attacking && here.filter((p) => !attackBlock(game, me, p.id)).map((p) => (
+        <button key={`atk-${p.id}`} className="ghost small danger" onClick={() => setAttacking(p.id)}>⚔ {tx({ pl: `Zaatakuj: ${who(p.id)}`, en: `Attack ${who(p.id)}` })}</button>
+      ))}
+      {quiet && attacking && (
+        <div className="offer attack-confirm">
+          <span>{tx({ pl: `Zaatakować ${who(attacking)}?`, en: `Attack ${who(attacking)}?` })}</span>
+          <small>{tx({ pl: 'Pojedynek na zmianę ruchów, 2 godziny na ruch. Zwycięzca zabiera ostatni zdobyty Klucz, całe złoto i jedną wybraną rzecz pokonanego. Pokonany budzi się w najbliższym bezpiecznym miejscu.', en: 'A duel in turns, 2 hours a move. The winner takes the last Key won, all gold and one chosen thing of the loser. The loser wakes at the nearest safe place.' })}</small>
+          <span className="row">
+            <button className="ghost small" onClick={() => setAttacking(null)}>{tx({ pl: 'Jednak nie', en: 'No' })}</button>
+            <button className="primary small" onClick={() => { act({ type: 'attack', target: attacking }); setAttacking(null); }}>{tx({ pl: 'Atakuj', en: 'Attack' })}</button>
+          </span>
+        </div>
+      )}
       {quiet && trading && (
         <TradeForm me={me} other={game.players.find((p) => p.id === trading)!} otherName={who(trading)}
           onCancel={() => setTrading(null)}

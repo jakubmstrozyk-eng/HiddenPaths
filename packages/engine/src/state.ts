@@ -143,6 +143,10 @@ export type LogEntry =
   | { type: 'jointStarted'; player: string; heroes: string[]; cell: number }
   | { type: 'jointTurn'; player: string }
   | { type: 'jointEnded'; player: string }
+  /** "Zaatakuj gracza": a duel between two heroes, its win (gold taken, a Key's cell if one changed hands) and the thing taken. */
+  | { type: 'attacked'; player: string; target: string; cell: number }
+  | { type: 'duelWon'; player: string; loser: string; gold: number; cell?: number }
+  | { type: 'looted'; player: string; loser: string; item: string }
   /** A portion was prepared (Myrmid race rule, Seasoning) or made into a stew. */
   | { type: 'cooked'; player: string; meal: Meal }
   | { type: 'mealEaten'; player: string; meal: Meal }
@@ -194,6 +198,8 @@ export interface GameState {
   offers?: Offer[];
   /** A joint fight of several heroes going on now; the main turn waits until it ends (Jacob, 2026-12-12). */
   joint?: JointFight;
+  /** A duel was won: the winner picks one of the loser's things before anything else happens. */
+  loot?: import('./pvp').Loot;
   offerSeq?: number;
   seed: string;
   rng: number;
@@ -297,6 +303,10 @@ export type Action =
   /** A trade offered to a hero on the same fragment; they answer it in their own turn (Jacob, 2026-12-11). */
   | { type: 'offer'; to: string; give: Goods; want: Goods }
   | { type: 'answerOffer'; offer: number; accept: boolean }
+  /** Attack another hero on the same fragment (rivalry only, Jacob 2026-12-12). */
+  | { type: 'attack'; target: string }
+  /** The winner of a duel takes one of the loser's things. */
+  | { type: 'loot'; item: string }
   | { type: 'endTurn' };
 
 export interface NewPlayer {
