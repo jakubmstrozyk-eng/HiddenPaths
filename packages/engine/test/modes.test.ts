@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, createGame, currentPlayer, legalActions, neighbours, type GameConfig, type GameState, type WinMode } from '../src';
-import { MERCHANT_UID, beastEnemyFor, nextDark, TRAIL_POINTS } from '../src/modes';
+import { MERCHANT_UID, beastEnemyFor, nextDark, sideDistance, TRAIL_POINTS } from '../src/modes';
 import { log } from '../src/progress';
 import { missionProgress } from '../src';
 import { onMap } from './helpers';
@@ -152,13 +152,34 @@ describe('game modes', () => {
     expect(s.winner).toBeNull();
   });
 
+  it('Escape: the Portal and the Dark sides are random but fixed by the seed', () => {
+    const seen = new Set<number>();
+    const sides = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      const { g } = start('escape', ['hunter'], `seed-${i}`);
+      const again = start('escape', ['hunter'], `seed-${i}`).g.mode!.escape!;
+      const e = g.mode!.escape!;
+      expect(again.portal).toBe(e.portal);
+      expect(again.sides).toEqual(e.sides);
+      expect(g.map.cells[e.portal]!.terrain).not.toBe('core');
+      expect(e.sides!.length).toBeLessThan(4);
+      seen.add(e.portal);
+      sides.add(e.sides!.join());
+    }
+    expect(seen.size).toBeGreaterThan(1);
+    expect(sides.size).toBeGreaterThan(1);
+  });
+
   it('Escape: the Dark eats the outer ring, throws heroes inwards, and the Portal wins', () => {
     const { g, p } = start('escape');
     const e = g.mode!.escape!;
     expect(g.map.cells[e.portal]!.ring).toBeLessThan(g.map.maxRing);
+    expect(g.map.cells[e.portal]!.ring).toBeGreaterThanOrEqual(1);
+    expect(e.sides!.length).toBeGreaterThanOrEqual(1);
+    expect(e.sides!.length).toBeLessThan(4);
     expect(nextDark(g)).toBe(6);
     // Stand on the outer ring when round 6 begins.
-    const outer = g.map.cells.find((c) => c.terrain !== 'void' && c.terrain !== 'core' && c.ring === g.map.maxRing)!.index;
+    const outer = g.map.cells.find((c) => c.terrain !== 'void' && c.terrain !== 'core' && e.sides!.some((side) => sideDistance(g.map, c.index, side) === 0) && c.index !== e.portal)!.index;
     p.position = outer;
     p.revealed = [outer];
     g.round = 5;

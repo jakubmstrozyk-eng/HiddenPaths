@@ -27,11 +27,13 @@ export const DARK_EVERY = 3;
 const DARK_DAMAGE = 3;
 export const MERCHANT_UID = 'pet-caravanDriver-merchant';
 
+export type DarkSide = 'n' | 'e' | 's' | 'w';
+
 export interface ModeState {
   shards?: { cells: number[]; taken: Record<string, string> };
   beast?: { trail: number; cell: number | null; slain: string | null };
   caravan?: { owner: string | null; from: number | null };
-  escape?: { portal: number; dark: number[]; waves: number };
+  escape?: { portal: number; dark: number[]; waves: number; /** The sides the Dark comes from (never all four): 'n' | 'e' | 's' | 'w'. */ sides?: DarkSide[] };
   /**
    * The Keys of a keys game: the card waiting on each fragment, who took it, in what order, and whose card is
    * being played now. A Key is never named before it is won (Jacob, 2026-12-12): its card looks like any event.
@@ -64,11 +66,19 @@ export function initMode(state: GameState) {
   } else if (mode === 'caravan') {
     state.mode = { caravan: { owner: null, from: null } };
   } else if (mode === 'escape') {
-    // The Portal waits in a middle ring that the Dark never reaches.
-    const ring = Math.max(1, Math.floor(state.map.maxRing / 2));
-    const spots = cells.filter((c) => wild(c) && c.ring === ring);
-    const pool = spots.length ? spots : cells.filter((c) => wild(c) && c.ring > 0 && c.ring < state.map.maxRing);
-    state.mode = { escape: { portal: pool[rng.int(pool.length)]!.index, dark: [], waves: 0 } };
+    // The Portal hides at a random spot, but not in the heart of the map (it would look like the Stone's start);
+    // the Dark comes from one to three random sides, never all four. All of it comes from this mode's own rng.
+    const core = cells.filter((c) => c.terrain === 'core').map((c) => c.index);
+    const minRing = Math.max(2, Math.ceil(state.map.maxRing / 2));
+    let pool = cells.filter((c) => wild(c) && c.ring >= minRing && c.ring < state.map.maxRing);
+    if (!pool.length) pool = cells.filter((c) => wild(c) && c.ring > 0);
+    const portal = pool[rng.int(pool.length)]!.index;
+    const all: DarkSide[] = ['n', 'e', 's', 'w'];
+    const reach = (side: DarkSide) => Math.min(...[portal, ...core].map((i) => sideDistance(state.map, i, side)));
+    let ok = all.filter((side) => reach(side) >= 2);
+    if (!ok.length) ok = [all.reduce((a, b) => (reach(b) > reach(a) ? b : a))];
+    const sides = rng.shuffle(ok).slice(0, 1 + rng.int(Math.min(3, ok.length)));
+    state.mode = { escape: { portal, dark: [], waves: 0, sides } };
   } else if (isKeysMode(mode)) {
     // Keys lie out in the wild, away from the start and the centre, spread over the map.
     const want = KEYS_BY_SIZE[state.config.size] ?? 3;
@@ -156,32 +166,48 @@ export function keyLeader(state: GameState): string | null {
 /** Is this fragment eaten by the Dark? */
 export const isDark = (state: Pick<GameState, 'mode'>, cell: number) => !!state.mode?.escape?.dark.includes(cell);
 
-/** The ring the Dark has reached, or null when it has not come yet. */
+/** How many fragments lie between this one and the map's edge on the given side (0 = on the edge). */
+export function sideDistance(map: Pick<GameState['map'], 'width' | 'height'>, index: number, side: DarkSide): number {
+  const x = index % map.width;
+  const y = Math.floor(index / map.width);
+  return side === 'n' ? y : side === 's' ? map.height - 1 - y : side === 'w' ? x : map.width - 1 - x;
+}
+
+/** How many layers deep the Dark has come from its sides, or null when it has not come yet. */
 export function darkRing(state: GameState): number | null {
   const e = state.mode?.escape;
-  return e && e.waves > 0 ? state.map.maxRing - e.waves + 1 : null;
+  return e && e.waves > 0 ? e.waves : null;
+}
+
+/** How many layers the Dark may take at most: never the Portal and never the Stone's start. */
+function darkLimit(state: GameState): number {
+  const e = state.mode!.escape!;
+  const keep = [e.portal, ...state.map.cells.filter((c) => c.terrain === 'core').map((c) => c.index)];
+  return Math.min(...(e.sides ?? []).flatMap((side) => keep.map((i) => sideDistance(state.map, i, side))));
 }
 
 /** The round of the Dark's next wave, or null when it can come no closer. */
 export function nextDark(state: GameState): number | null {
   const e = state.mode?.escape;
   if (!e) return null;
-  const last = state.map.cells[e.portal]!.ring + 1;
-  if (state.map.maxRing - e.waves < last) return null;
+  if (e.waves >= darkLimit(state)) return null;
   return DARK_FIRST + e.waves * DARK_EVERY;
 }
 
-/** Called when a round turns: the Dark swallows the next ring, and heroes caught in it are thrown inwards. */
+/** Called when a round turns: the Dark swallows one more layer from its sides, and heroes caught in it are thrown inwards. */
 export function darkWave(state: GameState) {
   const e = state.mode?.escape;
   if (!e) return;
   const due = nextDark(state);
   if (due === null || state.round < due) return;
-  const ring = state.map.maxRing - e.waves;
+  const depth = e.waves;
   e.waves++;
-  for (const c of state.map.cells) if (insideMap(c) && c.ring === ring && !e.dark.includes(c.index)) e.dark.push(c.index);
+  for (const c of state.map.cells) {
+    if (!insideMap(c) || e.dark.includes(c.index) || c.index === e.portal || c.terrain === 'core') continue;
+    if ((e.sides ?? []).some((side) => sideDistance(state.map, c.index, side) === depth)) e.dark.push(c.index);
+  }
   const first = state.players[0]!;
-  log(state, { type: 'mode', player: first.id, what: 'darkness', n: ring });
+  log(state, { type: 'mode', player: first.id, what: 'darkness', n: e.waves });
   for (const p of state.players) evictDark(state, p);
 }
 
