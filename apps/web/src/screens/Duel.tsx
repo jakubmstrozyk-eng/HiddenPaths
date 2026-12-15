@@ -1128,7 +1128,7 @@ function JointStrip({ game, meId }: { game: GameState; meId: string }) {
   const j = game.joint!;
   return (
     <div className="joint-strip" aria-label={j.pvp ? (locale === 'pl' ? 'Pojedynek' : 'Duel') : locale === 'pl' ? 'Wspólna walka' : 'Joint fight'}>
-      <small>{j.pvp ? (locale === 'pl' ? 'Pojedynek: zwycięzca bierze Klucz, całe złoto i jedną rzecz' : 'Duel: the winner takes a Key, all gold and one thing') : locale === 'pl' ? 'Wspólna walka' : 'Joint fight'}</small>
+      <small>{j.pvp ? (locale === 'pl' ? 'Pojedynek: zwycięzca bierze całe złoto, jedną rzecz i Klucz lub Kamień' : 'Duel: the winner takes all gold, one thing and a Key or the Stone') : locale === 'pl' ? 'Wspólna walka' : 'Joint fight'}</small>
       <ol>{j.heroes.map((id, i) => {
         const p = game.players.find((x) => x.id === id)!;
         return (

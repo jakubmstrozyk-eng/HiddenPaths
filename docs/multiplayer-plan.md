@@ -229,10 +229,10 @@ Odpowiedzi Jacoba 2026-12-12: limit ruchu we wspólnej walce 2 h, potem bohater 
 
 ## 17. Etapy 5d i 5c: „Zaatakuj gracza” i wyprawa tygodnia Nakama (2026-12-14)
 ### 5d: Zaatakuj gracza
-- Działa tylko w rywalizacji o Klucze (`keyHunt`). Można zaatakować bohatera, który stoi na tym samym fragmencie, w swojej turze, gdy żaden z was nie walczy ani nie ma otwartego wydarzenia. Przycisk „⚔ Zaatakuj” jest w panelu „Na tym fragmencie”. Atak trzeba potwierdzić, bo nie da się go cofnąć.
+- Działa we wszystkich grach multiplayer, także w co-op i w Kamieniu (Jacob 2026-12-15: „atak ma działać wszędzie w grze multiplayer”). Można zaatakować bohatera, który stoi na tym samym fragmencie, w swojej turze, gdy żaden z was nie walczy ani nie ma otwartego wydarzenia. Przycisk „⚔ Zaatakuj” jest w panelu „Na tym fragmencie”. Atak trzeba potwierdzić, bo nie da się go cofnąć.
 - Pojedynek jest prawdziwy: ruchy na zmianę, każdy gracz rzuca własnymi kośćmi, ma pełny ekran walki i 2 h na ruch. Gracz, który nie ruszy się w czasie, broni się sam zwykłym ciosem. Pierwszy rusza szybszy (Zręczność).
 - W silniku każdy bohater walczy z „odbiciem” drugiego (`packages/engine/src/pvp.ts`). Odbicie ma atrybuty, Żywotność, broń i pancerz tamtego bohatera. Samo nie atakuje: rany zadane odbiciu są ranami prawdziwego bohatera.
-- Wygrana: zwycięzca dostaje PD (5 + poziom pokonanego), ostatni zdobyty Klucz pokonanego, zawsze całe jego złoto i jedną wybraną rzecz z plecaka albo założonego pancerza czy biżuterii. Broń zostaje u pokonanego. Jeśli zwycięzca nie wybierze rzeczy w ciągu 2 h, dostaje pierwszą z listy.
+- Wygrana: zwycięzca dostaje PD (5 + poziom pokonanego), ostatni zdobyty Klucz pokonanego (w grach o Klucze), Kamień Początku, jeśli pokonany go niósł, zawsze całe jego złoto i jedną wybraną rzecz z plecaka albo założonego pancerza czy biżuterii. Broń zostaje u pokonanego. Jeśli zwycięzca nie wybierze rzeczy w ciągu 2 h, dostaje pierwszą z listy.
 - Pokonany ginie jak dotąd: budzi się w najbliższym znanym bezpiecznym miejscu z połową Żywotności. Ucieczka kończy pojedynek dla obu.
 - Powiadomienia w grze: „X Cię atakuje!”, „Wygrywasz pojedynek!”, „X pokonuje Cię i zabiera złoto oraz Klucz”.
 - Boty w `pnpm multi:local --mode=keyHunt` też atakują. 24 gry z bardzo agresywnymi botami przeszły, a odtworzenie każdej gry dało ten sam stan.

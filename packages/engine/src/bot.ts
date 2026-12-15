@@ -41,13 +41,14 @@ export function botAction(g: GameState, me: PlayerState, acts: Action[], rng: Rn
     return opts[rng.int(opts.length)] ?? acts[0]!;
   }
   // Profession tricks that cost nothing but a turn: the Runemaster reinforces armour in towns.
-  // A won duel: take the first thing; attack a rival here who holds a Key, when healthy and stronger now.
+  // A won duel: take the first thing; attack a rival here who holds a Key or the Stone, when healthy and stronger now.
   const loot = acts.find((a) => a.type === 'loot');
   if (loot) return loot;
   const attack = acts.find((a): a is Extract<Action, { type: 'attack' }> => {
     if (a.type !== 'attack') return false;
     const t = g.players.find((p) => p.id === a.target);
-    return !!t && (t.counters.keys ?? 0) > 0 && hpShare > 0.7 && t.character.vitality < c.vitality;
+    // A teammate in co-op is never worth it for the bot.
+    return !!t && g.config.winMode !== 'keys' && ((t.counters.keys ?? 0) > 0 || t.hasStone) && hpShare > 0.7 && t.character.vitality < c.vitality;
   });
   if (attack) return attack;
   const reinforce = acts.find((a) => a.type === 'reinforce');

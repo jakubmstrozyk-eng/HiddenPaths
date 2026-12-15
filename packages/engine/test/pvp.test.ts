@@ -6,7 +6,7 @@ import { onMap } from './helpers';
 const hero = (name: string) => ({ name, race: 'humans', profession: 'warrior', bonus: { com: 10 }, missions: ['hunter'] }) as never;
 
 /** Two rivals on one fragment; the first in turn order attacks. */
-function setup(mode: 'keyHunt' | 'keys' = 'keyHunt', size: 'short' | 'medium' = 'short'): { g: GameState; a: string; b: string } {
+function setup(mode: 'keyHunt' | 'keys' | 'stone' = 'keyHunt', size: 'short' | 'medium' = 'short'): { g: GameState; a: string; b: string } {
   const g = onMap(createGame('pvp', { size, difficulty: 'normal', winMode: mode, multiplayer: true }, [{ id: 'a', character: hero('Ala') }, { id: 'b', character: hero('Bor') }]));
   const [a, b] = g.turnOrder as [string, string];
   const pa = g.players.find((p) => p.id === a)!;
@@ -33,12 +33,13 @@ const attackUntilOver = (s: GameState) => {
 };
 
 describe('Zaatakuj gracza (Jacob, 2026-12-12/14)', () => {
-  it('only in the rivalry, and only a hero on the same fragment', () => {
+  it('in every multiplayer game (Jacob, 2026-12-15), and only a hero on the same fragment', () => {
     const { g, a, b } = setup();
     expect(legalActions(g, a)).toContainEqual({ type: 'attack', target: b });
-    const co = setup('keys');
-    expect(legalActions(co.g, co.a).some((x) => x.type === 'attack')).toBe(false);
-    expect(() => applyAction(co.g, co.a, { type: 'attack', target: co.b })).toThrow();
+    for (const mode of ['keys', 'stone'] as const) {
+      const other = setup(mode);
+      expect(legalActions(other.g, other.a)).toContainEqual({ type: 'attack', target: other.b });
+    }
     g.players.find((p) => p.id === b)!.position = -1;
     expect(legalActions(g, a).some((x) => x.type === 'attack')).toBe(false);
   });
@@ -147,6 +148,21 @@ describe('a duel that ends the game', () => {
     expect(s.winner).toBe(a);
     expect(s.loot).toBeUndefined();
     expect(s.players.find((p) => p.id === a)!.inventory.items.length).toBeGreaterThan(0);
+  });
+});
+
+describe('the Stone in a duel', () => {
+  it('goes to the winner', () => {
+    const { g, a, b } = setup('stone');
+    const pb = g.players.find((p) => p.id === b)!;
+    pb.hasStone = true;
+    pb.character.vitality = 1;
+    g.players.find((p) => p.id === a)!.character.vitality = 300;
+    let s = applyAction(g, a, { type: 'attack', target: b });
+    s = attackUntilOver(s);
+    expect(s.log.find((e) => e.type === 'duelWon')).toMatchObject({ player: a });
+    expect(s.players.find((p) => p.id === a)!.hasStone).toBe(true);
+    expect(s.players.find((p) => p.id === b)!.hasStone).toBe(false);
   });
 });
 
