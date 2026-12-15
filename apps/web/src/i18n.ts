@@ -69,7 +69,7 @@ const UI = {
   shards: { pl: 'Trzy Odłamki', en: 'Three Shards' },
   shardsInfo: { pl: 'Znajdź 3 odłamki ukryte w jaskiniach, na monumentach i w głuszy. Trzeci scala Kamień.', en: 'Find 3 shards hidden in caves, at monuments and in the wild. The third one makes the Stone whole.' },
   escape: { pl: 'Ucieczka przed Mrokiem', en: 'Escape the Dark' },
-  escapeInfo: { pl: 'Od 6. rundy ciemna materia zjada mapę od brzegu. Znajdź ukryty Portal w sercu mapy i wejdź w niego.', en: 'From round 6 the dark matter eats the map from the edge. Find the hidden Portal in the heart of the map and step in.' },
+  escapeInfo: { pl: 'Od 6. rundy ciemna materia nadciąga z losowych stron mapy. Znajdź ukryty Portal i wejdź w niego.', en: 'From round 6 the dark matter creeps in from random sides of the map. Find the hidden Portal and step in.' },
   contracts: { pl: 'Zleceniobiorca', en: 'Contractor' },
   contractsInfo: { pl: 'Wykonaj 3 zadania z tablic ogłoszeń w wioskach i miastach i oddaj je.', en: 'Finish 3 notice-board quests in villages and cities and hand them in.' },
   dungeon: { pl: 'Pogromca lochu', en: 'Dungeon slayer' },

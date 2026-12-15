@@ -214,7 +214,7 @@ export function describe(e: LogEntry, { t, tx, locale }: T): string | null {
         case 'caravanArrived': return pl ? 'Karawana dotarła do miasta! Skorzystaj z miasta, a potem pożegnaj się z woźnicą.' : 'The caravan has reached the city! Use the town, then say goodbye to the driver.';
         case 'caravanDone': return pl ? 'Żegnasz woźnicę. Wasza droga się kończy.' : 'You say goodbye to the driver. Your road ends here.';
         case 'portalReached': return pl ? 'Stoisz przed Portalem. Przejdź przez niego, żeby uciec.' : 'You stand before the Portal. Step through it to escape.';
-        case 'darkness': return pl ? 'Ciemna materia pochłania kolejny pierścień mapy!' : 'The dark matter swallows another ring of the map!';
+        case 'darkness': return pl ? 'Ciemna materia pochłania kolejną warstwę mapy!' : 'The dark matter swallows another layer of the map!';
         case 'darkTouched': return pl ? `Mrok wyrzuca Cię w głąb mapy (−${n} żywotności).` : `The Dark throws you inwards (−${n} Vitality).`;
         case 'portal': return pl ? 'Wchodzisz w Portal!' : 'You step into the Portal!';
       }
