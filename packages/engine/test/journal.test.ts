@@ -280,3 +280,38 @@ describe('hero journal', () => {
 });
 
 export type { Attribute, PlayerState };
+
+describe('campfire question variety', () => {
+  it('has several versions per topic and valid answers', async () => {
+    const { JOURNAL_PROMPTS } = await import('@hp/content');
+    const byTopic = new Map<string, number>();
+    for (const p of JOURNAL_PROMPTS) {
+      byTopic.set(p.topic, (byTopic.get(p.topic) ?? 0) + 1);
+      expect(p.answers).toHaveLength(3);
+    }
+    expect(new Set(JOURNAL_PROMPTS.map((p) => p.id)).size).toBe(JOURNAL_PROMPTS.length);
+    for (const topic of ['fightWon', 'person', 'dungeon', 'event', 'explore', 'town', 'died', 'fled']) expect(byTopic.get(topic)).toBeGreaterThanOrEqual(2);
+    expect(byTopic.get('place')).toBeGreaterThanOrEqual(5);
+  });
+
+  it('is deterministic per seed, varies across entries and does not repeat the last question', () => {
+    const ask = (seed: string) => {
+      const g = make(undefined, seed);
+      const p = me(g);
+      const ids: string[] = [];
+      for (let i = 0; i < 12; i++) {
+        happen(g, 1);
+        const j = journalOf(p);
+        const id = campfireOffer(g, p).prompt?.id;
+        ids.push(id!);
+        j.written.push({ id: String(i), game: seed, round: i, facts: [], xp: 0, gold: 0, rewarded: false, prompt: { id: id!, answer: 0, axis: 'courage', delta: -1 } } as never);
+        j.summary.entries++;
+      }
+      return ids;
+    };
+    const a = ask('s1');
+    expect(ask('s1')).toEqual(a);
+    expect(new Set(a).size).toBeGreaterThanOrEqual(4);
+    for (let i = 1; i < a.length; i++) expect(a[i]).not.toBe(a[i - 1]);
+  });
+});
