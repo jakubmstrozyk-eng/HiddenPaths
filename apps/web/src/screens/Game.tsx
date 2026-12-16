@@ -351,15 +351,29 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
    * A card that carries the hero off (Unstable ground and the like) throws the dice first: the new state waits
    * here, with the new fragment's reveal, until the dice have landed, and only then does the hero move (Jacob, 2026-11-30).
    */
-  const held = useRef<{ next: GameState; discovery: typeof discovery } | null>(null);
+  const held = useRef<{ next: GameState; discovery: typeof discovery; afterStory?: boolean } | null>(null);
+  /**
+   * An event that ends in a push (the climb of the Fruit of life) shows its result card first; the hero is carried
+   * off only when that card is closed (Jacob, 2026-12-16). The new state waits here until then.
+   */
+  const [storyHold, setStoryHold] = useState<{ next: GameState; discovery: typeof discovery } | null>(null);
   const diceDone = useCallback(() => {
     setDice(null);
     const h = held.current;
     held.current = null;
     if (!h) return;
+    if (h.afterStory) { setStoryHold({ next: h.next, discovery: h.discovery }); return; }
     if (h.next.version >= game.version) onChange(h.next);
     if (h.discovery) setDiscovery(h.discovery);
   }, [game.version, onChange]);
+  const closeStory = useCallback(() => {
+    setStory(null);
+    const h = storyHold;
+    if (!h) return;
+    setStoryHold(null);
+    if (h.next.version >= game.version) onChange(h.next);
+    if (h.discovery) setDiscovery(h.discovery);
+  }, [storyHold, game.version, onChange]);
 
   const act = useCallback((a: Action) => {
     if (currentPlayer(game).id !== me.id) return;
@@ -372,6 +386,9 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     setLast(entries);
     // Fight rounds play back throw by throw on the duel screen; other rolls use the dice tray.
     const nextMe0 = next.players.find((p) => p.id === me.id)!;
+    // The scene ends here and carries the hero off: its result card comes before the move.
+    const sceneEndsPushed = !!me.pendingEvent && !me.combat && !nextMe0.pendingEvent && !nextMe0.combat && me.pendingEvent.card !== QUIET_CARD
+      && entries.some((e) => e.type === 'moved' && e.pushed && e.player === me.id);
     if (me.combat) setReplay({ before: game, after: next, entries });
     else if (nextMe0.combat && entries.some((e) => e.type === 'combat' && e.event.type === 'trap')) {
       // A trap sprang as the fight broke out: play its throws on the duel screen, from the foes' state before it.
@@ -389,7 +406,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
         const firstAttr = rolls.find((r): r is Extract<DiceRoll, { kind: 'd100' }> => r.kind === 'd100' && !!r.attr)?.attr;
         const parts = firstAttr && firstAttr !== 'com' ? modifierParts(worldView(game), me, firstAttr) : undefined;
         setDice({ rolls, heading: rollHeading(a, me, cut >= 0 && !me.pendingEvent ? entries.slice(0, cut) : entries), parts, round: game.round });
-        if (entries.some((e) => ((e.type === 'moved' && e.pushed) || e.type === 'respawned') && e.player === me.id)) held.current = { next, discovery: null };
+        if (entries.some((e) => ((e.type === 'moved' && e.pushed) || e.type === 'respawned') && e.player === me.id)) held.current = { next, discovery: null, afterStory: sceneEndsPushed };
       }
     }
 
@@ -399,6 +416,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     const drawn = drawnAt >= 0 ? entries[drawnAt] : undefined;
     const started = entries.find((e) => e.type === 'combatStarted');
     // Finding a fragment has its own reveal, apart from any card (Jacob, 2026-11-28): its XP is not counted on a card.
+    let holdNow: { next: GameState; discovery: typeof discovery } | null = null;
     const found = entries.find((e): e is Extract<LogEntry, { type: 'revealed' }> => e.type === 'revealed' && e.player === me.id && e.xp > 0 && e.cell === nextMe.position);
     const foundXp = entries.reduce((sum, e) => sum + (e.type === 'revealed' && e.player === me.id ? e.xp : 0), 0);
     if (found && !isOutside(nextMe)) {
@@ -406,6 +424,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
       const moved = entries.find((e) => e.type === 'moved' && e.player === me.id && e.to === found.cell);
       const reveal = land === 'core' ? null : { terrain: land, xp: found.xp, speed: moved && moved.type === 'moved' ? moved.cost : 0 };
       if (held.current) held.current.discovery = reveal;
+      else if (sceneEndsPushed) holdNow = { next, discovery: reveal };
       else if (reveal) setDiscovery(reveal);
     }
     let title = storyTitle;
@@ -536,7 +555,10 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     setSceneXp(stillInScene ? xpAcc : 0);
     setSceneGains(stillInScene ? gainsAcc : []);
     setStoryTitle(title);
-    if (!held.current) onChange(next);
+    if (sceneEndsPushed && !held.current) {
+      holdNow ??= { next, discovery: null };
+      setStoryHold(holdNow);
+    } else if (!held.current) onChange(next);
     void submit?.(game, a);
   }, [game, me, lines, sceneXp, sceneGains, storyTitle, retry, T, t, tx, locale, cells, onChange, submit, dice]);
 
@@ -642,7 +664,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     if (game.round > seenRound.current) setRoundDue(game.round);
     seenRound.current = game.round;
   }, [game.round]);
-  const mapFree = !me.pendingEvent && !me.combat && !game.winner && !story && !dice && !discovery && !sheet && !settleDue && !showDungeon && !campfire && !campAsk;
+  const mapFree = !storyHold && !me.pendingEvent && !me.combat && !game.winner && !story && !dice && !discovery && !sheet && !settleDue && !showDungeon && !campfire && !campAsk;
   useEffect(() => {
     if (roundDue !== null && mapFree) { setRoundShown(roundDue); setRoundDue(null); }
   }, [roundDue, mapFree]);
@@ -1117,7 +1139,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
 
 
       <AnimatePresence>
-        {!onTheWay && !discovery && !story?.lead && me.pendingEvent && !me.combat && <EventPanel key="event" game={game} me={me} lines={lines} xp={sceneXp} act={act} hold={!!dice} />}
+        {!onTheWay && !discovery && !story?.lead && !storyHold && me.pendingEvent && !me.combat && <EventPanel key="event" game={game} me={me} lines={lines} xp={sceneXp} act={act} hold={!!dice} />}
         {/* A round playing back stays on screen even when it moves the hero (a death, a flight): unmounting
             here closed the fight mid-round and played it again from the start once the walk ended. */}
         {!fightHidden && (replay ? !(replay.walkFirst && onTheWay) : !onTheWay && !!me.combat) && (
@@ -1137,7 +1159,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             <Icon name="sword" />{tx({ pl: 'Wróć do walki', en: 'Back to the fight' })}
           </button>
         )}
-        {!onTheWay && !replay && !discovery && story && (!me.pendingEvent || story.lead) && !me.combat && <StoryPanel key="story" title={story.title} lines={story.lines} xp={story.xp} level={c.level} xpNow={c.xp} gains={story.gains} goldNow={c.gold} locked={story.fight} onClose={() => setStory(null)} />}
+        {!onTheWay && !replay && !discovery && story && (!me.pendingEvent || story.lead || !!storyHold) && !me.combat && <StoryPanel key="story" title={story.title} lines={story.lines} xp={story.xp} level={c.level} xpNow={c.xp} gains={story.gains} goldNow={c.gold} locked={story.fight} onClose={closeStory} />}
         {!onTheWay && !replay && !discovery && !story && retry && !me.pendingEvent && !me.combat && retryLegal && (
           <RetryPanel
             key="retry"
