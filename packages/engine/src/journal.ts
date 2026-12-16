@@ -1,7 +1,7 @@
 import {
   ATTRIBUTE_LESSON, ATTRIBUTE_LESSON_MAX, ATTRIBUTES, AXIS_LIMIT, CHAPTER_ENTRIES, ENEMIES, ENTRY_EVENTS, JOURNAL_AXES, JOURNAL_PROMPTS,
   MAX_GAME_VOWS, MAX_VOWS, PERSON_OF_CARD, RETURN_BONUS, STORY_BONUS, TRAIT_AT, TRAIT_OF, TRAIT_OPTIONS, VOW_XP, VOWS,
-  type Attribute, type EventOption, type JournalAxis, type LessonId, type PersonMark, type PromptTopic, type TraitId, type VowKind,
+  type Attribute, type EventOption, type JournalAxis, type JournalPrompt, type LessonId, type PersonMark, type PromptTopic, type TraitId, type VowKind,
   QUIET_CARD,
 } from '@hp/content';
 import type { CombatResult } from './combat';
@@ -381,25 +381,58 @@ const offerRng = (state: GameState, player: PlayerState, salt: string) =>
 
 const CONDITION_TOPICS: Record<string, PromptTopic> = { nightmare: 'nightmare', plague: 'plague', enthralled: 'enthralled' };
 
-/** The question worth asking: the most telling thing in the chronicle since the last entry. */
-function pickPrompt(j: GameJournal): CampfireOffer['prompt'] {
+/** How many of the latest written entries' questions are not asked again (while other versions are left). */
+const PROMPT_MEMORY = 4;
+
+/**
+ * The question worth asking: the most telling thing in the chronicle since the last entry decides its topic,
+ * then one of the several versions of that topic is drawn (seeded, so the same game asks the same thing),
+ * never the one just asked and not the recent ones while others are left. Now and then, or when nothing
+ * stands out, a question about the place or the hero's people is asked instead.
+ */
+function pickPrompt(state: GameState, player: PlayerState, j: GameJournal): CampfireOffer['prompt'] {
   const f = j.facts;
-  const topic = (t: PromptTopic) => JOURNAL_PROMPTS.find((p) => p.topic === t)!;
+  const rng = offerRng(state, player, 'prompt');
+  const recent = j.written.slice(-PROMPT_MEMORY).map((e) => e.prompt?.id).filter((x): x is string => !!x);
+  const terrain = player.position >= 0 ? state.map.cells[player.position]?.terrain : undefined;
+  const race = player.character.race as string;
+  const fits = (p: JournalPrompt) =>
+    (!p.terrains || (!!terrain && p.terrains.includes(terrain))) && (!p.races || p.races.includes(race)) &&
+    (!p.professions || p.professions.includes(player.character.profession as string));
+  const draw = (topic: PromptTopic, onlyContext = false) => {
+    let pool = JOURNAL_PROMPTS.filter((p) => p.topic === topic && fits(p) && (!onlyContext || p.terrains || p.races || p.professions));
+    if (!pool.length) return undefined;
+    const fresh = pool.filter((p) => !recent.includes(p.id));
+    const notLast = pool.filter((p) => p.id !== recent[recent.length - 1]);
+    pool = fresh.length ? fresh : notLast.length ? notLast : pool;
+    return pool[rng.int(pool.length)];
+  };
+  const ask = (topic: PromptTopic, about?: string): CampfireOffer['prompt'] => {
+    const p = draw(topic);
+    return p ? { id: p.id, ...(about ? { about } : {}) } : undefined;
+  };
+  const place = () => {
+    const p = draw('place', true) ?? draw('place');
+    return p ? { id: p.id } : undefined;
+  };
+  // About one entry in four is about the place or the hero's people, when a question fits them.
+  const aside = rng.next() < 0.25 ? draw('place', true) : undefined;
+  if (aside) return { id: aside.id };
   const cond = f.find((x) => x.k === 'cond') as { id: string } | undefined;
-  if (cond) return { id: topic(CONDITION_TOPICS[cond.id] ?? 'condition').id, about: cond.id };
-  if (f.some((x) => x.k === 'died')) return { id: topic('died').id };
+  if (cond) return ask(CONDITION_TOPICS[cond.id] ?? 'condition', cond.id);
+  if (f.some((x) => x.k === 'died')) return ask('died');
   const fled = f.find((x) => x.k === 'fight' && (x.result === 'fled' || x.result === 'enthralled')) as { foes: string[] } | undefined;
-  if (fled?.foes[0]) return { id: topic('fled').id, about: `enemy:${fled.foes[0]}` };
-  if (j.met.length) return { id: topic('person').id, about: `person:${j.met[j.met.length - 1]}` };
+  if (fled?.foes[0]) return ask('fled', `enemy:${fled.foes[0]}`);
+  if (j.met.length) return ask('person', `person:${j.met[j.met.length - 1]}`);
   const won = f.find((x) => x.k === 'fight' && x.result === 'won') as { foes: string[] } | undefined;
-  if (won?.foes[0]) return { id: topic('fightWon').id, about: `enemy:${won.foes[0]}` };
-  if (f.some((x) => x.k === 'room')) return { id: topic('dungeon').id };
+  if (won?.foes[0]) return ask('fightWon', `enemy:${won.foes[0]}`);
+  if (f.some((x) => x.k === 'room')) return ask('dungeon');
   const ev = f.find((x) => x.k === 'event') as { card: number } | undefined;
-  if (ev) return { id: topic('event').id, about: `card:${ev.card}` };
-  if (f.some((x) => x.k === 'town')) return { id: topic('town').id };
+  if (ev) return ask('event', `card:${ev.card}`);
+  if (f.some((x) => x.k === 'town')) return ask('town');
   const explored = f.reduce((n, x) => n + (x.k === 'explore' ? x.n : 0), 0);
-  if (explored >= 3) return { id: topic('explore').id };
-  return undefined;
+  if (explored >= 3) return ask('explore');
+  return place();
 }
 
 /** A vow made on an earlier day (or in another game) may be given up for a new one. */
@@ -446,7 +479,7 @@ export function campfireOffer(state: GameState, player: PlayerState): CampfireOf
     rewarded: notable >= ENTRY_EVENTS,
     notable,
     need: ENTRY_EVENTS,
-    prompt: pickPrompt(j),
+    prompt: pickPrompt(state, player, j),
     vows,
     ...(vows.length && replaces ? { replaces: replaces.kind } : {}),
     dream: j.facts.some((f) => f.k === 'cond'),
