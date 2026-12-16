@@ -161,3 +161,12 @@ describe('stage 2 event mini-games', () => {
     expect(currentPlayer(state).inventory.items).not.toContain('bookKnight');
   });
 });
+
+describe('giving up early', () => {
+  it('is the failure result for guessing puzzles', () => {
+    const s: PuzzleState = { puzzle: { kind: 'slider', seconds: 90, win: [{ do: 'xp', amount: 1 }], lose: [{ do: 'gold', amount: -1 }] }, data: { kind: 'slider', tiles: [0, 1, 2, 3, 4, 5, 6, 8, 7], seconds: 90, numbered: false }, helped: null };
+    const r = scorePuzzle(s, { giveUp: true, moves: [8] });
+    expect(r.won).toBe(false);
+    expect(r.then).toEqual([{ do: 'gold', amount: -1 }]);
+  });
+});

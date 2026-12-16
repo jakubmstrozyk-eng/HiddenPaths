@@ -87,6 +87,8 @@ export interface PuzzleAnswer {
   verdicts?: ('believe' | 'liar')[];
   /** slider: the squares tapped, in order */
   moves?: number[];
+  /** The player ended the attempt early: always a failure (the card's usual losing result). */
+  giveUp?: boolean;
 }
 
 const t = (pl: string, en: string): Text => ({ pl, en });
@@ -539,6 +541,7 @@ const byScore = (table: Outcome[][], score: number) => table[Math.min(score, tab
 /** Checks the answer against the puzzle and picks the outcomes. Bad or missing answers count as a failure. */
 export function scorePuzzle(state: PuzzleState, answer: PuzzleAnswer): PuzzleResult {
   const { puzzle: p, data: d } = state;
+  if (answer.giveUp) return giveUpResult(state);
   if (p.kind === 'riddle' && d.kind === 'riddle') {
     const riddle = RIDDLE_POOLS[d.pool ?? 'riddles'][d.riddle]!;
     const ok = !!answer.word && [riddle.answer.pl, riddle.answer.en].map(norm).includes(norm(answer.word));
@@ -629,6 +632,26 @@ export function scorePuzzle(state: PuzzleState, answer: PuzzleAnswer): PuzzleRes
   if (p.kind === 'slider' && d.kind === 'slider') {
     const ok = slid(slide(d.tiles, answer.moves ?? []));
     return { score: ok ? 1 : 0, won: ok, then: ok ? p.win : p.lose };
+  }
+  return { score: 0, won: false, then: [] };
+}
+
+/** Ending a guessing puzzle early is the plain failure of that card. */
+function giveUpResult(state: PuzzleState): PuzzleResult {
+  const { puzzle: p, data: d } = state;
+  switch (p.kind) {
+    case 'chests': return { score: 1, won: false, then: p.empty };
+    case 'traps': return { score: 0, won: false, then: p.hit };
+    case 'missing': {
+      if (d.kind !== 'missing') break;
+      const loss: Outcome[] = d.real ? [{ do: 'loseItem', item: d.shown[d.stolen]! }] : [{ do: 'gold', amount: -2 }];
+      return { score: 0, won: false, then: [...loss, ...p.lose] };
+    }
+    case 'riddle': case 'cups': case 'lock': case 'scale': case 'slider': case 'tug': return { score: 0, won: false, then: p.lose };
+    case 'quiz': case 'differences': case 'stars': case 'sequence': case 'pairs': case 'hold': case 'bluff': case 'catch':
+    case 'forge': case 'climb': case 'higherLower':
+      return { score: 0, won: false, then: byScore(p.byScore, 0) };
+    default: break;
   }
   return { score: 0, won: false, then: [] };
 }
