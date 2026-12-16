@@ -746,12 +746,34 @@ function Dig({ data, state, done }: Props<'dig'>) {
   );
 }
 
+/** Guessing puzzles the player can end early. The others end by their own play (timers, runs, cash-out). */
+const GIVE_UP_KINDS = new Set<PuzzleData['kind']>(['riddle', 'quiz', 'lock', 'chests', 'traps', 'missing', 'scale', 'stars', 'slider', 'differences']);
+
 /** The mini-game of a card, by kind. */
 export function PuzzleView({ state, me, done }: { state: PuzzleState; me: PlayerState; done: Done }) {
+  const { locale } = useT();
+  const sent = useRef(false);
+  const [gave, setGave] = useState(false);
+  // Only the first answer counts, whether the game or the give-up button sends it.
+  const once = useCallback<Done>((answer) => {
+    if (sent.current) return;
+    sent.current = true;
+    done(answer);
+  }, [done]);
   return (
     <>
       <StatNote state={state} />
-      <PuzzleGame state={state} me={me} done={done} />
+      <PuzzleGame state={state} me={me} done={once} />
+      {GIVE_UP_KINDS.has(state.data.kind) && (
+        <button
+          type="button"
+          className="pz-giveup"
+          disabled={gave}
+          onClick={() => { setGave(true); once({ giveUp: true }); }}
+        >
+          {locale === 'pl' ? 'Poddaję się (porażka)' : 'Give up (counts as a failure)'}
+        </button>
+      )}
     </>
   );
 }

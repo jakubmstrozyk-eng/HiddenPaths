@@ -2594,3 +2594,6 @@ button, select, input[type='checkbox'] + span, .choice { touch-action: manipulat
 .week-board { margin: 0; padding-left: 20px; display: grid; gap: 2px; }
 .week-board li.me b { color: #ffd54a; }
 .week-board small { margin-left: 6px; color: var(--muted); }
+.pz-giveup { align-self: center; margin-top: 6px; padding: 8px 14px; min-height: 40px; font-size: 13px; color: var(--muted); background: transparent; border: 1px dashed rgba(224, 178, 92, 0.5); cursor: pointer; }
+.pz-giveup:hover:not(:disabled) { color: #ffe3a0; }
+.pz-giveup:disabled { opacity: 0.5; cursor: default; }
