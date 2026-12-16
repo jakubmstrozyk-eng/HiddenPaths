@@ -50,6 +50,10 @@ type Step = (
   on?: string;
   /** Thrown by the game with no tap: everything inside the foes' moves (Jacob, 2026-11-29). */
   auto?: boolean;
+  /** Vitality the hero gains at this step (a herb, a potion, a scroll): it counts the moment the step plays (Jacob, 2026-12-15). */
+  heal?: number;
+  /** The hero's own card, potion or scroll took effect at this step: its buffs show from here on. */
+  cast?: boolean;
 };
 
 const HERO = 'hero';
@@ -130,7 +134,7 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
         break;
       case 'focus': out.push({ kind: 'note', who: HERO, text: `${t('focus')}: +10`, fx: { on: 'focus' } }); break;
       case 'stunned': out.push({ kind: 'note', who: ev.who, text: pl ? 'Ogłuszony!' : 'Stunned!' }); break;
-      case 'drink': out.push({ kind: 'note', who: HERO, text: itemName(ev.item, locale) }); break;
+      case 'drink': out.push({ kind: 'note', who: HERO, text: ev.amount ? `${itemName(ev.item, locale)}: +${ev.amount} ${pl ? 'Żyw.' : 'Vit'}` : itemName(ev.item, locale), ...(ev.amount ? { heal: ev.amount } : {}), cast: true }); break;
       case 'reload': out.push({ kind: 'note', who: HERO, text: pl ? 'Ładujesz kuszę' : 'Reloading' }); break;
       case 'foeDown':
         // Falling is part of the move that struck the blow.
@@ -188,7 +192,7 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
         break;
       case 'card': {
         const on = ev.card === 'trapper-trap' ? 'trap' : ev.card === 'wraith-mist' ? 'mist' : undefined;
-        out.push({ kind: 'note', who: HERO, text: combatLine(e, T) ?? cardName(ev.card, locale), ...(on ? { fx: { on } } : {}) });
+        out.push({ kind: 'note', who: HERO, text: combatLine(e, T) ?? cardName(ev.card, locale), ...(on ? { fx: { on } } : {}), ...(ev.amount ? { heal: ev.amount } : {}), cast: true });
         break;
       }
       case 'stance': out.push({ kind: 'note', who: HERO, text: pl ? 'Postawa obronna: blokujesz ciosy tej rundy' : 'Defensive stance: you block this round\'s blows' }); break;
@@ -209,7 +213,7 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
         out.push({ kind: 'roll', who: HERO, test: 'testChaTame', result: ev.result, card: 'druid-companion' });
         out.push({ kind: 'note', who: ev.uid, text: ev.result.success ? (pl ? 'Oswojony! Walczy po Twojej stronie' : 'Tamed! It fights on your side') : (pl ? 'Nie daje się oswoić' : 'Will not be tamed') });
         break;
-      case 'scroll': out.push({ kind: 'note', who: HERO, text: combatLine(e, T) ?? itemName(ev.item, locale) }); break;
+      case 'scroll': out.push({ kind: 'note', who: HERO, text: combatLine(e, T) ?? itemName(ev.item, locale), ...(ev.amount > 0 ? { heal: ev.amount } : {}), cast: true }); break;
       case 'burn':
         by = 'fire';
         out.push({ kind: 'roll', who: ev.uid, test: 'foeBurn', result: ev.result });
@@ -279,7 +283,7 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
         out.push({ kind: 'roll', who: ev.uid, test: TEST_OF[ev.attribute] ?? 'testOfCom', result: ev.result, card: ev.card });
         if (ev.result.success) out.push({ kind: 'note', who: ev.uid, text: pl ? 'Opiera się!' : 'Resists!' });
         break;
-      case 'status': out.push({ kind: 'note', who: ev.uid, text: cap(statusWords(ev.what, ev.amount, locale)) }); break;
+      case 'status': out.push({ kind: 'note', who: ev.uid, text: cap(statusWords(ev.what, ev.amount, locale)), ...(ev.uid === HERO ? { cast: true } : {}), ...(ev.what === 'healed' && ev.uid === HERO && ev.amount ? { heal: ev.amount } : {}) }); break;
       case 'decoy':
         by = ev.uid;
         on = HERO;
@@ -306,9 +310,11 @@ function stepsOf(entries: LogEntry[], T: ReturnType<typeof useT>): Step[] {
   return out;
 }
 
-export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
+export function Duel({ game, me, after, entries, act, onReplayDone, onClose }: {
   game: GameState;
   me: PlayerState;
+  /** The game once the round is settled: the buffs of a card just played show from its step. */
+  after?: GameState;
   /** The throws of the round just played; null while the player chooses a move. */
   entries: LogEntry[] | null;
   act: (a: Action) => void;
@@ -423,7 +429,8 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
   // Vitality as it stands at this point of the playback.
   const lost = (who: string) => steps.slice(0, shown ? at + (step?.kind === 'hit' ? 1 : 0) : 0)
     .reduce((sum, s) => sum + (s.kind === 'hit' && s.target === who ? s.damage : 0), 0);
-  const heroVit = Math.max(0, c.vitality - lost(HERO));
+  const healed = steps.slice(0, shown ? at + 1 : 0).reduce((sum, s) => sum + (s.heal ?? 0), 0);
+  const heroVit = Math.min(c.maxVitality, Math.max(0, c.vitality - lost(HERO) + healed));
   /** Hits on each spot as they stand at this point of the playback (the 2nd there deals +2, the 3rd on x2). */
   const scarsOf = (who: string): Scars => {
     const out = { ...(who === HERO ? combat.scars : combat.foes.find((f) => f.uid === who)?.scars) };
@@ -621,7 +628,10 @@ export function Duel({ game, me, entries, act, onReplayDone, onClose }: {
     },
     heroIll: (cond) => fxAt(`ail:${cond}@${HERO}`, me.conditions.some((x) => x.id === cond)),
   };
-  const heroFx = heroStatuses(game, me, combat, live, locale);
+  // A card, potion or scroll the hero played gives its buffs the moment its step plays, not after the round.
+  const castAt = steps.findIndex((s) => s.cast);
+  const castNow = busy && castAt >= 0 && at >= castAt && !!after;
+  const heroFx = heroStatuses(game, me, combat, live, locale, castNow ? { game: after!, me: after!.players.find((p) => p.id === me.id)! } : undefined);
   const foeFx = Object.fromEntries(combat.foes.map((f) => [f.uid, foeStatuses(combat, f, live, locale)]));
   const openOwner = openFx?.split(':')[0];
   const openStatus = openOwner ? (openOwner === HERO ? heroFx : foeFx[openOwner] ?? []).find((s) => `${openOwner}:${s.key}` === openFx) : undefined;

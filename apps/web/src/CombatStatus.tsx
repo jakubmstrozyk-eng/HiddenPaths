@@ -99,7 +99,7 @@ const MIST_TEXT = {
 const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
 
 /** Buffs and debuffs on the hero. */
-export function heroStatuses(game: GameState, me: PlayerState, combat: CombatState, live: LiveFlags, locale: Locale): Status[] {
+export function heroStatuses(game: GameState, me: PlayerState, combat: CombatState, live: LiveFlags, locale: Locale, buffsFrom?: { game: GameState; me: PlayerState }): Status[] {
   const pl = locale === 'pl';
   const out: Status[] = [];
   const thisFight = pl ? 'do końca walki' : 'until the fight ends';
@@ -192,7 +192,7 @@ export function heroStatuses(game: GameState, me: PlayerState, combat: CombatSta
   // Timed bonuses from cards, potions and meals, and cards waiting for their moment: the same list as on the map.
   const wounds = woundStatus(live.scars?.('hero') ?? combat.scars, true, locale);
   if (wounds) out.push(wounds);
-  for (const b of heroBuffs(game, me, locale, true)) out.push({ ...b, tone: 'buff' });
+  for (const b of heroBuffs(buffsFrom?.game ?? game, buffsFrom?.me ?? me, locale, true)) out.push({ ...b, tone: 'buff' });
   // Poison, nightmares and negative effects: the same list the hero sees outside the fight.
   for (const a of afflictionsOf(game, me, locale)) {
     if (a.cond && live.heroIll && !live.heroIll(a.cond)) continue;

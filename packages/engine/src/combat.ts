@@ -210,7 +210,8 @@ export type CombatEvent =
   | { type: 'flee'; success: boolean; hero: TestResult; foe?: TestResult; card?: string }
   | { type: 'focus' }
   | { type: 'stunned'; who: string }
-  | { type: 'drink'; item: string }
+  /** `amount`: Vitality the drink healed. */
+  | { type: 'drink'; item: string; amount?: number }
   | { type: 'reload' }
   | { type: 'foeDown'; uid: string; enemy: string }
   | { type: 'poisoned'; who: string; condition?: string }
@@ -1141,8 +1142,9 @@ export function combatTurn(
       }
       case 'potion': {
         actor.inventory.items.splice(actor.inventory.items.indexOf(move.item), 1);
+        const before = actor.character.vitality;
         drinkPotion(world, actor, move.item);
-        events.push({ type: 'drink', item: move.item });
+        events.push({ type: 'drink', item: move.item, amount: actor.character.vitality - before });
         break;
       }
       case 'flee': {
@@ -1270,8 +1272,11 @@ export function combatTurn(
                 events.push({ type: 'card', card: move.card });
                 break;
               case 'warrior-rations':
-                eatRations(world.round, actor);
-                events.push({ type: 'card', card: move.card });
+                {
+                  const before = actor.character.vitality;
+                  eatRations(world.round, actor);
+                  events.push({ type: 'card', card: move.card, amount: actor.character.vitality - before });
+                }
                 break;
               case 'wraith-leaves':
                 events.push({ type: 'card', card: move.card, amount: useLeaves(actor) });
