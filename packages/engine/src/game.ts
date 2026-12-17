@@ -121,11 +121,13 @@ export function currentPlayer(state: GameState): PlayerState {
   return state.players.find((p) => p.id === id)!;
 }
 
-/** A river blocks onward travel until the hero swims across; going back the way they came is always allowed. */
+/** A river flows vertically, so it blocks only the way up (north) until the hero swims across; sideways, down and back the way they came stay open (Jacob 2026-12-17). */
 function blockedByRiver(state: GameState, player: PlayerState, to: number): boolean {
   if (landAt(state.map, player.position) !== 'river' || player.crossedRiver || levitating(state, player)) return false;
   if (to === player.cameFrom || player.cameFrom === null) return false;
-  return landAt(state.map, to) !== 'river';
+  if (landAt(state.map, to) === 'river') return false;
+  const w = state.map.width;
+  return Math.floor(to / w) < Math.floor(player.position / w);
 }
 
 /** Jacob's rule (2026-11-23): stepping onto a fragment also costs 1 Stamina, besides its Speed. */
