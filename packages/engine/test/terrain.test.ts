@@ -103,22 +103,28 @@ describe('terrain actions', () => {
     expect(kinds()).toEqual([]);
   });
 
-  it('a river blocks only the way up until the hero swims across', () => {
-    const game = standingOn('river');
-    const p = currentPlayer(game);
-    const w = game.map.width;
-    const ns = neighbours(game.map, p.position);
-    for (const n of ns) (game.map.cells[n] as { terrain: string }).terrain = 'fields';
-    const up = ns.filter((n) => Math.floor(n / w) < Math.floor(p.position / w));
-    p.cameFrom = ns.find((n) => Math.floor(n / w) > Math.floor(p.position / w)) ?? null;
-    const moves = (g: typeof game) => legalActions(g, 'p1').flatMap((a) => (a.type === 'move' ? [a.to] : []));
-    const before = moves(game);
-    expect(up.length).toBeGreaterThan(0);
-    for (const n of up) expect(before).not.toContain(n);
-    for (const n of ns.filter((x) => !up.includes(x))) expect(before).toContain(n);
-    const g = applyAction(game, 'p1', { type: 'terrain', action: 'swim' });
-    expect(currentPlayer(g).crossedRiver).toBe(true);
-    for (const n of up) expect(moves(g)).toContain(n);
+  it('a river blocks the vertical way on until the hero swims across', () => {
+    const w0 = standingOn('river');
+    const w = w0.map.width;
+    const row = (i: number) => Math.floor(i / w);
+    const moves = (g: typeof w0) => legalActions(g, 'p1').flatMap((a) => (a.type === 'move' ? [a.to] : []));
+    for (const fromAbove of [false, true]) {
+      const game = standingOn('river');
+      const p = currentPlayer(game);
+      const ns = neighbours(game.map, p.position);
+      for (const n of ns) (game.map.cells[n] as { terrain: string }).terrain = 'fields';
+      const dir = fromAbove ? -1 : 1; // row sign of the cameFrom fragment relative to the hero
+      const back = ns.find((n) => Math.sign(row(n) - row(p.position)) === dir)!;
+      p.cameFrom = back;
+      const onward = ns.filter((n) => Math.sign(row(n) - row(p.position)) === -dir);
+      expect(onward.length).toBeGreaterThan(0);
+      const before = moves(game);
+      for (const n of onward) expect(before).not.toContain(n);
+      for (const n of ns.filter((x) => !onward.includes(x))) expect(before).toContain(n);
+      const g = applyAction(game, 'p1', { type: 'terrain', action: 'swim' });
+      expect(currentPlayer(g).crossedRiver).toBe(true);
+      for (const n of onward) expect(moves(g)).toContain(n);
+    }
   });
 
   it('meditating at a monument gives +20 to one attribute for 3 rounds, once per monument', () => {

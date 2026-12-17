@@ -121,13 +121,20 @@ export function currentPlayer(state: GameState): PlayerState {
   return state.players.find((p) => p.id === id)!;
 }
 
-/** A river flows vertically, so it blocks only the way up (north) until the hero swims across; sideways, down and back the way they came stay open (Jacob 2026-12-17). */
+/**
+ * A river flows vertically, so it blocks only the vertical way on until the hero swims across: entering from below
+ * shuts the way up, entering from above shuts the way down. Sideways and back where they came from stay open
+ * (Jacob 2026-12-17).
+ */
 function blockedByRiver(state: GameState, player: PlayerState, to: number): boolean {
   if (landAt(state.map, player.position) !== 'river' || player.crossedRiver || levitating(state, player)) return false;
   if (to === player.cameFrom || player.cameFrom === null) return false;
   if (landAt(state.map, to) === 'river') return false;
   const w = state.map.width;
-  return Math.floor(to / w) < Math.floor(player.position / w);
+  const row = (i: number) => Math.floor(i / w);
+  const entered = Math.sign(row(player.position) - row(player.cameFrom)); // +1 came from above, -1 from below, 0 from the side
+  const step = Math.sign(row(to) - row(player.position));
+  return entered !== 0 && step === entered;
 }
 
 /** Jacob's rule (2026-11-23): stepping onto a fragment also costs 1 Stamina, besides its Speed. */
