@@ -132,6 +132,9 @@ describe('multiplayer', () => {
     const join = await app.inject({ method: 'POST', url: `/api/invites/${code.toLowerCase()}/join`, headers: as(guest), payload: { character: hero('Guest') } });
     expect(join.statusCode).toBe(200);
     expect((await app.inject({ method: 'POST', url: `/api/games/${id}/start`, headers: as(guest) })).statusCode).toBe(403);
+    // The host cannot start until every guest has said they are ready.
+    expect((await app.inject({ method: 'POST', url: `/api/games/${id}/start`, headers: as(host) })).statusCode).toBe(409);
+    expect((await app.inject({ method: 'POST', url: `/api/games/${id}/ready`, headers: as(guest), payload: { ready: true } })).statusCode).toBe(200);
     expect((await app.inject({ method: 'POST', url: `/api/games/${id}/start`, headers: as(host) })).statusCode).toBe(200);
     const game = (await app.inject({ method: 'GET', url: `/api/games/${id}`, headers: as(host) })).json();
     const users = Object.fromEntries(game.players.map((p: { userId: string; name: string }) => [p.name, p.userId]));
@@ -234,6 +237,49 @@ describe('multiplayer', () => {
     const seen = (await app.inject({ method: 'GET', url: `/api/games/${id}`, headers: as(host) })).json().chat;
     expect(seen.map((m: { body: string }) => m.body)).toEqual(['Jestem obok!']);
     expect((await say(host, '   ')).statusCode).toBe(422);
+  });
+
+  it('public servers: named, listed, password-protected; the host starts only a full, ready lobby', async () => {
+    const host = await signIn('h1@x.io');
+    const g1 = await signIn('g1@x.io');
+    const g2 = await signIn('g2@x.io');
+    const made = await app.inject({ method: 'POST', url: '/api/games', headers: as(host), payload: { config: multi, character: hero('H'), maxPlayers: 3, name: '  Wilcze Ścieżki ', password: 'sekret' } });
+    expect(made.statusCode).toBe(201);
+    const { id, code } = made.json();
+    const list = (await app.inject({ method: 'GET', url: '/api/lobbies', headers: as(g1) })).json().lobbies;
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ id, name: 'Wilcze Ścieżki', maxPlayers: 3, players: 1, hasPassword: true, joined: false });
+    expect(JSON.stringify(list)).not.toContain(code);
+    expect(JSON.stringify(list)).not.toContain('sekret');
+    // Password: wrong refused, right accepted; the invite code is the key on its own.
+    expect((await app.inject({ method: 'POST', url: `/api/lobbies/${id}/check`, headers: as(g1), payload: { password: 'nie' } })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'POST', url: `/api/lobbies/${id}/check`, headers: as(g1), payload: { password: 'sekret' } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'POST', url: `/api/lobbies/${id}/join`, headers: as(g1), payload: { character: hero('G1'), password: 'zle' } })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'POST', url: `/api/lobbies/${id}/join`, headers: as(g1), payload: { character: hero('G1'), password: 'sekret' } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'POST', url: `/api/invites/${code}/join`, headers: as(g2), payload: { character: hero('G2') } })).statusCode).toBe(200);
+    // Full: no longer on the public list for others, and the view shows who is ready.
+    expect((await app.inject({ method: 'GET', url: '/api/lobbies', headers: as(await signIn('g3@x.io')) })).json().lobbies).toHaveLength(0);
+    const view = (await app.inject({ method: 'GET', url: `/api/games/${id}`, headers: as(g1) })).json();
+    expect(view).toMatchObject({ name: 'Wilcze Ścieżki', hasPassword: true });
+    expect(view.players.map((p: { ready: boolean }) => p.ready)).toEqual([true, false, false]);
+    const start = () => app.inject({ method: 'POST', url: `/api/games/${id}/start`, headers: as(host) });
+    expect((await start()).statusCode).toBe(409);
+    await app.inject({ method: 'POST', url: `/api/games/${id}/ready`, headers: as(g1), payload: { ready: true } });
+    expect((await start()).statusCode).toBe(409);
+    await app.inject({ method: 'POST', url: `/api/games/${id}/ready`, headers: as(g2), payload: { ready: true } });
+    await app.inject({ method: 'POST', url: `/api/games/${id}/ready`, headers: as(g2), payload: { ready: false } });
+    expect((await start()).statusCode).toBe(409);
+    await app.inject({ method: 'POST', url: `/api/games/${id}/ready`, headers: as(g2), payload: { ready: true } });
+    expect((await start()).statusCode).toBe(200);
+  });
+
+  it('a lobby that is not full cannot start', async () => {
+    const host = await signIn('h4@x.io');
+    const g1 = await signIn('g4@x.io');
+    const { id, code } = (await app.inject({ method: 'POST', url: '/api/games', headers: as(host), payload: { config: multi, character: hero('H'), maxPlayers: 3 } })).json();
+    await app.inject({ method: 'POST', url: `/api/invites/${code}/join`, headers: as(g1), payload: { character: hero('G') } });
+    await app.inject({ method: 'POST', url: `/api/games/${id}/ready`, headers: as(g1), payload: { ready: true } });
+    expect((await app.inject({ method: 'POST', url: `/api/games/${id}/start`, headers: as(host) })).statusCode).toBe(409);
   });
 
   it('a full lobby refuses more players', async () => {

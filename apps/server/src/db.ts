@@ -148,6 +148,9 @@ create table if not exists game_chat (
   created_at timestamptz not null default now()
 );
 create index if not exists game_chat_game on game_chat (game_id, created_at);
+alter table games add column if not exists name text;
+alter table games add column if not exists password_hash text;
+alter table game_players add column if not exists ready boolean not null default false;
 `;
 
 export async function migrate(db: Db) {

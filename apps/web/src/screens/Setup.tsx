@@ -3,13 +3,16 @@ import { useState } from 'react';
 import { DIFFICULTIES, MULTI_MODES, WIN_MODES, sizeForTiles, type Difficulty, type GameConfig, type WinMode } from '@hp/engine';
 import { defaultMapChoice, MapSetupPanel, toMapSetup, type MapChoice } from './MapSetup';
 import { useT, type UiKey } from '../i18n';
+import type { LobbyOptions } from '../api';
 
 export function SetupScreen({ onBack, onNext, multiplayer = false }: {
   onBack: () => void;
-  onNext: (c: GameConfig, maxPlayers: number) => void;
+  onNext: (c: GameConfig, maxPlayers: number, lobby?: LobbyOptions) => void;
   multiplayer?: boolean;
 }) {
-  const { t, locale } = useT();
+  const { t, tx, locale } = useT();
+  const [serverName, setServerName] = useState('');
+  const [password, setPassword] = useState('');
   const [players, setPlayers] = useState(2);
   const [map, setMap] = useState<MapChoice>(defaultMapChoice);
   const [difficulty, setDifficulty] = useState<Difficulty>('normal');
@@ -21,7 +24,13 @@ export function SetupScreen({ onBack, onNext, multiplayer = false }: {
 
       {multiplayer && (
         <>
-          <h3>{t('players')}</h3>
+          <h3>{tx({ pl: 'Serwer', en: 'Server' })}</h3>
+          <p className="muted">{tx({ pl: 'Serwer jest widoczny publicznie. Hasło jest opcjonalne; kod zaproszenia wpuszcza bez hasła.', en: 'The server is listed publicly. A password is optional; the invite code lets friends in without it.' })}</p>
+          <div className="row wrap">
+            <input className="name" maxLength={40} placeholder={tx({ pl: 'Nazwa serwera', en: 'Server name' })} aria-label={tx({ pl: 'Nazwa serwera', en: 'Server name' })} value={serverName} onChange={(e) => setServerName(e.target.value)} />
+            <input className="name" type="password" maxLength={40} autoComplete="off" placeholder={tx({ pl: 'Hasło (opcjonalnie)', en: 'Password (optional)' })} aria-label={tx({ pl: 'Hasło serwera', en: 'Server password' })} value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          <h3>{tx({ pl: 'Liczba graczy do startu', en: 'Players needed to start' })}</h3>
           <div className="choices">
             {[2, 3, 4].map((n) => (
               <Choice key={n} active={players === n} onClick={() => setPlayers(n)} title={`${n}`} />
@@ -52,7 +61,7 @@ export function SetupScreen({ onBack, onNext, multiplayer = false }: {
 
       <div className="actions">
         <BackArrow onClick={onBack} />
-        <button className="primary" onClick={() => onNext({ size: sizeForTiles(map.tiles), map: toMapSetup(map), difficulty, winMode, multiplayer }, multiplayer ? players : 1)}>
+        <button className="primary" onClick={() => onNext({ size: sizeForTiles(map.tiles), map: toMapSetup(map), difficulty, winMode, multiplayer }, multiplayer ? players : 1, multiplayer ? { name: serverName.trim(), password } : undefined)}>
           {t('next')}
         </button>
       </div>
