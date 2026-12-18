@@ -132,8 +132,8 @@ export async function buildApp(opts: AppOptions) {
   };
   app.get('/api/nakama', async (req) => nakama.list(signedIn(req)));
   app.get('/api/nakama/week', async (req) => nakama.week(signedIn(req)));
-  app.post<{ Body: { code?: string; userId?: string } }>('/api/nakama', async (req) =>
-    nakama.request(signedIn(req), { code: req.body?.code, userId: req.body?.userId ? playerId(String(req.body.userId)) : undefined }));
+  app.post<{ Body: { code?: string; userId?: string; name?: string } }>('/api/nakama', async (req) =>
+    nakama.request(signedIn(req), { code: req.body?.code, name: req.body?.name, userId: req.body?.userId ? playerId(String(req.body.userId)) : undefined }));
   app.post<{ Params: { id: string } }>('/api/nakama/:id/accept', async (req) => {
     await nakama.accept(signedIn(req), playerId(req.params.id));
     return { ok: true };
@@ -150,7 +150,7 @@ export async function buildApp(opts: AppOptions) {
 
   // Games. A game is started with one of the player's heroes and the missions kept for it.
   app.get('/api/games', async (req) => ({ games: await games.list(signedIn(req)) }));
-  app.post<{ Body: { config: GameConfig; character?: CharacterInput; heroId?: string; missions?: string[]; seed?: string; maxPlayers?: number } }>('/api/games', async (req, reply) => {
+  app.post<{ Body: { config: GameConfig; character?: CharacterInput; heroId?: string; missions?: string[]; seed?: string; maxPlayers?: number; name?: string; password?: string } }>('/api/games', async (req, reply) => {
     const user = signedIn(req);
     const { seed, maxPlayers } = req.body ?? ({} as never);
     // The Daily Game has one fixed setup and is for a single hero.
@@ -162,7 +162,7 @@ export async function buildApp(opts: AppOptions) {
       ? await heroes.character(user, req.body.heroId, req.body.missions ?? [], !!config?.multiplayer, seed)
       : noPurse(req.body?.character!);
     const created = config?.multiplayer
-      ? await games.createLobby(user, config, character, maxPlayers ?? 2)
+      ? await games.createLobby(user, config, character, maxPlayers ?? 2, { name: req.body?.name, password: req.body?.password })
       : await games.createSolo(user, config, character, seed);
     // The world's purse is paid into this game, so it is emptied now.
     if (req.body?.heroId) await heroes.spendPurse(user, req.body.heroId);
@@ -181,6 +181,24 @@ export async function buildApp(opts: AppOptions) {
   });
   app.delete<{ Params: { id: string } }>('/api/games/:id', async (req) => {
     await games.abandon(signedIn(req), req.params.id);
+    return { ok: true };
+  });
+  // The public list of servers waiting for players (Jacob, 2026-12-18).
+  app.get('/api/lobbies', async (req) => ({ lobbies: await games.lobbies(signedIn(req)) }));
+  app.post<{ Params: { id: string }; Body: { password?: string } }>('/api/lobbies/:id/check', async (req) => {
+    signedIn(req);
+    await games.checkPassword(req.params.id, req.body?.password ?? '');
+    return { ok: true };
+  });
+  app.post<{ Params: { id: string }; Body: { character?: CharacterInput; heroId?: string; missions?: string[]; password?: string } }>('/api/lobbies/:id/join', async (req) => {
+    const user = signedIn(req);
+    const character = req.body?.heroId ? await heroes.character(user, req.body.heroId, req.body.missions ?? [], true) : noPurse(req.body?.character!);
+    const joined = await games.joinPublic(user, req.params.id, character, req.body?.password ?? '');
+    if (req.body?.heroId) await heroes.spendPurse(user, req.body.heroId);
+    return joined;
+  });
+  app.post<{ Params: { id: string }; Body: { ready?: boolean } }>('/api/games/:id/ready', async (req) => {
+    await games.setReady(signedIn(req), req.params.id, req.body?.ready !== false);
     return { ok: true };
   });
   app.get<{ Params: { code: string } }>('/api/invites/:code', async (req) => {

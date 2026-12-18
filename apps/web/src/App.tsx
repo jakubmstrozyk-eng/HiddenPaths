@@ -1,9 +1,11 @@
 import { storage } from './storage';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
 import type { Locale } from '@hp/content';
 import { dailyConfig, badgeShare, careerOf, createGame, growthOf, heroCharacter, journalShare, type GameConfig, type GameState, type Hero } from '@hp/engine';
-import { api, getSession, serverAvailable, setSession, type Me } from './api';
+import { api, getSession, serverAvailable, setSession, type LobbyInfo, type LobbyOptions, type Me } from './api';
+import { pollingChannel } from './gameChannel';
+import { notify } from './notify';
 import { DarkMatter } from './DarkMatter';
 import { InkFx } from './InkFx';
 import { LocaleContext, useT, type UiKey } from './i18n';
@@ -23,7 +25,7 @@ import { NakamaChat, NakamaScreen } from './screens/Nakama';
 type Screen =
   | { name: 'menu' }
   | { name: 'setup'; multi: boolean; heroId?: string; invite?: Friend }
-  | { name: 'pick'; config: GameConfig; maxPlayers: number; joinCode?: string; heroId?: string; daily?: boolean; invite?: Friend }
+  | { name: 'pick'; config: GameConfig; maxPlayers: number; joinCode?: string; joinLobby?: { id: string; password: string }; lobby?: LobbyOptions; heroId?: string; daily?: boolean; invite?: Friend }
   | { name: 'heroes' }
   | { name: 'world'; heroId: string }
   | { name: 'createHero'; mode?: 'solo' | 'multi'; then?: Screen }
@@ -99,6 +101,13 @@ export function App() {
   const [online, setOnline] = useState<boolean | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** Good news in the game itself, such as a new Nakama request (Jacob, 2026-12-18). */
+  const [info, setInfo] = useState<string | null>(null);
+  useEffect(() => {
+    if (!info) return;
+    const timer = setTimeout(() => setInfo(null), 8000);
+    return () => clearTimeout(timer);
+  }, [info]);
 
   const settings = useSettings();
   useEffect(() => applySettings(), []);
@@ -164,17 +173,47 @@ export function App() {
   /** Heroes live on the server for a signed-in player, and on this device without a server. */
   const heroStore = online && me ? serverHeroes : deviceHeroes;
 
-  const startGame = async (config: GameConfig, maxPlayers: number, joinCode: string | undefined, hero: Hero, missions: string[], seed: string, invite?: Friend) => {
+  const startGame = async (config: GameConfig, maxPlayers: number, joinCode: string | undefined, hero: Hero, missions: string[], seed: string, invite?: Friend, server?: { lobby?: LobbyOptions; joinLobby?: { id: string; password: string } }) => {
     if (!online) {
       const game = createGame(seed, config, [{ id: 'you', character: heroCharacter(hero, missions) }]);
       spendDevicePurse(hero.id);
       return play(game);
     }
-    const { id } = joinCode ? await api.joinWithHero(joinCode, hero.id, missions) : await api.createWithHero(config, hero.id, missions, maxPlayers, seed);
+    const { id } = server?.joinLobby
+      ? await api.joinLobby(server.joinLobby.id, hero.id, missions, server.joinLobby.password)
+      : joinCode ? await api.joinWithHero(joinCode, hero.id, missions) : await api.createWithHero(config, hero.id, missions, maxPlayers, seed, server?.lobby);
     // A game suggested to a Nakama: they get the invite in the app and by email.
     if (invite && !joinCode) await api.nakamaInvite(invite.userId, id).catch((e) => setNotice((e as Error).message));
     setScreen({ name: 'online', id });
   };
+
+  const joinServer = async (l: LobbyInfo, password: string) => {
+    try {
+      await api.checkLobby(l.id, password);
+      setScreen({ name: 'pick', config: l.config, maxPlayers: l.maxPlayers, joinLobby: { id: l.id, password } });
+    } catch (e) {
+      setNotice((e as Error).message);
+    }
+  };
+
+  // A new Nakama request reaches the player in the game, not only on the Nakama page.
+  const knownRequests = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (!me) { knownRequests.current = null; return; }
+    const look = () => void api.nakama().then((l) => {
+      const seen = knownRequests.current;
+      knownRequests.current = new Set(l.incoming.map((r) => r.userId));
+      if (!seen) return;
+      const fresh = l.incoming.filter((r) => !seen.has(r.userId));
+      if (!fresh.length) return;
+      const who = fresh.map((r) => r.name || (locale === 'pl' ? 'Wędrowiec' : 'A wanderer')).join(', ');
+      const text = locale === 'pl' ? `${who} chce być Twoim Nakama. Otwórz Multiplayer › Nakama.` : `${who} wants to be your Nakama. Open Multiplayer › Nakama.`;
+      setInfo(text);
+      notify([{ kind: 'nakama', text }]);
+    }, () => {});
+    look();
+    return pollingChannel(30_000).watch('nakama-requests', look);
+  }, [me, locale]);
 
   const join = async (code: string) => {
     try {
@@ -200,6 +239,7 @@ export function App() {
           {locale === 'pl' ? 'EN' : 'PL'}
         </button>
         {notice && <p className="toast error" onClick={() => setNotice(null)}>{notice}</p>}
+        {info && !notice && <p className="toast info" role="status" onClick={() => { setInfo(null); setScreen({ name: 'nakama' }); }}>{info}</p>}
         <LayoutGroup>
           <AnimatePresence mode="popLayout">
             {screen.name === 'menu' && (
@@ -227,7 +267,7 @@ export function App() {
                 <SetupScreen
                   multiplayer={screen.multi}
                   onBack={() => setScreen(screen.invite ? { name: 'nakamaChat', friend: screen.invite } : screen.multi ? { name: 'multi' } : { name: 'menu' })}
-                  onNext={(config, maxPlayers) => setScreen({ name: 'pick', config, maxPlayers, heroId: screen.heroId, invite: screen.invite })}
+                  onNext={(config, maxPlayers, lobby) => setScreen({ name: 'pick', config, maxPlayers, lobby, heroId: screen.heroId, invite: screen.invite })}
                 />
               </Opened>
             )}
@@ -239,9 +279,9 @@ export function App() {
                   size={screen.config.size}
                   heroId={screen.heroId}
                   daily={screen.daily}
-                  onBack={() => setScreen(screen.daily ? { name: 'menu' } : screen.joinCode ? { name: 'multi', code: screen.joinCode } : { name: 'setup', multi: screen.config.multiplayer, invite: screen.invite })}
+                  onBack={() => setScreen(screen.daily ? { name: 'menu' } : screen.joinCode ? { name: 'multi', code: screen.joinCode } : screen.joinLobby ? { name: 'multi' } : { name: 'setup', multi: screen.config.multiplayer, invite: screen.invite })}
                   onCreate={() => setScreen({ name: 'createHero', mode: screen.config.multiplayer ? 'multi' : 'solo', then: screen })}
-                  onStart={(hero, missions, seed) => startGame(screen.config, screen.maxPlayers, screen.joinCode, hero, missions, seed, screen.invite)}
+                  onStart={(hero, missions, seed) => startGame(screen.config, screen.maxPlayers, screen.joinCode, hero, missions, seed, screen.invite, { lobby: screen.lobby, joinLobby: screen.joinLobby })}
                 />
               </Opened>
             )}
@@ -321,6 +361,7 @@ export function App() {
                   onBack={() => setScreen({ name: 'menu' })}
                   onCreate={() => setScreen({ name: 'setup', multi: true })}
                   onJoin={join}
+                  onJoinServer={joinServer}
                   onNakama={() => setScreen({ name: 'nakama' })}
                 />
               </Opened>

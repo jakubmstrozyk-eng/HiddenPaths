@@ -13,10 +13,10 @@ import { playSfx } from './sfx';
 export const inBackground = () => typeof document !== 'undefined' && (document.visibilityState === 'hidden' || !document.hasFocus());
 
 const BUZZ: Record<NoticeKind, number[]> = {
-  turn: [180, 90, 180], fight: [300, 100, 300, 100, 300], met: [120, 80, 120], offer: [120], key: [90, 60, 90, 60, 90], won: [400], chat: [60],
+  turn: [180, 90, 180], fight: [300, 100, 300, 100, 300], met: [120, 80, 120], offer: [120], key: [90, 60, 90, 60, 90], won: [400], chat: [60], lobby: [120, 80, 120], nakama: [120, 80, 120],
 };
 /** The news worth a buzz again when the player comes back (the phone may not buzz a hidden page). */
-const URGENT = new Set<NoticeKind>(['turn', 'fight', 'won']);
+const URGENT = new Set<NoticeKind>(['turn', 'fight', 'won', 'lobby']);
 
 interface Held extends Notice { at: number }
 let held: Held[] = [];

@@ -44,6 +44,18 @@ async function bonded() {
 }
 
 describe('nakama', () => {
+  it('a player can be asked by their name', async () => {
+    const ala = await player('ala@x.io', 'Ala');
+    const bor = await player('bor@x.io', 'Bor');
+    await player('bor2@x.io', 'Dup');
+    await player('bor3@x.io', 'dup');
+    expect((await ala.req('POST', '/api/nakama', { name: 'Nikt' })).statusCode).toBe(404);
+    expect((await ala.req('POST', '/api/nakama', { name: 'Ala' })).statusCode).toBe(422);
+    expect((await ala.req('POST', '/api/nakama', { name: 'DUP' })).statusCode).toBe(409);
+    expect((await ala.req('POST', '/api/nakama', { name: ' bor ' })).json().status).toBe('pending');
+    expect((await bor.req('GET', '/api/nakama')).json().incoming).toEqual([{ userId: ala.id, name: 'Ala' }]);
+  });
+
   it('adding needs the other player to agree', async () => {
     const ala = await player('ala@x.io', 'Ala');
     const bor = await player('bor@x.io', 'Bor');
@@ -142,6 +154,7 @@ describe('weekly expedition of the Nakama (Jacob, 2026-12-14)', () => {
     const keyHunt: GameConfig = { size: 'medium', difficulty: 'normal', winMode: 'keyHunt', multiplayer: true };
     const { id, code } = (await ala.req('POST', '/api/games', { config: keyHunt, character: hero('A'), maxPlayers: 2 })).json();
     await cyra.req('POST', `/api/invites/${code}/join`, { character: hero('C') });
+    await cyra.req('POST', `/api/games/${id}/ready`, { ready: true });
     expect((await ala.req('POST', `/api/games/${id}/start`)).statusCode).toBe(200);
     const [g] = await db.query<{ state: { mode: { keys: { cells: Record<string, number> } } } }>(`select state from games where id = $1`, [id]);
     const cells = Object.entries(g!.state.mode.keys.cells);

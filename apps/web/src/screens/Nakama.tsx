@@ -35,6 +35,7 @@ export function NakamaScreen({ onBack, onOpen }: { onBack: () => void; onOpen: (
   const ago = useAgo();
   const [list, setList] = useState<NakamaList | null>(null);
   const [code, setCode] = useState('');
+  const [who, setWho] = useState('');
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,9 +55,10 @@ export function NakamaScreen({ onBack, onOpen }: { onBack: () => void; onOpen: (
       setError(errorText(e));
     }
   };
-  const add = (by: { code?: string; userId?: string }) => act(async () => {
+  const add = (by: { code?: string; userId?: string; name?: string }) => act(async () => {
     const r = await api.nakamaAdd(by);
     setCode('');
+    setWho('');
     setNote(r.status === 'accepted' ? tx({ pl: 'Jesteście teraz Nakama.', en: 'You are Nakama now.' }) : tx({ pl: 'Prośba wysłana. Czeka na zgodę.', en: 'Request sent. Waiting for consent.' }));
   }, undefined);
 
@@ -114,6 +116,11 @@ export function NakamaScreen({ onBack, onOpen }: { onBack: () => void; onOpen: (
           )}
           <h3>{tx({ pl: 'Dodaj Nakama', en: 'Add a Nakama' })}</h3>
           <p>{tx({ pl: 'Twój kod: ', en: 'Your code: ' })}<strong className="invite-code inline">{list.code}</strong></p>
+          <form className="row" onSubmit={(e) => { e.preventDefault(); void add({ name: who.trim() }); }}>
+            <input className="name" maxLength={24} placeholder={tx({ pl: 'Imię gracza', en: 'Player name' })} aria-label={tx({ pl: 'Imię gracza do dodania', en: 'Name of the player to add' })} value={who} onChange={(e) => setWho(e.target.value)} />
+            <button className="primary" disabled={!who.trim()}>{tx({ pl: 'Wyślij zaproszenie', en: 'Send invite' })}</button>
+          </form>
+          <p className="muted">{tx({ pl: 'Albo wpisz kod Nakama:', en: 'Or enter a Nakama code:' })}</p>
           <form className="row" onSubmit={(e) => { e.preventDefault(); void add({ code: code.trim().toUpperCase() }); }}>
             <input className="name code" maxLength={6} placeholder={tx({ pl: 'Kod Nakama', en: 'Nakama code' })} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
             <button className="primary" disabled={code.trim().length !== 6}>{tx({ pl: 'Poproś', en: 'Ask' })}</button>
