@@ -1,12 +1,13 @@
 import { BackArrow } from '../BackArrow';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { currentPlayer, type Action, type GameState } from '@hp/engine';
-import { api, ApiError, type GameSummary, type GameView, type Me } from '../api';
+import { api, ApiError, type GameSummary, type GameView, type LobbyInfo, type Me } from '../api';
 import { useT, type UiKey } from '../i18n';
 import { HeroArt } from '../HeroArt';
 import { GameScreen } from './Game';
 import { gameChannel } from '../gameChannel';
-import { noticesBetween } from '../notices';
+import { lobbyNotices, noticesBetween } from '../notices';
+import { pollingChannel } from '../gameChannel';
 import { dismissNotices, inBackground, notify, useHeldNotices } from '../notify';
 
 const errorText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
@@ -129,32 +130,82 @@ export function GamesScreen({ onBack, onOpen, onNew }: { onBack: () => void; onO
 }
 
 /** Create or join a multiplayer game. */
-export function MultiplayerScreen({ onBack, onCreate, onJoin, onNakama, initialCode = '' }: {
+export function MultiplayerScreen({ onBack, onCreate, onJoin, onJoinServer, onNakama, initialCode = '' }: {
   onBack: () => void;
   onCreate: () => void;
   onJoin: (code: string) => void;
+  onJoinServer: (lobby: LobbyInfo, password: string) => void;
   onNakama: () => void;
   initialCode?: string;
 }) {
-  const { t } = useT();
+  const { t, tx } = useT();
   const [code, setCode] = useState(initialCode);
   return (
     <div className="panel">
       <h2>{t('multiplayer')}</h2>
       <p className="muted">{t('turnsInfo')}</p>
-      <h3>{t('createGame')}</h3>
-      <button className="primary" onClick={onCreate}>{t('createGame')}</button>
+      <h3>{tx({ pl: 'Załóż serwer', en: 'Host a server' })}</h3>
+      <button className="primary" onClick={onCreate}>{tx({ pl: 'Załóż serwer', en: 'Host a server' })}</button>
+      <ServerList onJoin={onJoinServer} />
       <h3>{t('joinGame')}</h3>
       <form className="row" onSubmit={(e) => { e.preventDefault(); onJoin(code.trim().toUpperCase()); }}>
         <input className="name code" maxLength={6} placeholder={t('enterCode')} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
         <button className="primary" disabled={code.trim().length !== 6}>{t('join')}</button>
       </form>
       <h3>{t('nakama')}</h3>
-      <button className="primary" onClick={onNakama}>{t('nakama')}</button>
+      <div className="row wrap">
+        <button className="primary" onClick={onNakama}>{tx({ pl: 'Dodaj Nakama', en: 'Add a Nakama' })}</button>
+        <button className="ghost" onClick={onNakama}>{t('nakama')}</button>
+      </div>
       <div className="actions">
         <BackArrow onClick={onBack} />
       </div>
     </div>
+  );
+}
+
+const serverChannel = pollingChannel(8000);
+
+/** The public list of servers waiting for players (Jacob, 2026-12-18). */
+function ServerList({ onJoin }: { onJoin: (lobby: LobbyInfo, password: string) => void }) {
+  const { t, tx } = useT();
+  const [list, setList] = useState<LobbyInfo[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [password, setPassword] = useState('');
+  const load = useCallback(() => {
+    api.lobbies().then((r) => { setList(r.lobbies); setError(null); }, (e) => setError(errorText(e)));
+  }, []);
+  useEffect(() => { load(); return serverChannel.watch('lobbies', load); }, [load]);
+  const modeName = (l: LobbyInfo) => t(l.config.winMode as UiKey);
+  return (
+    <>
+      <h3>{tx({ pl: 'Serwery czekające na graczy', en: 'Servers waiting for players' })}</h3>
+      {!list && !error && <p className="muted">{t('loading')}</p>}
+      {list?.length === 0 && <p className="muted">{tx({ pl: 'Żaden serwer nie czeka. Załóż własny.', en: 'No server is waiting. Host your own.' })}</p>}
+      <div className="game-list">
+        {list?.map((l) => (
+          <div key={l.id} className="game-row">
+            <span className="game-open">
+              <strong>{l.hasPassword && <span aria-label={tx({ pl: 'Hasło', en: 'Password' })} title={tx({ pl: 'Wymaga hasła', en: 'Needs a password' })}>🔒 </span>}{l.name || tx({ pl: `Serwer: ${l.host || 'Wędrowiec'}`, en: `${l.host || 'Wanderer'}'s server` })}</strong>
+              <small>
+                {tx({ pl: 'gospodarz', en: 'host' })}: {l.host || '?'} · {l.players}/{l.maxPlayers} {tx({ pl: 'graczy', en: 'players' })} · {t(l.config.size)} · {t(l.config.difficulty)} · {modeName(l)}
+              </small>
+            </span>
+            {l.joined ? <small className="muted">{tx({ pl: 'jesteś w środku', en: 'you are in' })}</small>
+              : asking === l.id ? (
+                <form className="row" onSubmit={(e) => { e.preventDefault(); onJoin(l, password); }}>
+                  <input className="name" type="password" autoFocus maxLength={40} autoComplete="off" placeholder={tx({ pl: 'Hasło', en: 'Password' })} aria-label={tx({ pl: 'Hasło serwera', en: 'Server password' })} value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <button className="primary small">{t('join')}</button>
+                </form>
+              ) : (
+                <button className="primary small" onClick={() => (l.hasPassword ? (setPassword(''), setAsking(l.id)) : onJoin(l, ''))}>{t('join')}</button>
+              )}
+          </div>
+        ))}
+      </div>
+      {error && <p className="error">{error}</p>}
+    </>
   );
 }
 
@@ -197,6 +248,12 @@ export function OnlineGame({ id, me, onMenu, onNew, onWorld }: { id: string; me:
   const { t, locale } = useT();
   const [view, setView] = useState<GameView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  useEffect(() => {
+    if (!flash) return;
+    const timer = setTimeout(() => setFlash(null), 7000);
+    return () => clearTimeout(timer);
+  }, [flash]);
   // Actions are sent one at a time, in order; the board shows each one at once.
   const queue = useRef(Promise.resolve());
   const pending = useRef(0);
@@ -206,6 +263,15 @@ export function OnlineGame({ id, me, onMenu, onNew, onWorld }: { id: string; me:
   const news = useCallback((v: GameView) => {
     const prev = seen.current;
     seen.current = v;
+    if (v.mode === 'multi' && (v.status === 'lobby' || prev?.status === 'lobby')) {
+      // The waiting room: told on the page itself, and as a notice when the game is in the background.
+      const told = lobbyNotices(prev, v, me.id, locale === 'pl');
+      if (told.length) {
+        notify(told);
+        setFlash(told.map((n) => n.text).join(' '));
+      }
+      return;
+    }
     if (!prev?.state || !v.state || v.mode !== 'multi') return;
     const names = Object.fromEntries(v.players.map((p) => [p.userId, p.name]));
     notify(noticesBetween(prev.state, v.state, me.id, names, locale === 'pl', { prev: prev.chat, next: v.chat }));
@@ -260,12 +326,20 @@ export function OnlineGame({ id, me, onMenu, onNew, onWorld }: { id: string; me:
       </div>
     );
   }
-  if (view.status === 'lobby' || !view.state) return <Lobby view={view} me={me} onMenu={onMenu} onStarted={load} />;
+  if (view.status === 'lobby' || !view.state) {
+    return (
+      <>
+        {flash && <p className="toast info" role="status" onClick={() => setFlash(null)}>{flash}</p>}
+        <Lobby view={view} me={me} onMenu={onMenu} onChanged={load} />
+      </>
+    );
+  }
 
   const names = Object.fromEntries(view.players.map((p) => [p.userId, p.name]));
   return (
     <>
       {error && <p className="toast error" onClick={() => setError(null)}>{error}</p>}
+      {flash && <p className="toast info" role="status" onClick={() => setFlash(null)}>{flash}</p>}
       <HeldNotices />
       <GameScreen
         game={view.state}
@@ -319,12 +393,16 @@ function HeldNotices() {
   );
 }
 
-function Lobby({ view, me, onMenu, onStarted }: { view: GameView; me: Me; onMenu: () => void; onStarted: () => Promise<void> }) {
-  const { t } = useT();
+function Lobby({ view, me, onMenu, onChanged }: { view: GameView; me: Me; onMenu: () => void; onChanged: () => Promise<void> }) {
+  const { t, tx } = useT();
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const link = view.invite ? `${location.origin}/?join=${view.invite}` : '';
   const isHost = view.host === me.id;
+  const mine = view.players.find((p) => p.userId === me.id);
+  const full = view.players.length >= view.maxPlayers;
+  const everyoneReady = view.players.every((p) => p.ready);
+  const hostName = view.players.find((p) => p.userId === view.host)?.name;
 
   const copy = async () => {
     try {
@@ -334,18 +412,29 @@ function Lobby({ view, me, onMenu, onStarted }: { view: GameView; me: Me; onMenu
       /* clipboard can be blocked; the link is shown to copy by hand */
     }
   };
-  const start = async () => {
+  const run = async (fn: () => Promise<unknown>) => {
     try {
-      await api.start(view.id);
-      await onStarted();
+      await fn();
+      setError(null);
+      await onChanged();
     } catch (e) {
       setError(errorText(e));
     }
   };
+  const hint = !full
+    ? tx({ pl: `Czekasz na graczy: ${view.players.length} z ${view.maxPlayers}.`, en: `Waiting for players: ${view.players.length} of ${view.maxPlayers}.` })
+    : !everyoneReady ? tx({ pl: 'Czekasz, aż wszyscy będą gotowi.', en: 'Waiting for everyone to be ready.' }) : tx({ pl: 'Wszyscy gotowi. Możesz zacząć.', en: 'Everyone is ready. You can start.' });
 
   return (
     <div className="panel">
-      <h2>{t('lobby')}</h2>
+      <h2>{t('lobby')}: {view.name || tx({ pl: `Serwer: ${hostName ?? ''}`, en: `${hostName ?? ''}'s server` })}</h2>
+      <p className="lobby-facts">
+        <span>{view.hasPassword ? '🔒 ' + tx({ pl: 'z hasłem', en: 'password' }) : tx({ pl: 'bez hasła', en: 'no password' })}</span>
+        <span>{view.players.length}/{view.maxPlayers} {tx({ pl: 'graczy', en: 'players' })}</span>
+        <span>{t(view.config.size)}</span>
+        <span>{t(view.config.difficulty)}</span>
+        <span>{t(view.config.winMode as UiKey)}</span>
+      </p>
       <p className="muted">{t('inviteInfo')}</p>
       {view.invite && (
         <>
@@ -360,22 +449,29 @@ function Lobby({ view, me, onMenu, onStarted }: { view: GameView; me: Me; onMenu
       <h3>{t('players')} · {view.players.length}/{view.maxPlayers}</h3>
       <ul className="lobby-players">
         {view.players.map((p) => (
-          <li key={p.userId}>
+          <li key={p.userId} className={p.ready ? 'ready' : ''}>
             <HeroArt race={p.race as never} size={32} />
             <span><b>{p.hero}</b> <small className="muted">{p.name}{p.userId === view.host ? ` · ${t('host')}` : ''}</small></span>
+            {p.userId !== view.host && <small className={`ready-tag ${p.ready ? 'on' : ''}`}>{p.ready ? tx({ pl: '✓ gotowy', en: '✓ ready' }) : tx({ pl: 'czeka', en: 'not ready' })}</small>}
           </li>
         ))}
+        {Array.from({ length: Math.max(0, view.maxPlayers - view.players.length) }, (_, i) => (
+          <li key={`free-${i}`} className="free"><span className="muted">{tx({ pl: 'wolne miejsce', en: 'open seat' })}</span></li>
+        ))}
       </ul>
+      <p className="muted" aria-live="polite">{isHost ? hint : mine?.ready ? tx({ pl: 'Jesteś gotowy. Czekasz, aż gospodarz rozpocznie grę.', en: 'You are ready. Waiting for the host to start.' }) : tx({ pl: 'Gdy będziesz gotowy, kliknij „Gotowy”.', en: 'When you are set, press “Ready”.' })}</p>
       <p className="muted">{t('turnsInfo')}</p>
       {error && <p className="error">{error}</p>}
       <div className="actions">
         <BackArrow onClick={onMenu} />
         {isHost ? (
-          <button className="primary" disabled={view.players.length < 2} onClick={start} title={view.players.length < 2 ? t('needTwo') : undefined}>
+          <button className="primary" disabled={!full || !everyoneReady} onClick={() => run(() => api.start(view.id))} title={!full || !everyoneReady ? hint : undefined}>
             {t('startGame')}
           </button>
         ) : (
-          <span className="muted">{t('waitHost')}</span>
+          <button className={mine?.ready ? 'ghost' : 'primary'} aria-pressed={!!mine?.ready} onClick={() => run(() => api.ready(view.id, !mine?.ready))}>
+            {mine?.ready ? tx({ pl: 'Nie jestem gotowy', en: 'Not ready' }) : tx({ pl: 'Gotowy', en: 'Ready' })}
+          </button>
         )}
       </div>
     </div>

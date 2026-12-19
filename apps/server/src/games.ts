@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import {
   applyAction, companionsHere, badgeShare, withBadges, type HeroBadges, careerOf, createGame, growthOf, currentPlayer, grantXp, JOINT_MOVE_HOURS, journalShare, newEntries, timeoutTurn, validateCharacter, withJournal, EngineError, type HeroJournal,
   type Action, type CharacterInput, type GameConfig, type GameState, type LogEntry,
@@ -20,6 +20,22 @@ export const QUICK_REWARDS = [
 ] as const;
 export const MAX_PLAYERS = 4;
 
+export const SERVER_NAME_MAX = 40;
+export const PASSWORD_MAX = 40;
+
+/** A server password is kept salted and hashed, never as typed. */
+export function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString('hex');
+  return `${salt}:${scryptSync(password, salt, 32).toString('hex')}`;
+}
+export function passwordMatches(password: string, stored: string): boolean {
+  const [salt, hash] = stored.split(':');
+  if (!salt || !hash) return false;
+  const given = scryptSync(String(password ?? ''), salt, 32);
+  const want = Buffer.from(hash, 'hex');
+  return given.length === want.length && timingSafeEqual(given, want);
+}
+
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
     super(message);
@@ -39,6 +55,8 @@ export interface GameRow {
   turn_started_at: Date | null;
   turn_deadline_at: Date | null;
   created_by: string;
+  name: string | null;
+  password_hash: string | null;
 }
 
 export interface PlayerRow {
@@ -49,6 +67,7 @@ export interface PlayerRow {
   missed_turns: number;
   placement: number | null;
   display_name: string;
+  ready: boolean;
 }
 
 /** Tells a player it is their turn. Wired to email in production. */
@@ -120,17 +139,20 @@ export class Games {
   }
 
   /** A multiplayer lobby with an invite code; it starts when the host says so. */
-  async createLobby(user: User, config: GameConfig, character: CharacterInput, maxPlayers: number) {
+  async createLobby(user: User, config: GameConfig, character: CharacterInput, maxPlayers: number, opts: { name?: string; password?: string } = {}) {
     this.checkConfig(config);
     this.checkCharacter(character);
     if (!Number.isInteger(maxPlayers) || maxPlayers < 2 || maxPlayers > MAX_PLAYERS) throw new ApiError(422, 'game.players', 'A multiplayer game has 2 to 4 players.');
+    const name = String(opts.name ?? '').trim().slice(0, SERVER_NAME_MAX) || null;
+    const password = String(opts.password ?? '');
+    if (password.length > PASSWORD_MAX) throw new ApiError(422, 'game.password', `The password can have up to ${PASSWORD_MAX} characters.`);
     return this.db.tx(async (tx) => {
       if ((await this.openCount(tx, user.id)) >= MAX_OPEN_GAMES) throw new ApiError(409, 'slots.full', `You can have ${MAX_OPEN_GAMES} games at once.`);
       const id = randomUUID();
       const code = randomBytes(5).toString('base64url').replace(/[-_]/g, 'x').slice(0, 6).toUpperCase();
       await tx.query(
-        `insert into games (id, mode, status, config, seed, max_players, created_by) values ($1, 'multi', 'lobby', $2, $3, $4, $5)`,
-        [id, { ...config, multiplayer: true }, id, maxPlayers, user.id],
+        `insert into games (id, mode, status, config, seed, max_players, created_by, name, password_hash) values ($1, 'multi', 'lobby', $2, $3, $4, $5, $6, $7)`,
+        [id, { ...config, multiplayer: true }, id, maxPlayers, user.id, name, password ? hashPassword(password) : null],
       );
       await tx.query(`insert into game_players (game_id, user_id, seat, character) values ($1, $2, 0, $3)`, [id, user.id, character]);
       await tx.query(`insert into invites (code, game_id, expires_at) values ($1, $2, $3)`, [code, id, new Date(this.clock().getTime() + 7 * 24 * HOUR)]);
@@ -147,12 +169,57 @@ export class Games {
     return row.game_id;
   }
 
+  /** An invite code is itself the key, so it skips the server password (Jacob asked for passwords on the public list). */
   async join(user: User, code: string, character: CharacterInput) {
     this.checkCharacter(character);
-    const gameId = await this.lobbyByCode(code);
+    return this.joinById(user, await this.lobbyByCode(code), character, null);
+  }
+
+  /** Joins a server from the public list; a password-protected one needs its password. */
+  async joinPublic(user: User, gameId: string, character: CharacterInput, password: string) {
+    this.checkCharacter(character);
+    return this.joinById(user, gameId, character, String(password ?? ''));
+  }
+
+  /** Servers waiting for players, newest first. Never tells the password or the invite code. */
+  async lobbies(user: User) {
+    const rows = await this.db.query<{ id: string; name: string | null; config: GameConfig; max_players: number; players: number; host: string; protected: boolean; joined: boolean; created_at: Date }>(
+      `select g.id, g.name, g.config, g.max_players, g.created_at,
+              (select count(*)::int from game_players p where p.game_id = g.id) as players,
+              (select display_name from users u where u.id = g.created_by) as host,
+              (g.password_hash is not null) as protected,
+              exists (select 1 from game_players p where p.game_id = g.id and p.user_id = $1) as joined
+         from games g where g.status = 'lobby' and g.created_at > $2
+        order by g.created_at desc limit 50`,
+      [user.id, new Date(this.clock().getTime() - 7 * 24 * HOUR)],
+    );
+    return rows.filter((r) => r.joined || r.players < r.max_players).map((r) => ({
+      id: r.id, name: r.name, config: r.config, maxPlayers: r.max_players, players: r.players, host: r.host, hasPassword: r.protected, joined: r.joined,
+    }));
+  }
+
+  /** Checks a server password before the player picks a hero. */
+  async checkPassword(gameId: string, password: string) {
+    const [game] = await this.db.query<GameRow>(`select * from games where id = $1`, [gameId]);
+    if (!game || game.status !== 'lobby') throw new ApiError(404, 'lobby.notFound', 'That server is not waiting for players any more.');
+    if (game.password_hash && !passwordMatches(password, game.password_hash)) throw new ApiError(403, 'lobby.password', 'Wrong password.');
+  }
+
+  /** A player says they are ready (or not) to start. The host starts the game once everyone is. */
+  async setReady(user: User, gameId: string, ready: boolean) {
+    const [game] = await this.db.query<GameRow>(`select * from games where id = $1`, [gameId]);
+    if (!game) throw new ApiError(404, 'game.notFound', 'No such game.');
+    if (game.status !== 'lobby') throw new ApiError(409, 'lobby.closed', 'This game has already started.');
+    const [me] = await this.db.query(`select 1 from game_players where game_id = $1 and user_id = $2`, [gameId, user.id]);
+    if (!me) throw new ApiError(403, 'game.notPlayer', 'You are not in this game.');
+    await this.db.query(`update game_players set ready = $3 where game_id = $1 and user_id = $2`, [gameId, user.id, !!ready]);
+  }
+
+  private async joinById(user: User, gameId: string, character: CharacterInput, password: string | null) {
     return this.db.tx(async (tx) => {
       const [game] = await tx.query<GameRow>(`select * from games where id = $1 for update`, [gameId]);
       if (!game || game.status !== 'lobby') throw new ApiError(409, 'lobby.closed', 'This game has already started.');
+      if (password !== null && game.password_hash && !passwordMatches(password, game.password_hash)) throw new ApiError(403, 'lobby.password', 'Wrong password.');
       const players = await tx.query<{ user_id: string }>(`select user_id from game_players where game_id = $1`, [gameId]);
       if (players.some((p) => p.user_id === user.id)) return { id: gameId };
       if (players.length >= game.max_players) throw new ApiError(409, 'lobby.full', 'This game is full.');
@@ -170,7 +237,9 @@ export class Games {
       if (game.created_by !== user.id) throw new ApiError(403, 'game.notHost', 'Only the host can start the game.');
       if (game.status !== 'lobby') throw new ApiError(409, 'lobby.closed', 'This game has already started.');
       const players = await tx.query<PlayerRow>(`select * from game_players where game_id = $1 order by seat`, [gameId]);
-      if (players.length < 2) throw new ApiError(409, 'lobby.tooFew', 'Wait for at least one more player.');
+      // The host waits for the full number of players, and every one of them must be ready (Jacob, 2026-12-18).
+      if (players.length < game.max_players) throw new ApiError(409, 'lobby.tooFew', `Wait for all ${game.max_players} players.`);
+      if (players.some((p) => p.user_id !== game.created_by && !p.ready)) throw new ApiError(409, 'lobby.notReady', 'Not everyone is ready yet.');
       const state = createGame(game.seed, game.config, players.map((p) => ({ id: p.user_id, character: p.character })));
       const now = this.clock();
       await tx.query(
@@ -211,8 +280,8 @@ export class Games {
         where n.status = 'accepted' and (n.a = $1 or n.b = $1)`, [user.id])).map((r) => r.other).filter((id) => players.some((p) => p.user_id === id));
     return {
       id: game.id, mode: game.mode, status: game.status, config: game.config, maxPlayers: game.max_players,
-      host: game.created_by, deadline: game.turn_deadline_at, invite: invite?.code ?? null, state: game.state,
-      players: players.map((p) => ({ userId: p.user_id, name: p.display_name, seat: p.seat, status: p.status, hero: p.character.name, race: p.character.race })),
+      name: game.name, hasPassword: !!game.password_hash, host: game.created_by, deadline: game.turn_deadline_at, invite: invite?.code ?? null, state: game.state,
+      players: players.map((p) => ({ userId: p.user_id, name: p.display_name, seat: p.seat, status: p.status, hero: p.character.name, race: p.character.race, ready: p.user_id === game.created_by || p.ready })),
       chat,
       nakama,
     };

@@ -2597,3 +2597,12 @@ button, select, input[type='checkbox'] + span, .choice { touch-action: manipulat
 .pz-giveup { align-self: center; margin-top: 6px; padding: 8px 14px; min-height: 40px; font-size: 13px; color: var(--muted); background: transparent; border: 1px dashed rgba(224, 178, 92, 0.5); cursor: pointer; }
 .pz-giveup:hover:not(:disabled) { color: #ffe3a0; }
 .pz-giveup:disabled { opacity: 0.5; cursor: default; }
+
+.toast.info { border-color: #f2c94c; }
+.held-notice.lobby, .held-notice.nakama { color: #f2c94c; font-weight: 600; }
+.lobby-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; padding: 0; }
+.lobby-facts span { border: 1px solid rgba(255, 255, 255, 0.25); padding: 2px 8px; font-size: 0.85em; }
+.lobby-players li { display: flex; align-items: center; gap: 8px; }
+.lobby-players li .ready-tag { margin-left: auto; opacity: 0.7; }
+.lobby-players li .ready-tag.on { opacity: 1; color: #7bd88f; font-weight: 600; }
+.lobby-players li.free { opacity: 0.55; border-style: dashed; }

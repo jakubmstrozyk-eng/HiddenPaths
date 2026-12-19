@@ -2,7 +2,7 @@ import { KEY_BY_CARD } from '@hp/content';
 import { currentPlayer, haveMet, offersFor, type GameState } from '@hp/engine';
 
 /** Kinds of news worth a buzz while the game waits in the background (Jacob, 2026-12-12). */
-export type NoticeKind = 'turn' | 'met' | 'offer' | 'key' | 'won' | 'chat' | 'fight';
+export type NoticeKind = 'turn' | 'met' | 'offer' | 'key' | 'won' | 'chat' | 'fight' | 'lobby' | 'nakama';
 
 export interface Notice {
   kind: NoticeKind;
@@ -63,5 +63,37 @@ export function noticesBetween(
     const fresh = chat.next.filter((m) => !seen.has(m.id) && m.from !== meId);
     if (fresh.length && chat.prev) out.push({ kind: 'chat', text: say(`${name(fresh[fresh.length - 1]!.from)}: ${fresh[fresh.length - 1]!.body}`, `${name(fresh[fresh.length - 1]!.from)}: ${fresh[fresh.length - 1]!.body}`).slice(0, 120) });
   }
+  return out;
+}
+
+/** The part of a server lobby the news is told from. */
+export interface LobbyLike {
+  status: string;
+  host: string;
+  maxPlayers: number;
+  players: { userId: string; name: string; ready: boolean }[];
+}
+
+/**
+ * What changed in a waiting room (Jacob, 2026-12-18): the host hears who joined, who is ready and when all are;
+ * everyone else hears that the host started the game.
+ */
+export function lobbyNotices(prev: LobbyLike | null | undefined, next: LobbyLike, meId: string, pl: boolean): Notice[] {
+  if (!prev) return [];
+  const say = (a: string, b: string) => (pl ? a : b);
+  if (prev.status === 'lobby' && next.status === 'active') {
+    return next.host === meId ? [] : [{ kind: 'lobby', text: say('Gospodarz wystartował grę!', 'The host has started the game!') }];
+  }
+  if (next.status !== 'lobby' || next.host !== meId) return [];
+  const out: Notice[] = [];
+  const before = new Map(prev.players.map((p) => [p.userId, p]));
+  for (const p of next.players) {
+    if (p.userId === meId) continue;
+    const was = before.get(p.userId);
+    if (!was) out.push({ kind: 'lobby', text: say(`${p.name || 'Wędrowiec'} dołącza do serwera.`, `${p.name || 'A wanderer'} joins the server.`) });
+    else if (p.ready && !was.ready) out.push({ kind: 'lobby', text: say(`${p.name || 'Wędrowiec'} jest gotowy.`, `${p.name || 'A wanderer'} is ready.`) });
+  }
+  const allReady = (l: LobbyLike) => l.players.length >= l.maxPlayers && l.players.every((p) => p.userId === l.host || p.ready);
+  if (allReady(next) && !allReady(prev)) out.push({ kind: 'lobby', text: say('Wszyscy gotowi. Możesz rozpocząć grę!', 'Everyone is ready. You can start the game!') });
   return out;
 }

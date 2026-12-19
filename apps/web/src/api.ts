@@ -78,15 +78,31 @@ export interface GameView {
   config: GameConfig;
   maxPlayers: number;
   host: string;
+  /** The server's name and whether it asks for a password. */
+  name?: string | null;
+  hasPassword?: boolean;
   deadline: string | null;
   invite: string | null;
   state: GameState | null;
-  players: { userId: string; name: string; seat: number; status: string; hero: string; race: string }[];
+  players: { userId: string; name: string; seat: number; status: string; hero: string; race: string; ready: boolean }[];
   /** Other players in this game who are the player's Nakama: always visible on the map. */
   nakama?: string[];
   /** In-game chat the player wrote or heard (heroes on one fragment). */
   chat?: { id: string; from: string; to: string[]; cell: number; round: number; body: string; at: string }[];
 }
+
+/** A server waiting for players, on the public list. */
+export interface LobbyInfo {
+  id: string;
+  name: string | null;
+  config: GameConfig;
+  maxPlayers: number;
+  players: number;
+  host: string;
+  hasPassword: boolean;
+  joined: boolean;
+}
+export interface LobbyOptions { name?: string; password?: string }
 
 export interface NakamaEntry {
   userId: string;
@@ -136,15 +152,20 @@ export const api = {
   deleteHero: (id: string) => call('DELETE', `/heroes/${id}`),
   heroTitle: (id: string, title: string | null) => call<{ title: string }>('POST', `/heroes/${id}/title`, { title }),
   heroWorld: (id: string, action: WorldAction) => call<{ world: HeroWorld }>('POST', `/heroes/${id}/world`, { action }),
-  createWithHero: (config: GameConfig, heroId: string, missions: string[], maxPlayers: number, seed?: string) =>
-    call<{ id: string; code?: string }>('POST', '/games', { config, heroId, missions, maxPlayers, seed }),
+  createWithHero: (config: GameConfig, heroId: string, missions: string[], maxPlayers: number, seed?: string, lobby?: LobbyOptions) =>
+    call<{ id: string; code?: string }>('POST', '/games', { config, heroId, missions, maxPlayers, seed, ...lobby }),
+  lobbies: () => call<{ lobbies: LobbyInfo[] }>('GET', '/lobbies'),
+  checkLobby: (id: string, password: string) => call('POST', `/lobbies/${id}/check`, { password }),
+  joinLobby: (id: string, heroId: string, missions: string[], password: string) =>
+    call<{ id: string }>('POST', `/lobbies/${id}/join`, { heroId, missions, password }),
+  ready: (id: string, ready: boolean) => call('POST', `/games/${id}/ready`, { ready }),
   joinWithHero: (code: string, heroId: string, missions: string[]) =>
     call<{ id: string }>('POST', `/invites/${encodeURIComponent(code)}/join`, { heroId, missions }),
   chat: (id: string) => call<{ chat: NonNullable<GameView['chat']> }>('GET', `/games/${id}/chat`),
   say: (id: string, body: string) => call<{ message: unknown }>('POST', `/games/${id}/chat`, { body }),
   nakama: () => call<NakamaList>('GET', '/nakama'),
   nakamaWeek: () => call<NakamaWeek>('GET', '/nakama/week'),
-  nakamaAdd: (by: { code?: string; userId?: string }) => call<{ status: 'pending' | 'accepted' }>('POST', '/nakama', by),
+  nakamaAdd: (by: { code?: string; userId?: string; name?: string }) => call<{ status: 'pending' | 'accepted' }>('POST', '/nakama', by),
   nakamaAccept: (userId: string) => call('POST', `/nakama/${userId}/accept`, {}),
   nakamaRemove: (userId: string) => call('DELETE', `/nakama/${userId}`),
   nakamaMessages: (userId: string) => call<{ messages: NakamaMessage[] }>('GET', `/nakama/${userId}/messages`),

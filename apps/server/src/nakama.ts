@@ -92,9 +92,15 @@ export class Nakama {
   }
 
   /** Asks someone to be Nakama, by their code or (for a player met in a game) by id. Asking back accepts. */
-  async request(user: User, by: { code?: string; userId?: string }) {
+  async request(user: User, by: { code?: string; userId?: string; name?: string }) {
     let other: string | undefined;
-    if (by.code) {
+    if (by.name) {
+      // A name is found as typed (any case); when several players share it, ask for their code instead.
+      const rows = await this.db.query<{ id: string }>(`select id from users where lower(display_name) = lower($1) and display_name <> '' limit 2`, [String(by.name).trim()]);
+      if (!rows.length) throw new ApiError(404, 'nakama.name', 'No player has that name.');
+      if (rows.length > 1) throw new ApiError(409, 'nakama.ambiguous', 'Several players have that name. Ask for their code.');
+      other = rows[0]!.id;
+    } else if (by.code) {
       const [row] = await this.db.query<{ id: string }>(`select id from users where nakama_code = $1`, [String(by.code).trim().toUpperCase()]);
       other = row?.id;
       if (!other) throw new ApiError(404, 'nakama.code', 'No player has that code.');
@@ -104,7 +110,7 @@ export class Nakama {
       if (!met?.n) throw new ApiError(404, 'nakama.unknown', 'Add players by their code, or ones you have played with.');
       other = by.userId;
     }
-    if (!other) throw new ApiError(422, 'nakama.who', 'Give a code.');
+    if (!other) throw new ApiError(422, 'nakama.who', 'Give a name or a code.');
     if (other === user.id) throw new ApiError(422, 'nakama.self', 'That is your own code.');
     const l = await this.link(user.id, other);
     const [a, b] = pair(user.id, other);

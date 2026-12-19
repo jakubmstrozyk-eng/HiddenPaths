@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, createGame, currentPlayer, type GameState } from '@hp/engine';
-import { noticesBetween } from '../src/notices';
+import { lobbyNotices, noticesBetween, type LobbyLike } from '../src/notices';
 
 const hero = (name: string) => ({ name, race: 'humans', profession: 'warrior', bonus: { com: 10 }, missions: ['hunter'] }) as never;
 const clone = (g: GameState) => JSON.parse(JSON.stringify(g)) as GameState;
@@ -66,5 +66,23 @@ describe('duel notices (Zaatakuj gracza)', () => {
     const next = applyAction(g, first, { type: 'attack', target: second });
     const names = { [first]: 'Ala', [second]: 'Bor' };
     expect(noticesBetween(g, next, second, names, true).some((n) => n.text === `${names[first]} Cię atakuje!`)).toBe(true);
+  });
+});
+
+describe('waiting room notices (Jacob, 2026-12-18)', () => {
+  const room = (ready: boolean[], status = 'lobby', max = 3): LobbyLike => ({
+    status, host: 'h', maxPlayers: max,
+    players: [{ userId: 'h', name: 'Gospodarz', ready: true }, ...ready.map((r, i) => ({ userId: `g${i}`, name: `Gość${i}`, ready: r }))],
+  });
+  it('the host hears who joins, who is ready and when all are', () => {
+    expect(lobbyNotices(room([false]), room([false, false]), 'h', true).map((n) => n.text)).toEqual(['Gość1 dołącza do serwera.']);
+    expect(lobbyNotices(room([false, false]), room([true, false]), 'h', true).map((n) => n.text)).toEqual(['Gość0 jest gotowy.']);
+    const last = lobbyNotices(room([true, false]), room([true, true]), 'h', false).map((n) => n.text);
+    expect(last).toEqual(['Gość1 is ready.', 'Everyone is ready. You can start the game!']);
+  });
+  it('guests hear that the host started, and nothing about each other', () => {
+    expect(lobbyNotices(room([true, true]), room([true, true], 'active'), 'g0', true).map((n) => n.text)).toEqual(['Gospodarz wystartował grę!']);
+    expect(lobbyNotices(room([false, false]), room([true, false]), 'g1', true)).toEqual([]);
+    expect(lobbyNotices(null, room([true]), 'h', true)).toEqual([]);
   });
 });
