@@ -400,7 +400,7 @@ function Lobby({ view, me, onMenu, onChanged }: { view: GameView; me: Me; onMenu
   const link = view.invite ? `${location.origin}/?join=${view.invite}` : '';
   const isHost = view.host === me.id;
   const mine = view.players.find((p) => p.userId === me.id);
-  const full = view.players.length >= view.maxPlayers;
+  const full = view.players.length >= 2;
   const everyoneReady = view.players.every((p) => p.ready);
   const hostName = view.players.find((p) => p.userId === view.host)?.name;
 
@@ -422,7 +422,7 @@ function Lobby({ view, me, onMenu, onChanged }: { view: GameView; me: Me; onMenu
     }
   };
   const hint = !full
-    ? tx({ pl: `Czekasz na graczy: ${view.players.length} z ${view.maxPlayers}.`, en: `Waiting for players: ${view.players.length} of ${view.maxPlayers}.` })
+    ? tx({ pl: 'Czekasz na co najmniej jednego gracza (min. 2).', en: 'Waiting for at least one more player (2 minimum).' })
     : !everyoneReady ? tx({ pl: 'Czekasz, aż wszyscy będą gotowi.', en: 'Waiting for everyone to be ready.' }) : tx({ pl: 'Wszyscy gotowi. Możesz zacząć.', en: 'Everyone is ready. You can start.' });
 
   return (

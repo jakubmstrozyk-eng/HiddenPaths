@@ -239,7 +239,7 @@ describe('multiplayer', () => {
     expect((await say(host, '   ')).statusCode).toBe(422);
   });
 
-  it('public servers: named, listed, password-protected; the host starts only a full, ready lobby', async () => {
+  it('public servers: named, listed, password-protected; the host starts only a ready lobby of 2 or more', async () => {
     const host = await signIn('h1@x.io');
     const g1 = await signIn('g1@x.io');
     const g2 = await signIn('g2@x.io');
@@ -273,13 +273,16 @@ describe('multiplayer', () => {
     expect((await start()).statusCode).toBe(200);
   });
 
-  it('a lobby that is not full cannot start', async () => {
+  it('a lobby needs at least 2 players, but not a full house, to start', async () => {
     const host = await signIn('h4@x.io');
     const g1 = await signIn('g4@x.io');
-    const { id, code } = (await app.inject({ method: 'POST', url: '/api/games', headers: as(host), payload: { config: multi, character: hero('H'), maxPlayers: 3 } })).json();
+    const { id, code } = (await app.inject({ method: 'POST', url: '/api/games', headers: as(host), payload: { config: multi, character: hero('H'), maxPlayers: 4 } })).json();
+    const start = () => app.inject({ method: 'POST', url: `/api/games/${id}/start`, headers: as(host) });
+    expect((await start()).statusCode).toBe(409);
     await app.inject({ method: 'POST', url: `/api/invites/${code}/join`, headers: as(g1), payload: { character: hero('G') } });
+    expect((await start()).statusCode).toBe(409);
     await app.inject({ method: 'POST', url: `/api/games/${id}/ready`, headers: as(g1), payload: { ready: true } });
-    expect((await app.inject({ method: 'POST', url: `/api/games/${id}/start`, headers: as(host) })).statusCode).toBe(409);
+    expect((await start()).statusCode).toBe(200);
   });
 
   it('a full lobby refuses more players', async () => {

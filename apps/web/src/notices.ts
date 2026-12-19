@@ -93,7 +93,7 @@ export function lobbyNotices(prev: LobbyLike | null | undefined, next: LobbyLike
     if (!was) out.push({ kind: 'lobby', text: say(`${p.name || 'Wędrowiec'} dołącza do serwera.`, `${p.name || 'A wanderer'} joins the server.`) });
     else if (p.ready && !was.ready) out.push({ kind: 'lobby', text: say(`${p.name || 'Wędrowiec'} jest gotowy.`, `${p.name || 'A wanderer'} is ready.`) });
   }
-  const allReady = (l: LobbyLike) => l.players.length >= l.maxPlayers && l.players.every((p) => p.userId === l.host || p.ready);
+  const allReady = (l: LobbyLike) => l.players.length >= 2 && l.players.every((p) => p.userId === l.host || p.ready);
   if (allReady(next) && !allReady(prev)) out.push({ kind: 'lobby', text: say('Wszyscy gotowi. Możesz rozpocząć grę!', 'Everyone is ready. You can start the game!') });
   return out;
 }

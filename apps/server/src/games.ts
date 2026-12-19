@@ -237,8 +237,8 @@ export class Games {
       if (game.created_by !== user.id) throw new ApiError(403, 'game.notHost', 'Only the host can start the game.');
       if (game.status !== 'lobby') throw new ApiError(409, 'lobby.closed', 'This game has already started.');
       const players = await tx.query<PlayerRow>(`select * from game_players where game_id = $1 order by seat`, [gameId]);
-      // The host waits for the full number of players, and every one of them must be ready (Jacob, 2026-12-18).
-      if (players.length < game.max_players) throw new ApiError(409, 'lobby.tooFew', `Wait for all ${game.max_players} players.`);
+      // The host may start with at least 2 players even if the lobby is not full; everyone present must be ready (Jacob, 2026-12-19).
+      if (players.length < 2) throw new ApiError(409, 'lobby.tooFew', 'At least 2 players are needed to start.');
       if (players.some((p) => p.user_id !== game.created_by && !p.ready)) throw new ApiError(409, 'lobby.notReady', 'Not everyone is ready yet.');
       const state = createGame(game.seed, game.config, players.map((p) => ({ id: p.user_id, character: p.character })));
       const now = this.clock();
