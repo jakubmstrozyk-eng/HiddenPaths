@@ -175,6 +175,34 @@ export function MultiplayerScreen({ onBack, onCreate, onJoin, onJoinServer, onOp
   );
 }
 
+/** Time left as "3 h 20 min" / "45 min" / "<1 min". */
+function timeLeft(deadline: string, now: number, pl: boolean): string {
+  const min = Math.max(0, Math.floor((new Date(deadline).getTime() - now) / 60000));
+  if (min < 1) return pl ? '<1 min' : '<1 min';
+  const h = Math.floor(min / 60);
+  return h ? `${h} h ${min % 60} min` : `${min} min`;
+}
+
+/** Icon plus countdown: whose move it is on this server and how long is left (Jacob, 2026-12-20). */
+function TurnBadge({ g }: { g: GameSummary }) {
+  const { tx, locale } = useT();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const i = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(i); }, []);
+  if (g.status !== 'active') return null;
+  const mine = g.your_turn;
+  const left = g.turn_deadline_at ? timeLeft(g.turn_deadline_at, now, locale === 'pl') : null;
+  return (
+    <span className={`turn-badge ${mine ? 'mine' : 'wait'}`} title={mine ? tx({ pl: 'Twój ruch', en: 'Your move' }) : tx({ pl: 'Czekasz na innego gracza', en: 'Waiting for another player' })}>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        {mine
+          ? <path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.4 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" fill="currentColor" />
+          : <><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></>}
+      </svg>
+      <small>{mine ? tx({ pl: 'Twój ruch', en: 'Your move' }) : tx({ pl: 'Ruch rywala', en: 'Their move' })}{left && ` · ${left}`}</small>
+    </span>
+  );
+}
+
 /** The multiplayer games the player is in, with the hero played in each, above the server search (Jacob, 2026-12-20). */
 function MyOpenGames({ onOpen }: { onOpen: (id: string) => void }) {
   const { t, tx } = useT();
@@ -192,6 +220,7 @@ function MyOpenGames({ onOpen }: { onOpen: (id: string) => void }) {
               <strong>{g.name || tx({ pl: 'Gra wieloosobowa', en: 'Multiplayer game' })} · {tx({ pl: 'postać', en: 'hero' })}: {g.hero || '?'}</strong>
               <small>{t(statusLabel(g))} · {g.players} {tx({ pl: 'graczy', en: 'players' })} · {t(g.config.size)} · {t(g.config.difficulty)}</small>
             </button>
+            <TurnBadge g={g} />
           </div>
         ))}
       </div>
