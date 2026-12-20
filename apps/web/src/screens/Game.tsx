@@ -166,13 +166,14 @@ function TurnWait({ who, deadline, locale }: { who: string; deadline?: string | 
   );
 }
 
-function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, deadline, canSave = false, worldKey, onWorld, chat, onSay, nakama = [] }: {
+function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, deadline, canSave = false, worldKey, onWorld, chat, onSay, onAddNakama, nakama = [] }: {
   game: GameState;
   /** Other players who are the player's Nakama: seen on the map wherever they are, with their route. */
   nakama?: string[];
   /** In-game chat between heroes on one fragment (server games only). */
   chat?: ChatLine[];
   onSay?: (body: string) => Promise<void>;
+  onAddNakama?: (id: string) => Promise<void>;
   /** The game's id as the hero's world knows it, for where the ending drops the hero; and the way to its world map. */
   worldKey?: string;
   onWorld?: (heroId: string) => void;
@@ -960,7 +961,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               {tx({ pl: 'Przyrządzone porcje', en: 'Prepared portions' })}: {me.meals!.map((m) => (m.kind === 'stew' ? tx({ pl: 'potrawka (+2 Żyw.)', en: 'stew (+2 Vit)' }) : m.spice ? `${tx({ pl: 'przyprawiona', en: 'seasoned' })} ${attrShort(m.spice, locale)}` : tx({ pl: 'przyrządzona', en: 'prepared' }))).join(', ')}
             </p>
           )}
-          {!outside && !delving && <MeetingPanel game={game} me={me} names={names} quiet={quiet} act={act} chat={chat} onSay={onSay} />}
+          {!outside && !delving && <MeetingPanel game={game} me={me} names={names} quiet={quiet} act={act} chat={chat} onSay={onSay} nakama={nakama} onAddNakama={onAddNakama} />}
           {!outside && myTurn && <h3 className="frag-panel-head">{tx({ pl: 'Twój ruch:', en: 'Your move:' })}</h3>}
           <div className="frag-actions">
             {dungeonNote && (
