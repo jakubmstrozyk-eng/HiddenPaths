@@ -87,8 +87,15 @@ function drawPostings(state: GameState, cell: number, serial: number): Posting[]
   const around = neighbours(state.map, cell).filter((n) => landAt(state.map, n) !== 'core');
   const spots = bountySpots(state, cell);
   const fits = (q: QuestTemplate) => (q.kind !== 'scout' || around.length >= 2) && (q.kind !== 'bounty' || spots.length > 0);
-  const simple = rng.shuffle(QUEST_TEMPLATES.filter((q) => !q.hard && fits(q)));
-  const hard = rng.shuffle(QUEST_TEMPLATES.filter((q) => q.hard && fits(q)));
+  // Every place has its own one-off quests (Jacob, 2026-12-20): what another board already posted goes last,
+  // so two towns share a quest only once the templates run out.
+  const used = new Set(Object.entries(state.boards ?? {}).filter(([c]) => Number(c) !== cell).flatMap(([, b]) => (b.posted ?? []).map((p) => p.id)));
+  const fresh = (list: QuestTemplate[]) => {
+    const mixed = rng.shuffle(list);
+    return [...mixed.filter((q) => !used.has(q.id)), ...mixed.filter((q) => used.has(q.id))];
+  };
+  const simple = fresh(QUEST_TEMPLATES.filter((q) => !q.hard && fits(q)));
+  const hard = fresh(QUEST_TEMPLATES.filter((q) => q.hard && fits(q)));
   const hardCount = town === 'city' ? 1 + (rng.next() < 0.3 ? 1 : 0) : rng.next() < 0.3 ? 1 : 0;
   const picked = [...hard.slice(0, hardCount), ...simple.slice(0, BOARD_SIZE[town] - hardCount)];
   return picked

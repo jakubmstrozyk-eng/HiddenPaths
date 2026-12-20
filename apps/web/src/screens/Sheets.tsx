@@ -237,7 +237,7 @@ function NoticeBoard({ game, me, act }: { game: GameState; me: PlayerState; act:
         </>
       )}
       <h3>{pl ? 'Ogłoszenia' : 'Postings'}</h3>
-      {offered.length === 0 ? <p className="muted">{pl ? 'Tablica jest pusta. Tutejsze zlecenia zostały już rozebrane, nowych nie będzie.' : 'The board is empty. All of this place\'s quests are taken and no new ones will go up.'}</p> : (
+      {offered.length === 0 ? <p className="muted">{pl ? 'Pusto. Tutejsze zlecenia zostały już rozebrane, nowych nie będzie.' : 'The board is empty. All of this place\'s quests are taken and no new ones will go up.'}</p> : (
         <div className="qb-list">
           {offered.map((o) => {
             const t = QUEST_BY_ID[o.id]!;

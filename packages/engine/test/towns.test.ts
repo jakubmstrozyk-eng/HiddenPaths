@@ -95,6 +95,17 @@ describe('notice boards', () => {
     expect(boardPostings(state, to)).toHaveLength(0);
   });
 
+  it('another town of the game posts other quests than ones already pinned (Jacob, 2026-12-20)', () => {
+    const { state, to } = beside('two-boards', 'village');
+    const other = neighbours(state.map, to).find((n) => landAt(state.map, n) !== 'core' && n !== currentPlayer(state).position)!;
+    (state.map.cells[other] as { terrain: string }).terrain = 'village';
+    const first = boardPostings(state, to);
+    state.boards = { [to]: { serial: 0, since: 0, taken: [], posted: first } };
+    const second = boardPostings(state, other);
+    expect(second).toHaveLength(BOARD_SIZE.village);
+    for (const q of second) expect(first.map((p) => p.id)).not.toContain(q.id);
+  });
+
   it('a board keeps the quests of the first visit: nothing new goes up, however long (Jacob, 2026-11-30)', () => {
     const { state, to } = beside('fixed-board', 'village');
     let s = applyAction(state, 'p1', { type: 'move', to });
