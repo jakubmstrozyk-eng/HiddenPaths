@@ -73,8 +73,8 @@ Darmowy Render usypia, a termin tury (12 h) sprawdza serwer co minutę, więc w 
 
 ### Krok 7. Własna domena i maile do wszystkich (kiedy zaprosisz znajomych)
 1. Kup domenę. Polecam **Cloudflare Registrar** (cena hurtowa, ok. 10 USD/rok za `.com`) albo **OVH** (polskie `.pl` ok. 30-50 zł/rok). Nazwa dowolna, np. `hiddenpaths.pl`.
-2. **Resend → Domains → Add Domain**, wpisz domenę. Resend pokaże 3-4 rekordy DNS (typ, nazwa, wartość). Wpisz je u rejestratora w zakładce DNS (Cloudflare: DNS → Add record; OVH: Strefa DNS). Wróć do Resend i kliknij **Verify** (do godziny, zwykle minuty).
-3. W Render zmień `MAIL_FROM` na `Hidden Paths <gra@twojadomena.pl>`. Od teraz maile idą do każdego.
+2. **Resend → Domains → Add Domain**, wpisz domenę. Resend pokaże 3-4 rekordy DNS (typ, nazwa, wartość). Wpisz je u rejestratora w zakładce DNS. **Pole Host musi być wypełnione** (np. `resend._domainkey`), puste oznacza główną domenę i rekord nie zadziała. W home.pl: Domeny → domena → Hosting DNS → DZIAŁANIA → Zarządzaj rekordami DNS (Cloudflare: DNS → Add record; OVH: Strefa DNS). Wróć do Resend i kliknij **Verify** (do godziny, zwykle minuty).
+3. W Render zmień `MAIL_FROM` na samo `gra@twojadomena.pl` (bez nazwy i bez nawiasów ostrych: skopiowane z czatu nawiasy `< >` potrafią zniknąć, a wtedy Resend zwraca błąd 422 „Invalid from field”). Od teraz maile idą do każdego.
 4. (Opcjonalnie) Żeby gra miała adres `https://gra.twojadomena.pl`: Render → usługa → Settings → **Custom Domains** → Add. Render poda jeden rekord CNAME do wpisania u rejestratora. HTTPS Render włącza sam. Potem zmień `APP_URL` na nowy adres i zapisz.
 
 ### Krok 8. Zaproszenie znajomych
