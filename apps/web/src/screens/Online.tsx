@@ -359,6 +359,9 @@ export function OnlineGame({ id, me, onMenu, onNew, onWorld }: { id: string; me:
         onWorld={onWorld}
         chat={view.chat}
         nakama={view.nakama}
+        onAddNakama={view.mode === 'multi' ? async (uid) => {
+          try { await api.nakamaAdd({ userId: uid }); await load(); } catch (e) { setError(errorText(e)); }
+        } : undefined}
         onSay={view.mode === 'multi' ? async (body) => {
           try {
             await api.say(id, body);

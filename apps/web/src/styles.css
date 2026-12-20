@@ -2620,3 +2620,8 @@ button, select, input[type='checkbox'] + span, .choice { touch-action: manipulat
 .turn-wait-note { margin-top: 8px; opacity: 0.8; }
 .frag-panel.is-waiting .here-card, .frag-panel.is-waiting .frag-actions, .frag-panel.is-waiting .aff-side { display: none; }
 .stats.stats-idle { opacity: 0.45; filter: grayscale(0.7); }
+
+.meeting-last { margin: 2px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-window { display: flex; flex-direction: column; gap: 10px; }
+.chat-window .chat-log { max-height: 50dvh; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
+.chat-window .chat-log p { margin: 2px 0; overflow-wrap: anywhere; }
