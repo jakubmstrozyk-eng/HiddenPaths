@@ -23,11 +23,12 @@ export function worldView(state: GameState): WorldView {
   return {
     round: state.round,
     difficulty: state.config.difficulty,
-    terrainAt: (cell) => landAt(state.map, cell),
+    // A hero not yet on the map (position -1) stands on no terrain: '' gives no terrain bonus (a diver, druid or cave delver crashed the host's first screen).
+    terrainAt: (cell) => (cell < 0 ? '' : landAt(state.map, cell)),
     // A hero not yet on the map (position -1) stands on the outermost ring: no danger (it used to crash the screen).
     ringAt: (cell) => state.map.cells[cell]?.ring ?? state.map.maxRing,
     maxRing: state.map.maxRing,
-    near: (cell) => neighbours(state.map, cell),
+    near: (cell) => (cell < 0 ? [] : neighbours(state.map, cell)),
     depleted: (cell, action) => depletedUntil(state, cell, action) !== null,
   };
 }
