@@ -93,6 +93,17 @@ export class Games {
     return row?.n ?? 0;
   }
 
+  /** One hero can be in at most 3 open games at once (Jacob, 2026-12-20). */
+  private async checkHeroSlots(tx: Db, character: CharacterInput) {
+    if (!character.heroId) return;
+    const [row] = await tx.query<{ n: number }>(
+      `select count(*)::int as n from game_players p join games g on g.id = p.game_id
+        where p.character->>'heroId' = $1 and p.status <> 'left' and g.status in ('lobby', 'active')`,
+      [character.heroId],
+    );
+    if ((row?.n ?? 0) >= MAX_OPEN_GAMES) throw new ApiError(409, 'slots.hero', `This hero is already in ${MAX_OPEN_GAMES} games.`);
+  }
+
   private checkCharacter(character: CharacterInput) {
     try {
       validateCharacter(character);
@@ -125,6 +136,7 @@ export class Games {
     this.checkCharacter(character);
     return this.db.tx(async (tx) => {
       if ((await this.openCount(tx, user.id)) >= MAX_OPEN_GAMES) throw new ApiError(409, 'slots.full', `You can have ${MAX_OPEN_GAMES} games at once.`);
+      await this.checkHeroSlots(tx, character);
       const id = randomUUID();
       const cfg = { ...config, multiplayer: false };
       const state = createGame(seed ?? id, cfg, [{ id: user.id, character }]);
@@ -148,6 +160,7 @@ export class Games {
     if (password.length > PASSWORD_MAX) throw new ApiError(422, 'game.password', `The password can have up to ${PASSWORD_MAX} characters.`);
     return this.db.tx(async (tx) => {
       if ((await this.openCount(tx, user.id)) >= MAX_OPEN_GAMES) throw new ApiError(409, 'slots.full', `You can have ${MAX_OPEN_GAMES} games at once.`);
+      await this.checkHeroSlots(tx, character);
       const id = randomUUID();
       const code = randomBytes(5).toString('base64url').replace(/[-_]/g, 'x').slice(0, 6).toUpperCase();
       await tx.query(
@@ -224,6 +237,7 @@ export class Games {
       if (players.some((p) => p.user_id === user.id)) return { id: gameId };
       if (players.length >= game.max_players) throw new ApiError(409, 'lobby.full', 'This game is full.');
       if ((await this.openCount(tx, user.id)) >= MAX_OPEN_GAMES) throw new ApiError(409, 'slots.full', `You can have ${MAX_OPEN_GAMES} games at once.`);
+      await this.checkHeroSlots(tx, character);
       await tx.query(`insert into game_players (game_id, user_id, seat, character) values ($1, $2, $3, $4)`, [gameId, user.id, players.length, character]);
       return { id: gameId };
     });
