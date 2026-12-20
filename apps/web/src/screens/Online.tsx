@@ -144,7 +144,8 @@ export function MultiplayerScreen({ onBack, onCreate, onJoin, onJoinServer, onNa
     <div className="panel">
       <h2>{t('multiplayer')}</h2>
       <p className="muted">{t('turnsInfo')}</p>
-      <h3>{t('joinGame')}</h3>
+      <h3>{tx({ pl: 'Serwery', en: 'Servers' })}</h3>
+      <h4>{tx({ pl: 'Wyszukaj grę', en: 'Find a game' })}</h4>
       <form className="row" onSubmit={(e) => { e.preventDefault(); onJoin(code.trim().toUpperCase()); }}>
         <input className="name code" maxLength={6} placeholder={t('enterCode')} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
         <button className="primary" disabled={code.trim().length !== 6}>{t('join')}</button>
@@ -183,7 +184,7 @@ function ServerList({ onJoin }: { onJoin: (lobby: LobbyInfo, password: string) =
   const modeName = (l: LobbyInfo) => t(l.config.winMode as UiKey);
   return (
     <>
-      <h3>{tx({ pl: 'Serwery czekające na graczy', en: 'Servers waiting for players' })}</h3>
+      <h4>{tx({ pl: 'Lista serwerów', en: 'Server list' })}</h4>
       {!list && !error && <p className="muted">{t('loading')}</p>}
       {list?.length === 0 && <p className="muted">{tx({ pl: 'Żaden serwer nie czeka. Załóż własny.', en: 'No server is waiting. Host your own.' })}</p>}
       <div className="game-list">
