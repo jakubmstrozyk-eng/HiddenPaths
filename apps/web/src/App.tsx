@@ -45,6 +45,8 @@ type Friend = { userId: string; name: string };
 
 /** Where to go after the emailed sign-in link brings the player back. */
 const AFTER_KEY = 'hidden-paths.after';
+/** The server game on screen, so a refresh brings the player back into it (host's waiting room too). */
+const LAST_ONLINE_KEY = 'hidden-paths.last-online';
 
 function remember(key: string, value: string | null) {
   try {
@@ -115,6 +117,18 @@ export function App() {
     document.documentElement.lang = locale;
   }, [locale]);
 
+  // A refresh returns to the open server game; leaving it by the menu forgets it.
+  const wasOnline = useRef(false);
+  useEffect(() => {
+    if (screen.name === 'online') {
+      wasOnline.current = true;
+      remember(LAST_ONLINE_KEY, screen.id);
+    } else if (wasOnline.current) {
+      wasOnline.current = false;
+      remember(LAST_ONLINE_KEY, null);
+    }
+  }, [screen]);
+
   // Each screen opens at its top.
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -143,7 +157,11 @@ export function App() {
       }
       // A link from an email or an invite says where to go; remember it across sign-in.
       const after = params.game ? `game:${params.game}` : params.join ? `join:${params.join}` : recall(AFTER_KEY);
-      if (!after) return;
+      if (!after) {
+        const last = user ? recall(LAST_ONLINE_KEY) : null;
+        if (last) setScreen({ name: 'online', id: last });
+        return;
+      }
       const target = screenOf(after);
       if (user) {
         remember(AFTER_KEY, null);
@@ -362,6 +380,7 @@ export function App() {
                   onCreate={() => setScreen({ name: 'setup', multi: true })}
                   onJoin={join}
                   onJoinServer={joinServer}
+                  onOpenServer={(id) => setScreen({ name: 'online', id })}
                   onNakama={() => setScreen({ name: 'nakama' })}
                 />
               </Opened>
