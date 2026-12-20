@@ -144,18 +144,21 @@ export function MultiplayerScreen({ onBack, onCreate, onJoin, onJoinServer, onNa
     <div className="panel">
       <h2>{t('multiplayer')}</h2>
       <p className="muted">{t('turnsInfo')}</p>
-      <h3>{tx({ pl: 'Załóż serwer', en: 'Host a server' })}</h3>
-      <button className="primary" onClick={onCreate}>{tx({ pl: 'Załóż serwer', en: 'Host a server' })}</button>
-      <ServerList onJoin={onJoinServer} />
       <h3>{t('joinGame')}</h3>
       <form className="row" onSubmit={(e) => { e.preventDefault(); onJoin(code.trim().toUpperCase()); }}>
         <input className="name code" maxLength={6} placeholder={t('enterCode')} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
         <button className="primary" disabled={code.trim().length !== 6}>{t('join')}</button>
       </form>
-      <h3>{t('nakama')}</h3>
-      <div className="row wrap">
-        <button className="primary" onClick={onNakama}>{tx({ pl: 'Dodaj Nakama', en: 'Add a Nakama' })}</button>
-        <button className="ghost" onClick={onNakama}>{t('nakama')}</button>
+      <ServerList onJoin={onJoinServer} />
+      <div className="tiles multi-tiles">
+        <button className="tile" onClick={onNakama}>
+          <span className="tile-label">{t('nakama')}</span>
+          <small>{tx({ pl: 'przyjaciele i wspólne gry', en: 'friends and shared games' })}</small>
+        </button>
+        <button className="tile" onClick={onCreate}>
+          <span className="tile-label">{tx({ pl: 'Załóż serwer', en: 'Host a server' })}</span>
+          <small>{tx({ pl: 'własna gra dla 2-4 graczy', en: 'your own game for 2-4 players' })}</small>
+        </button>
       </div>
       <div className="actions">
         <BackArrow onClick={onBack} />
