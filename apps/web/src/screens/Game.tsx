@@ -136,6 +136,36 @@ function usePhone(): boolean {
   return phone;
 }
 
+/** Shown to a player waiting for their turn in place of the interaction box: whose move it is and how long they have left. */
+function TurnWait({ who, deadline, locale }: { who: string; deadline?: string | null; locale: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!deadline) return;
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, [deadline]);
+  const pl = locale === 'pl';
+  let left = '';
+  if (deadline) {
+    const mins = Math.max(0, Math.floor((new Date(deadline).getTime() - now) / 60_000));
+    const h = Math.floor(mins / 60);
+    left = h > 0 ? `${h} h ${String(mins % 60).padStart(2, '0')} min` : `${mins} min`;
+  }
+  return (
+    <section className="turn-wait" role="status" aria-live="polite">
+      <small>{pl ? 'Teraz ruch gracza' : 'Now moving'}</small>
+      <b className="turn-wait-who">{who}</b>
+      {deadline && (
+        <span className="turn-wait-time">
+          <small>{pl ? 'Pozostały czas' : 'Time left'}</small>
+          <b>{left}</b>
+        </span>
+      )}
+      <small className="turn-wait-note">{pl ? 'Czekasz na swoją turę. Możesz oglądać postać i karty.' : 'Waiting for your turn. You can look at your hero and cards.'}</small>
+    </section>
+  );
+}
+
 function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, deadline, canSave = false, worldKey, onWorld, chat, onSay, nakama = [] }: {
   game: GameState;
   /** Other players who are the player's Nakama: seen on the map wherever they are, with their route. */
@@ -697,8 +727,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     return null;
   })();
   const others = game.players.filter((p) => p.id !== me.id);
-  const hoursLeft = deadline ? Math.max(0, Math.round((new Date(deadline).getTime() - Date.now()) / 3_600_000)) : null;
-  const tipsFor = (): TipId[] => {
+    const tipsFor = (): TipId[] => {
     if (me.combat) return ['combat'];
     if (me.pendingEvent) return ['event'];
     if (sheet) return [];
@@ -731,7 +760,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
 
   // On a computer the gauges stand in a quiet column left of the map and look like readouts, not buttons (Jacob, 2026-12-08).
   const statsEl = (
-    <div className={phone ? 'stats' : 'stats stats-side'}>
+    <div className={`${phone ? 'stats' : 'stats stats-side'} ${!myTurn && !game.winner ? 'stats-idle' : ''}`}>
               <MoveBar icon="speed" label={t('speed')} left={me.speedLeft} max={c.speed} kind="speed" />
               <MoveBar icon="stamina" label={t('stamina')} left={me.staminaLeft} max={c.stamina} kind="stamina" />
               <Stat key={hurt?.key ?? 'vit'} icon="vitality" label={t('vitality')} value={`${c.vitality}/${c.maxVitality}`} warn={c.vitality <= c.maxVitality / 3} hit={!!hurt} />
@@ -901,13 +930,8 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
           </div>
         </div>
         <div className="play-side">
-        {!myTurn && !game.winner && (
-          <p className="waiting">
-            {locale === 'pl' ? `Ruch gracza ${names[turnOf.id] ?? turnOf.character.name}` : `${names[turnOf.id] ?? turnOf.character.name} is playing`}
-            {hoursLeft !== null ? (locale === 'pl' ? ` · zostało ok. ${hoursLeft} h` : ` · about ${hoursLeft} h left`) : ''}
-          </p>
-        )}
-        <aside className="frag-panel" aria-label={tx({ pl: 'Na tym fragmencie', en: 'On this fragment' })}>
+        <aside className={`frag-panel ${!myTurn && !game.winner ? 'is-waiting' : ''}`} aria-label={tx({ pl: 'Na tym fragmencie', en: 'On this fragment' })}>
+          {!myTurn && !game.winner && <TurnWait who={names[turnOf.id] ?? turnOf.character.name} deadline={deadline} locale={locale} />}
           <header className="here-card">
             <span className="here-medal" aria-hidden="true">
               {!outside && !delving && hereTerrain ? <TerrainMotif terrain={hereTerrain.id} /> : <Icon name="map" size={26} />}
@@ -937,7 +961,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             </p>
           )}
           {!outside && !delving && <MeetingPanel game={game} me={me} names={names} quiet={quiet} act={act} chat={chat} onSay={onSay} />}
-          {!outside && <h3 className="frag-panel-head">{tx({ pl: 'Twój ruch:', en: 'Your move:' })}</h3>}
+          {!outside && myTurn && <h3 className="frag-panel-head">{tx({ pl: 'Twój ruch:', en: 'Your move:' })}</h3>}
           <div className="frag-actions">
             {dungeonNote && (
               <section className={`dungeon-frame ${dungeonNote.kind}`} aria-label={tx({ pl: 'Lochy', en: 'Dungeons' })}>
