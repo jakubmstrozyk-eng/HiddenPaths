@@ -2609,3 +2609,4 @@ button, select, input[type='checkbox'] + span, .choice { touch-action: manipulat
 
 /* Multiplayer menu: square tiles like the start page (Jacob, 2026-12-20). */
 .multi-tiles { margin: 18px 0 8px; justify-content: flex-start; }
+.panel > h3 + h4, .panel > h4 { margin: 10px 0 6px; font-size: 14px; opacity: .85; }
