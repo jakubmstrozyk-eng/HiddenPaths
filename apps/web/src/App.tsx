@@ -26,7 +26,7 @@ type Screen =
   | { name: 'menu' }
   | { name: 'setup'; multi: boolean; heroId?: string; invite?: Friend }
   | { name: 'pick'; config: GameConfig; maxPlayers: number; joinCode?: string; joinLobby?: { id: string; password: string }; lobby?: LobbyOptions; heroId?: string; daily?: boolean; invite?: Friend }
-  | { name: 'heroes' }
+  | { name: 'heroes'; multiOnly?: boolean }
   | { name: 'world'; heroId: string }
   | { name: 'createHero'; mode?: 'solo' | 'multi'; then?: Screen }
   | { name: 'game'; game: GameState }
@@ -305,7 +305,7 @@ export function App() {
             )}
             {screen.name === 'heroes' && (
               <Opened key="heroes" tile="heroes">
-                <HeroesScreen store={heroStore} onBack={() => setScreen({ name: 'menu' })} onCreate={() => setScreen({ name: 'createHero', then: { name: 'heroes' } })} onWorld={(h) => setScreen({ name: 'world', heroId: h.id })} />
+                <HeroesScreen store={heroStore} mode={screen.multiOnly ? 'multi' : undefined} onBack={() => setScreen(screen.multiOnly ? { name: 'multi' } : { name: 'menu' })} onCreate={() => setScreen({ name: 'createHero', mode: screen.multiOnly ? 'multi' : undefined, then: { name: 'heroes', multiOnly: screen.multiOnly } })} onWorld={(h) => setScreen({ name: 'world', heroId: h.id })} />
               </Opened>
             )}
             {screen.name === 'world' && (
@@ -382,6 +382,7 @@ export function App() {
                   onJoinServer={joinServer}
                   onOpenServer={(id) => setScreen({ name: 'online', id })}
                   onNakama={() => setScreen({ name: 'nakama' })}
+                  onHeroes={() => setScreen({ name: 'heroes', multiOnly: true })}
                 />
               </Opened>
             )}

@@ -130,13 +130,14 @@ export function GamesScreen({ onBack, onOpen, onNew }: { onBack: () => void; onO
 }
 
 /** Create or join a multiplayer game. */
-export function MultiplayerScreen({ onBack, onCreate, onJoin, onJoinServer, onOpenServer, onNakama, initialCode = '' }: {
+export function MultiplayerScreen({ onBack, onCreate, onJoin, onJoinServer, onOpenServer, onNakama, onHeroes, initialCode = '' }: {
   onBack: () => void;
   onCreate: () => void;
   onJoin: (code: string) => void;
   onJoinServer: (lobby: LobbyInfo, password: string) => void;
   onOpenServer: (id: string) => void;
   onNakama: () => void;
+  onHeroes: () => void;
   initialCode?: string;
 }) {
   const { t, tx } = useT();
@@ -152,6 +153,7 @@ export function MultiplayerScreen({ onBack, onCreate, onJoin, onJoinServer, onOp
         <button className="primary" disabled={code.trim().length !== 6}>{t('join')}</button>
       </form>
       <ServerList onJoin={onJoinServer} onOpen={onOpenServer} />
+      <MyOpenGames onOpen={onOpenServer} />
       <div className="tiles multi-tiles">
         <button className="tile" onClick={onNakama}>
           <span className="tile-label">{t('nakama')}</span>
@@ -161,11 +163,39 @@ export function MultiplayerScreen({ onBack, onCreate, onJoin, onJoinServer, onOp
           <span className="tile-label">{tx({ pl: 'Załóż serwer', en: 'Host a server' })}</span>
           <small>{tx({ pl: 'własna gra dla 2-4 graczy', en: 'your own game for 2-4 players' })}</small>
         </button>
+        <button className="tile" onClick={onHeroes}>
+          <span className="tile-label">{tx({ pl: 'Bohaterowie', en: 'Heroes' })}</span>
+          <small>{tx({ pl: 'postacie z trybu wieloosobowego', en: 'your multiplayer characters' })}</small>
+        </button>
       </div>
       <div className="actions">
         <BackArrow onClick={onBack} />
       </div>
     </div>
+  );
+}
+
+/** The multiplayer games the player is in, with the hero played in each, above the server search (Jacob, 2026-12-20). */
+function MyOpenGames({ onOpen }: { onOpen: (id: string) => void }) {
+  const { t, tx } = useT();
+  const [games, setGames] = useState<GameSummary[] | null>(null);
+  useEffect(() => { api.games().then((r) => setGames(r.games), () => setGames([])); }, []);
+  const mine = games?.filter((g) => g.mode === 'multi' && g.status !== 'finished') ?? [];
+  if (!mine.length) return null;
+  return (
+    <>
+      <h4>{tx({ pl: 'Twoje otwarte gry', en: 'Your open games' })}</h4>
+      <div className="game-list">
+        {mine.map((g) => (
+          <div key={g.id} className={`game-row ${g.your_turn ? 'hot' : ''}`}>
+            <button className="game-open" onClick={() => onOpen(g.id)}>
+              <strong>{g.name || tx({ pl: 'Gra wieloosobowa', en: 'Multiplayer game' })} · {tx({ pl: 'postać', en: 'hero' })}: {g.hero || '?'}</strong>
+              <small>{t(statusLabel(g))} · {g.players} {tx({ pl: 'graczy', en: 'players' })} · {t(g.config.size)} · {t(g.config.difficulty)}</small>
+            </button>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
 

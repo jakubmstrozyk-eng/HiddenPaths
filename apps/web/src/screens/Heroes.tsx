@@ -208,9 +208,10 @@ function HeroCardsSheet({ hero, onClose }: { hero: Hero; onClose: () => void }) 
   );
 }
 
-export function HeroesScreen({ store, onBack, onCreate, onWorld }: { store: HeroStore; onBack: () => void; onCreate: () => void; onWorld: (hero: Hero) => void }) {
+export function HeroesScreen({ store, mode, onBack, onCreate, onWorld }: { store: HeroStore; mode?: 'solo' | 'multi'; onBack: () => void; onCreate: () => void; onWorld: (hero: Hero) => void }) {
   const { t, tx } = useT();
-  const { heroes, error, reload } = useHeroes(store);
+  const { heroes: all, error, reload } = useHeroes(store);
+  const heroes = mode ? all?.filter((h) => h.mode === mode) ?? null : all;
   const [sure, setSure] = useState<string | null>(null);
   const [reading, setReading] = useState<Hero | null>(null);
   const [cards, setCards] = useState<Hero | null>(null);

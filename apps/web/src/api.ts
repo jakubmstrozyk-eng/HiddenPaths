@@ -69,6 +69,9 @@ export interface GameSummary {
   turn_deadline_at: string | null;
   your_turn: boolean;
   players: number;
+  /** Name of the hero the player uses in this game. */
+  hero?: string;
+  name?: string | null;
 }
 
 export interface GameView {
