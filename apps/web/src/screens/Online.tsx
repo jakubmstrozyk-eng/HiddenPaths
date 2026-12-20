@@ -130,11 +130,12 @@ export function GamesScreen({ onBack, onOpen, onNew }: { onBack: () => void; onO
 }
 
 /** Create or join a multiplayer game. */
-export function MultiplayerScreen({ onBack, onCreate, onJoin, onJoinServer, onNakama, initialCode = '' }: {
+export function MultiplayerScreen({ onBack, onCreate, onJoin, onJoinServer, onOpenServer, onNakama, initialCode = '' }: {
   onBack: () => void;
   onCreate: () => void;
   onJoin: (code: string) => void;
   onJoinServer: (lobby: LobbyInfo, password: string) => void;
+  onOpenServer: (id: string) => void;
   onNakama: () => void;
   initialCode?: string;
 }) {
@@ -150,7 +151,7 @@ export function MultiplayerScreen({ onBack, onCreate, onJoin, onJoinServer, onNa
         <input className="name code" maxLength={6} placeholder={t('enterCode')} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
         <button className="primary" disabled={code.trim().length !== 6}>{t('join')}</button>
       </form>
-      <ServerList onJoin={onJoinServer} />
+      <ServerList onJoin={onJoinServer} onOpen={onOpenServer} />
       <div className="tiles multi-tiles">
         <button className="tile" onClick={onNakama}>
           <span className="tile-label">{t('nakama')}</span>
@@ -171,7 +172,7 @@ export function MultiplayerScreen({ onBack, onCreate, onJoin, onJoinServer, onNa
 const serverChannel = pollingChannel(8000);
 
 /** The public list of servers waiting for players (Jacob, 2026-12-18). */
-function ServerList({ onJoin }: { onJoin: (lobby: LobbyInfo, password: string) => void }) {
+function ServerList({ onJoin, onOpen }: { onJoin: (lobby: LobbyInfo, password: string) => void; onOpen: (id: string) => void }) {
   const { t, tx } = useT();
   const [list, setList] = useState<LobbyInfo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -196,7 +197,7 @@ function ServerList({ onJoin }: { onJoin: (lobby: LobbyInfo, password: string) =
                 {tx({ pl: 'gospodarz', en: 'host' })}: {l.host || '?'} · {l.players}/{l.maxPlayers} {tx({ pl: 'graczy', en: 'players' })} · {t(l.config.size)} · {t(l.config.difficulty)} · {modeName(l)}
               </small>
             </span>
-            {l.joined ? <small className="muted">{tx({ pl: 'jesteś w środku', en: 'you are in' })}</small>
+            {l.joined ? <button className="primary small" onClick={() => onOpen(l.id)}>{tx({ pl: 'Wróć', en: 'Return' })}</button>
               : asking === l.id ? (
                 <form className="row" onSubmit={(e) => { e.preventDefault(); onJoin(l, password); }}>
                   <input className="name" type="password" autoFocus maxLength={40} autoComplete="off" placeholder={tx({ pl: 'Hasło', en: 'Password' })} aria-label={tx({ pl: 'Hasło serwera', en: 'Server password' })} value={password} onChange={(e) => setPassword(e.target.value)} />
