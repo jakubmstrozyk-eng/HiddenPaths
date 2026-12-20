@@ -279,9 +279,11 @@ export function AccountScreen({ me, onBack, onSettings, onChange, onSignOut }: {
 }
 
 /** A game stored on the server: the lobby while it fills, then the board. */
-export function OnlineGame({ id, me, onMenu, onNew, onWorld }: { id: string; me: Me; onMenu: () => void; onNew: () => void; onWorld?: (heroId: string) => void }) {
+export function OnlineGame({ id, me, onMenu: onGamesMenu, onMulti, onNew, onWorld }: { id: string; me: Me; onMenu: () => void; onMulti: () => void; onNew: () => void; onWorld?: (heroId: string) => void }) {
   const { t, locale } = useT();
   const [view, setView] = useState<GameView | null>(null);
+  /** From a multiplayer game, back goes to the multiplayer menu to switch to another game (Jacob, 2026-12-20). */
+  const onMenu = () => (view?.mode === 'multi' ? onMulti() : onGamesMenu());
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   useEffect(() => {

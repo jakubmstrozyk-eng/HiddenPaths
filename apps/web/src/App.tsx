@@ -393,6 +393,7 @@ export function App() {
                   me={me}
                   onWorld={(heroId) => setScreen({ name: 'world', heroId })}
                   onMenu={() => setScreen({ name: 'games' })}
+                  onMulti={() => setScreen({ name: 'multi' })}
                   onNew={() => setScreen({ name: 'setup', multi: false })}
                 />
               </Opened>
