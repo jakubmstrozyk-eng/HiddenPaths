@@ -58,12 +58,13 @@ Tabele w bazie tworzą się same przy pierwszym starcie serwera. Nic więcej nie
 4. Jeśli mail nie przychodzi: sprawdź spam, potem w Render zakładka **Logs** (szukaj słowa „resend” lub błędu) i w Resend zakładka **Logs**.
 
 ### Krok 5. Test w dwie osoby (ok. 15 minut)
-Dla testu z drugą osobą bez domeny wystarczy drugi **własny** adres e-mail (np. drugi Gmail), ale Resend przyjmie tylko adres konta Resend. Dlatego realny test ze znajomym wymaga kroku 7. Co możesz sprawdzić sam, zanim kupisz domenę:
-1. W jednej zwykłej karcie zaloguj się adresem A, w oknie incognito (druga sesja) tym samym adresem lub drugim, jeśli dodasz go jako konto Resend.
-2. Załóż serwer (poczekalnię) w multiplayerze, w drugim oknie dołącz, oba oznacz „Gotowy”, rozpocznij grę (od 2 graczy).
-3. Sprawdź: tura przechodzi między graczami, drugi gracz widzi powiadomienie, po 12 h bez ruchu tura sama się kończy (przy darmowym planie patrz krok 6).
+Resend (bez własnej domeny) wysyła maile tylko na adres konta, więc drugiego gracza **nie da się** dodać przez „drugi adres w Resend”. Są dwa wyjścia:
+- **Test bez domeny:** w Render → Environment tymczasowo **usuń** `RESEND_API_KEY` (serwer wystartuje ponownie). Wtedy linki logowania nie idą mailem, tylko pojawiają się w Render → **Logs** (szukaj linii zaczynającej się od `[mail] to ...`). Zaloguj się adresem `a@test.pl` w zwykłej karcie i `b@test.pl` w oknie incognito, kopiując linki z logów. Po teście przywróć klucz.
+- **Test z prawdziwym znajomym:** najpierw krok 7 (domena).
 
-Są też testy automatyczne: na komputerze z programistą `pnpm multi:local` odgrywa całe gry botów przez prawdziwe API. To zrobi Claude na prośbę, nie musisz tego uruchamiać.
+Co sprawdzić w teście: założenie poczekalni, dołączenie drugiego gracza, oba „Gotowy”, start (od 2 graczy), przechodzenie tury, powiadomienie, po 12 h bez ruchu tura sama się kończy (przy darmowym planie patrz krok 6).
+
+Są też testy automatyczne: `pnpm multi:local` odgrywa całe gry botów przez prawdziwe API. To zrobi Claude na prośbę.
 
 ### Krok 6. Zegar tur, żeby serwer nie „przespał” terminów
 Darmowy Render usypia, a termin tury (12 h) sprawdza serwer co minutę, więc w czasie snu spóźnione tury zamykają się dopiero po obudzeniu. Dwa rozwiązania:
