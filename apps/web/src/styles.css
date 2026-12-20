@@ -398,6 +398,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--glow); outl
 .name.code { text-transform: uppercase; letter-spacing: 0.3em; max-width: 220px; }
 .game-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
 .game-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); padding: 10px; }
+.turn-badge { display: inline-flex; align-items: center; gap: 6px; opacity: 0.75; }
+.turn-badge.mine { opacity: 1; color: #ffd34d; font-weight: 600; }
 .game-row.hot { border-color: var(--tile); box-shadow: 0 0 18px rgba(255, 255, 255, 0.15); }
 .game-open { flex: 1 1 220px; text-align: left; background: transparent; border: 0; padding: 4px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .game-open small { color: var(--muted); }
