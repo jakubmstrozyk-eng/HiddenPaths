@@ -25,6 +25,8 @@ export interface Meal {
 }
 
 export interface PlayerState {
+  /** What the hero holding the party's card chose and what came of it, for the others of the party to read (Jacob, 2026-12-21). */
+  eventReport?: { id: number; card: number; by: string; option?: number; step?: string; entries: LogEntry[] };
   /** The hero's latest fragments on the map, oldest first, so a Nakama can follow the route (Jacob, 2026-12-11). */
   trail?: number[];
   id: string;
