@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SCENE_STORIES } from '../../content/src/world-stories';
 import { QUEST_GOLD, QUEST_XP, RACES, WORLD_EVENTS, WORLD_LOCATIONS, WORLD_QUESTS, WORLD_ROADS, WORLD_SCENES, WORLD_TERRITORIES, territoryLocations } from '@hp/content';
-import { applyWorld, landingOf, createGame, heroCharacter, knowsLocation, landAfterGame, newWorld, sceneChoices, worldRoads, type HeroWorld } from '../src/index';
+import { applyWorld, finishGroups, groupLanding, landingOf, createGame, heroCharacter, knowsLocation, landAfterGame, newWorld, sceneChoices, worldRoads, type HeroWorld } from '../src/index';
 
 const attrs = { ...RACES.humans.attributes };
 
@@ -165,5 +165,36 @@ describe('fixed world', () => {
       expect(tested.success.text.pl.length + tested.failure!.text.pl.length, e.id).toBeGreaterThan(60);
     }
     expect(WORLD_EVENTS.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it('lands games finished within 24 hours in the same place, and later ones anew', () => {
+    const w = newWorld('nomads', 'h7');
+    const t0 = '2026-12-21T08:00:00.000Z';
+    const a = landAfterGame(w, 'g1', 'h7', { at: t0 });
+    const b = landAfterGame(a, 'g2', 'h7', { at: '2026-12-22T07:00:00.000Z' });
+    expect([b.territory, b.location]).toEqual([a.territory, a.location]);
+    expect(b.arrival?.at).toBe(t0);
+    expect(b.landed).toEqual(['g1', 'g2']);
+    const places = new Set<string>();
+    for (let i = 0; i < 40; i++) places.add(landAfterGame({ ...a, landed: [] }, `late-${i}`, 'h7', { at: '2026-12-22T09:00:00.000Z' }).location);
+    expect(places.size).toBeGreaterThan(1);
+  });
+
+  it('puts a group that ends together in one place, following a member who landed within a day', () => {
+    const fresh = newWorld('nomads', 'x');
+    const other = newWorld('keepers', 'y');
+    const at = '2026-12-21T10:00:00.000Z';
+    const spot = groupLanding([fresh, other], 'g', 'g:party:1', at);
+    const x = landAfterGame(fresh, 'g', 'x', { spot });
+    const y = landAfterGame(other, 'g', 'y', { spot });
+    expect([x.territory, x.location]).toEqual([y.territory, y.location]);
+    const earlier = landAfterGame(newWorld('myrmids', 'z'), 'old', 'z', { at: '2026-12-21T01:00:00.000Z' });
+    const follow = groupLanding([fresh, earlier], 'g2', 'g2:party:1', at);
+    expect(follow).toMatchObject({ territory: earlier.territory, location: earlier.location });
+  });
+
+  it('groups heroes by party at the end, the rest alone', () => {
+    const groups = finishGroups({ players: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] as never, parties: [{ id: 1, leader: 'a', members: ['a', 'b'], invited: [], cell: 0 }] });
+    expect(groups).toEqual([{ key: 'party:1', ids: ['a', 'b'] }, { key: 'solo:c', ids: ['c'] }]);
   });
 });

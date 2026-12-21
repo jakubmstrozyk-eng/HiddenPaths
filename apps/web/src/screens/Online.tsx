@@ -355,6 +355,11 @@ export function OnlineGame({ id, me, onMenu: onGamesMenu, onMulti, onNew, onWorl
   }, [id, news]);
   useEffect(() => { void load(); }, [load]);
 
+  // Once the game has ended, ask the server where the heroes landed (it saves that in the same step as the ending).
+  const endedHere = !!view?.state && !!(view.state.winner || view.state.ended);
+  const landed = !!view?.arrivals?.[me.id];
+  useEffect(() => { if (endedHere && !landed) void load(); }, [endedHere, landed, load]);
+
   const myTurn = !!view?.state && view.status === 'active' && currentPlayer(view.state).id === me.id;
   useEffect(() => {
     if (!view || view.status === 'finished' || view.status === 'abandoned') return;
@@ -417,6 +422,7 @@ export function OnlineGame({ id, me, onMenu: onGamesMenu, onMulti, onNew, onWorl
         onMenu={onMenu}
         onNew={onNew}
         worldKey={id}
+        arrivals={view.arrivals}
         onWorld={onWorld}
         chat={view.chat}
         nakama={view.nakama}

@@ -33,7 +33,7 @@ export interface HeroWorld {
   /** Games the hero already landed from, so a game lands it only once (the latest few). */
   landed: string[];
   /** The latest landing after a game, for the ending text. */
-  arrival?: { game: string; territory: RaceId; location: string };
+  arrival?: { game: string; territory: RaceId; location: string; /** When the landing happened (ISO); games that end within a day of it land in the same place. */ at?: string };
   /** XP and gold earned in the world, paid into the hero's next game when it starts. */
   purse?: { xp: number; gold: number };
   /** What the last choice led to, for the result card. */
@@ -201,21 +201,51 @@ export function landingOf(game: string, heroId = ''): { territory: RaceId; locat
   return { territory, location: spots[rng.int(spots.length)]!.id };
 }
 
+/** Games that end within this long of a hero's landing land the hero in the same place (Jacob, 2026-12-21). */
+export const LANDING_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export interface Landing { territory: RaceId; location: string }
+
+/** The landing a hero made less than a day before `at`, if any. */
+export function recentLanding(world: HeroWorld | undefined, at?: string): (Landing & { at: string }) | null {
+  const a = world?.arrival;
+  if (!a?.at || !at) return null;
+  const age = Date.parse(at) - Date.parse(a.at);
+  return age >= 0 && age < LANDING_WINDOW_MS ? { territory: a.territory, location: a.location, at: a.at } : null;
+}
+
+/**
+ * Where a group that ends a game together lands (Jacob, 2026-12-21): one place for all of them. A member who landed
+ * from this game already decides it; then a member who landed from another game less than 24 hours ago (the first
+ * such member in order); otherwise the group's own draw, the same for everyone in it.
+ */
+export function groupLanding(worlds: (HeroWorld | undefined)[], game: string, groupKey: string, at?: string): Landing & { at?: string } {
+  const done = worlds.find((w) => w?.arrival?.game === game)?.arrival;
+  if (done) return { territory: done.territory, location: done.location, at: done.at };
+  const recent = worlds.map((w) => recentLanding(w, at)).find(Boolean);
+  if (recent) return recent;
+  return { ...landingOf(groupKey), at };
+}
+
 /**
  * After a game in the dark matter the hero lands in a random territory (it may be the one it left) at a random
  * location there; the territory joins the map for good. A game lands a hero only once.
+ * `opts.spot` is a place decided for a whole group; with `opts.at` and no spot, a landing made less than 24 hours
+ * before keeps the hero where it is (several games finished in one day end in one place).
  */
-export function landAfterGame(world: HeroWorld, game: string, heroId = ''): HeroWorld {
+export function landAfterGame(world: HeroWorld, game: string, heroId = '', opts: { spot?: Landing & { at?: string }; at?: string } = {}): HeroWorld {
   if (world.landed.includes(game)) return world;
   const w: HeroWorld = structuredClone(world);
-  const { territory, location } = landingOf(game, heroId);
+  const recent = opts.spot ? null : recentLanding(world, opts.at);
+  const { territory, location } = opts.spot ?? recent ?? landingOf(game, heroId);
   w.territory = territory;
   w.location = location;
   delete w.event;
   delete w.last;
   discover(w, location);
   w.landed = [...w.landed, game].slice(-LANDINGS_KEPT);
-  w.arrival = { game, territory, location };
+  const at = opts.spot?.at ?? recent?.at ?? opts.at;
+  w.arrival = { game, territory, location, ...(at ? { at } : {}) };
   return w;
 }
 

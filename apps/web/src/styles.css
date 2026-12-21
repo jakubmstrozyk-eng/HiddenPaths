@@ -2655,3 +2655,12 @@ button, select, input[type='checkbox'] + span, .choice { touch-action: manipulat
 @media (prefers-reduced-motion: reduce) {
   .greeting, .greeting * { animation: none !important; }
 }
+
+/* The party's shared ending (Jacob, 2026-12-21): figures rise one after another, nothing keeps moving. */
+.group-ending { text-align: center; margin: 8px 0; }
+.group-ending h3 { margin: 6px 0; }
+.group-figures { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.group-figures figure { margin: 0; animation: group-rise 0.6s ease-out both; }
+.group-figures figcaption { font-size: 0.8rem; opacity: 0.85; }
+@keyframes group-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .group-figures figure { animation: none; } }

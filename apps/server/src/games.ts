@@ -2,7 +2,7 @@ import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypt
 import {
   applyAction, companionsHere, badgeShare, withBadges, type HeroBadges, careerOf, createGame, growthOf, currentPlayer, grantXp, JOINT_MOVE_HOURS, jointHours, journalShare, newEntries, timeoutTurn, validateCharacter, withJournal, EngineError, type HeroJournal,
   type Action, type CharacterInput, type GameConfig, type GameState, type LogEntry,
-  sizeForTiles, validateMapSetup, modeAllowed, landAfterGame, worldOf, type HeroWorld,
+  sizeForTiles, validateMapSetup, modeAllowed, landAfterGame, worldOf, groupLanding, finishGroups, type HeroWorld,
 } from '@hp/engine';
 import type { User } from './auth';
 import type { Db } from './db';
@@ -298,12 +298,24 @@ export class Games {
     const nakama = (await this.db.query<{ other: string }>(
       `select case when n.a = $1 then n.b else n.a end as other from nakama n
         where n.status = 'accepted' and (n.a = $1 or n.b = $1)`, [user.id])).map((r) => r.other).filter((id) => players.some((p) => p.user_id === id));
+    // Where each hero of a finished game landed, for the shared ending (Jacob, 2026-12-21).
+    const arrivals: Record<string, { territory: string; location: string }> = {};
+    if (game.state && (game.state.winner || game.state.ended)) {
+      for (const p of game.state.players) {
+        if (!p.character.heroId) continue;
+        const [row] = await this.db.query<{ a: { game: string; territory: string; location: string } | string | null }>(
+          `select data->'world'->'arrival' as a from heroes where id::text = $1 and user_id = $2`, [p.character.heroId, p.id]);
+        const a = typeof row?.a === 'string' ? JSON.parse(row.a) : row?.a;
+        if (a && a.game === gameId) arrivals[p.id] = { territory: a.territory, location: a.location };
+      }
+    }
     return {
       id: game.id, mode: game.mode, status: game.status, config: game.config, maxPlayers: game.max_players,
       name: game.name, hasPassword: !!game.password_hash, host: game.created_by, deadline: game.turn_deadline_at, invite: invite?.code ?? null, state: game.state,
       players: players.map((p) => ({ userId: p.user_id, name: p.display_name, seat: p.seat, status: p.status, hero: p.character.name, race: p.character.race, ready: p.user_id === game.created_by || p.ready })),
       chat,
       nakama,
+      arrivals,
     };
   }
 
@@ -375,13 +387,6 @@ export class Games {
             where id::text = $1 and user_id = $2`,
           [me.character.heroId, user.id, gameId, JSON.stringify(careerOf(me))],
         );
-        // The hero's development: kept when this game took it at least as far as any other (Jacob, 2026-11-26).
-        const growth = growthOf(me.character, me.inventory);
-        await tx.query(
-          `update heroes set data = data || jsonb_build_object('growth', $3::jsonb)
-            where id::text = $1 and user_id = $2 and coalesce((data->'growth'->>'xp')::numeric, -1) <= $4`,
-          [me.character.heroId, user.id, JSON.stringify(growth), growth.xp],
-        );
         // The hero journal: this game's entries join the hero's, with the latest Inspiration and vow (Jacob, 2026-11-27).
         const share = journalShare(me);
         const before = game.state.players.find((p) => p.id === user.id);
@@ -392,6 +397,20 @@ export class Games {
           await tx.query(
             `update heroes set data = data || jsonb_build_object('journal', $3::jsonb) where id::text = $1 and user_id = $2`,
             [me.character.heroId, user.id, JSON.stringify(withJournal(kept, share))],
+          );
+        }
+      }
+      // The hero's development (XP, gold, items) is written only when the game ends (Jacob, 2026-12-21), so nothing
+      // leaks between games played at the same time. Kept when this game took it at least as far as any other (2026-11-26).
+      const finishing = (next.winner || next.ended) && !(game.state.winner || game.state.ended);
+      if (finishing) {
+        for (const p of next.players) {
+          if (!p.character.heroId) continue;
+          const growth = growthOf(p.character, p.inventory);
+          await tx.query(
+            `update heroes set data = data || jsonb_build_object('growth', $3::jsonb)
+              where id::text = $1 and user_id = $2 and coalesce((data->'growth'->>'xp')::numeric, -1) <= $4`,
+            [p.character.heroId, p.id, JSON.stringify(growth), growth.xp],
           );
         }
       }
@@ -409,17 +428,26 @@ export class Games {
           [p.character.heroId, p.id, JSON.stringify(withBadges(kept, gameId, share, this.clock().toISOString()))],
         );
       }
-      // The fixed world (Jacob, 2026-11-28): when a game ends, every hero in it lands in a random territory.
-      if ((next.winner || next.ended) && !(game.state.winner || game.state.ended)) {
-        for (const p of next.players) {
-          if (!p.character.heroId) continue;
-          const [row] = await tx.query<{ world: HeroWorld | string | null }>(
-            `select data->'world' as world from heroes where id::text = $1 and user_id = $2`, [p.character.heroId, p.id]);
-          const kept = typeof row?.world === 'string' ? (JSON.parse(row.world) as HeroWorld) : row?.world ?? undefined;
-          if (!row) continue;
-          const world = landAfterGame(worldOf({ race: p.character.race, id: p.character.heroId, world: kept }), gameId, p.character.heroId);
-          await tx.query(`update heroes set data = data || jsonb_build_object('world', $3::jsonb) where id::text = $1 and user_id = $2`,
-            [p.character.heroId, p.id, JSON.stringify(world)]);
+      // The fixed world (Jacob, 2026-11-28): when a game ends, heroes land in the fixed world. A group that finishes
+      // together (a party) lands in one place; a hero who finishes games within 24 hours lands in the same place each time (2026-12-21).
+      if (finishing) {
+        const at = this.clock().toISOString();
+        for (const group of finishGroups(next)) {
+          const rows: { p: GameState['players'][number]; kept: HeroWorld | undefined }[] = [];
+          for (const id of group.ids) {
+            const p = next.players.find((x) => x.id === id)!;
+            if (!p.character.heroId) continue;
+            const [row] = await tx.query<{ world: HeroWorld | string | null }>(
+              `select data->'world' as world from heroes where id::text = $1 and user_id = $2`, [p.character.heroId, p.id]);
+            if (!row) continue;
+            rows.push({ p, kept: typeof row.world === 'string' ? (JSON.parse(row.world) as HeroWorld) : row.world ?? undefined });
+          }
+          const spot = groupLanding(rows.map((r) => r.kept ? worldOf({ race: r.p.character.race, id: r.p.character.heroId, world: r.kept }) : undefined), gameId, `${gameId}:${group.key}`, at);
+          for (const { p, kept } of rows) {
+            const world = landAfterGame(worldOf({ race: p.character.race, id: p.character.heroId, world: kept }), gameId, p.character.heroId, { spot });
+            await tx.query(`update heroes set data = data || jsonb_build_object('world', $3::jsonb) where id::text = $1 and user_id = $2`,
+              [p.character.heroId, p.id, JSON.stringify(world)]);
+          }
         }
       }
       return { state: next, entries, nextPlayer: (turnPassed || movePassed) && game.mode === 'multi' ? currentPlayer(next).id : null };

@@ -1,5 +1,5 @@
 import { storage } from './storage';
-import { applyWorld, chooseTitle, landAfterGame, worldAttributes, worldOf, type HeroWorld, type WorldAction, validateHero, withBadges, type BadgeShare, withCareer, withGrowth, withJournal, type GameCareer, type Hero, type HeroGrowth, type HeroJournal, type NewHero } from '@hp/engine';
+import { applyWorld, chooseTitle, landAfterGame, groupLanding, finishGroups, type GameState, worldAttributes, worldOf, type HeroWorld, type WorldAction, validateHero, withBadges, type BadgeShare, withCareer, withGrowth, withJournal, type GameCareer, type Hero, type HeroGrowth, type HeroJournal, type NewHero } from '@hp/engine';
 import { api } from './api';
 
 /** Where heroes are kept: on the server for a signed-in player, otherwise on this device. */
@@ -66,15 +66,37 @@ export function spendDevicePurse(heroId: string) {
   write(list);
 }
 
-/** A finished device game drops its hero somewhere in the fixed world, once (the server does this itself). */
-export function landDeviceHero(heroId: string, game: string) {
+/**
+ * A finished device game drops its heroes somewhere in the fixed world, once (the server does this itself).
+ * Heroes who finish in one party land together; a landing less than 24 hours old keeps the hero in the same place (Jacob, 2026-12-21).
+ */
+export function landDeviceGame(g: Pick<GameState, 'seed' | 'players' | 'parties'>) {
   const list = read();
-  const hero = list.find((h) => h.id === heroId);
-  if (!hero) return;
-  const world = landAfterGame(worldOf(hero), game, heroId);
-  if (world === hero.world) return;
-  hero.world = world;
-  write(list);
+  const at = new Date().toISOString();
+  let changed = false;
+  for (const group of finishGroups(g)) {
+    const heroes = group.ids.map((id) => list.find((h) => h.id === g.players.find((p) => p.id === id)?.character.heroId)).filter((h): h is Hero => !!h);
+    if (!heroes.length) continue;
+    const spot = groupLanding(heroes.map((h) => worldOf(h)), g.seed, `${g.seed}:${group.key}`, at);
+    for (const hero of heroes) {
+      const world = landAfterGame(worldOf(hero), g.seed, hero.id, { spot });
+      if (world === hero.world) continue;
+      hero.world = world;
+      changed = true;
+    }
+  }
+  if (changed) write(list);
+}
+
+/** Where the heroes of a finished device game landed, by player id. */
+export function deviceArrivals(g: Pick<GameState, 'seed' | 'players' | 'winner'>): Record<string, { territory: string; location: string }> {
+  const out: Record<string, { territory: string; location: string }> = {};
+  if (!g.winner) return out;
+  for (const p of g.players) {
+    const a = read().find((h) => h.id === p.character.heroId)?.world?.arrival;
+    if (a && a.game === g.seed) out[p.id] = { territory: a.territory, location: a.location };
+  }
+  return out;
 }
 
 /**
