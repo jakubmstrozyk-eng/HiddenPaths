@@ -217,6 +217,7 @@ export function HeroesScreen({ store, mode, onBack, onCreate, onWorld }: { store
   const heroes = mode ? all?.filter((h) => h.mode === mode) ?? null : all;
   const [sure, setSure] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  const [diag, setDiag] = useState<string | null>(null);
   const [reading, setReading] = useState<Hero | null>(null);
   const [cards, setCards] = useState<Hero | null>(null);
   return (
@@ -256,8 +257,10 @@ export function HeroesScreen({ store, mode, onBack, onCreate, onWorld }: { store
           </HeroCard>
         ))}
       </div>
+      {diag && <pre className="muted small" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all', userSelect: 'all' }}>{diag}</pre>}
       <div className="actions">
         <BackArrow onClick={onBack} />
+        <button className="ghost small" onClick={() => api.heroDiagnose().then((d) => setDiag(JSON.stringify(d)), (e) => setDiag((e as Error).message))}>{tx({ pl: 'Diagnostyka', en: 'Diagnostics' })}</button>
       </div>
       <AnimatePresence>
         {cards && <HeroCardsSheet key="cards" hero={cards} onClose={() => setCards(null)} />}
