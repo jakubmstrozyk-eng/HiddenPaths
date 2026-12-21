@@ -315,3 +315,20 @@ export function settleParties(state: GameState) {
 
 /** Is the hero bound to a party (no separate walking)? */
 export const travellingTogether = (state: GameState, id: string) => !!partyOf(state, id);
+
+/**
+ * Who ends a finished game together (Jacob, 2026-12-21): each party's members are one group, every other hero a group
+ * of one. The group's key names its place in the fixed world's draw.
+ */
+export function finishGroups(state: Pick<GameState, 'parties' | 'players'>): { key: string; ids: string[] }[] {
+  const out: { key: string; ids: string[] }[] = [];
+  const taken = new Set<string>();
+  for (const party of state.parties ?? []) {
+    const ids = party.members.filter((id) => state.players.some((p) => p.id === id) && !taken.has(id));
+    if (ids.length < 2) continue;
+    ids.forEach((id) => taken.add(id));
+    out.push({ key: `party:${party.id}`, ids });
+  }
+  for (const p of state.players) if (!taken.has(p.id)) out.push({ key: `solo:${p.id}`, ids: [p.id] });
+  return out;
+}

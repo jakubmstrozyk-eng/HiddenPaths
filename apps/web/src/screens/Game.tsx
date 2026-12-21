@@ -30,6 +30,7 @@ import { HeroSheet, TownSheet, boardGone, questLine, questRewardText, questTown 
 import { SaveDialog } from './Saves';
 import { Tip, type TipId } from '../Tips';
 import { Journey } from '../Journey';
+import { GroupEnding, endingGroup } from '../GroupEnding';
 import { LevelUpBanner } from '../LevelUp';
 import { Icon, type IconName } from '../Icons';
 import { ActionIcon, actionGlyph, type ActionGlyph } from '../ActionIcons';
@@ -169,7 +170,7 @@ function TurnWait({ who, deadline, locale }: { who: string; deadline?: string | 
   );
 }
 
-function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, deadline, canSave = false, worldKey, onWorld, chat, onSay, onAddNakama, nakama = [] }: {
+function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, deadline, canSave = false, worldKey, onWorld, arrivals, chat, onSay, onAddNakama, nakama = [] }: {
   game: GameState;
   /** Other players who are the player's Nakama: seen on the map wherever they are, with their route. */
   nakama?: string[];
@@ -179,6 +180,8 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   onAddNakama?: (id: string) => Promise<void>;
   /** The game's id as the hero's world knows it, for where the ending drops the hero; and the way to its world map. */
   worldKey?: string;
+  /** Where each hero of a finished game landed, by player id (the server's answer, or the device hero's world). */
+  arrivals?: Record<string, { territory: string; location: string }>;
   onWorld?: (heroId: string) => void;
   onChange: (g: GameState) => void;
   onMenu: () => void;
@@ -1292,7 +1295,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               <p className="card-text">{game.config.winMode === 'keys'
                 ? tx({ pl: `Wszystkie chwile Kluczy minęły. Drużyna zdobyła ${keyCount(game).taken} z ${keyCount(game).total}, a do wygranej trzeba było ${keysNeeded(keyCount(game).total)}. Pieczęcie wciąż pękają.`, en: `Every Key's moment has passed. The team won ${keyCount(game).taken} of ${keyCount(game).total}; ${keysNeeded(keyCount(game).total)} were needed. The seals keep breaking.` })
                 : tx({ pl: 'Wszystkie chwile Kluczy minęły i nikt nie zdobył żadnego.', en: "Every Key's moment has passed and nobody won one." })}</p>
-              <GameSummary game={game} me={me} worldKey={worldKey} />
+              <GameSummary game={game} me={me} worldKey={worldKey} arrivals={arrivals} />
               <div className="card-options">
                 <button className="primary" onClick={onNew}>{t('newGameShort')}</button>
                 <button className="ghost" onClick={onMenu}>{t('menu')}</button>
@@ -1309,7 +1312,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               })()}
               <h2>{wonBy(game, me.id) ? t('victory') : `${names[game.winner] ?? game.players.find((p) => p.id === game.winner)?.character.name} ${locale === 'pl' ? 'wygrywa' : 'wins'}`}</h2>
               <p className="card-text">{t(`victory${game.config.winMode[0]!.toUpperCase()}${game.config.winMode.slice(1)}` as UiKey)}</p>
-              <GameSummary game={game} me={me} worldKey={worldKey} />
+              <GameSummary game={game} me={me} worldKey={worldKey} arrivals={arrivals} />
               {wonBy(game, me.id) && <Journey me={me} />}
               <div className="card-options">
                 {onWorld && c.heroId && worldKey && <button className="primary" onClick={() => onWorld(c.heroId!)}>🗺 {tx({ pl: 'Zobacz mapę świata', en: 'See the world map' })}</button>}
@@ -1382,23 +1385,26 @@ function summaryRows(game: GameState, me: PlayerState, pl: boolean): [string, nu
   ];
 }
 
-function GameSummary({ game, me, worldKey }: { game: GameState; me: PlayerState; worldKey?: string }) {
+function GameSummary({ game, me, worldKey, arrivals }: { game: GameState; me: PlayerState; worldKey?: string; arrivals?: Record<string, { territory: string; location: string }> }) {
   const { tx, locale } = useT();
   const pl = locale === 'pl';
   const c = me.character;
   const rows = summaryRows(game, me, pl);
-  const land = worldKey && c.heroId ? landingOf(worldKey, c.heroId) : null;
+  // The place the server (or the device hero's world) says the hero landed; a guess from the game's key only before that arrives.
+  const land = arrivals?.[me.id] ?? (worldKey && c.heroId ? landingOf(worldKey, c.heroId) : null);
   const spot = land ? WORLD_LOCATIONS[land.location] : undefined;
+  const group = endingGroup(game, me.id);
   return (
     <div className="game-summary">
       <ul className="card-lines">
         {rows.map(([k, v]) => <li key={k}>{k}: <b>{v}</b></li>)}
       </ul>
-      {land && spot && (
+      {group && <GroupEnding game={game} group={group} landing={arrivals?.[me.id] ?? null} />}
+      {!group && land && spot && (
         <p className="card-text landing">
           {pl
-            ? `Ciemna materia rozstępuje się i wypuszcza cię na stały ląd. Budzisz się w miejscu: ${spot.name.pl}, w krainie ${RACES[land.territory].name.pl}. Ta kraina zostaje na twojej mapie świata na zawsze.`
-            : `The dark matter parts and lets you out onto firm ground. You wake at ${spot.name.en}, in the land of the ${RACES[land.territory].name.en}. This land stays on your world map for good.`}
+            ? `Ciemna materia rozstępuje się i wypuszcza cię na stały ląd. Budzisz się w miejscu: ${spot.name.pl}, w krainie ${RACES[land.territory as RaceId].name.pl}. Ta kraina zostaje na twojej mapie świata na zawsze.`
+            : `The dark matter parts and lets you out onto firm ground. You wake at ${spot.name.en}, in the land of the ${RACES[land.territory as RaceId].name.en}. This land stays on your world map for good.`}
         </p>
       )}
     </div>

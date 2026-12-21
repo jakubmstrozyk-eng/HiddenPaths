@@ -90,6 +90,8 @@ export interface GameView {
   players: { userId: string; name: string; seat: number; status: string; hero: string; race: string; ready: boolean }[];
   /** Other players in this game who are the player's Nakama: always visible on the map. */
   nakama?: string[];
+  /** Where each hero of a finished game landed in the fixed world. */
+  arrivals?: Record<string, { territory: string; location: string }>;
   /** In-game chat the player wrote or heard (heroes on one fragment). */
   chat?: { id: string; from: string; to: string[]; cell: number; round: number; body: string; at: string }[];
 }

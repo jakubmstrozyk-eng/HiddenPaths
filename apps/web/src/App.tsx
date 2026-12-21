@@ -12,7 +12,7 @@ import { LocaleContext, useT, type UiKey } from './i18n';
 import { SetupScreen } from './screens/Setup';
 import { CreateHeroScreen, HeroPickScreen, HeroesScreen } from './screens/Heroes';
 import { dailySeed } from './streak';
-import { deviceHeroes, landDeviceHero, spendDevicePurse, recordDeviceCareer, serverHeroes } from './heroStore';
+import { deviceHeroes, landDeviceGame, deviceArrivals, spendDevicePurse, recordDeviceCareer, serverHeroes } from './heroStore';
 import { WorldScreen } from './screens/World';
 import { GameScreen } from './screens/Game';
 import { SavesScreen } from './screens/Saves';
@@ -336,13 +336,14 @@ export function App() {
                   game={screen.game}
                   onChange={(g) => {
                     autosave(g);
-                    for (const p of g.players) if (p.character.heroId) recordDeviceCareer(p.character.heroId, g.seed, careerOf(p), growthOf(p.character, p.inventory), journalShare(p), badgeShare(p));
+                    for (const p of g.players) if (p.character.heroId) recordDeviceCareer(p.character.heroId, g.seed, careerOf(p), g.winner || g.ended ? growthOf(p.character, p.inventory) : undefined, journalShare(p), badgeShare(p));
                     // The fixed world: a finished game drops each hero in a random territory (Jacob, 2026-11-28).
-                    if (g.winner) for (const p of g.players) if (p.character.heroId) landDeviceHero(p.character.heroId, g.seed);
+                    if (g.winner) landDeviceGame(g);
                     setScreen({ name: 'game', game: g });
                   }}
                   canSave
                   worldKey={screen.game.seed}
+                  arrivals={deviceArrivals(screen.game)}
                   onWorld={(heroId) => setScreen({ name: 'world', heroId })}
                   onMenu={() => { setHasSave(listSaves().length > 0); setScreen({ name: 'menu' }); }}
                   onNew={() => setScreen({ name: 'setup', multi: false })}
