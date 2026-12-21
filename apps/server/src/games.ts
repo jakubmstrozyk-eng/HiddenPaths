@@ -273,8 +273,8 @@ export class Games {
   }
 
   async list(user: User) {
-    return this.db.query<{ id: string; mode: string; status: string; config: GameConfig; round: number; turn_deadline_at: Date | null; your_turn: boolean; players: number; hero: string; name: string | null; updated_at: Date }>(
-      `select g.id, g.mode, g.status, g.config, g.round, g.turn_deadline_at, g.updated_at, g.name, p.character->>'name' as hero,
+    return this.db.query<{ id: string; mode: string; status: string; config: GameConfig; round: number; turn_deadline_at: Date | null; your_turn: boolean; players: number; hero: string; hero_id: string | null; name: string | null; updated_at: Date }>(
+      `select g.id, g.mode, g.status, g.config, g.round, g.turn_deadline_at, g.updated_at, g.name, p.character->>'name' as hero, p.character->>'heroId' as hero_id,
               (g.status = 'active' and g.state->'turnOrder'->>(g.state->>'turnIndex')::int = p.user_id::text) as your_turn,
               (select count(*)::int from game_players x where x.game_id = g.id) as players
          from games g join game_players p on p.game_id = g.id

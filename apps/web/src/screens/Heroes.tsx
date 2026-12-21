@@ -13,6 +13,7 @@ import {
   dailyGold, dailyXp, dailyConfig, dailyDone,
 } from '@hp/engine';
 import { heroGamesInPlay, HERO_GAMES } from '../saves';
+import { api } from '../api';
 import { DieFace, diceStyle } from '../DiceFace';
 import type { HeroStore } from '../heroStore';
 import { HeroineContext, useT } from '../i18n';
@@ -53,6 +54,8 @@ function useHeroes(store: HeroStore) {
 
 type HeroCardProps = {
   hero: Hero; active?: boolean; onClick?: () => void;
+  /** Open games the hero is in, when the server knows better than this device's saves. */
+  inPlay?: number;
   /** The tile on the pick screen before a game: name, race, profession and the level bar only (Jacob, 2026-11-30). */
   compact?: boolean;
   children?: React.ReactNode;
@@ -63,9 +66,9 @@ export function HeroCard(props: HeroCardProps) {
   return <HeroineContext.Provider value={isFemale(props.hero.look)}><HeroCardBody {...props} /></HeroineContext.Provider>;
 }
 
-function HeroCardBody({ hero, active, onClick, compact, children }: HeroCardProps) {
+function HeroCardBody({ hero, active, onClick, compact, children, inPlay: known }: HeroCardProps) {
   const { t, tx } = useT();
-  const inPlay = heroGamesInPlay(hero.id);
+  const inPlay = known ?? heroGamesInPlay(hero.id);
   return (
     <div className={`hero-card ${compact ? 'compact' : ''} ${active ? 'active' : ''} ${onClick ? 'pickable' : ''}`} onClick={onClick} role={onClick ? 'button' : undefined} aria-pressed={onClick ? !!active : undefined}>
       <div className="hero-card-avatar"><HeroArt race={hero.race} profession={hero.profession} look={hero.look} size={compact ? 52 : 108} gear={hero.growth?.equipment ? gearOfEquipment({ ...hero.growth.equipment, weapon: professionWeapon(hero.profession, hero.growth.equipment.weapon) }) : undefined} />
@@ -303,7 +306,19 @@ export function HeroPickScreen({ store, multiplayer, size, heroId, daily = false
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Only a hero's 3-games limit holds it back, and only from starting: it stays on the list (Jacob, 2026-12-05).
-  const full = !!hero && !multiplayer && heroGamesInPlay(hero.id) >= HERO_GAMES;
+  // Online, a hero's open games live on the server: a hero in fewer than 3 of them can always start or join another.
+  const [serverOpen, setServerOpen] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (!multiplayer) return;
+    let alive = true;
+    api.games().then(({ games }) => {
+      const n: Record<string, number> = {};
+      for (const g of games) if (g.hero_id && (g.status === 'lobby' || g.status === 'active')) n[g.hero_id] = (n[g.hero_id] ?? 0) + 1;
+      if (alive) setServerOpen(n);
+    }, () => {});
+    return () => { alive = false; };
+  }, [multiplayer]);
+  const full = !!hero && (multiplayer ? (serverOpen[hero.id] ?? 0) >= HERO_GAMES : heroGamesInPlay(hero.id) >= HERO_GAMES);
 
   const toggleMission = (id: string) => {
     if (missions.includes(id)) setMissions(missions.filter((m) => m !== id));
@@ -337,7 +352,7 @@ export function HeroPickScreen({ store, multiplayer, size, heroId, daily = false
       <div className="hero-list">
         {fitting.map((h) => (
           <div key={h.id} className={daily && dailyDone(h.career, seed) ? 'daily-done' : undefined}>
-            <HeroCard hero={h} compact active={hero?.id === h.id} onClick={() => setPicked(h.id)} />
+            <HeroCard hero={h} compact active={hero?.id === h.id} onClick={() => setPicked(h.id)} inPlay={multiplayer ? serverOpen[h.id] ?? 0 : undefined} />
             {daily && dailyDone(h.career, seed) && <p className="muted small">✓ {locale === 'pl' ? 'Dzisiejsza Gra dnia ukończona' : "Today's Daily Game finished"}</p>}
           </div>
         ))}

@@ -368,6 +368,17 @@ describe('heroes', () => {
     expect(sneaky.json().hero.career).toBeUndefined();
   });
 
+  it('a multiplayer hero already in one or two servers can still found or join another', async () => {
+    const s = await signIn('multislots@x.io');
+    const id = (await app.inject({ method: 'POST', url: '/api/heroes', headers: as(s), payload: { hero: newHero('multi', 'Bo') } })).json().hero.id;
+    for (let i = 0; i < MAX_OPEN_GAMES; i++) {
+      const g = await app.inject({ method: 'POST', url: '/api/games', headers: as(s), payload: { config: multi, heroId: id, missions: ['hunter'], maxPlayers: 2 } });
+      expect(g.statusCode).toBe(201);
+    }
+    const over = await app.inject({ method: 'POST', url: '/api/games', headers: as(s), payload: { config: multi, heroId: id, missions: ['hunter'], maxPlayers: 2 } });
+    expect(over.statusCode).toBe(409);
+  });
+
   it('a single-player hero cannot play multiplayer, and the other way round', async () => {
     const s = await signIn('modes@x.io');
     const soloHero = (await app.inject({ method: 'POST', url: '/api/heroes', headers: as(s), payload: { hero: newHero('solo') } })).json().hero.id;
