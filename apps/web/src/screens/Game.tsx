@@ -699,6 +699,8 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   const terrainActs = actions.flatMap((a) => (a.type === 'terrain' ? [a.action] : []));
   const inTown = !!here && (here.terrain === 'inn' || here.terrain === 'village' || here.terrain === 'city');
   const quiet = myTurn && !me.pendingEvent && !me.combat && !game.winner;
+  // The hero sheet can be opened while waiting for one's turn in multiplayer (Jacob, 2026-12-21); its actions stay gated by legalActions.
+  const calm = !me.pendingEvent && !me.combat && !game.winner;
   // Round banner (Jacob, 2026-12-06): a new round is easy to miss on a phone, so its number flashes briefly on the map.
   // It waits until nothing is open over the map, then shows for ~4.4s and never takes taps.
   const seenRound = useRef(game.round);
@@ -793,7 +795,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   // of the screen whatever the page does (Jacob, 2026-12-04).
   const nav = (
     <nav className="game-nav" aria-label={tx({ pl: 'Bohater', en: 'Hero' })}>
-      <button className={`ghost with-icon ${c.unspentPoints > 0 ? 'badge' : ''}`} disabled={!quiet} onClick={openHero} aria-label={bagNews.fresh.size ? tx({ pl: 'Bohater: coś nowego w plecaku', en: 'Hero: something new in the bag' }) : undefined}><span className={`icon-dot ${bagNews.fresh.size ? 'new-dot' : ''}`}><Icon name="xp" /></span><span>{t('heroSheet')}</span></button>
+      <button className={`ghost with-icon ${c.unspentPoints > 0 ? 'badge' : ''}`} disabled={!calm} onClick={openHero} aria-label={bagNews.fresh.size ? tx({ pl: 'Bohater: coś nowego w plecaku', en: 'Hero: something new in the bag' }) : undefined}><span className={`icon-dot ${bagNews.fresh.size ? 'new-dot' : ''}`}><Icon name="xp" /></span><span>{t('heroSheet')}</span></button>
       {me.journal && <JournalNav me={me} onOpen={() => (canWriteJournal(me) ? setCampfire({ leaving: false }) : setSheet('journal'))} />}
       {canSave && <button className="ghost with-icon nav-save" onClick={() => setSheet('save')}><Icon name="save" /><span>{tx({ pl: 'Zapisz grę', en: 'Save game' })}</span></button>}
     </nav>
@@ -1244,7 +1246,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
         )}
         {sheet === 'town' && quiet&& !story && <TownSheet key="town" game={game} me={me} act={act} start={townStart} onClose={() => { setSheet(null); setTownStart(undefined); }} />}
         {sheet === 'save' && <SaveDialog key="save" game={game} onClose={() => setSheet(null)} />}
-        {sheet === 'hero' && quiet&& !story && <HeroSheet key="hero" game={game} me={me} act={act} fresh={bagFresh} onClose={() => setSheet(null)} onAim={(item) => { setAim(item); setSheet(null); }} />}
+        {sheet === 'hero' && calm && !story && <HeroSheet key="hero" game={game} me={me} act={act} fresh={bagFresh} onClose={() => setSheet(null)} onAim={(item) => { setAim(item); setSheet(null); }} />}
         {sheet === 'journal' && me.journal && (
           <JournalBook
             key="journal"
