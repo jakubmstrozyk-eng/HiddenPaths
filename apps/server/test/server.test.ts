@@ -379,6 +379,16 @@ describe('heroes', () => {
     expect(over.statusCode).toBe(409);
   });
 
+  it('a hero playing an open game is put back on the roster if it is missing', async () => {
+    const s = await signIn('restore@x.io');
+    const g = await app.inject({ method: 'POST', url: '/api/games', headers: as(s), payload: { config: multi, character: { ...hero('Archi') }, maxPlayers: 2 } });
+    expect(g.statusCode).toBe(201);
+    const list = (await app.inject({ method: 'GET', url: '/api/heroes', headers: as(s) })).json().heroes;
+    expect(list.map((h: { name: string; mode: string }) => [h.name, h.mode])).toEqual([['Archi', 'multi']]);
+    const again = (await app.inject({ method: 'GET', url: '/api/heroes', headers: as(s) })).json().heroes;
+    expect(again).toHaveLength(1);
+  });
+
   it('a single-player hero cannot play multiplayer, and the other way round', async () => {
     const s = await signIn('modes@x.io');
     const soloHero = (await app.inject({ method: 'POST', url: '/api/heroes', headers: as(s), payload: { hero: newHero('solo') } })).json().hero.id;

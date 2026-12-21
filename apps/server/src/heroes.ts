@@ -11,7 +11,39 @@ export const MAX_HEROES = 24;
 export class Heroes {
   constructor(private db: Db, private clock: () => Date) {}
 
+  /**
+   * A hero that plays an open game must be on its player's roster. If one is missing (deleted, or a game started
+   * with a character that never became a hero), it is put back from the game's own copy, with the same id when it had one.
+   */
+  private async restoreGameHeroes(user: User): Promise<void> {
+    const rows = await this.db.query<{ mode: string; character: CharacterInput }>(
+      `select g.mode, p.character from game_players p join games g on g.id = p.game_id
+        where p.user_id = $1 and p.status <> 'left' and g.status in ('lobby', 'active') order by g.created_at`, [user.id]);
+    if (!rows.length) return;
+    const have = await this.db.query<{ id: string; name: string }>(`select id::text as id, data->>'name' as name from heroes where user_id = $1`, [user.id]);
+    const ids = new Set(have.map((h) => h.id));
+    const names = new Set(have.map((h) => h.name));
+    let count = have.length;
+    for (const { mode, character: c } of rows) {
+      if (count >= MAX_HEROES) break;
+      const id = c.heroId && /^[0-9a-f-]{36}$/i.test(c.heroId) ? c.heroId : undefined;
+      if (id ? ids.has(id) : names.has(c.name)) continue;
+      let hero: NewHero;
+      try {
+        hero = validateHero({ mode: mode === 'multi' ? 'multi' : 'solo', name: c.name, race: c.race, profession: c.profession, bonus: c.bonus, look: c.look, dice: c.dice } as NewHero);
+      } catch {
+        continue;
+      }
+      const data = { ...hero, ...(c.growth ? { growth: c.growth } : {}), ...(c.journal ? { journal: c.journal } : {}), ...(c.badges ? { badges: c.badges } : {}) };
+      await this.db.query(`insert into heroes (id, user_id, data, created_at) values ($1, $2, $3, $4)`, [id ?? randomUUID(), user.id, JSON.stringify(data), this.clock()]);
+      if (id) ids.add(id);
+      names.add(c.name);
+      count++;
+    }
+  }
+
   async list(user: User): Promise<Hero[]> {
+    await this.restoreGameHeroes(user);
     const rows = await this.db.query<{ id: string; data: NewHero; created_at: Date }>(
       `select id, data, created_at from heroes where user_id = $1 order by created_at`, [user.id]);
     return rows.map((r) => ({ ...(typeof r.data === 'string' ? JSON.parse(r.data) : r.data), id: r.id, createdAt: new Date(r.created_at).toISOString() }));
