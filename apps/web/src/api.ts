@@ -71,6 +71,8 @@ export interface GameSummary {
   players: number;
   /** Name of the hero the player uses in this game. */
   hero?: string;
+  /** Id of that hero, to count how many open games it is in. */
+  hero_id?: string | null;
   name?: string | null;
 }
 
