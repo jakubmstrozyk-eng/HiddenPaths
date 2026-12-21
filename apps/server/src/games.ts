@@ -383,7 +383,7 @@ export class Games {
       const me = next.players.find((p) => p.id === user.id);
       if (me?.character.heroId) {
         await tx.query(
-          `update heroes set data = data || jsonb_build_object('career', coalesce(data->'career', '{}'::jsonb) || jsonb_build_object($3::text, $4::jsonb))
+          `update heroes set data = data || jsonb_build_object('career', coalesce(data->'career', '{}'::jsonb) || jsonb_build_object($3::text, $4::text::jsonb))
             where id::text = $1 and user_id = $2`,
           [me.character.heroId, user.id, gameId, JSON.stringify(careerOf(me))],
         );
@@ -395,7 +395,7 @@ export class Games {
             `select data->'journal' as journal from heroes where id::text = $1 and user_id = $2`, [me.character.heroId, user.id]);
           const kept = typeof row?.journal === 'string' ? (JSON.parse(row.journal) as HeroJournal) : row?.journal ?? undefined;
           await tx.query(
-            `update heroes set data = data || jsonb_build_object('journal', $3::jsonb) where id::text = $1 and user_id = $2`,
+            `update heroes set data = data || jsonb_build_object('journal', $3::text::jsonb) where id::text = $1 and user_id = $2`,
             [me.character.heroId, user.id, JSON.stringify(withJournal(kept, share))],
           );
         }
@@ -414,7 +414,7 @@ export class Games {
           const kept = typeof row.growth === 'string' ? (JSON.parse(row.growth) as HeroGrowth) : row.growth ?? undefined;
           const end = growthOf(p.character, p.inventory);
           const merged = p.startGrowth ? addGameGrowth(kept, p.startGrowth, end) : withGrowth(kept, end);
-          await tx.query(`update heroes set data = data || jsonb_build_object('growth', $3::jsonb) where id::text = $1 and user_id = $2`,
+          await tx.query(`update heroes set data = data || jsonb_build_object('growth', $3::text::jsonb) where id::text = $1 and user_id = $2`,
             [p.character.heroId, p.id, JSON.stringify(merged)]);
         }
       }
@@ -428,7 +428,7 @@ export class Games {
           `select data->'badges' as badges from heroes where id::text = $1 and user_id = $2`, [p.character.heroId, p.id]);
         const kept = typeof row?.badges === 'string' ? (JSON.parse(row.badges) as HeroBadges) : row?.badges ?? undefined;
         await tx.query(
-          `update heroes set data = data || jsonb_build_object('badges', $3::jsonb) where id::text = $1 and user_id = $2`,
+          `update heroes set data = data || jsonb_build_object('badges', $3::text::jsonb) where id::text = $1 and user_id = $2`,
           [p.character.heroId, p.id, JSON.stringify(withBadges(kept, gameId, share, this.clock().toISOString()))],
         );
       }
@@ -449,7 +449,7 @@ export class Games {
           const spot = groupLanding(rows.map((r) => r.kept ? worldOf({ race: r.p.character.race, id: r.p.character.heroId, world: r.kept }) : undefined), gameId, `${gameId}:${group.key}`, at);
           for (const { p, kept } of rows) {
             const world = landAfterGame(worldOf({ race: p.character.race, id: p.character.heroId, world: kept }), gameId, p.character.heroId, { spot });
-            await tx.query(`update heroes set data = data || jsonb_build_object('world', $3::jsonb) where id::text = $1 and user_id = $2`,
+            await tx.query(`update heroes set data = data || jsonb_build_object('world', $3::text::jsonb) where id::text = $1 and user_id = $2`,
               [p.character.heroId, p.id, JSON.stringify(world)]);
           }
         }

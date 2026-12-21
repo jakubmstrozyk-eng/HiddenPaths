@@ -116,6 +116,13 @@ create table if not exists rewards (
   primary key (game_id, user_id, round)
 );
 alter table users add column if not exists nakama_code text unique;
+update heroes set data = (data #>> '{}')::jsonb where jsonb_typeof(data) = 'string';
+update heroes h set data = (h.data->>0)::jsonb || coalesce((select jsonb_object_agg(kv.key, kv.value order by e.ord) from jsonb_array_elements(h.data) with ordinality as e(el, ord), jsonb_each(case when jsonb_typeof(e.el) = 'object' then e.el else '{}'::jsonb end) as kv where e.ord > 1), '{}'::jsonb) where jsonb_typeof(h.data) = 'array' and jsonb_typeof(h.data->0) = 'string';
+update heroes set data = jsonb_set(data, '{growth}', (data->>'growth')::jsonb) where jsonb_typeof(data) = 'object' and jsonb_typeof(data->'growth') = 'string';
+update heroes set data = jsonb_set(data, '{journal}', (data->>'journal')::jsonb) where jsonb_typeof(data) = 'object' and jsonb_typeof(data->'journal') = 'string';
+update heroes set data = jsonb_set(data, '{badges}', (data->>'badges')::jsonb) where jsonb_typeof(data) = 'object' and jsonb_typeof(data->'badges') = 'string';
+update heroes set data = jsonb_set(data, '{world}', (data->>'world')::jsonb) where jsonb_typeof(data) = 'object' and jsonb_typeof(data->'world') = 'string';
+update heroes set data = jsonb_set(data, '{career}', (data->>'career')::jsonb) where jsonb_typeof(data) = 'object' and jsonb_typeof(data->'career') = 'string';
 alter table users add column if not exists last_seen_at timestamptz;
 create table if not exists nakama (
   a uuid not null references users(id) on delete cascade,

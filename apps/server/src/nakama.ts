@@ -1,4 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
+import { heroData } from './herodata';
 import type { Mailer, User } from './auth';
 import type { Db } from './db';
 import { ApiError } from './games';
@@ -163,7 +164,7 @@ export class Nakama {
         lastSeen: seen?.toISOString() ?? null,
         active: !!seen && now - seen.getTime() <= ACTIVE_MINUTES * MINUTE,
         heroes: heroes.filter((h) => h.user_id === l.other).map((h) => {
-          const d = json<{ name: string; race: string; profession: string; mode: string; growth?: { level: number } }>(h.data as string);
+          const d = heroData(h.data) as { name: string; race: string; profession: string; mode: string; growth?: { level: number } };
           return { name: d.name, level: d.growth?.level ?? 1, race: d.race, profession: d.profession, mode: d.mode };
         }),
         games: games.find((g) => g.user_id === l.other)?.n ?? 0,
