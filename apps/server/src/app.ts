@@ -114,6 +114,7 @@ export async function buildApp(opts: AppOptions) {
   });
 
   // Heroes, kept apart from games.
+  app.get('/api/heroes/diagnose', async (req) => heroes.diagnose(signedIn(req)));
   app.get('/api/heroes', async (req) => ({ heroes: await heroes.list(signedIn(req)) }));
   app.post<{ Body: { hero: NewHero } }>('/api/heroes', async (req, reply) => reply.code(201).send({ hero: await heroes.create(signedIn(req), req.body?.hero) }));
   app.delete<{ Params: { id: string } }>('/api/heroes/:id', async (req) => {

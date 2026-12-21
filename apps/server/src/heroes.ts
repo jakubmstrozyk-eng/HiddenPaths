@@ -42,6 +42,15 @@ export class Heroes {
     }
   }
 
+  /** For finding out why a hero is missing: the signed-in player's own roster beside the heroes of their open games. */
+  async diagnose(user: User) {
+    const roster = await this.db.query<{ id: string; name: string; mode: string | null }>(`select id::text as id, data->>'name' as name, data->>'mode' as mode from heroes where user_id = $1`, [user.id]);
+    const games = await this.db.query<{ game: string; mode: string; status: string; player: string; hero_id: string | null; name: string }>(
+      `select g.id::text as game, g.mode, g.status, p.status as player, p.character->>'heroId' as hero_id, p.character->>'name' as name
+         from game_players p join games g on g.id = p.game_id where p.user_id = $1 order by g.created_at desc limit 20`, [user.id]);
+    return { roster, games };
+  }
+
   async list(user: User): Promise<Hero[]> {
     await this.restoreGameHeroes(user);
     const rows = await this.db.query<{ id: string; data: NewHero; created_at: Date }>(
