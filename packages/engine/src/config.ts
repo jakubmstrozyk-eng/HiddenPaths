@@ -12,8 +12,12 @@ export const WIN_MODES = ['stone', 'exploration', 'beast', 'caravan', 'shards', 
  */
 export const MULTI_ONLY_MODES = ['keys', 'keyHunt'] as const;
 export type WinMode = (typeof WIN_MODES)[number] | (typeof MULTI_ONLY_MODES)[number];
-/** Exploration does not fit a game of several heroes (Jacob, 2026-12-12). */
-export const MULTI_MODES: readonly WinMode[] = ['keys', 'keyHunt', 'stone', 'escape', 'caravan', 'beast', 'shards', 'contracts', 'dungeon'];
+/**
+ * Exploration does not fit a game of several heroes (Jacob, 2026-12-12), nor does the caravan escort
+ * (Jacob, 2026-12-21: no driver to share). 'keyHunt' stays valid, but the setup screen offers it as a
+ * variant of 'keys' (together or a race), not as a mode of its own.
+ */
+export const MULTI_MODES: readonly WinMode[] = ['keys', 'keyHunt', 'stone', 'escape', 'beast', 'shards', 'contracts', 'dungeon'];
 /** Can this mode be played alone, or with others? */
 export const modeAllowed = (mode: string, multiplayer: boolean): mode is WinMode =>
   multiplayer ? (MULTI_MODES as readonly string[]).includes(mode) : (WIN_MODES as readonly string[]).includes(mode);
