@@ -66,6 +66,11 @@ export class Heroes {
   }
 
   async remove(user: User, id: string): Promise<void> {
+    // A hero in an open game cannot be deleted from under it.
+    const [busy] = await this.db.query<{ n: number }>(
+      `select count(*)::int as n from game_players p join games g on g.id = p.game_id
+        where p.user_id = $1 and p.character->>'heroId' = $2 and p.status <> 'left' and g.status in ('lobby', 'active')`, [user.id, id]);
+    if ((busy?.n ?? 0) > 0) throw new ApiError(409, 'hero.inGame', 'This hero is in an open game. Finish or leave it first.');
     await this.db.query(`delete from heroes where id = $1 and user_id = $2`, [id, user.id]);
   }
 

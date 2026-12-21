@@ -387,6 +387,13 @@ describe('heroes', () => {
     expect(list.map((h: { name: string; mode: string }) => [h.name, h.mode])).toEqual([['Archi', 'multi']]);
     const again = (await app.inject({ method: 'GET', url: '/api/heroes', headers: as(s) })).json().heroes;
     expect(again).toHaveLength(1);
+  it('a hero in an open game cannot be deleted', async () => {
+    const s = await signIn('del@x.io');
+    const id = (await app.inject({ method: 'POST', url: '/api/heroes', headers: as(s), payload: { hero: newHero('multi', 'Bo') } })).json().hero.id;
+    const g = await app.inject({ method: 'POST', url: '/api/games', headers: as(s), payload: { config: multi, heroId: id, missions: ['hunter'], maxPlayers: 2 } });
+    expect((await app.inject({ method: 'DELETE', url: `/api/heroes/${id}`, headers: as(s) })).statusCode).toBe(409);
+    await app.inject({ method: 'DELETE', url: `/api/games/${g.json().id}`, headers: as(s) });
+    expect((await app.inject({ method: 'DELETE', url: `/api/heroes/${id}`, headers: as(s) })).statusCode).toBe(200);
   });
 
   it('a single-player hero cannot play multiplayer, and the other way round', async () => {

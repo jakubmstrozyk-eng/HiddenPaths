@@ -216,6 +216,7 @@ export function HeroesScreen({ store, mode, onBack, onCreate, onWorld }: { store
   const { heroes: all, error, reload } = useHeroes(store);
   const heroes = mode ? all?.filter((h) => h.mode === mode) ?? null : all;
   const [sure, setSure] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const [reading, setReading] = useState<Hero | null>(null);
   const [cards, setCards] = useState<Hero | null>(null);
   return (
@@ -223,6 +224,7 @@ export function HeroesScreen({ store, mode, onBack, onCreate, onWorld }: { store
       <h2>{t('heroes')}</h2>
       <p className="muted">{t('heroModeNote')}</p>
       {error && <p className="error">{error}</p>}
+      {removeError && <p className="error">{removeError}</p>}
       {heroes && !heroes.length && <p>{t('noHeroes')}</p>}
       <div className="hero-list">
         <button className="hero-card hero-new" onClick={onCreate}>
@@ -240,7 +242,11 @@ export function HeroesScreen({ store, mode, onBack, onCreate, onWorld }: { store
               aria-label={t('deleteHero')} title={t('deleteHero')}
               onClick={async () => {
                 if (sure !== h.id) return setSure(h.id);
-                await store.remove(h.id);
+                try {
+                  await store.remove(h.id);
+                } catch (e) {
+                  setRemoveError((e as Error).message);
+                }
                 setSure(null);
                 reload();
               }}
