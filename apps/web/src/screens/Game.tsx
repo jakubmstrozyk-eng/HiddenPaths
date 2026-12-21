@@ -1,6 +1,7 @@
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MeetingPanel, type ChatLine } from '../Meeting';
 import { PartyPanel } from '../PartyPanel';
+import { MeetGreeting, greetedBefore, markGreeted } from '../MeetGreeting';
 import { FloatingChat } from '../FloatingChat';
 import { gearOfEquipment } from '../heroGear';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -704,6 +705,37 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     if (game.round > seenRound.current) setRoundDue(game.round);
     seenRound.current = game.round;
   }, [game.round]);
+  // The result of the party's card, for the heroes who did not hold it: what the holder chose and what it brought (Jacob, 2026-12-21).
+  const report = me.eventReport;
+  const reportKey = `hp-report:${game.seed}:${me.id}`;
+  const [reportSeen, setReportSeen] = useState(() => { try { return Number(localStorage.getItem(reportKey) ?? -1); } catch { return -1; } });
+  const showReport = report && report.id > reportSeen && !discovery && !dice && !story && !storyHold && !me.pendingEvent && !me.combat && !onTheWay ? report : null;
+  const closeReport = () => {
+    if (!report) return;
+    try { localStorage.setItem(reportKey, String(report.id)); } catch { /* storage may be blocked */ }
+    setReportSeen(report.id);
+  };
+  const reportLines = useMemo(() => {
+    if (!showReport) return [];
+    const by = names[showReport.by] ?? game.players.find((p) => p.id === showReport.by)?.character.name ?? '';
+    const pick = showReport.option !== undefined ? EVENT_BY_ID[showReport.card]?.steps[showReport.step ?? 'start']?.options[showReport.option]?.label : undefined;
+    const lines = [pick ? tx({ pl: `${by} wybiera: ${tx(pick)}`, en: `${by} chooses: ${tx(pick)}` }) : tx({ pl: `${by} rozstrzyga kartę za całą grupę.`, en: `${by} decides the card for the whole group.` })];
+    for (const e of showReport.entries) {
+      if (e.type === 'eventChoice' || e.type === 'eventEnded' || e.type === 'eventDrawn') continue;
+      const said = e.type === 'check' ? checkLines(e, T) : [describe(e, T)];
+      const who = 'player' in e && e.player === me.id ? tx({ pl: 'Ty', en: 'You' }) : by;
+      for (const l of said) if (l) lines.push(`${who}: ${l}`);
+    }
+    return lines;
+  }, [showReport, names, game.players, tx, T, me.id]);
+  // The first meeting with another hero on a fragment: their figure and name once, after the fragment's own reveal.
+  const [greet, setGreet] = useState<string | null>(null);
+  useEffect(() => {
+    if (!game.config.multiplayer || greet || discovery || dice || story || storyHold || onTheWay || outside || delving || me.pendingEvent || me.combat) return;
+    const known = greetedBefore(game.seed, me.id);
+    const next = game.players.find((p) => p.id !== me.id && p.position === me.position && !p.delve && p.character.vitality > 0 && !known.includes(p.id));
+    if (next) { markGreeted(game.seed, me.id, [next.id]); setGreet(next.id); }
+  }, [game.config.multiplayer, game.seed, game.players, greet, discovery, dice, story, storyHold, onTheWay, outside, delving, me.id, me.position, me.pendingEvent, me.combat]);
   const mapFree = !storyHold && !me.pendingEvent && !me.combat && !game.winner && !story && !dice && !discovery && !sheet && !settleDue && !showDungeon && !campfire && !campAsk;
   useEffect(() => {
     if (roundDue !== null && mapFree) { setRoundShown(roundDue); setRoundDue(null); }
@@ -1310,6 +1342,8 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             onBack={() => setMealAsk(null)}
           />
         )}
+        {showReport && !greet && <StoryPanel key={`report-${showReport.id}`} title={EVENT_BY_ID[showReport.card] ? tx(EVENT_BY_ID[showReport.card]!.title) : ''} lines={reportLines} onClose={closeReport} />}
+        {greet && !discovery && game.players.find((p) => p.id === greet) && <MeetGreeting key={`greet-${greet}`} other={game.players.find((p) => p.id === greet)!} name={names[greet] ?? game.players.find((p) => p.id === greet)!.character.name} onDone={() => setGreet(null)} />}
         {discovery && !onTheWay && <Discovery key={`disc-${game.version}`} terrain={discovery.terrain} xp={discovery.xp} speed={discovery.speed} onDone={endDiscovery} />}
         {dice && !discovery && <DiceTray key={`dice-${game.version}`} rolls={dice.rolls} heading={dice.heading} base={c.attributes} parts={dice.parts} round={dice.round} dice={c.dice} onDone={diceDone} />}
       </AnimatePresence>

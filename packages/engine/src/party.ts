@@ -16,7 +16,7 @@
 import { EngineError } from './errors';
 import { openNeighbours } from './modes';
 import { gainXp, log } from './progress';
-import { OUTSIDE, type GameState, type PlayerState } from './state';
+import { OUTSIDE, type GameState, type LogEntry, type PlayerState } from './state';
 import { together } from './meeting';
 
 export interface PartyPlan {
@@ -48,6 +48,8 @@ export interface Party {
   card?: { card: number; step: string };
   /** The hero deciding the party's card now; their choices count for everyone. */
   holder?: string;
+  /** The log position when the holder took the card: what happened since is the card's result. */
+  since?: number;
 }
 
 /** Counter-proposals allowed after the leader's direction; then the last proposal stands for a plain yes or leaving. */
@@ -235,6 +237,25 @@ export function claimCard(state: GameState, player: PlayerState) {
   player.pendingEvent = party.card;
   party.card = undefined;
   party.holder = player.id;
+  party.since = state.logSeq;
+}
+
+/**
+ * The card is over: every other hero of the party gets a report of what the holder chose and what came of it
+ * (their own gains and losses, and what the holder did), to read when their screen opens (Jacob, 2026-12-21).
+ */
+export function reportCard(state: GameState, party: Party, chooser: PlayerState, card: number) {
+  const since = party.since ?? state.logSeq;
+  party.since = undefined;
+  const made = Math.max(0, Math.min(state.log.length, state.logSeq - since));
+  const fresh = made ? state.log.slice(state.log.length - made) : [];
+  const pick = fresh.find((e): e is Extract<LogEntry, { type: 'eventChoice' }> => e.type === 'eventChoice' && e.player === chooser.id);
+  for (const id of party.members) {
+    const other = hero(state, id);
+    if (!other || other === chooser) continue;
+    const entries = fresh.filter((e) => e.type !== 'party' && e.type !== 'roll' && 'player' in e && (e.player === chooser.id || e.player === id));
+    other.eventReport = { id: state.logSeq, card, by: chooser.id, ...(pick ? { option: pick.option, step: pick.step } : {}), entries: structuredClone(entries) };
+  }
 }
 
 /** The hero holding the party's card, if this hero is the one. */

@@ -124,6 +124,20 @@ describe('travelling together (Jacob, 2026-12-21)', () => {
     expect(b.character.vitality).toBe(bVit - 4);
     expect(b.inventory.items).not.toContain('dagger');
   });
+
+  it('when the card ends, the other heroes get a report of what the holder chose', () => {
+    let g = formed();
+    const party = partyOf(g, 'a')!;
+    const holder = currentPlayer(g);
+    party.card = { card: 800, step: 'start' };
+    const who = holder;
+    const other = g.players.find((p) => p.id !== who.id)!;
+    g = applyAction(g, who.id, legalActions(g, who.id).find((a) => a.type === 'event')!);
+    const report = g.players.find((p) => p.id === other.id)!.eventReport;
+    expect(report?.by).toBe(who.id);
+    expect(report?.card).toBe(800);
+    expect(g.players.find((p) => p.id === who.id)!.eventReport).toBeUndefined();
+  });
 });
 
 describe('a shared journey starts as one party', () => {

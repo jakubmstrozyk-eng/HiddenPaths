@@ -24,7 +24,7 @@ import type { GameMap } from './mapgen';
 import { coverForgotten, deplete, renewForRebirth, DEPLETING_ACTIONS } from './tiles';
 import { availableTerrainActions, clearRetry, effectBonus, heroTest, isWater, runTerrainAction } from './terrain';
 import { ENDS_ROUND, startSpeed } from './cardsHigh';
-import { PARTY_COUNTERS, answerInvite, claimCard, holdsCard, invitable, invite as partyInvite, invitedBy, leave as leaveParty, partyOf, partyRoutes, passTurn as partyPassTurn, planFor, propose as partyPropose, proposeTogether, releaseCard, settleParties, shareOutcome, snapshot as partySnapshot, vote as partyVote, type Party } from './party';
+import { PARTY_COUNTERS, answerInvite, claimCard, holdsCard, invitable, invite as partyInvite, invitedBy, leave as leaveParty, partyOf, partyRoutes, passTurn as partyPassTurn, planFor, propose as partyPropose, proposeTogether, releaseCard, reportCard, settleParties, shareOutcome, snapshot as partySnapshot, vote as partyVote, type Party } from './party';
 import { answerOffer, companionsHere, makeOffer, noteMeetings, offersFor, together } from './meeting';
 import { shareQuest, bountyAt, canTakeQuest, dropQuest, handInQuest, offeredQuests, pinBoard, progressQuests, questsToHandIn, takeQuest } from './quests';
 import {
@@ -810,8 +810,11 @@ function sharedChoice(state: GameState, player: PlayerState, run: () => void, pa
   const party = holdsCard(state, player);
   if (!party) return run();
   const before = partySnapshot(player);
+  const card = player.pendingEvent?.card ?? 0;
   run();
   shareOutcome(state, party, player, before, paid);
+  // The card is over: the others read what the holder chose and what came of it.
+  if (!player.pendingEvent && !player.combat) reportCard(state, party, player, card);
   for (const id of party.members) {
     const m = state.players.find((p) => p.id === id);
     if (m && m !== player && m.character.vitality <= 0) respawn(state, m);
