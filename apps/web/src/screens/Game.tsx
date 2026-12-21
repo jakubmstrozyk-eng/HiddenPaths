@@ -1,5 +1,6 @@
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MeetingPanel, type ChatLine } from '../Meeting';
+import { PartyPanel } from '../PartyPanel';
 import { FloatingChat } from '../FloatingChat';
 import { gearOfEquipment } from '../heroGear';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -208,7 +209,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   const [picker, setPicker] = useState<string | null>(null);
   const moves = new Map<number, Action>(aim
     ? actions.flatMap((a) => (a.type === 'scroll' && a.item === aim && a.to !== undefined ? [[a.to, a] as const] : []))
-    : actions.flatMap((a) => (a.type === 'move' ? [[a.to, a] as const] : [])));
+    : actions.flatMap((a) => (a.type === 'move' || a.type === 'partyMove' ? [[a.to, a] as [number, Action]] : a.type === 'partyVote' && !a.yes && a.to !== undefined ? [[a.to, a] as [number, Action]] : [])));
   const outside = isOutside(me);
   // The board leaves a margin of about one fragment on each side for the starting places outside the map.
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -225,6 +226,12 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   const boardWidth = Math.max(160, Math.min(room.w * width / (width + rim), room.h * width / (height + rim), 1100));
   const [gate, setGate] = useState<Side>(HOME_SIDE[c.race]);
   const enterable = new Set(actions.flatMap((a) => (a.type === 'enter' ? [a.side] : [])));
+  // A party outside the map proposes the side to enter from; the others vote on it (Jacob, 2026-12-21).
+  const partySides = new Map<Side, Action>();
+  for (const a of actions) {
+    const to = a.type === 'partyMove' ? a.to : a.type === 'partyVote' && !a.yes ? a.to : undefined;
+    if (to !== undefined) for (const side of SIDES) if (entryCell(game.map, side) === to && !partySides.has(side)) partySides.set(side, a);
+  }
   // The dungeon: shown instead of the map while the hero is below, or when they look down the entrance.
   const delving = !!me.delve;
   const [peekDungeon, setPeekDungeon] = useState(false);
@@ -666,7 +673,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
     if (me.journal) setCampAsk(a);
     else endWith(a);
   };
-  const noMovesLeft = !actions.some((a) => a.type === 'move' || a.type === 'enter');
+  const noMovesLeft = !actions.some((a) => a.type === 'move' || a.type === 'enter' || a.type === 'partyMove' || a.type === 'partyVote');
 
   // Fragments revealed by the last action dissolve from the side the hero came in.
   const revealedNow = new Set(last.flatMap((e) => (e.type === 'revealed' ? [e.cell] : [])));
@@ -819,7 +826,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               return (
                 <button
                   key={cell.index}
-                  className={`frag ${move ? 'reachable' : ''} ${move && aim ? 'aim' : ''} ${isHere ? 'here-tile' : ''} ${seen ? 'seen' : ''} ${dark ? 'consumed' : ''}`}
+                  className={`frag ${game.parties?.some((p) => p.members.includes(me.id) && p.plan?.kind === 'move' && p.plan.to === cell.index) ? 'proposed' : ''} ${move ? 'reachable' : ''} ${move && aim ? 'aim' : ''} ${isHere ? 'here-tile' : ''} ${seen ? 'seen' : ''} ${dark ? 'consumed' : ''}`}
                   disabled={!move}
                   onClick={() => { if (!move) return; setAim(null); act(move); }}
                   aria-label={seen ? name : move ? `${t('tapToMove')}` : undefined}
@@ -874,7 +881,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             })}
             {outside && SIDES.map((side) => {
               const p = spot(game.map, OUTSIDE, side);
-              const open = quiet && enterable.has(side);
+              const open = quiet && (enterable.has(side) || partySides.has(side));
               return (
                 <button
                   key={side}
@@ -885,7 +892,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
                   onFocus={() => setGate(side)}
                   onClick={() => {
                     setGate(side);
-                    const a = actions.find((x) => x.type === 'enter' && x.side === side);
+                    const a = actions.find((x) => x.type === 'enter' && x.side === side) ?? partySides.get(side);
                     if (a) act(a);
                   }}
                   aria-label={`${t('enterFrom')} ${t(`side${side}` as const)}`}
@@ -964,6 +971,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               {tx({ pl: 'Przyrządzone porcje', en: 'Prepared portions' })}: {me.meals!.map((m) => (m.kind === 'stew' ? tx({ pl: 'potrawka (+2 Żyw.)', en: 'stew (+2 Vit)' }) : m.spice ? `${tx({ pl: 'przyprawiona', en: 'seasoned' })} ${attrShort(m.spice, locale)}` : tx({ pl: 'przyrządzona', en: 'prepared' }))).join(', ')}
             </p>
           )}
+          {!delving && <PartyPanel game={game} me={me} names={names} quiet={quiet} actions={actions} act={act} />}
           {!outside && !delving && <MeetingPanel game={game} me={me} names={names} quiet={quiet} act={act} chat={chat} onSay={onSay} nakama={nakama} onAddNakama={onAddNakama} onOpenChat={() => setChatOpen(true)} />}
           {!outside && myTurn && <h3 className="frag-panel-head">{tx({ pl: 'Twój ruch:', en: 'Your move:' })}</h3>}
           <div className="frag-actions">

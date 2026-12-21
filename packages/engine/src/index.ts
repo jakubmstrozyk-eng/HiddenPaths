@@ -33,4 +33,5 @@ export * from './daily';
 export * from './gifts';
 export * from './meeting';
 export * from './joint';
+export * from './party';
 export * from './pvp';

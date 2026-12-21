@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import {
-  applyAction, companionsHere, badgeShare, withBadges, type HeroBadges, careerOf, createGame, growthOf, currentPlayer, grantXp, JOINT_MOVE_HOURS, journalShare, newEntries, timeoutTurn, validateCharacter, withJournal, EngineError, type HeroJournal,
+  applyAction, companionsHere, badgeShare, withBadges, type HeroBadges, careerOf, createGame, growthOf, currentPlayer, grantXp, JOINT_MOVE_HOURS, jointHours, journalShare, newEntries, timeoutTurn, validateCharacter, withJournal, EngineError, type HeroJournal,
   type Action, type CharacterInput, type GameConfig, type GameState, type LogEntry,
   sizeForTiles, validateMapSetup, modeAllowed, landAfterGame, worldOf, type HeroWorld,
 } from '@hp/engine';
@@ -119,6 +119,7 @@ export class Games {
     if (!sizes.includes(config?.size) || !levels.includes(config?.difficulty) || !modeAllowed(config?.winMode, !!config?.multiplayer)) {
       throw new ApiError(422, 'game.config', 'Unknown map size, difficulty or goal.');
     }
+    if (config.journey !== undefined && (config.journey !== true || !config.multiplayer)) throw new ApiError(422, 'game.config', 'A shared journey needs a multiplayer game.');
     if (config.map !== undefined) {
       try {
         validateMapSetup(config.map);
@@ -206,7 +207,8 @@ export class Games {
         order by g.created_at desc limit 50`,
       [user.id, new Date(this.clock().getTime() - 7 * 24 * HOUR)],
     );
-    return rows.filter((r) => r.joined || r.players < r.max_players).map((r) => ({
+    // A shared journey is only for the host's Nakama (Jacob, 2026-12-21): it is not on the public list.
+    return rows.filter((r) => (r.joined || r.players < r.max_players) && (r.joined || !r.config.journey)).map((r) => ({
       id: r.id, name: r.name, config: r.config, maxPlayers: r.max_players, players: r.players, host: r.host, hasPassword: r.protected, joined: r.joined,
     }));
   }
@@ -236,6 +238,10 @@ export class Games {
       const players = await tx.query<{ user_id: string }>(`select user_id from game_players where game_id = $1`, [gameId]);
       if (players.some((p) => p.user_id === user.id)) return { id: gameId };
       if (players.length >= game.max_players) throw new ApiError(409, 'lobby.full', 'This game is full.');
+      if (game.config.journey) {
+        const [link] = await tx.query(`select 1 from nakama n where n.status = 'accepted' and ((n.a = $1 and n.b = $2) or (n.a = $2 and n.b = $1))`, [game.created_by, user.id]);
+        if (!link) throw new ApiError(403, 'lobby.nakamaOnly', 'This shared journey is only for the host\'s Nakama.');
+      }
       if ((await this.openCount(tx, user.id)) >= MAX_OPEN_GAMES) throw new ApiError(409, 'slots.full', `You can have ${MAX_OPEN_GAMES} games at once.`);
       await this.checkHeroSlots(tx, character);
       await tx.query(`insert into game_players (game_id, user_id, seat, character) values ($1, $2, $3, $4)`, [gameId, user.id, players.length, character]);
@@ -460,7 +466,7 @@ export class Games {
       if (game.mode === 'multi') {
         const [next] = await tx.query<{ status: string }>(`select status from game_players where game_id = $1 and user_id = $2`, [game.id, currentPlayer(state).id]);
         // An inactive player's turn ends almost at once, so the others keep playing; a move in a joint fight has 2 hours.
-        const hours = state.joint || state.loot ? JOINT_MOVE_HOURS : TURN_HOURS;
+        const hours = state.joint ? jointHours(state) : state.loot ? JOINT_MOVE_HOURS : TURN_HOURS;
         deadline = new Date(now.getTime() + (next && next.status !== 'active' ? 60_000 : hours * HOUR));
       }
     }

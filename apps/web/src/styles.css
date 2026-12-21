@@ -214,6 +214,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--glow); outl
 .frag-name { position: absolute; left: 4px; top: 3px; font-size: clamp(8px, 1.6vw, 11px); font-weight: 600; text-shadow: 0 1px 2px #000; z-index: 2; }
 .frag-hard { position: absolute; right: 3px; top: 3px; display: flex; align-items: center; gap: 1px; font-size: 10px; z-index: 2; padding: 0 2px; background: rgba(8, 6, 14, 0.55); }
 .frag.reachable { cursor: pointer; }
+/* The way a party member proposed: a solid gold frame, no animation (Jacob, 2026-12-21). */
+.frag.proposed::after { content: ''; position: absolute; inset: 1px; z-index: 5; border: 3px solid #ffd34d; pointer-events: none; }
+.meeting.party { border-color: #ffd34d; }
 .frag.reachable::before {
   content: ''; position: absolute; inset: 3px; z-index: 4; border: 2px dashed rgba(200, 190, 255, 0.75);
   animation: pulse 1.6s ease-in-out infinite;

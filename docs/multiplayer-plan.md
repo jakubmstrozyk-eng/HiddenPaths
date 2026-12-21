@@ -244,3 +244,16 @@ Odpowiedzi Jacoba 2026-12-12: limit ruchu we wspólnej walce 2 h, potem bohater 
 - Ranking pokazuje Ciebie i Twoich Nakama według liczby Kluczy, a przy remisie według wygranych pojedynków.
 - „Rozdział tygodnia” to historie zdobytych Kluczy w kolejności zdobycia. Klucz zdobyty ponownie w innej grze nie powtarza historii.
 - Endpoint: `GET /api/nakama/week`.
+
+## 18. Wspólna podróż grupy (Jacob 2026-12-21)
+
+Silnik: `packages/engine/src/party.ts`. Panel: `apps/web/src/PartyPanel.tsx`. Testy: `packages/engine/test/party.test.ts`.
+
+- **Grupa**: gdy gracze stoją na jednym fragmencie, ten, kto zaprasza, zostaje przywódcą. Zaproszenie widać od razu, odpowiada się w swojej turze (12 h); brak odpowiedzi = nie.
+- **Kierunek**: tylko przywódca proponuje pierwszy kierunek (dotyka sąsiedniego fragmentu na mapie). Każdy inny odpowiada w swojej turze: Tak, albo Nie z własnym kierunkiem (wtedy wszyscy pozostali, także przywódca, głosują nad nowym; do 3 kontrpropozycji). Brak odpowiedzi w 12 h = Tak. Gdy wszyscy się zgodzą, cała grupa wchodzi na fragment naraz. Każdy płaci, ile ma, Szybkości i Wytrzymałości (nikt nie zostaje z tyłu). Nikt nie chodzi sam, dopóki jest w grupie (przycisk „Opuść grupę”).
+- **Karta wydarzenia**: losowana od razu, jedna dla grupy. Dostaje ją bohater, którego jest tura; wybór i test robi za wszystkich. Nietknięta karta może zostać oddana następnemu („partyPass”). Żyw, efekty i stany spadają na każdego jak na jednego; złoto, jedzenie i PD dostaje każdy tyle samo (czyli złoto razy liczba graczy); przedmioty i surowce zostają przy tym, kto wybierał. Koszt wyboru płaci tylko wybierający.
+- **Po karcie**: akcje na fragmencie (polowanie, wydobycie…) każdy robi osobno, według własnej Wytrzymałości; zasoby fragmentu nie rosną przez grupę.
+- **Obóz i zadania**: tylko przez głosowanie grupy (każdy może zaproponować, reszta Tak/Nie, 12 h, brak odpowiedzi = Tak). Obóz leczy wszystkich; zadanie z tablicy dostają wszyscy, którzy mają miejsce.
+- **Walka**: w wydarzeniu lub na trasie walczy cała grupa (wspólna walka z #197), kolejność po inicjatywie, 12 h na ruch grupy (zespół Kluczy bez grupy zostaje przy 2 h). Złoto, jedzenie i Żyw z nagrody karty dostają wszyscy, rzeczy tylko właściciel walki.
+- **Wspólna podróż jako start gry**: pole `config.journey` (tylko multiplayer). Gra startuje od razu jako grupa, przywódca = założyciel; pierwszy kierunek to strona mapy, z której wchodzimy (pozostali głosują). Dołączyć mogą tylko Nakama gospodarza, serwer nie jest na publicznej liście.
+- Powiadomienia w grze: zaproszenie, propozycja kierunku/obozu/zadania, „Grupa rusza w drogę”.

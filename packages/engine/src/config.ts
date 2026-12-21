@@ -77,6 +77,8 @@ export interface GameConfig {
   difficulty: Difficulty;
   winMode: WinMode;
   multiplayer: boolean;
+  /** A shared journey (Jacob, 2026-12-21): the heroes start as one party; only the host's Nakama may join. */
+  journey?: boolean;
 }
 
 /** Danger level of a fragment: +1 for every 2 rings closer to the centre than the outer edge. */

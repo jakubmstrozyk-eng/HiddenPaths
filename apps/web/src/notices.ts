@@ -2,7 +2,7 @@ import { KEY_BY_CARD } from '@hp/content';
 import { currentPlayer, haveMet, offersFor, type GameState } from '@hp/engine';
 
 /** Kinds of news worth a buzz while the game waits in the background (Jacob, 2026-12-12). */
-export type NoticeKind = 'turn' | 'met' | 'offer' | 'key' | 'won' | 'chat' | 'fight' | 'lobby' | 'nakama';
+export type NoticeKind = 'turn' | 'met' | 'offer' | 'key' | 'won' | 'chat' | 'fight' | 'lobby' | 'nakama' | 'party';
 
 export interface Notice {
   kind: NoticeKind;
@@ -48,6 +48,15 @@ export function noticesBetween(
   for (const p of next.players) {
     if (p.id === meId) continue;
     if (haveMet(next, meId, p.id) && !haveMet(prev, meId, p.id)) out.push({ kind: 'met', text: say(`Spotykasz ${name(p.id)} na jednym fragmencie.`, `You meet ${name(p.id)} on one fragment.`) });
+  }
+  // A party's news (Jacob, 2026-12-21): invitations, directions to vote on, camps and quests proposed.
+  for (const e of fresh) {
+    if (e.type !== 'party' || e.player === meId) continue;
+    if (e.what === 'invited' && e.with?.includes(meId)) out.push({ kind: 'party', text: say(`${name(e.player)} zaprasza Cię do wspólnej podróży.`, `${name(e.player)} invites you to travel together.`) });
+    else if (e.what === 'proposed' && e.with?.includes(meId)) {
+      out.push({ kind: 'party', text: e.vote === 'camp' ? say(`${name(e.player)} proponuje rozbić obóz.`, `${name(e.player)} proposes to camp.`) : e.vote === 'quest' ? say(`${name(e.player)} proponuje przyjąć zadanie.`, `${name(e.player)} proposes to take a quest.`) : say(`${name(e.player)} proponuje kierunek podróży.`, `${name(e.player)} proposes a way to go.`) });
+    } else if (e.what === 'joined' && e.with?.includes(meId)) out.push({ kind: 'party', text: say(`${name(e.player)} dołącza do podróży.`, `${name(e.player)} joins the journey.`) });
+    else if (e.what === 'moved') out.push({ kind: 'party', text: say('Grupa rusza w drogę.', 'The party sets off.') });
   }
   const before = new Set(offersFor(prev, meId).map((o) => o.id));
   for (const o of offersFor(next, meId)) if (!before.has(o.id)) out.push({ kind: 'offer', text: say(`${name(o.from)} proponuje Ci wymianę.`, `${name(o.from)} offers you a trade.`) });

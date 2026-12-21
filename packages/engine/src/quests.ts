@@ -164,6 +164,14 @@ export function takeQuest(state: GameState, player: PlayerState, id: string) {
   log(state, { type: 'quest', player: player.id, quest: id, what: 'taken' });
 }
 
+/** A party takes a quest together (Jacob, 2026-12-21): the others get the same one as the hero who took it. */
+export function shareQuest(state: GameState, from: PlayerState, to: PlayerState) {
+  const quest = from.quests?.[from.quests.length - 1];
+  if (!quest || to === from || !canTakeQuest(to) || to.quests?.some((q) => q.uid === quest.uid)) return;
+  to.quests = [...(to.quests ?? []), structuredClone(quest)];
+  log(state, { type: 'quest', player: to.id, quest: quest.id, what: 'taken' });
+}
+
 /** Hands a finished quest in: goods are given away, the reward is paid. */
 export function handInQuest(state: GameState, player: PlayerState, uid: string) {
   const quest = questsToHandIn(state, player).find((q) => q.uid === uid);
