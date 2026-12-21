@@ -14,6 +14,8 @@ export function SetupScreen({ onBack, onNext, multiplayer = false }: {
   const [serverName, setServerName] = useState('');
   const [password, setPassword] = useState('');
   const [players, setPlayers] = useState(2);
+  /** "Wspólna podróż" (Jacob, 2026-12-21): start as one party; only Nakama may join, and the server is not listed. */
+  const [journey, setJourney] = useState(false);
   const [map, setMap] = useState<MapChoice>(defaultMapChoice);
   const [difficulty, setDifficulty] = useState<Difficulty>('normal');
   const [winMode, setWinMode] = useState<WinMode>(multiplayer ? 'keys' : 'exploration');
@@ -25,6 +27,11 @@ export function SetupScreen({ onBack, onNext, multiplayer = false }: {
       {multiplayer && (
         <>
           <h3>{tx({ pl: 'Serwer', en: 'Server' })}</h3>
+          <label className="check">
+            <input type="checkbox" checked={journey} onChange={(e) => setJourney(e.target.checked)} />{' '}
+            {tx({ pl: 'Wspólna podróż: start od razu jako grupa, dołączyć mogą tylko Twoi Nakama', en: 'Shared journey: start as one party, only your Nakama can join' })}
+          </label>
+          {journey && <p className="muted">{tx({ pl: 'Wybierasz pierwszy kierunek na mapie, a pozostali głosują (12 h). Serwer nie pojawia się na publicznej liście; zaproś Nakama z ich czatu.', en: 'You pick the first way onto the map and the others vote (12 h). The server is not on the public list; invite your Nakama from their chat.' })}</p>}
           <p className="muted">{tx({ pl: 'Serwer jest widoczny publicznie. Hasło jest opcjonalne; kod zaproszenia wpuszcza bez hasła.', en: 'The server is listed publicly. A password is optional; the invite code lets friends in without it.' })}</p>
           <div className="row wrap">
             <input className="name" maxLength={40} placeholder={tx({ pl: 'Nazwa serwera', en: 'Server name' })} aria-label={tx({ pl: 'Nazwa serwera', en: 'Server name' })} value={serverName} onChange={(e) => setServerName(e.target.value)} />
@@ -61,7 +68,7 @@ export function SetupScreen({ onBack, onNext, multiplayer = false }: {
 
       <div className="actions">
         <BackArrow onClick={onBack} />
-        <button className="primary" onClick={() => onNext({ size: sizeForTiles(map.tiles), map: toMapSetup(map), difficulty, winMode, multiplayer }, multiplayer ? players : 1, multiplayer ? { name: serverName.trim(), password } : undefined)}>
+        <button className="primary" onClick={() => onNext({ size: sizeForTiles(map.tiles), map: toMapSetup(map), difficulty, winMode, multiplayer, ...(multiplayer && journey ? { journey: true } : {}) }, multiplayer ? players : 1, multiplayer ? { name: serverName.trim(), password } : undefined)}>
           {t('next')}
         </button>
       </div>

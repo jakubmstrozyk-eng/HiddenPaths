@@ -24,8 +24,9 @@ import type { GameMap } from './mapgen';
 import { coverForgotten, deplete, renewForRebirth, DEPLETING_ACTIONS } from './tiles';
 import { availableTerrainActions, clearRetry, effectBonus, heroTest, isWater, runTerrainAction } from './terrain';
 import { ENDS_ROUND, startSpeed } from './cardsHigh';
+import { PARTY_COUNTERS, answerInvite, claimCard, holdsCard, invitable, invite as partyInvite, invitedBy, leave as leaveParty, partyOf, partyRoutes, passTurn as partyPassTurn, planFor, propose as partyPropose, proposeTogether, releaseCard, settleParties, shareOutcome, snapshot as partySnapshot, vote as partyVote, type Party } from './party';
 import { answerOffer, companionsHere, makeOffer, noteMeetings, offersFor, together } from './meeting';
-import { bountyAt, canTakeQuest, dropQuest, handInQuest, offeredQuests, pinBoard, progressQuests, questsToHandIn, takeQuest } from './quests';
+import { shareQuest, bountyAt, canTakeQuest, dropQuest, handInQuest, offeredQuests, pinBoard, progressQuests, questsToHandIn, takeQuest } from './quests';
 import {
   availableServices, buy, buyPrice, canSmelt, mysticStock, portalTargets, reinforce, reinforceSlots, sell, sellPrice, shopStock, smelt, useService, usePortal,
 } from './towns';
@@ -93,6 +94,11 @@ export function createGame(seed: string, config: GameConfig, newPlayers: NewPlay
   const recentEvents = [...new Set(newPlayers.flatMap((p) => p.character.badges?.seen?.events ?? []))];
   const state: GameState = { seed, rng: rng.state, config, map, players, turnOrder, turnIndex: 0, round: 1, eventDeck, ...(recentEvents.length ? { recentEvents } : {}), winner: null, version: 0, log: [], logSeq: 0, ...(dungeon ? { dungeon } : {}) };
   initMode(state);
+  // A shared journey: all heroes start as one party, led by the host (the first seat).
+  if (config.journey && config.multiplayer && players.length >= 2) {
+    state.parties = [{ id: 1, leader: players[0]!.id, members: players.map((p) => p.id), invited: [], cell: OUTSIDE }];
+    state.partySeq = 1;
+  }
   for (const p of state.players) beginJournal(state, p);
   // The fixed world's purse: XP and gold earned there since the last game come in now (Jacob, 2026-11-28).
   newPlayers.forEach((np, i) => {
@@ -209,6 +215,7 @@ export function legalActions(state: GameState, playerId: string): Action[] {
   if (player.id !== playerId) return [];
   // A duel's heroes are foes too, also in a state loaded fresh from the database.
   registerPvp(state);
+  claimCard(state, player);
   if (state.loot) return state.loot.items.map((item): Action => ({ type: 'loot', item }));
   if (player.combat) return combatMoves(player, player.combat).map((move) => ({ type: 'combat', move }));
   if (player.pendingEvent && (player.character.newCards?.length || player.character.chooseCards)) {
@@ -217,8 +224,10 @@ export function legalActions(state: GameState, playerId: string): Action[] {
   if (player.pendingEvent?.puzzle) return [{ type: 'puzzle', answer: {} }, ...gearActions(player)];
   if (player.pendingEvent) {
     const options = eventOptions(state, player).filter((o) => o.affordable).map((o): Action => ({ type: 'event', option: o.index }));
+    // The party's card, still untouched, may be left to the next hero (Jacob, 2026-12-21: first come, first served).
+    const pass: Action[] = holdsCard(state, player) && player.pendingEvent.step === 'start' ? [{ type: 'partyPass' }] : [];
     // Quick skill cards may be played before answering the event (a buff for its test, or first aid).
-    return [...(hiddenHere(player) ? options : [...options, ...playableCards(state, player).map((card): Action => ({ type: 'card', card }))]), ...gearActions(player)];
+    return [...(hiddenHere(player) ? options : [...options, ...playableCards(state, player).map((card): Action => ({ type: 'card', card }))]), ...pass, ...gearActions(player)];
   }
   const actions: Action[] = [];
   // Trades offered by a hero on this fragment wait for an answer (Jacob, 2026-12-11).
@@ -226,11 +235,35 @@ export function legalActions(state: GameState, playerId: string): Action[] {
     const from = state.players.find((p) => p.id === o.from);
     if (from && together(player, from)) actions.push({ type: 'answerOffer', offer: o.id, accept: true }, { type: 'answerOffer', offer: o.id, accept: false });
   }
+  // A party's invitation and direction wait for an answer in the hero's own turn (Jacob, 2026-12-21).
+  const inParty = !!partyOf(state, player.id);
+  if (!player.delve) {
+    if (invitedBy(state, player.id)) actions.push({ type: 'partyAnswer', accept: true }, { type: 'partyAnswer', accept: false });
+    const open = planFor(state, player.id);
+    if (open) {
+      actions.push({ type: 'partyVote', yes: true });
+      if (open.plan.kind !== 'move') actions.push({ type: 'partyVote', yes: false });
+      else if (open.plan.n < PARTY_COUNTERS) for (const to of routesOf(state, open.party)) if (to !== open.plan.to) actions.push({ type: 'partyVote', yes: false, to });
+    }
+    const mine = partyOf(state, player.id);
+    if (mine?.leader === player.id && !mine.plan && !mine.invited.length) for (const to of routesOf(state, mine)) actions.push({ type: 'partyMove', to });
+    // Camping and taking a quest are decided by the party together (Jacob, 2026-12-21).
+    if (mine && !isOutside(player) && !mine.plan && !mine.invited.length && !hiddenHere(player)) {
+      if (canCamp(state, player).ok) actions.push({ type: 'partyCamp' });
+      if (canTakeQuest(player)) for (const q of offeredQuests(state, player)) actions.push({ type: 'partyQuest', id: q.id });
+    }
+    const ask = invitable(state, player);
+    if (ask.length) {
+      actions.push({ type: 'partyInvite', to: ask.map((p) => p.id) });
+      if (ask.length > 1) for (const p of ask) actions.push({ type: 'partyInvite', to: [p.id] });
+    }
+    if (mine || state.parties?.some((x) => x.members.includes(player.id))) actions.push({ type: 'partyLeave' });
+  }
   // "Zaatakuj gracza": in the rivalry, any hero standing here (Jacob, 2026-12-12).
   for (const other of companionsHere(state, player.id)) if (!attackBlock(state, player, other.id)) actions.push({ type: 'attack', target: other.id });
   if (isOutside(player)) {
     for (const side of SIDES) {
-      if (canStep(state, player)) actions.push({ type: 'enter', side });
+      if (!inParty && canStep(state, player)) actions.push({ type: 'enter', side });
     }
     if (canEat(state, player)) actions.push({ type: 'eat' });
     if (player.character.newCards?.length || player.character.chooseCards) actions.push({ type: 'keepCards', cards: [] });
@@ -239,13 +272,13 @@ export function legalActions(state: GameState, playerId: string): Action[] {
     return actions;
   }
   if (player.delve) return delveActions(state, player);
-  if (canDescend(state, player) && canAfford(state, player)) for (const to of state.dungeon!.entry) actions.push({ type: 'dungeon', to });
-  for (const n of openNeighbours(state, player.position)) {
+  if (!inParty && canDescend(state, player) && canAfford(state, player)) for (const to of state.dungeon!.entry) actions.push({ type: 'dungeon', to });
+  if (!inParty) for (const n of openNeighbours(state, player.position)) {
     if (flying(state, player) || (canStep(state, player) && !blockedByRiver(state, player, n))) actions.push({ type: 'move', to: n });
   }
   const hidden = hiddenHere(player);
   if (!hidden) for (const action of availableTerrainActions(worldView(state), player)) actions.push({ type: 'terrain', action });
-  if (!hidden && canCamp(state, player).ok) {
+  if (!hidden && !inParty && canCamp(state, player).ok) {
     actions.push({ type: 'camp' });
     if (canResearch(state, player)) actions.push({ type: 'camp', research: true });
     for (const card of Object.keys(CAMP_CARDS)) if (canCampWith(state, player, card)) actions.push({ type: 'camp', card });
@@ -256,13 +289,13 @@ export function legalActions(state: GameState, playerId: string): Action[] {
     if (canSeason(state, player)) for (const spice of ATTRIBUTES) actions.push({ type: 'cook', spice });
   }
   for (const item of readableScrolls(player, state.round, false)) {
-    if (scrollOf(item)!.spell === 'teleport') for (const to of teleportTargets(worldView(state), player.position)) actions.push({ type: 'scroll', item, to });
+    if (scrollOf(item)!.spell === 'teleport') { if (!inParty) for (const to of teleportTargets(worldView(state), player.position)) actions.push({ type: 'scroll', item, to }); }
     else actions.push({ type: 'scroll', item });
   }
   if (canSmelt(state, player)) actions.push({ type: 'smelt', into: 'ore' }, { type: 'smelt', into: 'item' });
   for (const service of availableServices(state, player)) actions.push({ type: 'service', service });
-  for (const to of portalTargets(state, player)) actions.push({ type: 'portal', to });
-  if (canTakeQuest(player)) for (const q of offeredQuests(state, player)) actions.push({ type: 'quest', op: 'take', id: q.id });
+  if (!inParty) for (const to of portalTargets(state, player)) actions.push({ type: 'portal', to });
+  if (!inParty && canTakeQuest(player)) for (const q of offeredQuests(state, player)) actions.push({ type: 'quest', op: 'take', id: q.id });
   for (const q of questsToHandIn(state, player)) actions.push({ type: 'quest', op: 'handIn', id: q.uid });
   for (const q of player.quests ?? []) actions.push({ type: 'quest', op: 'drop', id: q.uid });
   for (const item of ['food', ...shopStock(state, player), ...mysticStock(state, player)]) {
@@ -283,6 +316,13 @@ export function legalActions(state: GameState, playerId: string): Action[] {
   if (canEat(state, player)) actions.push({ type: 'eat' });
   actions.push({ type: 'endTurn' });
   return actions;
+}
+
+/** Fragments the whole party can step to from here: none of its heroes held back by a river. */
+function routesOf(state: GameState, party: Party): number[] {
+  // Before the first step the party chooses a side of the map to enter from.
+  if (party.cell === OUTSIDE) return [...new Set(SIDES.map((side) => entryCell(state.map, side)))];
+  return partyRoutes(state, party, (p, to) => blockedByRiver(state, p, to) && !flying(state, p));
 }
 
 /**
@@ -483,6 +523,14 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
   const rng = new Rng(state.rng);
   const player = currentPlayer(state);
   if (player.id !== playerId) throw new EngineError('turn.notYours', 'It is not your turn.');
+  claimCard(state, player);
+  // Heroes of a party walk only together (Jacob, 2026-12-21): the way on is proposed to the others.
+  if (partyOf(state, player.id) && (action.type === 'camp' || (action.type === 'quest' && action.op === 'take'))) {
+    throw new EngineError('party.together', 'Your party decides this together: propose it to the others.');
+  }
+  if (partyOf(state, player.id) && (action.type === 'move' || action.type === 'enter' || action.type === 'portal' || action.type === 'dungeon' || (action.type === 'scroll' && scrollOf(action.item)?.spell === 'teleport'))) {
+    throw new EngineError('party.together', 'Your party walks together: propose a direction to the others.');
+  }
   const anytime = action.type === 'spend' || action.type === 'keepCards';
   if (state.loot && action.type !== 'loot' && !anytime) throw new EngineError('pvp.loot', 'Take one of the loser\'s things first.');
   if (action.type === 'loot') {
@@ -494,8 +542,8 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
   const dressing = action.type === 'equip' || action.type === 'unequip';
   if (dressing && player.combat) throw new EngineError('combat.inProgress', 'Finish the fight first.');
   // A card checks for itself whether it may be played now (quick ones also during an event, none in a fight).
-  if (action.type !== 'combat' && action.type !== 'event' && action.type !== 'puzzle' && action.type !== 'card' && !anytime && !dressing) busy(player);
-  if (isOutside(player) && action.type !== 'enter' && action.type !== 'endTurn' && action.type !== 'eat' && !anytime && !dressing) {
+  if (action.type !== 'combat' && action.type !== 'event' && action.type !== 'puzzle' && action.type !== 'card' && action.type !== 'partyPass' && !anytime && !dressing) busy(player);
+  if (isOutside(player) && action.type !== 'enter' && action.type !== 'endTurn' && action.type !== 'eat' && !action.type.startsWith('party') && !anytime && !dressing) {
     throw new EngineError('enter.first', 'Step onto the map first.');
   }
   if (hiddenHere(player) && ['terrain', 'camp', 'card', 'cook', 'reinforce'].includes(action.type)) {
@@ -535,15 +583,7 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
     case 'enter': {
       if (!isOutside(player)) throw new EngineError('enter.onMap', 'You are already on the map.');
       if (!SIDES.includes(action.side)) throw new EngineError('enter.side', 'Choose a side of the map.');
-      const to = entryCell(state.map, action.side);
-      if (player.counters.rebirth) {
-        delete player.counters.rebirth;
-        renewForRebirth(state, to, rng);
-      }
-      // Until the hero finds a city, death brings them back to where they stepped in.
-      if (player.start === OUTSIDE) player.start = to;
-      if (player.respawnAt === OUTSIDE) player.respawnAt = to;
-      step(state, player, to, rng);
+      enterAt(state, player, entryCell(state.map, action.side), rng);
       break;
     }
     case 'camp': {
@@ -561,21 +601,7 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
         player.character.attributes.int += 1;
         log(state, { type: 'card', player: player.id, card: 'mystic-researcher', ok: true, amount: 1 });
       }
-      refreshCards(player);
-      // A camp under the stars (a chapter's lesson): once a game it heals 4 instead of 2.
-      const j = journalOf(player);
-      const stars = j.summary.lessons.stars && !j.starsUsed;
-      if (stars) j.starsUsed = true;
-      // Better Camp: the Trapper's camp heals 3 more.
-      const better = player.character.cards.includes('trapper-camp') ? 3 : 0;
-      const healed = Math.min((stars ? 4 : 2) + better, player.character.maxVitality - player.character.vitality);
-      player.character.vitality += healed;
-      player.actionsSinceCamp = 0;
-      log(state, { type: 'camped', player: player.id, cell: player.position, healed });
-      // The campfire: the journal opens for an entry (Jacob, 2026-11-27: at every camp, if the player wants).
-      j.open = true;
-      // Companions rest too.
-      for (const pet of player.companions ?? []) pet.vitality = Math.min(pet.maxVitality, pet.vitality + 2);
+      restUp(state, player);
       endTurn(state, player, rng);
       break;
     }
@@ -590,13 +616,64 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
       }
       break;
     }
-    case 'event':
-      chooseEventOption(state, player, rng, action.option);
-      woundBoss(state, player);
+    case 'event': {
+      const paid = holdsCard(state, player) ? eventOptions(state, player).find((o) => o.index === action.option)?.option.cost : undefined;
+      sharedChoice(state, player, () => {
+        chooseEventOption(state, player, rng, action.option);
+        woundBoss(state, player);
+      }, paid);
       break;
+    }
     case 'puzzle':
-      answerPuzzle(state, player, rng, action.answer);
-      woundBoss(state, player);
+      sharedChoice(state, player, () => {
+        answerPuzzle(state, player, rng, action.answer);
+        woundBoss(state, player);
+      });
+      break;
+    case 'partyInvite':
+      partyInvite(state, player, Array.isArray(action.to) ? action.to.map(String) : []);
+      break;
+    case 'partyAnswer':
+      answerInvite(state, player, !!action.accept);
+      break;
+    case 'partyLeave':
+      leaveParty(state, player);
+      break;
+    case 'partyMove': {
+      const party = partyOf(state, player.id);
+      if (!party || party.leader !== player.id) throw new EngineError('party.leader', 'Only the leader of a party proposes the first direction.');
+      if (party.plan) throw new EngineError('party.plan', 'A direction is already waiting for answers.');
+      partyPropose(state, player, party, action.to, routesOf(state, party));
+      break;
+    }
+    case 'partyCamp':
+    case 'partyQuest': {
+      const party = partyOf(state, player.id);
+      if (!party) throw new EngineError('party.none', 'You are not in a party.');
+      if (action.type === 'partyCamp') {
+        if (!canCamp(state, player).ok) throw new EngineError('camp.notHere', 'You cannot camp here.');
+        proposeTogether(state, player, party, 'camp');
+      } else {
+        if (!canTakeQuest(player) || !offeredQuests(state, player).some((q) => q.id === action.id)) throw new EngineError('quest.notOffered', 'That quest is not on this board.');
+        proposeTogether(state, player, party, 'quest', action.id);
+      }
+      break;
+    }
+    case 'partyVote': {
+      const open = planFor(state, player.id);
+      if (!open) throw new EngineError('party.noPlan', 'There is no direction to answer.');
+      if (partyVote(state, player, open.party, !!action.yes, action.to, routesOf(state, open.party))) {
+        const kind = open.party.plan!.kind;
+        partyDecide(state, open.party, rng, player);
+        if (kind === 'move') claimCard(state, player);
+        // A camp takes the rest of the round, for the hero who closed the vote as for the others.
+        else if (kind === 'camp') endTurn(state, player, rng);
+      }
+      break;
+    }
+    case 'partyPass':
+      releaseCard(state, player);
+      endTurn(state, player, rng);
       break;
     case 'combat':
       fight(state, player, rng, action.move);
@@ -697,6 +774,107 @@ export function applyAction(prev: GameState, playerId: string, action: Action): 
   return finish(state, player, fromSeq, rng);
 }
 
+/** The first step onto the map, from outside to the fragment `to`. */
+function enterAt(state: GameState, player: PlayerState, to: number, rng: Rng) {
+  if (player.counters.rebirth) {
+    delete player.counters.rebirth;
+    renewForRebirth(state, to, rng);
+  }
+  // Until the hero finds a city, death brings them back to where they stepped in.
+  if (player.start === OUTSIDE) player.start = to;
+  if (player.respawnAt === OUTSIDE) player.respawnAt = to;
+  step(state, player, to, rng);
+}
+
+/** The rest itself: healing, cards back, the campfire for the journal. */
+function restUp(state: GameState, player: PlayerState) {
+  refreshCards(player);
+  // A camp under the stars (a chapter's lesson): once a game it heals 4 instead of 2.
+  const j = journalOf(player);
+  const stars = j.summary.lessons.stars && !j.starsUsed;
+  if (stars) j.starsUsed = true;
+  // Better Camp: the Trapper's camp heals 3 more.
+  const better = player.character.cards.includes('trapper-camp') ? 3 : 0;
+  const healed = Math.min((stars ? 4 : 2) + better, player.character.maxVitality - player.character.vitality);
+  player.character.vitality += healed;
+  player.actionsSinceCamp = 0;
+  log(state, { type: 'camped', player: player.id, cell: player.position, healed });
+  // The campfire: the journal opens for an entry (Jacob, 2026-11-27: at every camp, if the player wants).
+  j.open = true;
+  // Companions rest too.
+  for (const pet of player.companions ?? []) pet.vitality = Math.min(pet.maxVitality, pet.vitality + 2);
+}
+
+/** A choice on the party's card is made for the whole party (Jacob, 2026-12-21): the others get their share of what it brought. */
+function sharedChoice(state: GameState, player: PlayerState, run: () => void, paid?: { gold?: number; food?: number }) {
+  const party = holdsCard(state, player);
+  if (!party) return run();
+  const before = partySnapshot(player);
+  run();
+  shareOutcome(state, party, player, before, paid);
+  for (const id of party.members) {
+    const m = state.players.find((p) => p.id === id);
+    if (m && m !== player && m.character.vitality <= 0) respawn(state, m);
+  }
+}
+
+/** Everyone agreed: the party's decision is carried out. */
+function partyDecide(state: GameState, party: Party, rng: Rng, acting?: PlayerState) {
+  const plan = party.plan!;
+  const members = party.members.map((id) => state.players.find((p) => p.id === id)!).filter(Boolean);
+  if (plan.kind === 'move') return partyTravel(state, party, rng, acting);
+  party.plan = undefined;
+  if (plan.kind === 'camp') {
+    // Everyone rests where the party stands; the Stamina of the open air is paid by each.
+    const terrain = landAt(state.map, party.cell);
+    const cost = terrain === 'core' || terrain === 'cave' || TERRAINS[terrain].settlement ? 0 : 1;
+    for (const m of members) {
+      m.staminaLeft = Math.max(0, m.staminaLeft - cost);
+      restUp(state, m);
+    }
+    log(state, { type: 'party', player: party.leader, what: 'camped', cell: party.cell });
+    return;
+  }
+  const by = state.players.find((p) => p.id === plan.by)!;
+  takeQuest(state, by, plan.quest!);
+  for (const m of members) if (m !== by) shareQuest(state, by, m);
+  log(state, { type: 'party', player: by.id, what: 'quest', cell: party.cell });
+}
+
+/**
+ * The party steps onto the fragment all agreed on, together. Each hero pays what they can of the usual Speed and
+ * Stamina (nobody is left behind). The fragment is revealed for all, and one card is drawn for the whole party at once.
+ */
+function partyTravel(state: GameState, party: Party, rng: Rng, acting?: PlayerState) {
+  const to = party.plan!.to;
+  const from = party.cell;
+  party.plan = undefined;
+  const members = party.members.map((id) => state.players.find((p) => p.id === id)!).filter(Boolean);
+  log(state, { type: 'party', player: party.leader, what: 'moved', cell: to, from });
+  for (const m of members) {
+    if (!flying(state, m)) {
+      const need = m.counters.freeStep ? 0 : moveCost(state, m.position, m);
+      if (m.speedLeft < need) m.speedLeft = need;
+      if (m.staminaLeft < MOVE_STAMINA) m.staminaLeft = MOVE_STAMINA;
+    }
+    if (isOutside(m)) enterAt(state, m, to, rng);
+    else step(state, m, to, rng);
+  }
+  party.cell = to;
+  // One card for everyone: drawn now for the first hero whose fragment is new, and kept for the party to take up.
+  const due = members.filter((m) => eventDueHere(m) && !m.pendingEvent && !m.combat);
+  for (const m of members) if (m !== due[0] && eventDueHere(m)) m.eventDue = null;
+  if (due[0] && !members.some((m) => m.pendingEvent || m.combat)) {
+    drawDueEvent(state, due[0], rng);
+    if (due[0].pendingEvent && !due[0].combat) {
+      party.card = due[0].pendingEvent;
+      due[0].pendingEvent = null;
+    }
+  }
+  for (const m of members) if (m !== acting) afterActionInner(state, m);
+  void from;
+}
+
 function finish(state: GameState, player: PlayerState, fromSeq: number, rng: Rng): GameState {
   afterAction(state, player);
   // A village's or city's quests are fixed on the first visit (Jacob, 2026-11-30).
@@ -755,10 +933,12 @@ function fight(state: GameState, player: PlayerState, rng: Rng, move: CombatMove
         // Every foe is down: each hero still fighting wins, with an equal share of the XP. The card's own rewards
         // (a quest's bounty, a Key) belong to the hero whose fight it was, while they are still in it.
         const fighters = joint.heroes.map((id) => state.players.find((p) => p.id === id)!).filter((p) => p.combat);
+        // A party shares what the card gives in gold, food and Vitality; special things stay with the owner (Jacob, 2026-12-21).
+        const sharable = joint.party ? (fighters.find((f) => f.id === joint.owner)?.combat?.onWin ?? []).filter((o) => o.do === 'gold' || o.do === 'food' || o.do === 'vitality') : [];
         for (const f of fighters) {
           f.combat!.foes = joint.foes;
           if (f.id !== joint.owner) {
-            f.combat!.onWin = [];
+            f.combat!.onWin = structuredClone(sharable);
             delete f.combat!.card;
           }
           f.speedLeft = 0;
@@ -887,6 +1067,7 @@ function afterAction(state: GameState, player: PlayerState) {
   maybeStartJoint(state, player);
   // Meetings and lapsed trades, once the hero is where the step left them (Jacob, 2026-12-11).
   noteMeetings(state);
+  settleParties(state);
 }
 
 function afterActionInner(state: GameState, player: PlayerState) {
@@ -997,6 +1178,9 @@ function eat(state: GameState, player: PlayerState) {
 /** End-of-turn upkeep for one player, then the turn passes on. A hero who has not eaten goes hungry. */
 function endTurn(state: GameState, player: PlayerState, rng: Rng) {
   const c = player.character;
+  // A party's invitation or direction left unanswered: no to the invitation, yes to the direction (Jacob, 2026-12-21).
+  const agreed = partyPassTurn(state, player, (party) => routesOf(state, party));
+  if (agreed) partyDecide(state, agreed.party, rng);
   player.eventDue = null;
   if (mealDue(state, player).left > 0) {
     player.roundsWithoutFood++;
@@ -1036,6 +1220,9 @@ function endTurn(state: GameState, player: PlayerState, rng: Rng) {
   tickConditions(state, next, rng);
   bondCompanions(state, next, rng);
   if (next.character.vitality <= 0) respawn(state, next);
+  // The party's card goes to the hero whose turn it is.
+  settleParties(state);
+  claimCard(state, next);
 }
 
 /**
@@ -1095,9 +1282,11 @@ export function timeoutTurn(prev: GameState): GameState {
       log(state, { type: 'eventEnded', player: player.id, card: player.pendingEvent.card });
       player.pendingEvent = null;
     } else if (pick) {
-      chooseEventOption(state, player, rng, pick.index);
-      player.combat = null;
-      player.pendingEvent = null;
+      sharedChoice(state, player, () => {
+        chooseEventOption(state, player, rng, pick.index);
+        player.combat = null;
+        player.pendingEvent = null;
+      }, pick.option.cost);
     }
   }
   log(state, { type: 'timedOut', player: player.id });

@@ -12,6 +12,7 @@ import type { Companion, Condition, Effect, Inventory, TerrainOutcome } from './
 import type { Board, Quest } from './quests';
 import type { ModeEvent, ModeState } from './modes';
 import type { JointFight } from './joint';
+import type { Party } from './party';
 
 /**
  * A portion of food made better before it is eaten: prepared by a Myrmid (+2 to all attributes for a round),
@@ -143,6 +144,8 @@ export type LogEntry =
   | { type: 'jointStarted'; player: string; heroes: string[]; cell: number }
   | { type: 'jointTurn'; player: string }
   | { type: 'jointEnded'; player: string }
+  /** A party: invitations, answers, directions and its end (Jacob, 2026-12-21). `cell` is the fragment, or the one proposed. */
+  | { type: 'party'; player: string; what: 'invited' | 'joined' | 'declined' | 'left' | 'dropped' | 'ended' | 'proposed' | 'agreed' | 'refused' | 'moved' | 'camped' | 'quest'; with?: string[]; cell?: number; from?: number; vote?: 'camp' | 'quest' }
   /** "Zaatakuj gracza": a duel between two heroes, its win (gold taken, a Key's cell if one changed hands) and the thing taken. */
   | { type: 'attacked'; player: string; target: string; cell: number }
   | { type: 'duelWon'; player: string; loser: string; gold: number; cell?: number }
@@ -196,6 +199,9 @@ export interface GameState {
   met?: string[];
   /** Trades offered between heroes on one fragment, waiting for an answer. */
   offers?: Offer[];
+  /** Parties travelling together (Jacob, 2026-12-21). */
+  parties?: Party[];
+  partySeq?: number;
   /** A joint fight of several heroes going on now; the main turn waits until it ends (Jacob, 2026-12-12). */
   joint?: JointFight;
   /** A duel was won: the winner picks one of the loser's things before anything else happens. */
@@ -307,6 +313,19 @@ export type Action =
   | { type: 'attack'; target: string }
   /** The winner of a duel takes one of the loser's things. */
   | { type: 'loot'; item: string }
+  /** Travelling together (Jacob, 2026-12-21): the leader invites heroes here, each answers in their own turn. */
+  | { type: 'partyInvite'; to: string[] }
+  | { type: 'partyAnswer'; accept: boolean }
+  /** The leader's direction, or (with `partyVote`) a member's: the fragment the party would step onto. */
+  | { type: 'partyMove'; to: number }
+  /** Answer to a proposed direction: yes, or no with a direction of one's own. */
+  | { type: 'partyVote'; yes: boolean; to?: number }
+  /** A member proposes that the whole party camps, or takes a quest from this board; the others vote (Jacob, 2026-12-21). */
+  | { type: 'partyCamp' }
+  | { type: 'partyQuest'; id: string }
+  | { type: 'partyLeave' }
+  /** Leaves the party's event card to the next hero and ends the turn. */
+  | { type: 'partyPass' }
   | { type: 'endTurn' };
 
 export interface NewPlayer {

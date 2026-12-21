@@ -8,6 +8,7 @@ import { isTeamMode } from './config';
 import type { Foe } from './combat';
 import { suddenDex } from './terrain';
 import { log } from './progress';
+import { partyOf } from './party';
 import type { GameState, PlayerState } from './state';
 
 export interface JointFight {
@@ -25,10 +26,18 @@ export interface JointFight {
   foes: Foe[];
   /** A duel between two heroes ("Zaatakuj gracza", see pvp.ts): each fights a mirror of the other. */
   pvp?: true;
+  /** A party's fight (Jacob, 2026-12-21): the whole party fights, with the party's longer time for a move. */
+  party?: true;
 }
 
 /** Hours a hero has for a move in a joint fight; then they defend themselves (Jacob, 2026-12-12). */
 export const JOINT_MOVE_HOURS = 2;
+
+/** Hours for a move in a party's fight (Jacob, 2026-12-21). */
+export const PARTY_MOVE_HOURS = 12;
+
+/** Hours for a move in the joint fight on now. */
+export const jointHours = (state: Pick<GameState, 'joint'>) => (state.joint?.party ? PARTY_MOVE_HOURS : JOINT_MOVE_HOURS);
 
 /** The hero whose move it is in the joint fight, when one is on. */
 export function jointMover(state: Pick<GameState, 'joint' | 'players'>): PlayerState | null {
@@ -48,8 +57,11 @@ function free(state: GameState, p: PlayerState, cell: number) {
  */
 export function maybeStartJoint(state: GameState, player: PlayerState) {
   const c = player.combat;
-  if (state.joint || !c || c.joint || c.turn !== 1 || player.delve || !isTeamMode(state.config.winMode) || state.winner) return;
-  const others = state.players.filter((p) => p.id !== player.id && free(state, p, player.position));
+  if (state.joint || !c || c.joint || c.turn !== 1 || player.delve || state.winner) return;
+  // Teammates in a team mode, and the heroes of a party in any mode (Jacob, 2026-12-21).
+  const party = partyOf(state, player.id);
+  const team = isTeamMode(state.config.winMode);
+  const others = state.players.filter((p) => p.id !== player.id && free(state, p, player.position) && (team || party?.members.includes(p.id)));
   if (!others.length) return;
   const initiative = (p: PlayerState) => p.character.attributes.dex + suddenDex(p);
   const seat = (p: PlayerState) => state.turnOrder.indexOf(p.id);
@@ -58,7 +70,7 @@ export function maybeStartJoint(state: GameState, player: PlayerState) {
   for (const p of others) {
     p.combat = { foes: [], turn: 1, focus: false, heroStunned: false, reloading: false, onWin: [], joint: true, ...(c.round !== undefined ? { round: c.round } : {}), ...(c.wet ? { wet: true } : {}) };
   }
-  state.joint = { cell: player.position, owner: player.id, heroes: fighters.map((p) => p.id), next: 0, round: 0, foes: c.foes };
+  state.joint = { cell: player.position, owner: player.id, heroes: fighters.map((p) => p.id), next: 0, round: 0, foes: c.foes, ...(party ? { party: true as const } : {}) };
   syncFoes(state);
   log(state, { type: 'jointStarted', player: player.id, heroes: fighters.map((p) => p.id), cell: player.position });
   log(state, { type: 'jointTurn', player: fighters[0]!.id });

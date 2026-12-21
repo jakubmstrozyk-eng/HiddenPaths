@@ -282,6 +282,23 @@ export function describe(e: LogEntry, { t, tx, locale }: T): string | null {
         case 'story': return e.ok ? (pl ? 'Podróżni słuchają z zapartym tchem. Gospodarz stawia kolację.' : 'The travellers hang on every word. The host stands you dinner.') : (pl ? 'Opowieść nie porwała słuchaczy.' : 'The tale did not catch on.');
         default: return null;
       }
+    case 'party': {
+      switch (e.what) {
+        case 'invited': return pl ? 'Zaproszenie do wspólnej podróży' : 'Invitation to travel together';
+        case 'joined': return pl ? 'Dołącza do grupy' : 'Joins the party';
+        case 'declined': return pl ? 'Odrzuca zaproszenie do grupy' : 'Declines the invitation';
+        case 'left': return pl ? 'Opuszcza grupę' : 'Leaves the party';
+        case 'dropped': return pl ? 'Wypada z grupy' : 'Drops out of the party';
+        case 'ended': return pl ? 'Grupa się rozpada' : 'The party breaks up';
+        case 'proposed': return e.vote === 'camp' ? (pl ? 'Proponuje wspólny obóz' : 'Proposes a shared camp') : e.vote === 'quest' ? (pl ? 'Proponuje wspólne zadanie' : 'Proposes a shared quest') : (pl ? 'Proponuje kierunek podróży' : 'Proposes a way to go');
+        case 'agreed': return pl ? 'Zgadza się' : 'Agrees';
+        case 'refused': return pl ? 'Mówi nie' : 'Says no';
+        case 'moved': return pl ? 'Grupa rusza dalej razem' : 'The party moves on together';
+        case 'camped': return pl ? 'Grupa rozbija obóz' : 'The party makes camp';
+        case 'quest': return pl ? 'Grupa przyjmuje zadanie' : 'The party takes the quest';
+        default: return null;
+      }
+    }
     case 'offered':
       return pl ? 'Propozycja wymiany wysłana' : 'Trade offered';
     case 'attacked':

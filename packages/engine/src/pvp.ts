@@ -13,6 +13,7 @@ import { ENEMIES, ITEMS, type Enemy } from '@hp/content';
 import { heroArmour, heroWeapon, type Foe } from './combat';
 import { EngineError } from './errors';
 import { endJoint } from './joint';
+import { partyOf } from './party';
 import { together } from './meeting';
 import { gainXp, log, respawn } from './progress';
 import type { GameState, PlayerState } from './state';
@@ -83,6 +84,8 @@ export function attackBlock(state: GameState, attacker: PlayerState, targetId: s
   const target = state.players.find((p) => p.id === targetId);
   if (!target || !together(attacker, target)) return 'pvp.notHere';
   if (state.joint || state.loot) return 'pvp.busy';
+  // Heroes travelling together do not turn on each other (Jacob, 2026-12-21).
+  if (partyOf(state, attacker.id)?.members.includes(targetId)) return 'pvp.party';
   if (attacker.combat || attacker.pendingEvent || target.combat || target.pendingEvent) return 'pvp.busy';
   if (attacker.character.vitality <= 0 || target.character.vitality <= 0) return 'pvp.busy';
   return null;
@@ -91,7 +94,7 @@ export function attackBlock(state: GameState, attacker: PlayerState, targetId: s
 /** The attack: both heroes are drawn into a duel; the faster one (initiative) moves first. */
 export function startDuel(state: GameState, attacker: PlayerState, targetId: string) {
   const why = attackBlock(state, attacker, targetId);
-  if (why) throw new EngineError(why, why === 'pvp.mode' ? 'Heroes fight each other only in a multiplayer game.' : why === 'pvp.notHere' ? 'That hero is not here.' : 'Not now.');
+  if (why) throw new EngineError(why, why === 'pvp.mode' ? 'Heroes fight each other only in a multiplayer game.' : why === 'pvp.notHere' ? 'That hero is not here.' : why === 'pvp.party' ? 'You travel together.' : 'Not now.');
   const target = state.players.find((p) => p.id === targetId)!;
   heroAsEnemy(attacker);
   heroAsEnemy(target);

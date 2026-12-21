@@ -4,7 +4,7 @@ import { ATTRIBUTES, ITEMS, JEWELRY_SLOTS, MAX_QUESTS, QUEST_BY_ID, TERRAINS, ty
 import {
   buyPrice, canTakeQuest, heroArmour, offeredQuests, questProgress, questReward, servicePrice, type Quest, storyBonus, legalActions, mysticStock, sellPrice, shopStock, successChance, testModifier, TOWN, worldView,
   type Action, type GameState, type PlayerState, type Service,
-  landAt,
+  landAt, partyOf,
 } from '@hp/engine';
 import { useT } from '../i18n';
 import { itemInfo } from '../itemInfo';
@@ -248,8 +248,8 @@ function NoticeBoard({ game, me, act }: { game: GameState; me: PlayerState; act:
                 <p>{text(o.id, need)}</p>
                 <div className="qb-reward">{reward(o.id)}</div>
                 <div className="qb-actions">
-                  <button className="primary" disabled={full} onClick={() => act({ type: 'quest', op: 'take', id: o.id })}>
-                    {full ? (pl ? `Masz już ${MAX_QUESTS} zadania` : `You carry ${MAX_QUESTS} already`) : (pl ? 'Biorę zadanie' : 'Take the quest')}
+                  <button className="primary" disabled={full} onClick={() => act(partyOf(game, me.id) ? { type: 'partyQuest', id: o.id } : { type: 'quest', op: 'take', id: o.id })}>
+                    {full ? (pl ? `Masz już ${MAX_QUESTS} zadania` : `You carry ${MAX_QUESTS} already`) : partyOf(game, me.id) ? (pl ? 'Zaproponuj grupie' : 'Propose to the party') : (pl ? 'Biorę zadanie' : 'Take the quest')}
                   </button>
                 </div>
               </article>
