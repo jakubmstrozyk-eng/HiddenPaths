@@ -1,5 +1,5 @@
 import { storage } from './storage';
-import { applyWorld, chooseTitle, landAfterGame, groupLanding, finishGroups, type GameState, worldAttributes, worldOf, type HeroWorld, type WorldAction, validateHero, withBadges, type BadgeShare, withCareer, withGrowth, withJournal, type GameCareer, type Hero, type HeroGrowth, type HeroJournal, type NewHero } from '@hp/engine';
+import { applyWorld, chooseTitle, addGameGrowth, landAfterGame, groupLanding, finishGroups, type GameState, worldAttributes, worldOf, type HeroWorld, type WorldAction, validateHero, withBadges, type BadgeShare, withCareer, withGrowth, withJournal, type GameCareer, type Hero, type HeroGrowth, type HeroJournal, type NewHero } from '@hp/engine';
 import { api } from './api';
 
 /** Where heroes are kept: on the server for a signed-in player, otherwise on this device. */
@@ -103,20 +103,23 @@ export function deviceArrivals(g: Pick<GameState, 'seed' | 'players' | 'winner'>
  * Keeps a device game's latest share of the career goals on its hero, and the hero's development when this
  * game took it furthest (the server does this itself).
  */
-export function recordDeviceCareer(heroId: string, game: string, share: GameCareer, growth?: HeroGrowth, journal?: HeroJournal | null, badges?: BadgeShare | null) {
+export function recordDeviceCareer(heroId: string, game: string, share: GameCareer, growth?: HeroGrowth, journal?: HeroJournal | null, badges?: BadgeShare | null, start?: HeroGrowth) {
   const list = read();
   const hero = list.find((h) => h.id === heroId);
   if (!hero) return;
   const before = JSON.stringify([hero.career?.[game] ?? null, hero.growth ?? null, hero.journal ?? null, hero.badges ?? null]);
   const career = withCareer(hero.career, game, share);
-  const grown = growth ? withGrowth(hero.growth, growth) : hero.growth;
+  // A finished game adds what it earned since its start to the hero, once (Jacob, 2026-12-21); one without a start record replaces it when further.
+  const settle = !!growth && !hero.settled?.includes(game);
+  const grown = growth && settle ? (start ? addGameGrowth(hero.growth, start, growth) : withGrowth(hero.growth, growth)) : hero.growth;
   // The hero journal: this game's entries join the hero's, with the latest Inspiration and vow.
   const written = journal ? withJournal(hero.journal, journal) : hero.journal;
   // Hero badges: this game's deeds and badges join the hero's (Jacob, 2026-11-28).
   const badged = badges ? withBadges(hero.badges, game, badges, new Date().toISOString()) : hero.badges;
-  if (before === JSON.stringify([career[game], grown ?? null, written ?? null, badged ?? null])) return;
+  if (before === JSON.stringify([career[game], grown ?? null, written ?? null, badged ?? null]) && !settle) return;
   hero.career = career;
   if (grown) hero.growth = grown;
+  if (settle) hero.settled = [...(hero.settled ?? []), game].slice(-30);
   if (written) hero.journal = written;
   if (badged) hero.badges = badged;
   write(list);

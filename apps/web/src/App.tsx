@@ -336,7 +336,7 @@ export function App() {
                   game={screen.game}
                   onChange={(g) => {
                     autosave(g);
-                    for (const p of g.players) if (p.character.heroId) recordDeviceCareer(p.character.heroId, g.seed, careerOf(p), g.winner || g.ended ? growthOf(p.character, p.inventory) : undefined, journalShare(p), badgeShare(p));
+                    for (const p of g.players) if (p.character.heroId) recordDeviceCareer(p.character.heroId, g.seed, careerOf(p), g.winner || g.ended ? growthOf(p.character, p.inventory) : undefined, journalShare(p), badgeShare(p), p.startGrowth);
                     // The fixed world: a finished game drops each hero in a random territory (Jacob, 2026-11-28).
                     if (g.winner) landDeviceGame(g);
                     setScreen({ name: 'game', game: g });
