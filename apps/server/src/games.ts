@@ -2,7 +2,7 @@ import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypt
 import {
   applyAction, companionsHere, badgeShare, withBadges, type HeroBadges, careerOf, createGame, growthOf, currentPlayer, grantXp, JOINT_MOVE_HOURS, jointHours, journalShare, newEntries, timeoutTurn, validateCharacter, withJournal, EngineError, type HeroJournal,
   type Action, type CharacterInput, type GameConfig, type GameState, type LogEntry,
-  sizeForTiles, validateMapSetup, modeAllowed, landAfterGame, worldOf, groupLanding, finishGroups, type HeroWorld,
+  sizeForTiles, validateMapSetup, modeAllowed, landAfterGame, worldOf, groupLanding, finishGroups, addGameGrowth, withGrowth, type HeroGrowth, type HeroWorld,
 } from '@hp/engine';
 import type { User } from './auth';
 import type { Db } from './db';
@@ -401,17 +401,21 @@ export class Games {
         }
       }
       // The hero's development (XP, gold, items) is written only when the game ends (Jacob, 2026-12-21), so nothing
-      // leaks between games played at the same time. Kept when this game took it at least as far as any other (2026-11-26).
+      // leaks between games played at the same time; then the game adds what it earned since its start to the hero's
+      // own record, so games played at once all count. A game begun before this rule has no start record: it replaces the
+      // hero's record when it took the hero at least as far (the old rule).
       const finishing = (next.winner || next.ended) && !(game.state.winner || game.state.ended);
       if (finishing) {
         for (const p of next.players) {
           if (!p.character.heroId) continue;
-          const growth = growthOf(p.character, p.inventory);
-          await tx.query(
-            `update heroes set data = data || jsonb_build_object('growth', $3::jsonb)
-              where id::text = $1 and user_id = $2 and coalesce((data->'growth'->>'xp')::numeric, -1) <= $4`,
-            [p.character.heroId, p.id, JSON.stringify(growth), growth.xp],
-          );
+          const [row] = await tx.query<{ growth: HeroGrowth | string | null }>(
+            `select data->'growth' as growth from heroes where id::text = $1 and user_id = $2 for update`, [p.character.heroId, p.id]);
+          if (!row) continue;
+          const kept = typeof row.growth === 'string' ? (JSON.parse(row.growth) as HeroGrowth) : row.growth ?? undefined;
+          const end = growthOf(p.character, p.inventory);
+          const merged = p.startGrowth ? addGameGrowth(kept, p.startGrowth, end) : withGrowth(kept, end);
+          await tx.query(`update heroes set data = data || jsonb_build_object('growth', $3::jsonb) where id::text = $1 and user_id = $2`,
+            [p.character.heroId, p.id, JSON.stringify(merged)]);
         }
       }
       // Hero badges (Jacob, 2026-11-28): every hero in the game, since finishing a game counts for all of them.

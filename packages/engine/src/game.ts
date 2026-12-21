@@ -1,7 +1,7 @@
 import { dailyDay, dailyRunBefore, isDailySeed, payDaily } from './daily';
 import { ATTRIBUTES, ITEMS, QUIET_CARD, TERRAINS, bookReading, jewelrySlot } from '@hp/content';
 import { ensureJewelry, removeJewelry, wearJewelry } from './gear';
-import { cardPool, createCharacter, keepCards, spendPoints } from './character';
+import { cardPool, createCharacter, growthOf, keepCards, spendPoints } from './character';
 import { bondCompanions, CAMP_CARDS, RESEARCH_STAMINA, campCard, canCampCard, canCook, canSeason, cook, eatMeal, levitating, playCard, playableCards, refreshCards, trimMeals } from './cards';
 import { combatMoves, combatTurn, drinkPotion, heroArmour, startCombat, type CombatMove } from './combat';
 import { afterJointMove, endJoint, jointMover, jointTurnFor, maybeStartJoint } from './joint';
@@ -55,6 +55,8 @@ export function createGame(seed: string, config: GameConfig, newPlayers: NewPlay
   const taken: number[] = [];
   const players = newPlayers.map((p): PlayerState => {
     const character = createCharacter(p.character, settings.startFood);
+    const inventory = p.character.growth?.inventory ? structuredClone(p.character.growth.inventory) : { materials: {}, herbs: {}, items: [] };
+    const startGrowth = growthOf(character, inventory);
     // Every hero starts outside the map and chooses a side to step in from (Jacob, 2026-11-24).
     return {
       id: p.id,
@@ -69,7 +71,8 @@ export function createGame(seed: string, config: GameConfig, newPlayers: NewPlay
       roundsWithoutFood: 0,
       actionsSinceCamp: 0,
       // A hero from earlier games brings its bag along (Jacob, 2026-11-26).
-      inventory: p.character.growth?.inventory ? structuredClone(p.character.growth.inventory) : { materials: {}, herbs: {}, items: [] },
+      inventory,
+      startGrowth,
       effects: [],
       conditions: [],
       counters: {},
