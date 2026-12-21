@@ -51,6 +51,8 @@ describe('Keys (Jacob, 2026-12-12)', () => {
     expect(modeAllowed('keyHunt', true)).toBe(true);
     expect(modeAllowed('keys', false)).toBe(false);
     expect(modeAllowed('exploration', true)).toBe(false);
+    expect(modeAllowed('caravan', true)).toBe(false);
+    expect(modeAllowed('caravan', false)).toBe(true);
     expect(modeAllowed('exploration', false)).toBe(true);
   });
 

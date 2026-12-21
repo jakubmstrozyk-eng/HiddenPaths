@@ -59,12 +59,28 @@ export function SetupScreen({ onBack, onNext, multiplayer = false }: {
 
       <h3>{t('winMode')}</h3>
       <div className="choices">
-        {(multiplayer ? MULTI_MODES : WIN_MODES).map((m) => (
-          <Choice key={m} active={winMode === m} onClick={() => setWinMode(m)} title={t(m)}>
-            {t(`${m}Info` as UiKey)}
-          </Choice>
-        ))}
+        {(multiplayer ? MULTI_MODES.filter((m) => m !== 'keyHunt') : WIN_MODES).map((m) => {
+          const keysTile = multiplayer && m === 'keys';
+          const active = keysTile ? winMode === 'keys' || winMode === 'keyHunt' : winMode === m;
+          return (
+            <Choice key={m} active={active} onClick={() => setWinMode(m)} title={keysTile ? tx({ pl: 'Klucze', en: 'Keys' }) : t(m)}>
+              {keysTile
+                ? tx({ pl: 'Klucze kryją się w najważniejszych chwilach wyprawy: w spotkaniach, próbach i walkach. Nikt nie wie, która chwila okaże się Kluczem. Wybierz, czy zbieracie je razem, czy się ścigacie.', en: 'Keys hide in the greatest moments of the journey: meetings, trials and fights. No one knows which moment is a Key. Choose whether you gather them together or race.' })
+                : t(`${m}Info` as UiKey)}
+            </Choice>
+          );
+        })}
       </div>
+      {multiplayer && (winMode === 'keys' || winMode === 'keyHunt') && (
+        <div className="choices">
+          <Choice active={winMode === 'keys'} onClick={() => setWinMode('keys')} title={tx({ pl: 'Razem', en: 'Together' })}>
+            {tx({ pl: 'Wspólna wygrana: zbierzcie co najmniej połowę Kluczy, nagroda dzieli się po równo.', en: 'Shared win: gather at least half of the Keys; the reward is split evenly.' })}
+          </Choice>
+          <Choice active={winMode === 'keyHunt'} onClick={() => setWinMode('keyHunt')} title={tx({ pl: 'Wyścig', en: 'Race' })}>
+            {tx({ pl: 'Rywalizacja: wygrywa ten, kto zbierze najwięcej Kluczy.', en: 'Rivalry: whoever collects the most Keys wins.' })}
+          </Choice>
+        </div>
+      )}
 
       <div className="actions">
         <BackArrow onClick={onBack} />
