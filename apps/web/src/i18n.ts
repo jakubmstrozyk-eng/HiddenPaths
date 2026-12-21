@@ -12,7 +12,7 @@ const UI = {
   heroes: { pl: 'Bohaterowie', en: 'Heroes' },
   createHero: { pl: 'Stwórz bohatera', en: 'Create a hero' },
   createNewHero: { pl: 'Stwórz nowego bohatera', en: 'Create a new hero' },
-  noHeroes: { pl: 'Nie masz jeszcze bohatera.', en: 'You have no hero yet.' },
+  noHeroes: { pl: 'Brak bohaterów. Stwórz nowego.', en: 'No heroes yet. Create a new one.' },
   heroSolo: { pl: 'Jeden gracz', en: 'Single player' },
   heroMulti: { pl: 'Wielu graczy', en: 'Multiplayer' },
   heroMode: { pl: 'Tryb bohatera', en: "Hero's mode" },

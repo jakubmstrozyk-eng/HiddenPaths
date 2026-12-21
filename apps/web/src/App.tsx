@@ -305,7 +305,7 @@ export function App() {
             )}
             {screen.name === 'heroes' && (
               <Opened key="heroes" tile="heroes">
-                <HeroesScreen store={heroStore} mode={screen.multiOnly ? 'multi' : undefined} onBack={() => setScreen(screen.multiOnly ? { name: 'multi' } : { name: 'menu' })} onCreate={() => setScreen({ name: 'createHero', mode: screen.multiOnly ? 'multi' : undefined, then: { name: 'heroes', multiOnly: screen.multiOnly } })} onWorld={(h) => setScreen({ name: 'world', heroId: h.id })} />
+                <HeroesScreen store={heroStore} mode={screen.multiOnly ? 'multi' : 'solo'} onBack={() => setScreen(screen.multiOnly ? { name: 'multi' } : { name: 'menu' })} onCreate={() => setScreen({ name: 'createHero', mode: screen.multiOnly ? 'multi' : 'solo', then: { name: 'heroes', multiOnly: screen.multiOnly } })} onWorld={(h) => setScreen({ name: 'world', heroId: h.id })} />
               </Opened>
             )}
             {screen.name === 'world' && (
