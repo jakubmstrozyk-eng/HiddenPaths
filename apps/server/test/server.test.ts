@@ -398,6 +398,16 @@ describe('heroes', () => {
     expect((await app.inject({ method: 'DELETE', url: `/api/heroes/${id}`, headers: as(s) })).statusCode).toBe(200);
   });
 
+  it('restores a hero that was started with heroId and then vanished from the roster', async () => {
+    const s = await signIn('vanish@x.io');
+    const id = (await app.inject({ method: 'POST', url: '/api/heroes', headers: as(s), payload: { hero: newHero('multi', 'Archi') } })).json().hero.id;
+    const g = await app.inject({ method: 'POST', url: '/api/games', headers: as(s), payload: { config: multi, heroId: id, missions: ['hunter'], maxPlayers: 2 } });
+    expect(g.statusCode).toBe(201);
+    await db.query(`delete from heroes where id = $1`, [id]);
+    const list = (await app.inject({ method: 'GET', url: '/api/heroes', headers: as(s) })).json().heroes;
+    expect(list.map((h: { name: string; id: string }) => [h.name, h.id])).toEqual([['Archi', id]]);
+  });
+
   it('a single-player hero cannot play multiplayer, and the other way round', async () => {
     const s = await signIn('modes@x.io');
     const soloHero = (await app.inject({ method: 'POST', url: '/api/heroes', headers: as(s), payload: { hero: newHero('solo') } })).json().hero.id;
