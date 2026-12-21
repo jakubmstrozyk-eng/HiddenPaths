@@ -326,7 +326,7 @@ export class Games {
    * In a game heroes talk only while they stand on one fragment (Jacob, 2026-12-11); it works in any turn,
    * so the others see it at once. Only the heroes there now hear it.
    */
-  async say(user: User, gameId: string, body: string) {
+  async say(user: User, gameId: string, body: string, to?: string) {
     const text = String(body ?? '').trim().slice(0, 300);
     if (!text) throw new ApiError(422, 'message.empty', 'Write something first.');
     const [game] = await this.db.query<GameRow>(`select * from games where id = $1`, [gameId]);
@@ -335,11 +335,14 @@ export class Games {
     if (!me) throw new ApiError(403, 'game.notPlayer', 'You are not in this game.');
     const here = companionsHere(game.state, user.id).map((p) => p.id);
     if (!here.length) throw new ApiError(422, 'chat.alone', 'You can talk only with a hero on your fragment.');
+    // A private line (Jacob, 2026-12-21): only to one hero standing here; without `to` everyone here hears it.
+    if (to && !here.includes(to)) throw new ApiError(422, 'chat.alone', 'You can talk only with a hero on your fragment.');
+    const hear = to ? [to] : here;
     const id = randomUUID();
     const at = this.clock();
     await this.db.query(`insert into game_chat (id, game_id, from_id, to_ids, cell, round, body, created_at) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [id, gameId, user.id, here, me.position, game.state.round, text, at]);
-    return { id, from: user.id, to: here, cell: me.position, round: game.state.round, body: text, at: at.toISOString() };
+      [id, gameId, user.id, hear, me.position, game.state.round, text, at]);
+    return { id, from: user.id, to: hear, cell: me.position, round: game.state.round, body: text, at: at.toISOString() };
   }
 
   /** Plays one action for the signed-in player, saving it with the version check. */

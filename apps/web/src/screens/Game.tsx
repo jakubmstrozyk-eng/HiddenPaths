@@ -1,6 +1,7 @@
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MeetingPanel, type ChatLine } from '../Meeting';
 import { PartyPanel } from '../PartyPanel';
+import { FloatingChat } from '../FloatingChat';
 import { gearOfEquipment } from '../heroGear';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { createPortal } from 'react-dom';
@@ -173,7 +174,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   nakama?: string[];
   /** In-game chat between heroes on one fragment (server games only). */
   chat?: ChatLine[];
-  onSay?: (body: string) => Promise<void>;
+  onSay?: (body: string, to?: string) => Promise<void>;
   onAddNakama?: (id: string) => Promise<void>;
   /** The game's id as the hero's world knows it, for where the ending drops the hero; and the way to its world map. */
   worldKey?: string;
@@ -200,6 +201,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   const { width, height, cells } = game.map;
   const actions = useMemo(() => legalActions(game, me.id), [game, me.id]);
   // A Teleport scroll being aimed: its targets take the place of ordinary moves on the board.
+  const [chatOpen, setChatOpen] = useState(false);
   const [aim, setAim] = useState<string | null>(null);
   /** Tannery played from the hand: the player picks the part of the body for the leather piece. */
   const [tannery, setTannery] = useState(false);
@@ -786,6 +788,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
 
   return (
     <div className={`game ${shaking ? 'shaking' : ''}`}>
+      {onSay && <FloatingChat game={game} me={me} names={names} chat={chat ?? []} onSay={onSay} gameKey={worldKey ?? 'local'} open={chatOpen} setOpen={setChatOpen} />}
       <header className="hud">
         <button className="ghost small with-icon hud-back" onClick={leave} aria-label={t('back')} title={t('menu')}><Icon name="back" /><span>{t('menu')}</span></button>
         {/* Save, hero and journal sit side by side right after the back arrow on a computer; on a phone the same bar is pinned to the bottom (Jacob, 2026-12-08). */}
@@ -969,7 +972,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             </p>
           )}
           {!delving && <PartyPanel game={game} me={me} names={names} quiet={quiet} actions={actions} act={act} />}
-          {!outside && !delving && <MeetingPanel game={game} me={me} names={names} quiet={quiet} act={act} chat={chat} onSay={onSay} nakama={nakama} onAddNakama={onAddNakama} />}
+          {!outside && !delving && <MeetingPanel game={game} me={me} names={names} quiet={quiet} act={act} chat={chat} onSay={onSay} nakama={nakama} onAddNakama={onAddNakama} onOpenChat={() => setChatOpen(true)} />}
           {!outside && myTurn && <h3 className="frag-panel-head">{tx({ pl: 'Twój ruch:', en: 'Your move:' })}</h3>}
           <div className="frag-actions">
             {dungeonNote && (
