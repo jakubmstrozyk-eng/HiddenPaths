@@ -156,14 +156,17 @@ export function MultiplayerScreen({ onBack, onCreate, onJoin, onJoinServer, onOp
       <MyOpenGames onOpen={onOpenServer} />
       <div className="tiles multi-tiles">
         <button className="tile" onClick={onNakama}>
+          <span className="ink-fill" aria-hidden="true"><i /></span>
           <span className="tile-label">{t('nakama')}</span>
           <small>{tx({ pl: 'przyjaciele i wspólne gry', en: 'friends and shared games' })}</small>
         </button>
         <button className="tile" onClick={onCreate}>
+          <span className="ink-fill" aria-hidden="true"><i /></span>
           <span className="tile-label">{tx({ pl: 'Załóż serwer', en: 'Host a server' })}</span>
           <small>{tx({ pl: 'własna gra dla 2-4 graczy', en: 'your own game for 2-4 players' })}</small>
         </button>
         <button className="tile" onClick={onHeroes}>
+          <span className="ink-fill" aria-hidden="true"><i /></span>
           <span className="tile-label">{tx({ pl: 'Bohaterowie', en: 'Heroes' })}</span>
           <small>{tx({ pl: 'postacie z trybu wieloosobowego', en: 'your multiplayer characters' })}</small>
         </button>
