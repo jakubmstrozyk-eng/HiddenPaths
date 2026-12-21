@@ -656,7 +656,7 @@ button.danger { border-color: #ff5a3a; color: #ff8a70; }
 .look-cycle button { height: 36px; background: transparent; border: 1px solid var(--line); font-size: 20px; }
 .look-summary { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .look-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--line); }
-.look-chevron { color: var(--muted); }
+.look-chevron { color: var(--muted); font-size: 26px; line-height: 1; min-width: 36px; text-align: center; }
 .look-tint { display: grid; gap: 4px; }
 .look-tint small { color: var(--muted); font-size: 12px; }
 .look-part .swatch { width: 28px; height: 28px; }

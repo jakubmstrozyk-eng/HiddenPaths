@@ -697,12 +697,15 @@ function CreateHero({ store, mode: presetMode, multiAllowed, onBack, onSaved, on
                 { key: 'acc', label: { pl: 'Dodatek', en: 'Extra' }, list: ACCESSORIES, count: ACC_OPTIONS, colourKey: 'accent', colours: ACCENT_COLOURS, colourLabel: { pl: 'Kolor dodatku', en: 'Extra colour' } },
               ] as const).map((o) => {
                 const at = look[o.key] ?? 0;
-                const def = o.list[at]!.colour;
+                const bigEyes = female && o.key === 'face' && at === 3;
+                const name = bigEyes ? { pl: 'Duże oczy', en: 'Big eyes' } : o.list[at]!.name;
+                // big eyes are painted in the eye colour chosen above, so they have no colour of their own
+                const def = bigEyes ? undefined : o.list[at]!.colour;
                 return (
-                  <LookPart key={o.key} label={tx(o.label)} shut={shut[o.key]} onToggle={() => fold(o.key, !shut[o.key])} summary={<>{tx(o.list[at]!.name)}{def && <Dot colour={look[o.colourKey] ?? def} />}</>}>
+                  <LookPart key={o.key} label={tx(o.label)} shut={shut[o.key]} onToggle={() => fold(o.key, !shut[o.key])} summary={<>{tx(name)}{def && <Dot colour={look[o.colourKey] ?? def} />}</>}>
                     <div className="look-cycle">
                       <button aria-label={`← ${tx(o.label)}`} onClick={() => setLook({ ...look, [o.key]: (at + o.count - 1) % o.count })}>‹</button>
-                      <b>{tx(o.list[at]!.name)} <small className="look-count">{at + 1}/{o.count}</small></b>
+                      <b>{tx(name)} <small className="look-count">{at + 1}/{o.count}</small></b>
                       <button aria-label={`→ ${tx(o.label)}`} onClick={() => setLook({ ...look, [o.key]: (at + 1) % o.count })}>›</button>
                     </div>
                     {def && (
