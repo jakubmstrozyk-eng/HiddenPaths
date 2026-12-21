@@ -155,6 +155,7 @@ export const api = {
   invite: (code: string) => call<{ id: string; config: GameConfig; max_players: number; players: number; host: string }>('GET', `/invites/${encodeURIComponent(code)}`),
   join: (code: string, character: CharacterInput) => call<{ id: string }>('POST', `/invites/${encodeURIComponent(code)}/join`, { character }),
   heroes: () => call<{ heroes: Hero[] }>('GET', '/heroes'),
+  heroDiagnose: () => call<unknown>('GET', '/heroes/diagnose'),
   createHero: (hero: NewHero) => call<{ hero: Hero }>('POST', '/heroes', { hero }),
   deleteHero: (id: string) => call('DELETE', `/heroes/${id}`),
   heroTitle: (id: string, title: string | null) => call<{ title: string }>('POST', `/heroes/${id}/title`, { title }),
