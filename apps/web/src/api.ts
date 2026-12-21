@@ -165,7 +165,7 @@ export const api = {
   joinWithHero: (code: string, heroId: string, missions: string[]) =>
     call<{ id: string }>('POST', `/invites/${encodeURIComponent(code)}/join`, { heroId, missions }),
   chat: (id: string) => call<{ chat: NonNullable<GameView['chat']> }>('GET', `/games/${id}/chat`),
-  say: (id: string, body: string) => call<{ message: unknown }>('POST', `/games/${id}/chat`, { body }),
+  say: (id: string, body: string, to?: string) => call<{ message: unknown }>('POST', `/games/${id}/chat`, { body, ...(to ? { to } : {}) }),
   nakama: () => call<NakamaList>('GET', '/nakama'),
   nakamaWeek: () => call<NakamaWeek>('GET', '/nakama/week'),
   nakamaAdd: (by: { code?: string; userId?: string; name?: string }) => call<{ status: 'pending' | 'accepted' }>('POST', '/nakama', by),

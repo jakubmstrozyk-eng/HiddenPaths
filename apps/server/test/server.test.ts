@@ -237,6 +237,12 @@ describe('multiplayer', () => {
     const seen = (await app.inject({ method: 'GET', url: `/api/games/${id}`, headers: as(host) })).json().chat;
     expect(seen.map((m: { body: string }) => m.body)).toEqual(['Jestem obok!']);
     expect((await say(host, '   ')).statusCode).toBe(422);
+    // A private line goes to one hero only, and only to one who stands here.
+    const priv = await app.inject({ method: 'POST', url: `/api/games/${id}/chat`, headers: as(host), payload: { body: 'Szept', to: users.guest } });
+    expect(priv.statusCode).toBe(201);
+    expect(priv.json().message.to).toEqual([users.guest]);
+    const away = await app.inject({ method: 'POST', url: `/api/games/${id}/chat`, headers: as(host), payload: { body: 'x', to: 'nobody' } });
+    expect(away.statusCode).toBe(422);
   });
 
   it('public servers: named, listed, password-protected; the host starts only a ready lobby of 2 or more', async () => {

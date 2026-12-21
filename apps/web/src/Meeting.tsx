@@ -10,7 +10,7 @@ export interface ChatLine { id: string; from: string; body: string; at: string; 
  * "Na tym fragmencie" (Jacob, 2026-12-11): when heroes stand on one fragment they can talk and trade.
  * Offers show at once; the one they are made to answers in their own turn. Light: no animation.
  */
-export function MeetingPanel({ game, me, names, quiet, act, chat = [], onSay, nakama = [], onAddNakama }: {
+export function MeetingPanel({ game, me, names, quiet, act, chat = [], onSay, nakama = [], onAddNakama, onOpenChat }: {
   game: GameState;
   me: PlayerState;
   names: Record<string, string>;
@@ -18,19 +18,17 @@ export function MeetingPanel({ game, me, names, quiet, act, chat = [], onSay, na
   quiet: boolean;
   act: (a: Action) => void;
   chat?: ChatLine[];
-  onSay?: (body: string) => Promise<void>;
+  onSay?: (body: string, to?: string) => Promise<void>;
   /** Players in this game who are already the player's Nakama. */
   nakama?: string[];
   /** Asks a player met here to be Nakama (Jacob 2026-12-20). */
   onAddNakama?: (id: string) => Promise<void>;
+  onOpenChat?: () => void;
 }) {
   const { tx, locale } = useT();
   const here = companionsHere(game, me.id);
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
   const [trading, setTrading] = useState<string | null>(null);
   const [attacking, setAttacking] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
   const [asked, setAsked] = useState<string[]>([]);
   if (!here.length) return null;
 
@@ -49,18 +47,6 @@ export function MeetingPanel({ game, me, names, quiet, act, chat = [], onSay, na
   const incoming = offersFor(game, me.id);
   const outgoing = (game.offers ?? []).filter((o) => o.from === me.id);
   const lines = chat.filter((m) => m.cell === me.position).slice(-6);
-
-  const say = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!onSay || !text.trim()) return;
-    setBusy(true);
-    try {
-      await onSay(text);
-      setText('');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const last = lines[lines.length - 1];
   const addable = onAddNakama ? here.filter((p) => !nakama.includes(p.id) && !asked.includes(p.id)) : [];
@@ -96,7 +82,7 @@ export function MeetingPanel({ game, me, names, quiet, act, chat = [], onSay, na
         <div className="meeting-chat">
           {last && <p className="meeting-last"><b>{last.from === me.id ? tx({ pl: 'Ty', en: 'You' }) : names[last.from] ?? '?'}:</b> {last.body}</p>}
           <span className="row">
-            <button className="ghost small" onClick={() => setOpen(true)}>💬 {tx({ pl: 'Czat', en: 'Chat' })}{lines.length > 1 ? ` (${lines.length})` : ''}</button>
+            <button className="ghost small" onClick={() => onOpenChat?.()}>💬 {tx({ pl: 'Czat', en: 'Chat' })}{lines.length > 1 ? ` (${lines.length})` : ''}</button>
             {addable.map((p) => (
               <button key={`nk-${p.id}`} className="ghost small" onClick={() => void addNakama(p.id)}>＋ {tx({ pl: `Nakama: ${who(p.id)}`, en: `Nakama: ${who(p.id)}` })}</button>
             ))}
@@ -106,28 +92,6 @@ export function MeetingPanel({ game, me, names, quiet, act, chat = [], onSay, na
           ))}
         </div>
       )}
-      {open && onSay && (
-        <div className="overlay" role="dialog" aria-modal="true" aria-label={tx({ pl: 'Czat', en: 'Chat' })}>
-          <div className="card chat-window">
-            <div className="card-head"><small>{tx({ pl: 'Na tym fragmencie', en: 'On this fragment' })}</small><h2>{here.map((p) => who(p.id)).join(', ')}</h2></div>
-            <div className="chat-log">
-              {lines.length === 0 && <p className="muted">{tx({ pl: 'Jeszcze cicho. Powiedz coś.', en: 'Quiet so far. Say something.' })}</p>}
-              {chat.filter((m) => m.cell === me.position).slice(-50).map((m) => <p key={m.id}><b>{m.from === me.id ? tx({ pl: 'Ty', en: 'You' }) : names[m.from] ?? '?'}:</b> {m.body}</p>)}
-            </div>
-            <form className="row" onSubmit={say}>
-              <input className="name" maxLength={300} autoFocus placeholder={tx({ pl: 'Powiedz coś', en: 'Say something' })} value={text} onChange={(e) => setText(e.target.value)} />
-              <button className="primary small" disabled={busy || !text.trim()}>{tx({ pl: 'Powiedz', en: 'Say' })}</button>
-            </form>
-            <span className="row">
-              {addable.map((p) => (
-                <button key={`nkw-${p.id}`} className="ghost small" onClick={() => void addNakama(p.id)}>＋ {tx({ pl: `Dodaj do Nakama: ${who(p.id)}`, en: `Add to Nakama: ${who(p.id)}` })}</button>
-              ))}
-              <button className="ghost small" onClick={() => setOpen(false)}>{tx({ pl: 'Zamknij', en: 'Close' })}</button>
-            </span>
-          </div>
-        </div>
-      )}
-
       {quiet && !trading && here.map((p) => (
         <button key={p.id} className="ghost small" onClick={() => setTrading(p.id)}>⇄ {tx({ pl: `Wymiana z ${who(p.id)}`, en: `Trade with ${who(p.id)}` })}</button>
       ))}
