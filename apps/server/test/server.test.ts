@@ -398,6 +398,22 @@ describe('heroes', () => {
     expect((await app.inject({ method: 'DELETE', url: `/api/heroes/${id}`, headers: as(s) })).statusCode).toBe(200);
   });
 
+  it('heroes stored by the production driver (a JSON string, or an array after updates) are repaired and read', async () => {
+    const s = await signIn('legacy@x.io');
+    const uid = (await app.inject({ method: 'GET', url: '/api/me', headers: as(s) })).json().user.id;
+    const base = { mode: 'multi', name: 'Archi', race: 'sunborn', profession: 'mystic', bonus: { int: 10 }, look: { head: 1, torso: 2, legs: 0 }, dice: { d6: 'ruby', d10: 'gold', d100: 'void' } };
+    const a = '11111111-1111-4111-8111-111111111111';
+    const b = '22222222-2222-4222-8222-222222222222';
+    await db.query(`insert into heroes (id, user_id, data) values ($1, $2, to_jsonb($3::text))`, [a, uid, JSON.stringify(base)]);
+    await db.query(`insert into heroes (id, user_id, data) values ($1, $2, jsonb_build_array(to_jsonb($3::text), jsonb_build_object('career', to_jsonb($4::text))))`, [b, uid, JSON.stringify({ ...base, name: 'Bor' }), JSON.stringify({ g: { cards: 1 } })]);
+    const read = async () => (await app.inject({ method: 'GET', url: '/api/heroes', headers: as(s) })).json().heroes.map((h: { name: string; mode: string }) => [h.name, h.mode]).sort();
+    expect(await read()).toEqual([['Archi', 'multi'], ['Bor', 'multi']]);
+    await migrate(db);
+    const [row] = await db.query<{ t: string }>(`select jsonb_typeof(data) as t from heroes where id = $1`, [b]);
+    expect(row!.t).toBe('object');
+    expect(await read()).toEqual([['Archi', 'multi'], ['Bor', 'multi']]);
+  });
+
   it('a single-player hero cannot play multiplayer, and the other way round', async () => {
     const s = await signIn('modes@x.io');
     const soloHero = (await app.inject({ method: 'POST', url: '/api/heroes', headers: as(s), payload: { hero: newHero('solo') } })).json().hero.id;

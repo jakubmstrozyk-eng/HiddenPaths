@@ -3,6 +3,7 @@ import { EngineError, applyWorld, dailyDone, isDailySeed, chooseTitle, heroChara
 import type { User } from './auth';
 import type { Db } from './db';
 import { ApiError } from './games';
+import { heroData } from './herodata';
 
 /** A player may keep this many heroes. */
 export const MAX_HEROES = 24;
@@ -35,7 +36,7 @@ export class Heroes {
         continue;
       }
       const data = { ...hero, ...(c.growth ? { growth: c.growth } : {}), ...(c.journal ? { journal: c.journal } : {}), ...(c.badges ? { badges: c.badges } : {}) };
-      await this.db.query(`insert into heroes (id, user_id, data, created_at) values ($1, $2, $3, $4)`, [id ?? randomUUID(), user.id, JSON.stringify(data), this.clock()]);
+      await this.db.query(`insert into heroes (id, user_id, data, created_at) values ($1, $2, $3::text::jsonb, $4)`, [id ?? randomUUID(), user.id, JSON.stringify(data), this.clock()]);
       if (id) ids.add(id);
       names.add(c.name);
       count++;
@@ -55,7 +56,7 @@ export class Heroes {
     await this.restoreGameHeroes(user);
     const rows = await this.db.query<{ id: string; data: NewHero; created_at: Date }>(
       `select id, data, created_at from heroes where user_id = $1 order by created_at`, [user.id]);
-    return rows.map((r) => ({ ...(typeof r.data === 'string' ? JSON.parse(r.data) : r.data), id: r.id, createdAt: new Date(r.created_at).toISOString() }));
+    return rows.map((r) => ({ ...(heroData(r.data) as unknown as Hero), id: r.id, createdAt: new Date(r.created_at).toISOString() }));
   }
 
   async create(user: User, input: NewHero): Promise<Hero> {
@@ -70,7 +71,7 @@ export class Heroes {
     if ((row?.n ?? 0) >= MAX_HEROES) throw new ApiError(409, 'hero.limit', `You can keep at most ${MAX_HEROES} heroes.`);
     const id = randomUUID();
     const at = this.clock();
-    await this.db.query(`insert into heroes (id, user_id, data, created_at) values ($1, $2, $3, $4)`, [id, user.id, JSON.stringify(hero), at]);
+    await this.db.query(`insert into heroes (id, user_id, data, created_at) values ($1, $2, $3::text::jsonb, $4)`, [id, user.id, JSON.stringify(hero), at]);
     return { ...hero, id, createdAt: at.toISOString() };
   }
 
@@ -88,7 +89,7 @@ export class Heroes {
     return this.db.tx(async (tx) => {
       const [row] = await tx.query<{ data: Hero | string }>(`select data from heroes where id::text = $1 and user_id = $2 for update`, [id, user.id]);
       if (!row) throw new ApiError(404, 'hero.missing', 'No such hero.');
-      const hero = (typeof row.data === 'string' ? JSON.parse(row.data) : row.data) as Hero;
+      const hero = heroData(row.data) as unknown as Hero;
       let world: HeroWorld;
       try {
         world = applyWorld(worldOf({ ...hero, id }), worldAttributes(hero), action);
@@ -96,7 +97,7 @@ export class Heroes {
         if (e instanceof EngineError) throw new ApiError(422, e.code, e.message);
         throw e;
       }
-      await tx.query(`update heroes set data = data || jsonb_build_object('world', $3::jsonb) where id::text = $1 and user_id = $2`, [id, user.id, JSON.stringify(world)]);
+      await tx.query(`update heroes set data = data || jsonb_build_object('world', $3::text::jsonb) where id::text = $1 and user_id = $2`, [id, user.id, JSON.stringify(world)]);
       return world;
     });
   }
@@ -106,7 +107,7 @@ export class Heroes {
     return this.db.tx(async (tx) => {
       const [row] = await tx.query<{ data: Hero | string }>(`select data from heroes where id::text = $1 and user_id = $2 for update`, [id, user.id]);
       if (!row) throw new ApiError(404, 'hero.missing', 'No such hero.');
-      const hero = (typeof row.data === 'string' ? JSON.parse(row.data) : row.data) as Hero;
+      const hero = heroData(row.data) as unknown as Hero;
       let chosen: string;
       try {
         chosen = chooseTitle(hero, title ?? null);
