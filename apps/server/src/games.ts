@@ -291,7 +291,7 @@ export class Games {
       `select p.*, u.display_name from game_players p join users u on u.id = p.user_id where p.game_id = $1 order by p.seat`,
       [gameId],
     );
-    if (!players.some((p) => p.user_id === user.id)) throw new ApiError(403, 'game.notPlayer', 'You are not in this game.');
+    if (!players.some((p) => p.user_id === user.id && p.status !== 'left')) throw new ApiError(403, 'game.notPlayer', 'You are not in this game.');
     const [invite] = game.status === 'lobby' ? await this.db.query<{ code: string }>(`select code from invites where game_id = $1`, [gameId]) : [];
     const chat = await this.chat(user.id, gameId);
     // Nakama in this game stay visible on the map, with their route (Jacob, 2026-12-11).
@@ -466,13 +466,13 @@ export class Games {
     if (timedOut) {
       await tx.query(
         `update game_players set missed_turns = missed_turns + 1,
-                status = case when missed_turns + 1 >= $3 then 'inactive' else status end
+                status = case when status = 'left' then status when missed_turns + 1 >= $3 then 'inactive' else status end
           where game_id = $1 and user_id = $2`,
         [game.id, userId, MAX_MISSED_TURNS],
       );
       return state;
     }
-    await tx.query(`update game_players set missed_turns = 0, status = 'active' where game_id = $1 and user_id = $2`, [game.id, userId]);
+    await tx.query(`update game_players set missed_turns = 0, status = case when status = 'left' then status else 'active' end where game_id = $1 and user_id = $2`, [game.id, userId]);
     const elapsed = game.turn_started_at ? this.clock().getTime() - new Date(game.turn_started_at).getTime() : Infinity;
     const reward = QUICK_REWARDS.find((r) => elapsed <= r.hours * HOUR);
     if (!reward) return state;
@@ -540,17 +540,30 @@ export class Games {
     }
   }
 
-  /** Leaves or gives up a game: solo games and lobbies you host are closed, otherwise you leave. */
+  /** Leaves or gives up a game: solo games are closed; in multiplayer anyone may leave (Jacob, 2026-12-22). */
   async abandon(user: User, gameId: string) {
     await this.db.tx(async (tx) => {
       const [game] = await tx.query<GameRow>(`select * from games where id = $1 for update`, [gameId]);
       if (!game) throw new ApiError(404, 'game.notFound', 'No such game.');
-      if (game.mode === 'solo' || (game.status === 'lobby' && game.created_by === user.id)) {
+      if (game.mode === 'solo') {
         if (game.created_by !== user.id) throw new ApiError(403, 'game.notPlayer', 'You are not in this game.');
         await tx.query(`update games set status = 'abandoned', turn_deadline_at = null where id = $1`, [gameId]);
-      } else {
-        await tx.query(`update game_players set status = 'left' where game_id = $1 and user_id = $2`, [gameId, user.id]);
-        if (game.status === 'lobby') await tx.query(`delete from game_players where game_id = $1 and user_id = $2`, [gameId, user.id]);
+        return;
+      }
+      const [me] = await tx.query<{ status: string }>(`select status from game_players where game_id = $1 and user_id = $2`, [gameId, user.id]);
+      if (!me || me.status === 'left') throw new ApiError(403, 'game.notPlayer', 'You are not in this game.');
+      if (game.status === 'finished' || game.status === 'abandoned') return;
+      await tx.query(`update game_players set status = 'left' where game_id = $1 and user_id = $2`, [gameId, user.id]);
+      if (game.status === 'lobby') await tx.query(`delete from game_players where game_id = $1 and user_id = $2`, [gameId, user.id]);
+      const rest = await tx.query<{ user_id: string }>(`select user_id from game_players where game_id = $1 and status <> 'left' order by seat`, [gameId]);
+      if (!rest.length) {
+        await tx.query(`update games set status = 'abandoned', turn_deadline_at = null where id = $1`, [gameId]);
+      } else if (game.status === 'lobby' && game.created_by === user.id) {
+        // The server stays open: the next player becomes its host.
+        await tx.query(`update games set created_by = $2 where id = $1`, [gameId, rest[0]!.user_id]);
+      } else if (game.status === 'active' && game.state && currentPlayer(game.state).id === user.id) {
+        // It was their turn: pass it on within a minute instead of making the others wait.
+        await tx.query(`update games set turn_deadline_at = $2 where id = $1`, [gameId, new Date(this.clock().getTime() + 60_000)]);
       }
     });
   }
