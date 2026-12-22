@@ -31,7 +31,7 @@ Without a server the web app still plays solo games on the device. Set `DATABASE
 | --- | --- |
 | `DATABASE_URL` | Neon connection string (pooled, with `sslmode=require`) |
 | `APP_URL` | The service address, e.g. `https://hidden-paths.onrender.com` |
-| `RESEND_API_KEY` | Resend API key, for sign-in and turn emails |
+| `RESEND_API_KEY` | Resend API key, for sign-in emails |
 | `MAIL_FROM` | Sender, e.g. `Hidden Paths <onboarding@resend.dev>` until a domain is verified |
 | `CRON_SECRET` | Optional. Turns on `POST /api/cron/sweep` (header `x-cron-secret`), so an outside scheduler can close overdue turns while the free service sleeps |
 

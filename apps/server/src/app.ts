@@ -25,6 +25,8 @@ export interface AppOptions {
    * can close overdue turns while a sleeping server would not. Without it the endpoint is off.
    */
   cronSecret?: string;
+  /** Send "your turn" emails. Off by default (Jacob 2026-12-22); login emails are unaffected. */
+  turnEmails?: boolean;
 }
 
 declare module 'fastify' {
@@ -41,6 +43,7 @@ export async function buildApp(opts: AppOptions) {
 
   /** Emails the player whose turn it is. */
   const notify: TurnNotifier = async (userId, gameId) => {
+    if (!opts.turnEmails) return;
     const [u] = await db.query<{ email: string; locale: string }>(`select email, locale from users where id = $1`, [userId]);
     if (!u) return;
     const pl = u.locale === 'pl';
