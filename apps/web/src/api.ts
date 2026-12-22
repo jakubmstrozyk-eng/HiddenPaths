@@ -73,6 +73,7 @@ export interface GameSummary {
   hero?: string;
   /** Id of that hero, to count how many open games it is in. */
   hero_id?: string | null;
+  created_at?: string;
   hero_race?: string | null;
   hero_profession?: string | null;
   hero_look?: unknown;

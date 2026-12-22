@@ -220,7 +220,9 @@ function MyOpenGames({ onOpen }: { onOpen: (id: string) => void }) {
   const leave = async (id: string) => {
     try { await api.abandon(id); setSure(null); load(); } catch (e) { setErr(errorText(e)); }
   };
-  const mine = games?.filter((g) => g.mode === 'multi' && g.status !== 'finished') ?? [];
+  // Oldest game on top, so a hero's games read (1/3), (2/3), (3/3) down the list (Jacob, 2026-12-22).
+  const mine = (games?.filter((g) => g.mode === 'multi' && g.status !== 'finished') ?? []).sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? ''));
+  const slotOf = (g: GameSummary) => (g.hero_id ? mine.filter((x) => x.hero_id === g.hero_id).indexOf(g) + 1 : 0);
   if (!mine.length) return null;
   return (
     <>
@@ -229,7 +231,7 @@ function MyOpenGames({ onOpen }: { onOpen: (id: string) => void }) {
         {mine.map((g) => (
           <div key={g.id} className={`game-row ${g.status === 'active' ? 'live' : ''} ${g.your_turn ? 'hot' : ''}`}>
             <button className="game-open" onClick={() => onOpen(g.id)}>
-              <strong>{g.status === 'active' && <span className="live-dot" aria-hidden="true" />}{g.name || tx({ pl: 'Gra wieloosobowa', en: 'Multiplayer game' })} · {tx({ pl: 'postać', en: 'hero' })}: {g.hero_race && <HeroArt race={g.hero_race as never} profession={(g.hero_profession ?? undefined) as never} look={g.hero_look as never} size={24} />} <b className="host-nick">{g.hero || '?'}</b></strong>
+              <strong>{g.status === 'active' && <span className="live-dot" aria-hidden="true" />}{g.name || tx({ pl: 'Gra wieloosobowa', en: 'Multiplayer game' })} · {tx({ pl: 'postać', en: 'hero' })}: {g.hero_race && <HeroArt race={g.hero_race as never} profession={(g.hero_profession ?? undefined) as never} look={g.hero_look as never} size={24} />} <b className="host-nick">{g.hero || '?'}</b>{slotOf(g) > 0 && ` (${slotOf(g)}/3)`}</strong>
               <small>{t(statusLabel(g))} · {g.players} {tx({ pl: 'graczy', en: 'players' })} · {t(g.config.size)} · {t(g.config.difficulty)}</small>
             </button>
             <TurnBadge g={g} />
