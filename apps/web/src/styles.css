@@ -403,7 +403,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--glow); outl
 .game-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); padding: 10px; }
 .turn-badge { display: inline-flex; align-items: center; gap: 6px; opacity: 0.75; }
 .turn-badge.mine { opacity: 1; color: #ffd34d; font-weight: 600; }
-.game-row.live { border-color: #3fae5a; border-left: 4px solid #3fae5a; background: rgba(63, 174, 90, 0.12); }
 .live-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #4cd370; margin-right: 7px; vertical-align: middle; }
 .game-row.hot { border-color: var(--tile); box-shadow: 0 0 18px rgba(255, 255, 255, 0.15); }
 .game-open { flex: 1 1 220px; text-align: left; background: transparent; border: 0; padding: 4px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
