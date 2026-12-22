@@ -252,11 +252,11 @@ function ServerList({ onJoin, onOpen }: { onJoin: (lobby: LobbyInfo, password: s
       {list?.length === 0 && <p className="muted">{tx({ pl: 'Żaden serwer nie czeka. Załóż własny.', en: 'No server is waiting. Host your own.' })}</p>}
       <div className="game-list">
         {list?.map((l) => (
-          <div key={l.id} className="game-row live">
+          <div key={l.id} className="game-row server-row">
             <span className="game-open">
               <strong><span className="live-dot" aria-hidden="true" />{l.hasPassword && <span aria-label={tx({ pl: 'Hasło', en: 'Password' })} title={tx({ pl: 'Wymaga hasła', en: 'Needs a password' })}>🔒 </span>}{l.name || tx({ pl: `Serwer: ${l.host || 'Wędrowiec'}`, en: `${l.host || 'Wanderer'}'s server` })}</strong>
               <small>
-                {tx({ pl: 'gospodarz', en: 'host' })}: {l.host || '?'} · {l.players}/{l.maxPlayers} {tx({ pl: 'graczy', en: 'players' })} · {t(l.config.size)} · {t(l.config.difficulty)} · {modeName(l)}
+                {tx({ pl: 'gospodarz', en: 'host' })}: {l.hostRace && <HeroArt race={l.hostRace as never} profession={l.hostProfession as never} look={l.hostLook as never} size={20} />} <b className="host-nick">{l.host || '?'}</b> · {l.players}/{l.maxPlayers} {tx({ pl: 'graczy', en: 'players' })} · {t(l.config.size)} · {t(l.config.difficulty)} · {modeName(l)}
               </small>
             </span>
             {l.joined ? <button className="primary small" onClick={() => onOpen(l.id)}>{tx({ pl: 'Wróć', en: 'Return' })}</button>

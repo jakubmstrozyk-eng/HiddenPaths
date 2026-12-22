@@ -2666,3 +2666,5 @@ button, select, input[type='checkbox'] + span, .choice { touch-action: manipulat
 .group-figures figcaption { font-size: 0.8rem; opacity: 0.85; }
 @keyframes group-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .group-figures figure { animation: none; } }
+.game-row.server-row .host-nick { color: #f2c94c; }
+.game-row.server-row small svg { vertical-align: middle; margin: 0 2px; }
