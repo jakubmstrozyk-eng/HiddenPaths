@@ -210,7 +210,13 @@ function TurnBadge({ g }: { g: GameSummary }) {
 function MyOpenGames({ onOpen }: { onOpen: (id: string) => void }) {
   const { t, tx } = useT();
   const [games, setGames] = useState<GameSummary[] | null>(null);
-  useEffect(() => { api.games().then((r) => setGames(r.games), () => setGames([])); }, []);
+  const [sure, setSure] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const load = useCallback(() => { api.games().then((r) => setGames(r.games), () => setGames([])); }, []);
+  useEffect(load, [load]);
+  const leave = async (id: string) => {
+    try { await api.abandon(id); setSure(null); load(); } catch (e) { setErr(errorText(e)); }
+  };
   const mine = games?.filter((g) => g.mode === 'multi' && g.status !== 'finished') ?? [];
   if (!mine.length) return null;
   return (
@@ -224,9 +230,19 @@ function MyOpenGames({ onOpen }: { onOpen: (id: string) => void }) {
               <small>{t(statusLabel(g))} · {g.players} {tx({ pl: 'graczy', en: 'players' })} · {t(g.config.size)} · {t(g.config.difficulty)}</small>
             </button>
             <TurnBadge g={g} />
+            {sure === g.id ? (
+              <span className="confirm">
+                <small>{tx({ pl: 'Opuścić tę grę? Nie wrócisz do niej.', en: 'Leave this game? You cannot come back.' })}</small>
+                <button className="ghost small" onClick={() => setSure(null)}>{t('back')}</button>
+                <button className="primary small" onClick={() => leave(g.id)}>{tx({ pl: 'Opuść', en: 'Leave' })}</button>
+              </span>
+            ) : (
+              <button className="ghost small" onClick={() => setSure(g.id)}>{tx({ pl: 'Opuść grę', en: 'Leave game' })}</button>
+            )}
           </div>
         ))}
       </div>
+      {err && <p className="error">{err}</p>}
     </>
   );
 }
