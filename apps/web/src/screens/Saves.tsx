@@ -21,9 +21,9 @@ function SaveRow({ slot, children, onOpen }: { slot: SaveSlot; children?: React.
     <div className={`save-row ${onOpen ? 'pickable' : ''}`} onClick={onOpen} role={onOpen ? 'button' : undefined}>
       <HeroArt race={hero.race} profession={hero.profession} look={hero.look} size={44} />
       <div className="save-body">
-        <b>{title}{slot.auto && <span className="mode-badge auto">{tx({ pl: 'auto', en: 'auto' })}</span>}</b>
+        <b>{hero.name}<span className="mode-badge solo">{t('heroSolo')}</span>{slot.auto && <span className="mode-badge auto">{tx({ pl: 'auto', en: 'auto' })}</span>}</b>
         <small>
-          {hero.name} · {tx(RACES[hero.race].name)} · {tx(PROFESSIONS[hero.profession].name)} · {t('level')} {hero.level} · {t('round')} {slot.game.round}
+          {title} · {tx(RACES[hero.race].name)} · {tx(PROFESSIONS[hero.profession].name)} · {t('level')} {hero.level} · {t('round')} {slot.game.round}
         </small>
         <small>{when(slot.savedAt, locale)}{slot.game.winner ? ` · ${tx({ pl: 'gra skończona', en: 'game over' })}` : ''}</small>
       </div>

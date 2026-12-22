@@ -479,7 +479,7 @@ function MainMenu({ online, me, hasSave, onNew, onContinue, onMulti, onAccount, 
     ? [
         { key: 'newGame', onClick: onNew },
         { key: 'daily', onClick: onDaily },
-        { key: 'continue', onClick: onContinue, note: t('yourGames') },
+        { key: 'continue', onClick: onContinue },
         { key: 'multiplayer', onClick: onMulti },
         { key: 'heroes', onClick: onHeroes },
         { key: 'settings', onClick: onAccount, note: me ? me.display_name : t('signIn') },
