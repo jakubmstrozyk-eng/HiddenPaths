@@ -2669,3 +2669,5 @@ button, select, input[type='checkbox'] + span, .choice { touch-action: manipulat
 .game-row.server-row small svg { vertical-align: middle; margin: 0 2px; }
 
 .game-hero { display: flex; align-items: center; gap: 10px; font: 700 20px var(--display); }
+.game-row .game-open strong svg { vertical-align: middle; margin: 0 2px; }
+.game-row .host-nick { color: #f2c94c; }
