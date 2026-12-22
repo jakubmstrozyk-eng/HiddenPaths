@@ -150,7 +150,8 @@ describe('multiplayer', () => {
     expect(wrong.statusCode).toBe(422);
     const ok = await app.inject({ method: 'POST', url: `/api/games/${id}/actions`, headers: as(first), payload: { version: state.version, action: { type: 'endTurn' } } });
     expect(ok.statusCode).toBe(200);
-    expect(mails.some((m) => m.subject.includes('turn') && m.to === (second === host ? 'host@x.io' : 'guest@x.io'))).toBe(true);
+    // Turn emails are switched off by default (turnEmails flag).
+    expect(mails.some((m) => m.subject.includes('turn'))).toBe(false);
   });
 
   it('a quick reply earns bonus XP once per round', async () => {
@@ -175,7 +176,7 @@ describe('multiplayer', () => {
     expect(after.turnIndex).toBe(1);
     expect(after.log.some((e) => e.type === 'timedOut')).toBe(true);
     const nextEmail = after.turnOrder[1] === users.host ? 'host@x.io' : 'guest@x.io';
-    expect(mails.some((m) => m.to === nextEmail && m.subject.includes('turn'))).toBe(true);
+    expect(mails.some((m) => m.to === nextEmail && m.subject.includes('turn'))).toBe(false);
     expect(state.turnIndex).toBe(0);
   });
 

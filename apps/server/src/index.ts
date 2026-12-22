@@ -29,6 +29,7 @@ const app = await buildApp({
   exposeLinks: !production && !env.RESEND_API_KEY,
   logger: true,
   cronSecret: env.CRON_SECRET || undefined,
+  turnEmails: env.TURN_EMAILS === '1',
 });
 
 // Multiplayer turns end on their own after 12 hours; check once a minute.
