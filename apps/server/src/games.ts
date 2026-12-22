@@ -197,10 +197,11 @@ export class Games {
 
   /** Servers waiting for players, newest first. Never tells the password or the invite code. */
   async lobbies(user: User) {
-    const rows = await this.db.query<{ id: string; name: string | null; config: GameConfig; max_players: number; players: number; host: string; protected: boolean; joined: boolean; created_at: Date }>(
+    const rows = await this.db.query<{ id: string; name: string | null; config: GameConfig; max_players: number; players: number; host: string; host_char: { race?: string; profession?: string; look?: unknown } | null; protected: boolean; joined: boolean; created_at: Date }>(
       `select g.id, g.name, g.config, g.max_players, g.created_at,
               (select count(*)::int from game_players p where p.game_id = g.id) as players,
               (select display_name from users u where u.id = g.created_by) as host,
+              (select p.character from game_players p where p.game_id = g.id and p.user_id = g.created_by) as host_char,
               (g.password_hash is not null) as protected,
               exists (select 1 from game_players p where p.game_id = g.id and p.user_id = $1) as joined
          from games g where g.status = 'lobby' and g.created_at > $2
@@ -209,7 +210,7 @@ export class Games {
     );
     // A shared journey is only for the host's Nakama (Jacob, 2026-12-21): it is not on the public list.
     return rows.filter((r) => (r.joined || r.players < r.max_players) && (r.joined || !r.config.journey)).map((r) => ({
-      id: r.id, name: r.name, config: r.config, maxPlayers: r.max_players, players: r.players, host: r.host, hasPassword: r.protected, joined: r.joined,
+      id: r.id, name: r.name, config: r.config, maxPlayers: r.max_players, players: r.players, host: r.host, hostRace: r.host_char?.race, hostProfession: r.host_char?.profession, hostLook: r.host_char?.look, hasPassword: r.protected, joined: r.joined,
     }));
   }
 

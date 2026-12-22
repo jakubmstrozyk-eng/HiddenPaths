@@ -106,6 +106,9 @@ export interface LobbyInfo {
   maxPlayers: number;
   players: number;
   host: string;
+  hostRace?: string;
+  hostProfession?: string;
+  hostLook?: unknown;
   hasPassword: boolean;
   joined: boolean;
 }
