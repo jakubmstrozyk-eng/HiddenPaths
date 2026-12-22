@@ -218,9 +218,9 @@ function MyOpenGames({ onOpen }: { onOpen: (id: string) => void }) {
       <h4>{tx({ pl: 'Twoje otwarte gry', en: 'Your open games' })}</h4>
       <div className="game-list">
         {mine.map((g) => (
-          <div key={g.id} className={`game-row ${g.your_turn ? 'hot' : ''}`}>
+          <div key={g.id} className={`game-row ${g.status === 'active' ? 'live' : ''} ${g.your_turn ? 'hot' : ''}`}>
             <button className="game-open" onClick={() => onOpen(g.id)}>
-              <strong>{g.name || tx({ pl: 'Gra wieloosobowa', en: 'Multiplayer game' })} · {tx({ pl: 'postać', en: 'hero' })}: {g.hero || '?'}</strong>
+              <strong>{g.status === 'active' && <span className="live-dot" aria-hidden="true" />}{g.name || tx({ pl: 'Gra wieloosobowa', en: 'Multiplayer game' })} · {tx({ pl: 'postać', en: 'hero' })}: {g.hero || '?'}</strong>
               <small>{t(statusLabel(g))} · {g.players} {tx({ pl: 'graczy', en: 'players' })} · {t(g.config.size)} · {t(g.config.difficulty)}</small>
             </button>
             <TurnBadge g={g} />
@@ -252,9 +252,9 @@ function ServerList({ onJoin, onOpen }: { onJoin: (lobby: LobbyInfo, password: s
       {list?.length === 0 && <p className="muted">{tx({ pl: 'Żaden serwer nie czeka. Załóż własny.', en: 'No server is waiting. Host your own.' })}</p>}
       <div className="game-list">
         {list?.map((l) => (
-          <div key={l.id} className="game-row">
+          <div key={l.id} className="game-row live">
             <span className="game-open">
-              <strong>{l.hasPassword && <span aria-label={tx({ pl: 'Hasło', en: 'Password' })} title={tx({ pl: 'Wymaga hasła', en: 'Needs a password' })}>🔒 </span>}{l.name || tx({ pl: `Serwer: ${l.host || 'Wędrowiec'}`, en: `${l.host || 'Wanderer'}'s server` })}</strong>
+              <strong><span className="live-dot" aria-hidden="true" />{l.hasPassword && <span aria-label={tx({ pl: 'Hasło', en: 'Password' })} title={tx({ pl: 'Wymaga hasła', en: 'Needs a password' })}>🔒 </span>}{l.name || tx({ pl: `Serwer: ${l.host || 'Wędrowiec'}`, en: `${l.host || 'Wanderer'}'s server` })}</strong>
               <small>
                 {tx({ pl: 'gospodarz', en: 'host' })}: {l.host || '?'} · {l.players}/{l.maxPlayers} {tx({ pl: 'graczy', en: 'players' })} · {t(l.config.size)} · {t(l.config.difficulty)} · {modeName(l)}
               </small>
