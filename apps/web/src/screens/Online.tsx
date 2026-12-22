@@ -229,7 +229,7 @@ function MyOpenGames({ onOpen }: { onOpen: (id: string) => void }) {
         {mine.map((g) => (
           <div key={g.id} className={`game-row ${g.status === 'active' ? 'live' : ''} ${g.your_turn ? 'hot' : ''}`}>
             <button className="game-open" onClick={() => onOpen(g.id)}>
-              <strong>{g.status === 'active' && <span className="live-dot" aria-hidden="true" />}{g.name || tx({ pl: 'Gra wieloosobowa', en: 'Multiplayer game' })} · {tx({ pl: 'postać', en: 'hero' })}: {g.hero || '?'}</strong>
+              <strong>{g.status === 'active' && <span className="live-dot" aria-hidden="true" />}{g.name || tx({ pl: 'Gra wieloosobowa', en: 'Multiplayer game' })} · {tx({ pl: 'postać', en: 'hero' })}: {g.hero_race && <HeroArt race={g.hero_race as never} profession={(g.hero_profession ?? undefined) as never} look={g.hero_look as never} size={24} />} <b className="host-nick">{g.hero || '?'}</b></strong>
               <small>{t(statusLabel(g))} · {g.players} {tx({ pl: 'graczy', en: 'players' })} · {t(g.config.size)} · {t(g.config.difficulty)}</small>
             </button>
             <TurnBadge g={g} />
