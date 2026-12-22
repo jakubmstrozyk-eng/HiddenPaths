@@ -99,9 +99,12 @@ export function GamesScreen({ onBack, onOpen, onNew }: { onBack: () => void; onO
         {games?.map((g) => (
           <div key={g.id} className={`game-row ${g.your_turn ? 'hot' : ''}`}>
             <button className="game-open" onClick={() => onOpen(g.id)}>
-              <strong>{t(g.mode === 'solo' ? 'solo' : 'multiplayer')} · {t(g.config.size)} · {t(g.config.difficulty)}</strong>
+              <strong className="game-hero">
+                <span>{g.hero || '?'}</span>
+                <span className={`mode-badge ${g.mode}`}>{g.mode === 'solo' ? t('heroSolo') : t('heroMulti')}</span>
+              </strong>
               <small>
-                {t(statusLabel(g))}
+                {g.name ? `${g.name} · ` : ''}{t(g.config.size)} · {t(g.config.difficulty)} · {t(statusLabel(g))}
                 {g.status === 'active' && ` · ${locale === 'pl' ? 'dzień' : 'day'} ${g.round}`}
                 {g.mode === 'multi' && ` · ${g.players} ${locale === 'pl' ? 'graczy' : 'players'}`}
                 {g.turn_deadline_at && g.mode === 'multi' && g.status === 'active' &&
