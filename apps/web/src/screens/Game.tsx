@@ -46,6 +46,7 @@ import { CardCastHost } from '../CardArt';
 
 /** Cards played at a fragment the player picks. */
 const PICKED = ['gourmet-groundwater', 'cavedelver-shadow', 'explorer-spyglass'];
+import { HelpSlider, helpSeen } from '../HelpSlider';
 import { HurtFlash, hurtSound, munch } from '../Feedback';
 import { DungeonBoard } from '../Dungeon';
 import { BadgeReveal } from '../Badges';
@@ -306,6 +307,8 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
   const [settleDue, setSettleDue] = useState(false);
   /** A new fragment just found: the short reveal with its name, motif, actions, Speed and XP (Jacob, 2026-11-28). */
   const [discovery, setDiscovery] = useState<{ terrain: Exclude<ReturnType<typeof landAt>, 'core'>; xp: number; speed: number } | null>(null);
+  /** The rules slider: opens by itself the first time a game is played, then from the "?" in the top bar (Jacob, 2026-12-23). */
+  const [help, setHelp] = useState(() => !helpSeen('game'));
   const endDiscovery = useCallback(() => setDiscovery(null), []);
   /** A fight round playing back; `walkFirst` when the fight broke out on a step, so the hero walks there before it shows. */
   // Hero badges (Jacob, 2026-11-28): each one earned in this game is revealed once, by surprise.
@@ -851,6 +854,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
       {onSay && <FloatingChat game={game} me={me} names={names} chat={chat ?? []} onSay={onSay} gameKey={worldKey ?? 'local'} open={chatOpen} setOpen={setChatOpen} />}
       <header className="hud">
         <button className="ghost small with-icon hud-back" onClick={leave} aria-label={t('back')} title={t('menu')}><Icon name="back" /><span>{t('menu')}</span></button>
+        <button className="ghost small hud-help" onClick={() => setHelp(true)} aria-label={tx({ pl: 'Pomoc: zasady gry', en: 'Help: how to play' })} title={tx({ pl: 'Pomoc', en: 'Help' })}>?</button>
         {/* Save, hero and journal sit side by side right after the back arrow on a computer; on a phone the same bar is pinned to the bottom (Jacob, 2026-12-08). */}
         {phone ? createPortal(nav, document.body) : nav}
         <div className="who">
@@ -864,6 +868,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
         {phone && statsEl}
       </header>
 
+      {help && <HelpSlider deck="game" onClose={() => setHelp(false)} />}
       <Afflictions game={game} me={me} compact className="top" />
 
       <div className="play-area" style={{ ['--board-col' as string]: `${Math.round(room.h * (width + rim) / (height + rim))}px` }}>
