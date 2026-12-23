@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { EVENT_BY_ID, KEY_CARD_BASE, KEY_CARDS, KEYS, isKeyCard } from '@hp/content';
-import { applyAction, createGame, currentPlayer, keyCells, legalActions, keyCount, KEYS_BY_SIZE, modeAllowed, neighbours, wonBy, WIN_XP, type GameState, type WinMode } from '../src';
+import { applyAction, createGame, currentPlayer, keyCells, legalActions, keyCount, keysOfTeam, modeWon, teamOf, KEYS_BY_SIZE, modeAllowed, neighbours, wonBy, WIN_XP, type GameState, type WinMode } from '../src';
 import { onMap } from './helpers';
 
 const hero = (name: string) => ({ name, race: 'humans', profession: 'warrior', bonus: { com: 10 }, missions: ['hunter'] }) as never;
 
-function game(mode: WinMode, seed = `keys-${mode}`): GameState {
-  const g = onMap(createGame(seed, { size: 'short', difficulty: 'normal', winMode: mode, multiplayer: true }, [{ id: 'a', character: hero('Ala') }, { id: 'b', character: hero('Bor') }]));
+function game(mode: WinMode, seed = `keys-${mode}`, teams?: string[][]): GameState {
+  const g = onMap(createGame(seed, { size: 'short', difficulty: 'normal', winMode: mode, multiplayer: true }, [{ id: 'a', character: hero('Ala') }, { id: 'b', character: hero('Bor') }], teams));
   for (const p of g.players) {
     p.character.maxVitality = p.character.vitality = 300;
     for (const k of Object.keys(p.character.attributes) as (keyof typeof p.character.attributes)[]) p.character.attributes[k] = 300;
@@ -129,5 +129,33 @@ describe('Keys (Jacob, 2026-12-12)', () => {
     expect(g.teamWin).toBeFalsy();
     const other = g.players.find((p) => p.id !== first)!;
     expect(wonBy(g, other.id)).toBe(false);
+  });
+
+  it('strangers are rivals: only the team with the most keys wins, and a lone hero holds their own (Jacob, 2026-12-23)', () => {
+    let g = game('keys', 'keys-strangers', [['a'], ['b']]);
+    expect(teamOf(g, 'a')).toEqual(['a']);
+    const [first] = g.turnOrder as [string, string];
+    const [c1, c2] = keyCells(g);
+    // Only one hero wins both keys: the other stranger gets nothing, and the win text can name the real count.
+    g = stepOn(g, c1!);
+    g = applyAction(g, first, { type: 'event', option: testOption(g) });
+    expect(keysOfTeam(g, ['a', 'b'])).toBe(1);
+    g.mode!.keys!.taken[String(c2)] = first;
+    g.mode!.keys!.order.push(c2!);
+    expect(modeWon(g, g.players.find((p) => p.id === first)!)).toBe(true);
+    expect(modeWon(g, g.players.find((p) => p.id !== first)!)).toBe(false);
+  });
+
+  it('a failed key test is lost for good and a missed second key ends honestly (1 of 2 is enough, 0 is not)', () => {
+    let g = game('keys');
+    const [c1, c2] = keyCells(g);
+    g = stepOn(g, c1!);
+    g = applyAction(g, currentPlayer(g).id, { type: 'event', option: testOption(g) });
+    expect(keyCount(g).taken).toBe(1);
+    g = stepOn(g, c2!);
+    const leave = EVENT_BY_ID[currentPlayer(g).pendingEvent!.card]!.steps.start!.options.length - 1;
+    g = applyAction(g, currentPlayer(g).id, { type: 'event', option: leave });
+    expect(keyCount(g)).toMatchObject({ taken: 1, lost: 1, settled: true });
+    expect(g.teamWin).toBe(true);
   });
 });

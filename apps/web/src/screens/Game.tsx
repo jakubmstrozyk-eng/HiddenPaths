@@ -10,7 +10,7 @@ import { ATTRIBUTES, isFemale, isGift, DUNGEON_THEMES, EVENT_BY_ID, MAX_GAME_VOW
 import {
   ACTION_COST, activeVows, cardPool, applyAction, canWriteJournal, eventDueHere, currentPlayer, depletedActions, resourceLeft, eventOptions, entryCell, mealDue, missionGoal, missionProgress, isOutside, legalActions, newEntries, OUTSIDE, SIDES, successChance, testModifier, vowsThisGame, worldView,
   LEVEL_XP, type Action, type GameMap, type GameState, type JournalWrite, type LogEntry, type PlayerState, type Side,
-  beastLair, keyCount, keysNeeded, wonBy, explorationProgress, isDark, merchantStatus, modeProgress, landAt, modifierParts, fatigueMeter, fatigueActions, neighbours, questProgress, seenFragments, type ModifierPart, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
+  beastLair, keyCount, keysNeeded, keysOfTeam, teamOf, wonBy, explorationProgress, isDark, merchantStatus, modeProgress, landAt, modifierParts, fatigueMeter, fatigueActions, neighbours, questProgress, seenFragments, type ModifierPart, roomSpeed, TANNERY_HIDES, tannerySlots, distance, shadowRounds, spyTargets, travelTargets, landingOf,
   visibleTo,
 } from '@hp/engine';
 import { Discovery } from '../Discovery';
@@ -56,6 +56,29 @@ const HOME_SIDE: Record<RaceId, Side> = { humans: 'S', sunborn: 'W', keepers: 'W
 
 /** How far outside the board the starting places sit, in fragments. */
 const GATE_OUT = 0.9;
+
+/** Keys game won: says truthfully how many Keys the winners hold, and speaks to one hero or to a team (Jacob, 2026-12-23). */
+function keysVictoryText(game: GameState, meId: string, pl: boolean): string {
+  const team = teamOf(game, meId);
+  const mine = keysOfTeam(game, team);
+  const { total } = keyCount(game);
+  const need = keysNeeded(total);
+  const many = team.length > 1;
+  if (mine >= total) return pl ? `Wszystkie ${total} Klucze trafiły w ${many ? 'Wasze' : 'Twoje'} ręce. Pieczęcie Podziemia znów milczą, przynajmniej na razie.` : `All ${total} Keys are in your hands. The Seals of the Underneath are silent again, for now.`;
+  return pl
+    ? `${many ? 'Zdobyliście' : 'Zdobyłeś'} ${mine} z ${total} Kluczy, a do wygranej trzeba było ${need}. Reszta przepadła na zawsze. Pieczęcie Podziemia milkną, na razie.`
+    : `You won ${mine} of ${total} Keys; ${need} were needed. The rest are lost for good. The Seals of the Underneath fall quiet, for now.`;
+}
+
+function keysEndedText(game: GameState, meId: string, pl: boolean): string {
+  const team = teamOf(game, meId);
+  const mine = keysOfTeam(game, team);
+  const { total } = keyCount(game);
+  const many = team.length > 1;
+  return pl
+    ? `Wszystkie chwile Kluczy minęły. ${many ? 'Zdobyliście' : 'Zdobyłeś'} ${mine} z ${total}, a do wygranej trzeba było ${keysNeeded(total)}. Pieczęcie wciąż pękają.`
+    : `Every Key's moment has passed. ${many ? 'Your team won' : 'You won'} ${mine} of ${total}; ${keysNeeded(total)} were needed. The seals keep breaking.`;
+}
 
 /** Where a fragment (or a starting place outside the map) sits, in fragments from the board's top-left corner. */
 function spot(map: GameMap, position: number, gate: Side) {
@@ -1295,7 +1318,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             <motion.article className="card victory ended" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
               <h2>{tx({ pl: 'Koniec wyprawy', en: 'The journey is over' })}</h2>
               <p className="card-text">{game.config.winMode === 'keys'
-                ? tx({ pl: `Wszystkie chwile Kluczy minęły. Drużyna zdobyła ${keyCount(game).taken} z ${keyCount(game).total}, a do wygranej trzeba było ${keysNeeded(keyCount(game).total)}. Pieczęcie wciąż pękają.`, en: `Every Key's moment has passed. The team won ${keyCount(game).taken} of ${keyCount(game).total}; ${keysNeeded(keyCount(game).total)} were needed. The seals keep breaking.` })
+                ? keysEndedText(game, me.id, locale === 'pl')
                 : tx({ pl: 'Wszystkie chwile Kluczy minęły i nikt nie zdobył żadnego.', en: "Every Key's moment has passed and nobody won one." })}</p>
               <GameSummary game={game} me={me} worldKey={worldKey} arrivals={arrivals} />
               <div className="card-options">
@@ -1313,7 +1336,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
                 return w ? <VictoryScene mode={game.config.winMode} race={w.race} profession={w.profession} look={w.look} /> : null;
               })()}
               <h2>{wonBy(game, me.id) ? t('victory') : `${names[game.winner] ?? game.players.find((p) => p.id === game.winner)?.character.name} ${locale === 'pl' ? 'wygrywa' : 'wins'}`}</h2>
-              <p className="card-text">{t(`victory${game.config.winMode[0]!.toUpperCase()}${game.config.winMode.slice(1)}` as UiKey)}</p>
+              <p className="card-text">{game.config.winMode === 'keys' ? keysVictoryText(game, me.id, locale === 'pl') : t(`victory${game.config.winMode[0]!.toUpperCase()}${game.config.winMode.slice(1)}` as UiKey)}</p>
               <GameSummary game={game} me={me} worldKey={worldKey} arrivals={arrivals} />
               {wonBy(game, me.id) && <Journey me={me} />}
               <div className="card-options">

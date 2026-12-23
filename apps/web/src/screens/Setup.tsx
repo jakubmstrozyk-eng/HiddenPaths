@@ -74,7 +74,7 @@ export function SetupScreen({ onBack, onNext, multiplayer = false }: {
       {multiplayer && (winMode === 'keys' || winMode === 'keyHunt') && (
         <div className="choices">
           <Choice active={winMode === 'keys'} onClick={() => setWinMode('keys')} title={tx({ pl: 'Razem', en: 'Together' })}>
-            {tx({ pl: 'Wspólna wygrana: zbierzcie co najmniej połowę Kluczy, nagroda dzieli się po równo.', en: 'Shared win: gather at least half of the Keys; the reward is split evenly.' })}
+            {tx({ pl: 'Wspólna wygrana: Ty i Twoi Nakama zbieracie co najmniej połowę Kluczy, nagroda dzieli się w drużynie. Obcy gracze to rywale i zbierają własne.', en: 'Shared win: you and your Nakama gather at least half of the Keys and split the reward. Strangers are rivals and gather their own.' })}
           </Choice>
           <Choice active={winMode === 'keyHunt'} onClick={() => setWinMode('keyHunt')} title={tx({ pl: 'Wyścig', en: 'Race' })}>
             {tx({ pl: 'Rywalizacja: wygrywa ten, kto zbierze najwięcej Kluczy.', en: 'Rivalry: whoever collects the most Keys wins.' })}
