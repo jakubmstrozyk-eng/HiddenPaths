@@ -9,6 +9,7 @@ import type { Foe } from './combat';
 import { suddenDex } from './terrain';
 import { log } from './progress';
 import { partyOf } from './party';
+import { teamOf } from './modes';
 import type { GameState, PlayerState } from './state';
 
 export interface JointFight {
@@ -61,7 +62,7 @@ export function maybeStartJoint(state: GameState, player: PlayerState) {
   // Teammates in a team mode, and the heroes of a party in any mode (Jacob, 2026-12-21).
   const party = partyOf(state, player.id);
   const team = isTeamMode(state.config.winMode);
-  const others = state.players.filter((p) => p.id !== player.id && free(state, p, player.position) && (team || party?.members.includes(p.id)));
+  const others = state.players.filter((p) => p.id !== player.id && free(state, p, player.position) && ((team && teamOf(state, player.id).includes(p.id)) || party?.members.includes(p.id)));
   if (!others.length) return;
   const initiative = (p: PlayerState) => p.character.attributes.dex + suddenDex(p);
   const seat = (p: PlayerState) => state.turnOrder.indexOf(p.id);

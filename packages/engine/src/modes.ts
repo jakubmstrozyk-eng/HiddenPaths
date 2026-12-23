@@ -108,6 +108,26 @@ export function keyCount(state: Pick<GameState, 'mode'>): { taken: number; lost:
   return { taken, lost, total, settled: total > 0 && taken + lost >= total };
 }
 
+/**
+ * The heroes who play Keys together with this one: their Nakama in the game (Jacob, 2026-12-23). Strangers are
+ * rivals and never share Keys with them. Without `state.teams` (older games, solo) every hero is one team.
+ */
+export function teamOf(state: Pick<GameState, 'teams' | 'players'>, id: string): string[] {
+  const own = state.teams?.find((t) => t.includes(id));
+  return own ?? (state.teams ? [id] : state.players.map((p) => p.id));
+}
+
+/** Every team of the game, each as a list of hero ids. */
+export function teamsOf(state: Pick<GameState, 'teams' | 'players'>): string[][] {
+  return state.teams ? state.players.map((p) => teamOf(state, p.id)).filter((t, i, all) => all.findIndex((u) => u[0] === t[0]) === i) : [state.players.map((p) => p.id)];
+}
+
+/** Keys the given heroes hold together. */
+export function keysOfTeam(state: Pick<GameState, 'mode'>, ids: string[]): number {
+  const k = state.mode?.keys;
+  return k ? Object.values(k.taken).filter((id) => ids.includes(id)).length : 0;
+}
+
 /** Keys the team needs for a win in the co-op game: at least half of them, rounded up. */
 export const keysNeeded = (total: number) => Math.ceil(total / 2);
 
@@ -377,7 +397,12 @@ export function modeWon(state: GameState, player: PlayerState): boolean {
     case 'escape': return !!player.counters.escaped;
     case 'contracts': return (player.counters['quests:done'] ?? 0) >= CONTRACTS_NEEDED;
     case 'dungeon': return !!player.counters.vaultOpened;
-    case 'keys': { const k = keyCount(state); return k.settled && k.taken >= keysNeeded(k.total); }
+    case 'keys': {
+      // Each team of Nakama gathers its own Keys; strangers are rivals (Jacob, 2026-12-23). The team with most Keys, at least half, wins.
+      const k = keyCount(state);
+      const mine = keysOfTeam(state, teamOf(state, player.id));
+      return k.settled && mine >= keysNeeded(k.total) && teamsOf(state).every((t) => keysOfTeam(state, t) <= mine);
+    }
     case 'keyHunt': { const k = keyCount(state); return k.settled && keyLeader(state) === player.id; }
     default: return false;
   }
@@ -386,7 +411,7 @@ export function modeWon(state: GameState, player: PlayerState): boolean {
 /** How far the hero is in the mode, for the app: a count out of a target, plus a few facts. */
 export function modeProgress(state: GameState, player: PlayerState): { count: number; target: number; lair?: number | null; dark?: number | null; next?: number | null; mine?: number; lost?: number; needed?: number } | null {
   switch (state.config.winMode as WinMode) {
-    case 'keys': { const k = keyCount(state); return { count: k.taken, target: k.total, mine: player.counters.keys ?? 0, lost: k.lost, needed: keysNeeded(k.total) }; }
+    case 'keys': { const k = keyCount(state); return { count: keysOfTeam(state, teamOf(state, player.id)), target: k.total, mine: player.counters.keys ?? 0, lost: k.lost, needed: keysNeeded(k.total) }; }
     case 'keyHunt': { const k = keyCount(state); return { count: k.taken, target: k.total, mine: player.counters.keys ?? 0, lost: k.lost }; }
     case 'beast': {
       const b = state.mode?.beast;

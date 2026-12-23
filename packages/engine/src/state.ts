@@ -240,6 +240,10 @@ export interface GameState {
   winner: string | null;
   /** A team mode was won: every hero of the game won together (Jacob, 2026-12-12). */
   teamWin?: boolean;
+  /** Who won in a team mode: the heroes of the winning team (or teams, on a tie). Missing: everyone, when teamWin. */
+  winners?: string[];
+  /** Keys game: groups of heroes who are each other's Nakama and gather Keys together; others are rivals (Jacob, 2026-12-23). */
+  teams?: string[][];
   /** The game ended without a winner: the Keys' moments all passed and too few were won (Jacob, 2026-12-14). */
   ended?: boolean;
   /** The map's dungeon (missing in games begun before dungeons). */

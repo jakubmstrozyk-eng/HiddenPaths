@@ -27,7 +27,7 @@ describe('in-game notices (Jacob, 2026-12-12)', () => {
     const won = clone(next);
     won.winner = first;
     won.teamWin = true;
-    expect(noticesBetween(next, won, second, names, false)).toEqual([{ kind: 'won', text: 'The team has every Key!' }]);
+    expect(noticesBetween(next, won, second, names, false)).toEqual([{ kind: 'won', text: 'The team has gathered enough Keys and wins!' }]);
   });
 
   it('tells of new words from others in the chat only', () => {

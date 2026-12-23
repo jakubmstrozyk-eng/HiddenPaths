@@ -15,7 +15,7 @@ import { readableScrolls, scrollOf, selfSpell, spendScroll, teleportTargets } fr
 import { explorationProgress, gainXp, log, respawn, reveal, worldView } from './progress';
 import { payUnscathed } from './missions';
 import { startBadges } from './badges';
-import { beastEnemyFor, beastLair, darkWave, evictDark, fightsBeast, initMode, isKeysMode, keyCardAt, keyCount, keyLeader, modeAfter, openKey, modeArrive, modeWon, openNeighbours, slayBeast, trackMode } from './modes';
+import { beastEnemyFor, beastLair, darkWave, evictDark, fightsBeast, initMode, isKeysMode, keyCardAt, keyCount, keyLeader, modeAfter, openKey, modeArrive, modeWon, openNeighbours, slayBeast, teamOf, trackMode } from './modes';
 import { PURSE_MAX } from './world';
 import { beginJournal, canWriteJournal, combatJournal, journalOf, noteLog, payVows, startJournal, writeJournal } from './journal';
 import { Rng, seedFromString } from './rng';
@@ -41,9 +41,10 @@ export const LOG_LIMIT = 150;
 export const WIN_XP: Record<WinMode, number> = { stone: 40, exploration: 30, beast: 45, caravan: 40, shards: 40, escape: 40, contracts: 35, dungeon: 40, keys: 40, keyHunt: 40 };
 
 /** Did this hero win the game: alone, or with the team in a team mode? */
-export const wonBy = (state: Pick<GameState, 'winner' | 'teamWin'>, playerId: string) => state.winner === playerId || (!!state.teamWin && state.winner !== null);
+export const wonBy = (state: Pick<GameState, 'winner' | 'teamWin' | 'winners'>, playerId: string) => state.winner === playerId || (!!state.teamWin && state.winner !== null && (!state.winners || state.winners.includes(playerId)));
 
-export function createGame(seed: string, config: GameConfig, newPlayers: NewPlayer[]): GameState {
+/** `teams`: groups of players who are each other's Nakama (Keys game); players in none of them play alone. */
+export function createGame(seed: string, config: GameConfig, newPlayers: NewPlayer[], teams?: string[][]): GameState {
   if (newPlayers.length < 1 || newPlayers.length > 4) throw new EngineError('game.players', 'A game has 1 to 4 players.');
   if (!config.multiplayer && newPlayers.length !== 1) throw new EngineError('game.players', 'A single player game has 1 player.');
   const rng = new Rng(seedFromString(seed));
@@ -96,6 +97,12 @@ export function createGame(seed: string, config: GameConfig, newPlayers: NewPlay
   const dungeon = placeDungeon(map, config, new Rng(seedFromString(`${seed}:dungeon`)));
   const recentEvents = [...new Set(newPlayers.flatMap((p) => p.character.badges?.seen?.events ?? []))];
   const state: GameState = { seed, rng: rng.state, config, map, players, turnOrder, turnIndex: 0, round: 1, eventDeck, ...(recentEvents.length ? { recentEvents } : {}), winner: null, version: 0, log: [], logSeq: 0, ...(dungeon ? { dungeon } : {}) };
+  if (teams && isTeamMode(config.winMode) && newPlayers.length > 1) {
+    const ids = new Set(newPlayers.map((p) => p.id));
+    const groups = teams.map((t) => t.filter((id) => ids.has(id))).filter((t) => t.length);
+    const grouped = new Set(groups.flat());
+    state.teams = [...groups, ...newPlayers.filter((p) => !grouped.has(p.id)).map((p) => [p.id])];
+  }
   initMode(state);
   // A shared journey: all heroes start as one party, led by the host (the first seat).
   if (config.journey && config.multiplayer && players.length >= 2) {
@@ -1103,12 +1110,15 @@ function afterActionInner(state: GameState, player: PlayerState) {
     || (state.config.winMode === 'exploration' && explorationDone(state, player))
     || modeWon(state, player);
   // Keys: the team wins together and shares the reward (Jacob, 2026-12-11: co-op XP is split).
-  if (won && isTeamMode(state.config.winMode)) {
-    const xp = Math.ceil(WIN_XP[state.config.winMode] / state.players.length);
-    for (const p of state.players) gainXp(state, p, xp);
-    state.winner = player.id;
+  if (isTeamMode(state.config.winMode) && state.players.some((p) => modeWon(state, p))) {
+    // Every hero of the winning team (or teams, on a tie) wins and splits the reward within their team.
+    const winners = state.players.filter((p) => modeWon(state, p));
+    for (const p of winners) gainXp(state, p, Math.ceil(WIN_XP[state.config.winMode] / teamOf(state, p.id).length));
+    const xp = Math.ceil(WIN_XP[state.config.winMode] / teamOf(state, player.id).length);
+    state.winner = (winners.find((p) => p.id === player.id) ?? winners[0]!).id;
     state.teamWin = true;
-    log(state, { type: 'won', player: player.id, mode: state.config.winMode, xp, team: true });
+    if (winners.length < state.players.length) state.winners = winners.map((p) => p.id);
+    log(state, { type: 'won', player: state.winner, mode: state.config.winMode, xp, team: true });
     payUnscathed(state);
     return;
   }

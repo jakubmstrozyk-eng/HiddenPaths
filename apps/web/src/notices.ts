@@ -1,5 +1,5 @@
 import { KEY_BY_CARD } from '@hp/content';
-import { currentPlayer, haveMet, offersFor, type GameState } from '@hp/engine';
+import { currentPlayer, haveMet, offersFor, teamOf, type GameState } from '@hp/engine';
 
 /** Kinds of news worth a buzz while the game waits in the background (Jacob, 2026-12-12). */
 export type NoticeKind = 'turn' | 'met' | 'offer' | 'key' | 'won' | 'chat' | 'fight' | 'lobby' | 'nakama' | 'party';
@@ -25,7 +25,7 @@ export function noticesBetween(
   const name = (id: string) => names[id] ?? next.players.find((p) => p.id === id)?.character.name ?? '?';
   if (next.ended && !prev.ended) return [{ kind: 'won', text: say('Wyprawa się skończyła.', 'The journey is over.') }];
   if (next.winner && !prev.winner) {
-    out.push({ kind: 'won', text: next.teamWin ? say('Drużyna zebrała wszystkie Klucze!', 'The team has every Key!') : next.winner === meId ? say('Wygrywasz grę!', 'You win the game!') : say(`${name(next.winner)} wygrywa grę.`, `${name(next.winner)} wins the game.`) });
+    out.push({ kind: 'won', text: next.teamWin ? (next.winners && !next.winners.includes(meId) ? say('Inna drużyna zebrała więcej Kluczy.', 'Another team gathered more Keys.') : teamOf(next, meId).length > 1 ? say('Drużyna zebrała dość Kluczy i wygrywa!', 'The team has gathered enough Keys and wins!') : say('Zebrałeś dość Kluczy i wygrywasz!', 'You gathered enough Keys and win!')) : next.winner === meId ? say('Wygrywasz grę!', 'You win the game!') : say(`${name(next.winner)} wygrywa grę.`, `${name(next.winner)} wins the game.`) });
     return out;
   }
   const fighting = !!next.joint?.heroes.includes(meId);

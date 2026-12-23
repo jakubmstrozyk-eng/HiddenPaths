@@ -261,7 +261,17 @@ export class Games {
       // The host may start with at least 2 players even if the lobby is not full; everyone present must be ready (Jacob, 2026-12-19).
       if (players.length < 2) throw new ApiError(409, 'lobby.tooFew', 'At least 2 players are needed to start.');
       if (players.some((p) => p.user_id !== game.created_by && !p.ready)) throw new ApiError(409, 'lobby.notReady', 'Not everyone is ready yet.');
-      const state = createGame(game.seed, game.config, players.map((p) => ({ id: p.user_id, character: p.character })));
+      // Keys game: heroes of players who are each other's Nakama gather Keys together; strangers are rivals (Jacob, 2026-12-23).
+      const ids = players.map((p) => p.user_id);
+      const links = await tx.query<{ a: string; b: string }>(`select a, b from nakama where status = 'accepted' and a = any($1::uuid[]) and b = any($1::uuid[])`, [ids]);
+      const teams: string[][] = [];
+      for (const id of ids) {
+        const joined = teams.filter((t) => links.some((l) => (l.a === id && t.includes(l.b)) || (l.b === id && t.includes(l.a))));
+        const merged = [id, ...joined.flat()];
+        for (const t of joined) teams.splice(teams.indexOf(t), 1);
+        teams.push(merged);
+      }
+      const state = createGame(game.seed, game.config, players.map((p) => ({ id: p.user_id, character: p.character })), teams);
       const now = this.clock();
       await tx.query(
         `update games set status = 'active', state = $2, version = $3, round = 1, turn_started_at = $4, turn_deadline_at = $5, updated_at = $4 where id = $1`,
@@ -511,7 +521,7 @@ export class Games {
     );
     if (state.winner) {
       // A team mode is won by every hero together (Jacob, 2026-12-12).
-      if (state.teamWin) await tx.query(`update game_players set placement = 1 where game_id = $1`, [game.id]);
+      if (state.teamWin) await tx.query(`update game_players set placement = case when $2::uuid[] is null or user_id = any($2::uuid[]) then 1 else 2 end where game_id = $1`, [game.id, state.winners ?? null]);
       else await tx.query(`update game_players set placement = case when user_id = $2 then 1 else 2 end where game_id = $1`, [game.id, state.winner]);
     }
   }
