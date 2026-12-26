@@ -8,6 +8,7 @@ import { pollingChannel } from './gameChannel';
 import { notify } from './notify';
 import { DarkMatter } from './DarkMatter';
 import { InkFx } from './InkFx';
+import { HelpSlider, helpSeen } from './HelpSlider';
 import { LocaleContext, useT, type UiKey } from './i18n';
 import { SetupScreen } from './screens/Setup';
 import { CreateHeroScreen, HeroPickScreen, HeroesScreen } from './screens/Heroes';
@@ -103,6 +104,8 @@ export function App() {
   const [online, setOnline] = useState<boolean | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** The welcome slider: opens at the first visit and from the "?" in the main menu (Jacob, 2026-12-23). */
+  const [help, setHelp] = useState(() => !helpSeen('welcome'));
   /** Good news in the game itself, such as a new Nakama request (Jacob, 2026-12-18). */
   const [info, setInfo] = useState<string | null>(null);
   useEffect(() => {
@@ -253,7 +256,11 @@ export function App() {
       <MotionConfig reducedMotion={settings.calm ? 'always' : 'user'}>
         <DarkMatter still={screen.name !== 'menu' || settings.calm} />
         <InkFx />
-        <button className="lang" onClick={changeLocale}>
+        {screen.name === 'menu' && (
+          <button className="lang help-btn" onClick={() => setHelp(true)} aria-label={locale === 'pl' ? 'Pomoc' : 'Help'} title={locale === 'pl' ? 'Pomoc' : 'Help'}>?</button>
+        )}
+        {help && <HelpSlider deck="welcome" onClose={() => setHelp(false)} />}
+        <button className={`lang ${screen.name === 'menu' ? 'below-help' : ''}`} onClick={changeLocale}>
           {locale === 'pl' ? 'EN' : 'PL'}
         </button>
         {notice && <p className="toast error" onClick={() => setNotice(null)}>{notice}</p>}
