@@ -300,6 +300,34 @@ const fmtGold = (n: number, pl: boolean) => {
  * A plain action (fishing, hunting, gathering, mining...) has just failed and can be tried again at once:
  * the same test, at the same difficulty, for its Stamina (Jacob, 2026-11-29). Stopping shows 'Co się stało'.
  */
+/** Asked before a plain action spends Stamina: backing out costs nothing, only the throw does (Jacob, 2026-12-28). */
+export function ConfirmTestPanel({ title, test, cost, staminaLeft, onGo, onCancel }: {
+  title: string; test: string; cost: number; staminaLeft: number; onGo: () => void; onCancel: () => void;
+}) {
+  const { tx } = useT();
+  return (
+    <div className="overlay" onClick={onCancel}>
+      <motion.article className="ev-card ev-story ev-retry" {...rise} onClick={(e) => e.stopPropagation()}>
+        <header className="ev-head">
+          <small>{tx({ pl: 'Czy na pewno?', en: 'Are you sure?' })}</small>
+          <h2>{title}</h2>
+        </header>
+        <p className="ev-retry-note">
+          {test ? `${tx({ pl: 'Test', en: 'Test' })}: ${test}. ` : ''}
+          {cost ? tx({
+            pl: `Wytrzymałość (−${cost} Wt, zostało ${staminaLeft}) stracisz dopiero po rzucie kośćmi.`,
+            en: `You lose the Stamina (−${cost}, ${staminaLeft} left) only once the dice are thrown.`,
+          }) : ''}
+        </p>
+        <div className="ev-retry-buttons">
+          <button className="ev-continue" onClick={onGo}>{tx({ pl: 'Rzucam kośćmi', en: 'Throw the dice' })}</button>
+          <button className="ghost" onClick={onCancel}>{tx({ pl: 'Rezygnuję', en: 'Never mind' })}</button>
+        </div>
+      </motion.article>
+    </div>
+  );
+}
+
 export function RetryPanel({ title, lines, cost, staminaLeft, onRetry, onStop }: {
   title: string; lines: string[]; cost: number; staminaLeft: number; onRetry: () => void; onStop: () => void;
 }) {

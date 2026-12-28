@@ -22,7 +22,7 @@ import { attrShort, cardName, checkLines, combatLine, describe, diceOf, foeName,
 import { HeroArt } from '../HeroArt';
 import { VictoryScene } from '../VictoryScene';
 import { SaveImage } from '../Memento';
-import { EventPanel, RetryPanel, StoryPanel } from './Panels';
+import { ConfirmTestPanel, EventPanel, RetryPanel, StoryPanel } from './Panels';
 import { GAIN_MARK, isRewardEntry, mergeRewards, rewardsOf, type Reward } from '../itemInfo';
 import { useNewInBag } from '../bagNews';
 import { Duel } from './Duel';
@@ -294,6 +294,10 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
    * A plain action that just failed and can be tried again at once, for its Stamina and with the same difficulty
    * (Jacob, 2026-11-29): the tries so far wait here, and 'Co się stało' shows them all once the hero stops or succeeds.
    */
+  // A plain action asks before it spends Stamina: a stray tap can be given up with no cost (Jacob, 2026-12-28).
+  const [askAct, setAskAct] = useState<{ action: TerrainAction; title: string; test: string; cost: number } | null>(null);
+  // Nakama whose route is hidden: tap the figure to show or hide it (Jacob, 2026-12-28).
+  const [hiddenTrails, setHiddenTrails] = useState<string[]>([]);
   const [retry, setRetry] = useState<{ action: TerrainAction; at: number; title: string; lines: string[]; xp: number; tries: number; gains: Reward[] } | null>(null);
   const retryLegal = !!retry && retry.at === me.position && actions.some((x) => x.type === 'terrain' && x.action === retry.action);
   // A retry the hero can no longer make (no Stamina left after a card, the turn is over, carried off the fragment) is dropped.
@@ -968,11 +972,24 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               );
             })}
             {/* Other heroes are seen only on the same fragment, or anywhere when they are Nakama, with their route (Jacob, 2026-12-11). */}
-            {others.filter((p) => nakama.includes(p.id) && (p.trail?.length ?? 0) > 1).map((p) => (
-              <svg key={`trail-${p.id}`} className="nakama-trail" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
-                <polyline points={p.trail!.map((c) => `${(c % width) + 0.5},${Math.floor(c / width) + 0.5}`).join(' ')} />
-              </svg>
-            ))}
+            {others.filter((p) => nakama.includes(p.id) && (p.trail?.length ?? 0) > 1 && !hiddenTrails.includes(p.id)).map((p) => {
+              const pts = p.trail!.map((c) => ({ x: (c % width) + 0.5, y: Math.floor(c / width) + 0.5 }));
+              const last = pts[pts.length - 1]!;
+              const prev = pts[pts.length - 2]!;
+              // Right-angled route (across, then down) ending in an arrow head that points at the Nakama.
+              const path = pts.map((q, i) => (i === 0 ? `M${q.x},${q.y}` : `L${q.x},${pts[i - 1]!.y}L${q.x},${q.y}`)).join('');
+              // The route runs across first, then down: the last leg decides which way the head points.
+              const endDir = last.y !== prev.y ? { x: 0, y: Math.sign(last.y - prev.y) } : { x: Math.sign(last.x - prev.x) || 1, y: 0 };
+              const tip = { x: last.x - endDir.x * 0.28, y: last.y - endDir.y * 0.28 };
+              const nx = -endDir.y, ny = endDir.x;
+              const head = `M${tip.x},${tip.y}L${tip.x - endDir.x * 0.2 + nx * 0.12},${tip.y - endDir.y * 0.2 + ny * 0.12}M${tip.x},${tip.y}L${tip.x - endDir.x * 0.2 - nx * 0.12},${tip.y - endDir.y * 0.2 - ny * 0.12}`;
+              return (
+                <svg key={`trail-${p.id}`} className="nakama-trail" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
+                  <path className="trail-line" d={path} />
+                  <path className="trail-head" d={head} />
+                </svg>
+              );
+            })}
             {others.filter((p) => !isOutside(p) && visibleTo(game, me.id, p.id, nakama)).map((p) => (
               <motion.div
                 key={p.id}
@@ -983,7 +1000,10 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
                 style={{ width: `${100 / width}%`, height: `${100 / height}%` }}
                 title={names[p.id] ?? p.character.name}
               >
-                <span className="figurine">
+                <span
+                  className={`figurine ${nakama.includes(p.id) ? 'nakama-toggle' : ''}`}
+                  onClick={nakama.includes(p.id) ? () => setHiddenTrails((h) => (h.includes(p.id) ? h.filter((x) => x !== p.id) : [...h, p.id])) : undefined}
+                >
                   <HeroArt race={p.character.race} profession={p.character.profession} look={p.character.look} size={28} />
                 </span>
                 <small className="hero-tag">{p.character.name}</small>
@@ -1090,7 +1110,7 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
               const land = here.terrain as Exclude<typeof here.terrain, 'core'>;
               const info = actionInfo(a, land, resourceLeft(game, me.position, land, a));
               return (
-                <button key={a} className="ghost act-btn" onClick={() => act({ type: 'terrain', action: a })}>
+                <button key={a} className="ghost act-btn" onClick={() => setAskAct({ action: a, title: a === 'hunt' ? tx(huntName(land)) : t(a), test: info.test ? `${tx(info.test)} · ${Math.round(actionChance(game, me, a) * 100)}%` : '', cost: info.cost ?? 0 })}>
                   <span className="act-title"><ActionIcon name={actionGlyph(a, land)!} size={18} />{a === 'hunt' ? tx(huntName(land)) : t(a)}</span>
                   <small className="act-test">
                     {info.test ? `${tx({ pl: 'Test', en: 'Test' })}: ${tx(info.test)} · ${Math.round(actionChance(game, me, a) * 100)}%` : tx({ pl: 'Bez testu', en: 'No test' })}
@@ -1270,6 +1290,17 @@ function GameView({ game, onChange, onMenu, onNew, meId, submit, names = {}, dea
             staminaLeft={me.staminaLeft}
             onRetry={() => act({ type: 'terrain', action: retry.action })}
             onStop={() => { setStory({ title: retry.title, lines: retry.lines, xp: retry.xp, gains: retry.gains }); setRetry(null); }}
+          />
+        )}
+        {askAct && quiet && !story && !retry && !dice && (
+          <ConfirmTestPanel
+            key="ask-act"
+            title={askAct.title}
+            test={askAct.test}
+            cost={askAct.cost}
+            staminaLeft={me.staminaLeft}
+            onGo={() => { const a = askAct.action; setAskAct(null); act({ type: 'terrain', action: a }); }}
+            onCancel={() => setAskAct(null)}
           />
         )}
         {sheet === 'town' && quiet&& !story && <TownSheet key="town" game={game} me={me} act={act} start={townStart} onClose={() => { setSheet(null); setTownStart(undefined); }} />}

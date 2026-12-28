@@ -2561,7 +2561,10 @@ button, select, input[type='checkbox'] + span, .choice { touch-action: manipulat
 
 /* A Nakama's route on the map (Jacob, 2026-12-11): a thin dashed line, no animation. */
 .nakama-trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
-.nakama-trail polyline { fill: none; stroke: #7ee08a; stroke-width: 0.08; stroke-dasharray: 0.18 0.14; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
+.nakama-trail path { fill: none; stroke: #7ee08a; stroke-width: 0.05; stroke-linecap: butt; stroke-linejoin: miter; opacity: 0.6; }
+.nakama-trail .trail-line { stroke-dasharray: 0.16 0.12; }
+.nakama-trail .trail-head { stroke-width: 0.06; stroke-linecap: round; opacity: 0.9; }
+.hero.other .nakama-toggle { pointer-events: auto; cursor: pointer; }
 
 /* Chronicle of Keys: the story pieces of the Keys found so far, in the order they were found. */
 .key-chronicle { margin: 6px 0; padding: 6px 10px; border: 1px solid rgba(242, 201, 76, 0.35); border-radius: 10px; background: rgba(242, 201, 76, 0.06); }
